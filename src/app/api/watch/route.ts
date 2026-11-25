@@ -1,0 +1,48 @@
+import { NextResponse, after } from "next/server";
+import { getAuthSecret } from "@/lib/auth/secret.ts";
+import { accountFor, siteDomain } from "@/lib/server/auth.ts";
+import { getStores } from "@/lib/server/stores.ts";
+import { syncWebhookNow } from "@/lib/server/webhook.ts";
+import { proveWallet } from "@/lib/watch/proof.ts";
+import { DEFAULT_RULES } from "@/lib/watch/rules.ts";
+import { MAX_WATCHES } from "@/lib/watch/store.ts";
+import { toPublic } from "@/lib/watch/public.ts";
+
+const NO_STORE = { "cache-control": "no-store" };
+
+/** The signed-in account's watched wallets, and its newest alerts. 401 when nobody is signed in. */
+export async function GET(request: Request) {
+  const account = await accountFor(request);
+  if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
+  const { watches } = getStores();
+  const [list, alerts] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 50)]);
+  return NextResponse.json({ watches: list.map(toPublic), alerts, max: MAX_WATCHES }, { headers: NO_STORE });
+}
+
+/**
+ * Starts watching a wallet.
+ *
+ *   POST {}                                          the account's own wallet, already proven when it signed in with it
+ *   POST { "message": "...", "signature": "..." }    any wallet the person proves they control: the message is one issued for watching (POST /api/auth/challenge with
+ *                                                    purpose "watch") and the signature is that wallet's own. The wallet is the one named in the message.
+ *
+ * It starts with the default rules, which the person can change. 401 not signed in or a signature that does not match, 400 a bad or used message, 409 already
+ * watched or the most is reached. There is no way to watch a wallet by its address alone.
+ */
+export async function POST(request: Request) {
+  const account = await accountFor(request);
+  if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
+  const body = (await request.json().catch(() => null)) as { message?: unknown; signature?: unknown } | null;
+  let wallet = account.wallet;
+  if (body?.message !== undefined || body?.signature !== undefined) {
+    const secret = getAuthSecret();
+    if (!secret) return NextResponse.json({ error: "Sign-in isn't set up yet." }, { status: 503, headers: NO_STORE });
+    const proof = await proveWallet(body, { accounts: getStores().accounts, secret, domain: siteDomain(request), now: Math.floor(Date.now() / 1000) });
+    if (!proof.ok) return NextResponse.json({ error: proof.error }, { status: proof.status, headers: NO_STORE });
+    wallet = proof.wallet;
+  }
+  const added = await getStores().watches.add(account.id, wallet, DEFAULT_RULES, "SOL");
+  if (!added.ok) return NextResponse.json({ error: added.reason === "exists" ? "You are already watching that wallet." : `You can watch up to ${MAX_WATCHES} wallets.` }, { status: 409, headers: NO_STORE });
+  after(syncWebhookNow); // tells Helius to watch the new wallet too (does nothing without a public address)
+  return NextResponse.json({ watch: toPublic(added.watch) }, { status: 201, headers: NO_STORE });
+}

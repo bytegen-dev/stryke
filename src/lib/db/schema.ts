@@ -1,0 +1,119 @@
+import type { Query } from "./query.ts";
+
+/**
+ * The tables behind accounts, sign-in and credits, as statements that are safe to run again (`IF NOT EXISTS`). They are run once per server instance before the
+ * first query (see `ensureSchema`); a migration tool comes when the tables need to change.
+ *
+ * Rules the code relies on (see src/lib/credits/ledger.ts):
+ *   - credit_entries is only ever added to: an entry is never updated or deleted, and an account's balance is the sum of its entries.
+ *   - accounts.balance is that sum kept up to date in the same statement that writes the entry, so a spend checks the balance and takes the credits as one step
+ *     (two at once cannot both pass), and it can never go below zero.
+ *   - idem_key is unique per account, so a retried request cannot charge twice.
+ *   - A hold is closed once: at most one 'settle' or 'release' entry for a hold_id.
+ */
+export const SCHEMA: string[] = [
+  `CREATE TABLE IF NOT EXISTS accounts (
+    id          text PRIMARY KEY,
+    -- Signing in is by wallet: the Solana address that signed the sign-in message.
+    wallet      text NOT NULL UNIQUE,
+    -- Optional, for receipts.
+    email       text,
+    plan        text NOT NULL DEFAULT 'free',
+    -- Credits, whole numbers: the sum of the account's credit_entries.
+    balance     integer NOT NULL DEFAULT 0 CHECK (balance >= 0),
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS credit_entries (
+    id          bigserial PRIMARY KEY,
+    account_id  text NOT NULL REFERENCES accounts (id),
+    -- Positive adds credits, negative takes them. Zero only closes a hold that was used in full.
+    amount      integer NOT NULL,
+    kind        text NOT NULL CHECK (kind IN ('grant', 'spend', 'hold', 'settle', 'release', 'refund')),
+    reason      text NOT NULL,
+    hold_id     text,
+    idem_key    text,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (account_id, idem_key),
+    CHECK (amount <> 0 OR kind IN ('settle', 'release'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS credit_entries_account_idx ON credit_entries (account_id, id)`,
+  `CREATE INDEX IF NOT EXISTS credit_entries_hold_idx ON credit_entries (hold_id) WHERE hold_id IS NOT NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS credit_entries_hold_closed_idx ON credit_entries (hold_id) WHERE kind IN ('settle', 'release')`,
+  // Which Privy login (its DID: "did:privy:...") owns which account. One login, one account, for good: signing in again returns the same account even if the login's
+  // wallet were ever different, and one account belongs to at most one login (UNIQUE account_id).
+  `CREATE TABLE IF NOT EXISTS identities (
+    did         text PRIMARY KEY,
+    account_id  text NOT NULL UNIQUE REFERENCES accounts (id),
+    provider    text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`,
+  // A wallet an account has asked the co-trader to watch, with its rules, what was read from the chain, and what the engine remembers between checks.
+  `CREATE TABLE IF NOT EXISTS watched_wallets (
+    id            text PRIMARY KEY,
+    account_id    text NOT NULL REFERENCES accounts (id),
+    wallet        text NOT NULL,
+    unit          text NOT NULL DEFAULT 'SOL',
+    rules         jsonb NOT NULL,
+    -- The trades and transfers in read so far, and the newest transaction seen (a later check reads only what is newer).
+    state         jsonb,
+    -- What the rule engine has already told the person (see src/lib/cotrader/rules.ts).
+    memory        jsonb NOT NULL,
+    -- The positions as of the last check, for showing without checking again.
+    view          jsonb NOT NULL DEFAULT '[]'::jsonb,
+    result_today  double precision NOT NULL DEFAULT 0,
+    -- The person's time zone as minutes ahead of UTC, so a check that runs with the page closed ends "today" at their midnight too.
+    utc_offset    integer NOT NULL DEFAULT 0,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (account_id, wallet)
+  )`,
+  `ALTER TABLE watched_wallets ADD COLUMN IF NOT EXISTS utc_offset integer NOT NULL DEFAULT 0`,
+  // The alerts the rules have raised. `key` is unique per account, so the same alert can never be stored twice.
+  `CREATE TABLE IF NOT EXISTS alerts (
+    id          bigserial PRIMARY KEY,
+    account_id  text NOT NULL REFERENCES accounts (id),
+    watch_id    text NOT NULL REFERENCES watched_wallets (id) ON DELETE CASCADE,
+    key         text NOT NULL,
+    kind        text NOT NULL,
+    severity    text NOT NULL,
+    title       text NOT NULL,
+    body        text NOT NULL,
+    mint        text,
+    at          bigint NOT NULL,
+    read        boolean NOT NULL DEFAULT false,
+    UNIQUE (account_id, key)
+  )`,
+  `CREATE INDEX IF NOT EXISTS alerts_account_idx ON alerts (account_id, id DESC)`,
+  // The browsers and phones an account has allowed to receive push notifications. The endpoint is the push service's address for one browser, and it is unique:
+  // the same browser signing in as another account moves to that account.
+  `CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id          bigserial PRIMARY KEY,
+    account_id  text NOT NULL REFERENCES accounts (id),
+    endpoint    text NOT NULL UNIQUE,
+    p256dh      text NOT NULL,
+    auth        text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS push_subscriptions_account_idx ON push_subscriptions (account_id)`,
+  // Sign-in messages carry a nonce that works once: it is recorded here when used, until it would have expired anyway.
+  `CREATE TABLE IF NOT EXISTS auth_nonces (
+    nonce       text PRIMARY KEY,
+    expires_at  timestamptz NOT NULL
+  )`,
+];
+
+const ready = new WeakMap<Query, Promise<void>>();
+
+/** Makes sure the tables exist, once for each connection. A failure is not remembered, so the next call tries again. */
+export function ensureSchema(query: Query): Promise<void> {
+  let p = ready.get(query);
+  if (!p) {
+    p = (async () => {
+      for (const statement of SCHEMA) await query(statement);
+    })().catch((e) => {
+      ready.delete(query);
+      throw e;
+    });
+    ready.set(query, p);
+  }
+  return p;
+}

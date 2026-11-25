@@ -1,0 +1,38 @@
+import type { Metadata, Viewport } from "next";
+import { Chakra_Petch, JetBrains_Mono } from "next/font/google";
+import { Providers } from "@/components/Providers";
+import { PwaRegister } from "@/components/PwaRegister";
+import "./globals.css";
+
+// The same two typefaces as Replay: Chakra Petch for the wordmark, headings and buttons; JetBrains Mono for numbers, tables and body text.
+const display = Chakra_Petch({ subsets: ["latin", "latin-ext"], weight: ["500", "700"], variable: "--font-display", display: "swap" });
+const data = JetBrains_Mono({ subsets: ["latin", "latin-ext"], weight: ["400", "700"], variable: "--font-data", display: "swap" });
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: { default: "Replay Co-trader", template: "%s | Replay Co-trader" },
+  description: "An AI co-trader that watches your trades with you, learns from your past, and tells you when your own rules say to act.",
+  applicationName: "Replay Co-trader",
+  manifest: "/manifest.webmanifest",
+  icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
+  appleWebApp: { capable: true, title: "Replay", statusBarStyle: "black-translucent" },
+  // Not for search engines yet: the app is being built.
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#03090b" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning className={`h-full font-sans ${display.variable} ${data.variable}`}>
+      <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+        <Providers>
+          <div className="relative z-10 flex min-h-dvh w-full flex-1 flex-col">{children}</div>
+        </Providers>
+        <PwaRegister />
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,135 @@
+import type { History } from "../chain/helius.ts";
+import { inSol, parseTrades } from "../chain/trades.ts";
+import type { Dropped, Receive, Trade } from "../chain/types.ts";
+import { dayKey, evaluatePortfolio, type Alert, type Memory } from "../cotrader/rules.ts";
+import { priceAt } from "../prices/candles.ts";
+import { SOL_MINT, type PriceSeries } from "../prices/prices.ts";
+import { openPositions } from "./positions.ts";
+import type { PositionView, Watch, WatchState } from "./types.ts";
+
+/**
+ * One check of a watched wallet: read what is new on the chain, work out what the wallet holds, value it, run the person's rules, and say which alerts are new.
+ *
+ * What it reads is only what is newer than the last check (the history is asked to stop at the newest transaction already seen), and the trades are kept, so the
+ * holdings and their costs are always worked out from the whole record. The first check has no earlier record, so it reads as far back as it is allowed to and is
+ * SILENT: it learns what the wallet already holds and what the rules have already said about it, without sending an alert for every old position. From the second
+ * check on, a new trade shows up as a new position ("Watching ..."), and the rules speak when they are met.
+ *
+ * Everything outside (the chain, the prices, the clock) is passed in, so this runs the same on live APIs and on the frozen data of the tests.
+ */
+
+export interface CheckDeps {
+  /** The wallet's transactions, newest first. With `untilSignature`, only those newer than it. */
+  history: (wallet: string, o: { untilSignature?: string }) => Promise<History>;
+  /** A coin's candles from `from` to `now`, or null when there are none. */
+  prices: (mint: string, from: number, now: number) => Promise<PriceSeries | null>;
+  /** Seconds since 1970. */
+  now: () => number;
+}
+
+export interface CheckOptions {
+  /** The person's time zone, as minutes ahead of UTC, for "today". Default 0. */
+  utcOffsetMinutes?: number;
+  /** A position worth less than this (its cost or its value, whichever is more) is not watched: it is dust, or a worthless airdrop. Default 0.02 SOL. */
+  minPositionSol?: number;
+  /** The most positions priced in one check, largest cost first. Default 15. */
+  maxPriced?: number;
+  /** The most trades kept for a wallet. Default 3000. */
+  maxTrades?: number;
+}
+
+export interface CheckOutcome {
+  state: WatchState;
+  memory: Memory;
+  view: PositionView[];
+  resultToday: number;
+  /** The alerts to store, each with a key that stays unique for this holding of the coin (see `unique`). */
+  alerts: Alert[];
+  /** True when this was the first check: nothing was announced. */
+  baseline: boolean;
+  /** How many new transactions were read. */
+  read: number;
+}
+
+const merge = <T extends { signature: string }>(older: T[], newer: T[]): T[] => {
+  const by = new Map<string, T>();
+  for (const x of older) by.set(x.signature, x);
+  for (const x of newer) by.set(x.signature, x);
+  return [...by.values()];
+};
+
+/** The last close in a series, if it is recent enough to call a current price (within a day), as dollars per token. */
+function latest(series: PriceSeries | null, now: number): number | null {
+  const last = series?.candles.length ? [...series.candles].sort((a, b) => a.t - b.t)[series.candles.length - 1] : null;
+  return last && last.c > 0 && last.t >= now - 86400 ? last.c : null;
+}
+
+export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOptions = {}): Promise<CheckOutcome> {
+  const now = deps.now();
+  const minPosition = opts.minPositionSol ?? 0.02;
+  const maxPriced = opts.maxPriced ?? 15;
+  const maxTrades = opts.maxTrades ?? 3000;
+  const offset = opts.utcOffsetMinutes ?? 0;
+  const baseline = watch.state === null;
+
+  // 1. What is new on the chain.
+  const history = await deps.history(watch.wallet, { untilSignature: watch.state?.newestSig ?? undefined });
+  const parsed = parseTrades(watch.wallet, history.txs);
+
+  // 2. The SOL price: for trades that were paid in a stablecoin, and for turning a coin's dollar price into SOL. One lookup serves both.
+  const needsSolHistory = parsed.trades.some((t) => t.usd !== undefined);
+  const fresh = parsed.trades;
+  const soldFrom = needsSolHistory ? Math.min(...fresh.filter((t) => t.usd !== undefined).map((t) => t.time)) : now;
+  const solSeries = await deps.prices(SOL_MINT, Math.min(soldFrom, now - 6 * 3600), now);
+  const solNow = latest(solSeries, now);
+  const dropped: Dropped = { ...parsed.dropped };
+  const newTrades: Trade[] = needsSolHistory ? await inSol(fresh, async (t) => (solSeries ? priceAt(solSeries.candles, t) : null), dropped) : fresh;
+
+  // 3. What the wallet holds, from the whole record.
+  const trades = merge(watch.state?.trades ?? [], newTrades).sort((a, b) => b.time - a.time).slice(0, maxTrades);
+  const receives: Receive[] = merge(watch.state?.receives ?? [], parsed.receives).sort((a, b) => b.time - a.time).slice(0, maxTrades);
+  const { positions, realized } = openPositions(trades, receives);
+
+  // 4. Their value now, in SOL: the largest costs first, as many as the budget allows.
+  const view: PositionView[] = [];
+  const values = new Map<string, number>();
+  let priced = 0;
+  for (const p of positions) {
+    let value: number | null = null;
+    if (solNow !== null && priced < maxPriced) {
+      priced++;
+      const usd = latest(await deps.prices(p.mint, now - 6 * 3600, now), now);
+      if (usd !== null) value = (p.tokens * usd) / solNow;
+    }
+    // Dust and worthless airdrops are not watched: they would only be noise.
+    if (Math.max(p.cost, value ?? 0) < minPosition) continue;
+    if (value !== null) values.set(p.mint, value);
+    view.push({ mint: p.mint, tokens: p.tokens, cost: p.cost, openedAt: p.openedAt, free: p.free, value, gainPct: value !== null && p.cost > 0 ? ((value - p.cost) / p.cost) * 100 : null });
+  }
+
+  // 5. Today's result: what sells realized today, plus the gain so far on positions that were opened today.
+  const today = dayKey(now, offset);
+  let resultToday = 0;
+  for (const r of realized) if (dayKey(r.time, offset) === today) resultToday += r.proceeds - r.cost;
+  for (const v of view) if (v.value !== null && dayKey(v.openedAt, offset) === today) resultToday += v.value - v.cost;
+
+  // 6. The rules. A position with no price this time is not run (there is nothing to compare), and what was remembered about it is kept, so it is not announced
+  //    again when its price comes back.
+  const evaluable = view.filter((v) => v.value !== null);
+  const result = evaluatePortfolio(
+    { positions: evaluable.map((v) => ({ position: { mint: v.mint, cost: v.cost, openedAt: v.openedAt }, value: v.value! })), resultToday },
+    watch.rules,
+    watch.memory,
+    now,
+    { unit: watch.unit, utcOffsetMinutes: offset },
+  );
+  const memory: Memory = { positions: { ...result.memory.positions }, day: result.memory.day };
+  for (const v of view) if (v.value === null && watch.memory.positions[v.mint]) memory.positions[v.mint] = watch.memory.positions[v.mint];
+
+  // 7. A key for each alert that stays unique for this holding of the coin: selling a coin and buying it again later starts a new holding whose stop alert is a new alert.
+  const openedAt = new Map(view.map((v) => [v.mint, v.openedAt]));
+  const alerts: Alert[] = baseline ? [] : result.alerts.map((a) => (a.mint && openedAt.has(a.mint) ? { ...a, key: `${a.key}@${openedAt.get(a.mint)}` } : a));
+
+  const newestSig = history.txs[0]?.signature ?? watch.state?.newestSig ?? null;
+  return { state: { trades, receives, newestSig, checkedAt: now }, memory, view, resultToday, alerts, baseline, read: history.txs.length };
+}
