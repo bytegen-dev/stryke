@@ -12,7 +12,8 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "";
  * The one mount point for Privy. Without a valid app id nothing is mounted and the wallet sign-in works as before: a half-set environment must leave the app usable.
  *
  * The config uses Privy's current spelling: embedded wallets are nested per chain family (the older flat `embeddedWallets.createOnLogin` is silently ignored, giving
- * no wallet and no error). `all-users` because email and Google logins arrive with no wallet at all. The login methods only FILTER what the Privy dashboard already
+ * no wallet and no error). Creation on login is "off" on purpose: Privy's own "creating your wallet" screen crashed when a login came back from Google ("Cannot
+ * destructure property 'onSuccess' of 'f.createWallet'"), and PrivyFlow already makes the wallet itself when a login has none. The login methods only FILTER what the Privy dashboard already
  * enables: they cannot switch a method on there. Privy's own default Solana RPCs are added so its signing screen can open (it throws "No RPC configuration found"
  * otherwise); they are keyed by the public app id only, so no private RPC key reaches the browser.
  */
@@ -23,7 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
       appId={PRIVY_APP_ID}
       config={{
         loginMethods: ["email", "google"],
-        embeddedWallets: { solana: { createOnLogin: "all-users" } },
+        embeddedWallets: { solana: { createOnLogin: "off" } },
         appearance: {
           theme: "dark",
           accentColor: "#39d6a3",

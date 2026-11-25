@@ -136,3 +136,21 @@ export async function fetchHistory(wallet: string, opts: HistoryOptions): Promis
   }
   return { txs, pages: reads.reduce((n, r) => n + r.pages, 0), complete, oldest: txs.length ? txs[txs.length - 1].timestamp : null };
 }
+
+/** The wallet's SOL balance, in SOL, from Helius's RPC. Null when it could not be read right now (the caller keeps what it knew). */
+export async function fetchSolBalance(wallet: string, apiKey: string, timeoutMs = 8_000): Promise<number | null> {
+  try {
+    const res = await fetch(`https://mainnet.helius-rpc.com/?api-key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [wallet] }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { result?: { value?: unknown } };
+    const lamports = j.result?.value;
+    return typeof lamports === "number" && Number.isFinite(lamports) ? lamports / 1e9 : null;
+  } catch {
+    return null;
+  }
+}

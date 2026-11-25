@@ -23,6 +23,8 @@ export interface CheckDeps {
   history: (wallet: string, o: { untilSignature?: string }) => Promise<History>;
   /** A coin's candles from `from` to `now`, or null when there are none. */
   prices: (mint: string, from: number, now: number) => Promise<PriceSeries | null>;
+  /** The wallet's SOL balance, or null when it could not be read. Optional: without it the balance is simply not updated. */
+  balance?: (wallet: string) => Promise<number | null>;
   /** Seconds since 1970. */
   now: () => number;
 }
@@ -30,8 +32,10 @@ export interface CheckDeps {
 export interface CheckOptions {
   /** The person's time zone, as minutes ahead of UTC, for "today". Default 0. */
   utcOffsetMinutes?: number;
-  /** A position worth less than this (its cost or its value, whichever is more) is not watched: it is dust, or a worthless airdrop. Default 0.02 SOL. */
+  /** A coin that was received free is not watched when it is worth less than this: it is a worthless airdrop. Default 0.02 SOL. */
   minPositionSol?: number;
+  /** A coin that was bought is not watched when it cost and is worth less than this: it is dust. Much lower than the above, so a small real buy is never missed. Default 0.002 SOL. */
+  minBoughtSol?: number;
   /** The most positions priced in one check, largest cost first. Default 15. */
   maxPriced?: number;
   /** The most trades kept for a wallet. Default 3000. */
@@ -67,6 +71,7 @@ function latest(series: PriceSeries | null, now: number): number | null {
 export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOptions = {}): Promise<CheckOutcome> {
   const now = deps.now();
   const minPosition = opts.minPositionSol ?? 0.02;
+  const minBought = opts.minBoughtSol ?? 0.002;
   const maxPriced = opts.maxPriced ?? 15;
   const maxTrades = opts.maxTrades ?? 3000;
   const offset = opts.utcOffsetMinutes ?? 0;
@@ -102,7 +107,7 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
       if (usd !== null) value = (p.tokens * usd) / solNow;
     }
     // Dust and worthless airdrops are not watched: they would only be noise.
-    if (Math.max(p.cost, value ?? 0) < minPosition) continue;
+    if (Math.max(p.cost, value ?? 0) < (p.free ? minPosition : minBought)) continue;
     if (value !== null) values.set(p.mint, value);
     view.push({ mint: p.mint, tokens: p.tokens, cost: p.cost, openedAt: p.openedAt, free: p.free, value, gainPct: value !== null && p.cost > 0 ? ((value - p.cost) / p.cost) * 100 : null });
   }
@@ -131,5 +136,7 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   const alerts: Alert[] = baseline ? [] : result.alerts.map((a) => (a.mint && openedAt.has(a.mint) ? { ...a, key: `${a.key}@${openedAt.get(a.mint)}` } : a));
 
   const newestSig = history.txs[0]?.signature ?? watch.state?.newestSig ?? null;
-  return { state: { trades, receives, newestSig, checkedAt: now }, memory, view, resultToday, alerts, baseline, read: history.txs.length };
+  // A balance that cannot be read this time keeps the last one known, rather than showing nothing.
+  const solBalance = (deps.balance ? await deps.balance(watch.wallet).catch(() => null) : null) ?? watch.state?.solBalance ?? null;
+  return { state: { trades, receives, newestSig, checkedAt: now, solBalance }, memory, view, resultToday, alerts, baseline, read: history.txs.length };
 }

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Chakra_Petch, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/Providers";
+import { SettingsProvider } from "@/components/SettingsProvider";
 import { PwaRegister } from "@/components/PwaRegister";
+import { HEAD_SCRIPT } from "@/lib/settings.ts";
 import "./globals.css";
 
 // The same two typefaces as Replay: Chakra Petch for the wordmark, headings and buttons; JetBrains Mono for numbers, tables and body text.
@@ -27,10 +29,16 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`h-full font-sans ${display.variable} ${data.variable}`}>
+      <head>
+        {/* Sets the saved theme before the first paint, so there is no flash of dark on a light device. */}
+        <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
-        <Providers>
-          <div className="relative z-10 flex min-h-dvh w-full flex-1 flex-col">{children}</div>
-        </Providers>
+        <SettingsProvider>
+          <Providers>
+            <div className="relative z-10 flex min-h-dvh w-full flex-1 flex-col">{children}</div>
+          </Providers>
+        </SettingsProvider>
         <PwaRegister />
       </body>
     </html>

@@ -1,24 +1,42 @@
 "use client";
 
-import { Bell, BellRing, Bot, MessagesSquare, ScanSearch, Send, X } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useRef } from "react";
-
-/** What the co-trader is made of, and which parts can be used today. */
-export const PARTS = [
-  { Icon: BellRing, title: "Wallet alerts", text: "Connect a wallet. It notices each trade, follows the position, and tells you when one of your own targets or limits is met.", href: "/watch" },
-  { Icon: ScanSearch, title: "Call scorecard", text: "Upload a Telegram chat and see how every coin called in it turned out, who calls well, and which exit rule worked.", href: "/calls" },
-  { Icon: Bell, title: "Holder watch", text: "Tells you when the biggest holders of a coin you hold start selling." },
-  { Icon: MessagesSquare, title: "Ask it", text: "Text commands in the app: how are my positions, what is my target for today." },
-  { Icon: Send, title: "Telegram bot", text: "The same alerts and commands, in a bot you connect from the app." },
-  { Icon: Bot, title: "Auto mode", text: "Let an agent trade for you inside limits you sign, through Merrymen." },
-];
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Dialog as DialogPrimitive } from "radix-ui";
+import { useEffect, useState } from "react";
+import { AlertsVisual, RulesVisual, StepText, WalletVisual, Welcome } from "@/components/shell/IntroVisuals";
+import { cn } from "@/lib/utils";
 
 const KEY = "replay:welcomed";
 
-/** The first-run dialog: what the app is and what works today. It opens once for a new visitor, and again whenever `open` is raised from the sidebar. */
+const STEPS = [
+  {
+    title: "Your co-trader",
+    text: "You can't change the past. You can learn from it. Your co-trader watches your wallet with you and tells you when your own rules say to act.",
+  },
+  {
+    title: "It follows the wallet you trade with",
+    text: "Connect your wallet, or watch it by its address. The co-trader reads your trades, tracks each position, and sets what you put in against what it is worth now.",
+  },
+  {
+    title: "It holds you to your own rules",
+    text: "Set a stop, trim levels, a daily target and a daily loss limit. When one is met it tells you, once. It never sells for you.",
+  },
+  {
+    title: "It tells you wherever you are",
+    text: "Alerts land in the app and on your phone, even when the app is closed. Soon: Telegram, text commands, and agents that trade inside limits you sign.",
+  },
+];
+
+const VISUALS = [null, WalletVisual, RulesVisual, AlertsVisual];
+
+/**
+ * The first-run intro, in the shape of masumi-saas's onboarding: a welcome, then each idea as a diagram that builds itself beside the words, with dots, Skip, Back and
+ * Next underneath. It opens once for a new visitor, and again from the sidebar. It fades and rises in and out.
+ */
 export function WelcomeDialog({ open, onClose, onAutoOpen }: { open: boolean; onClose: () => void; onAutoOpen: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const [step, setStep] = useState(0);
+  const last = step === STEPS.length - 1;
+  const Visual = VISUALS[step];
 
   useEffect(() => {
     try {
@@ -28,13 +46,16 @@ export function WelcomeDialog({ open, onClose, onAutoOpen }: { open: boolean; on
     }
   }, [onAutoOpen]);
 
+  // Each time it opens it starts at the welcome.
   useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    if (!open) return;
+    const id = setTimeout(() => setStep(0), 0);
+    return () => clearTimeout(id);
   }, [open]);
 
+  const go = (next: number) => next >= 0 && next < STEPS.length && setStep(next);
+
+  // However it closes (Skip, Get started, Escape, a click outside) it is remembered as seen.
   function close() {
     try {
       localStorage.setItem(KEY, "1");
@@ -45,47 +66,69 @@ export function WelcomeDialog({ open, onClose, onAutoOpen }: { open: boolean; on
   }
 
   return (
-    <dialog
-      ref={ref}
-      onClose={close}
-      onClick={(e) => e.target === ref.current && close()}
-      aria-labelledby="welcome-title"
-      className="m-auto max-h-[90dvh] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto border border-border bg-popover p-0 text-foreground backdrop:bg-black/70 backdrop:backdrop-blur-sm"
-    >
-      <div className="flex flex-col gap-6 p-5 sm:p-7">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-2">
-            <span className="w-fit border border-primary/50 px-2 py-0.5 text-xs font-bold text-primary">In development</span>
-            <h2 id="welcome-title" className="font-heading text-3xl font-medium tracking-tight">Your co-trader</h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">You can&rsquo;t change the past. You can learn from it. A co-trader that trades with you, not just for you.</p>
-          </div>
-          <button type="button" onClick={close} aria-label="Close" className="-mr-1 -mt-1 grid size-9 shrink-0 place-items-center text-muted-foreground hover:text-foreground">
-            <X className="size-5" aria-hidden />
-          </button>
-        </div>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {PARTS.map(({ Icon, title, text, href }) => (
-            <li key={title} className="flex flex-col gap-1.5 border border-border bg-secondary p-4">
-              <div className="flex items-center gap-2">
-                <Icon className="size-5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
-                <h3 className="text-sm font-bold">{title}</h3>
-                {!href && <span className="ml-auto text-xs text-muted-foreground">Coming soon</span>}
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">{text}</p>
-              {href && (
-                <Link href={href} onClick={close} className="mt-1 w-fit text-xs font-bold text-primary underline-offset-4 hover:underline">
-                  Open
-                </Link>
+    <DialogPrimitive.Root open={open} onOpenChange={(o) => !o && close()}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-background/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
+        {/* The box draws its own corners and edge (cut-dialog), so nothing on it may scroll or clip: what scrolls is inside, clipped to the same corners. */}
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") go(step + 1);
+            if (e.key === "ArrowLeft") go(step - 1);
+          }}
+          className="cut-dialog fixed top-1/2 left-1/2 z-[81] flex max-h-[calc(100dvh-1.5rem)] w-[min(60rem,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col border border-border bg-card p-0 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-300 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-150"
+        >
+          <DialogPrimitive.Title className="sr-only">Welcome to Replay Co-trader</DialogPrimitive.Title>
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden [clip-path:polygon(0_0,calc(100%-var(--cut))_0,100%_var(--cut),100%_100%,var(--cut)_100%,0_calc(100%-var(--cut)))] md:min-h-[32rem]">
+            {/* A faint hatch, like the page's own backdrop, fading toward the edges. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-70 [background-image:repeating-linear-gradient(135deg,var(--hatch)_0_1px,transparent_1px_18.4px)] [mask-image:radial-gradient(ellipse_80%_75%_at_50%_45%,transparent_30%,#000_95%)]"
+            />
+            <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:none] md:flex-row md:overflow-hidden [&::-webkit-scrollbar]:hidden">
+              {Visual && (
+                <div key={`visual-${step}`} className="flex h-64 shrink-0 border-b border-border bg-secondary/70 md:h-auto md:min-h-[20rem] md:w-[42%] md:shrink md:border-r md:border-b-0">
+                  <Visual />
+                </div>
               )}
-            </li>
-          ))}
-        </ul>
-        <div className="flex justify-end">
-          <button type="button" onClick={close} className="cut-btn cut-btn-solid inline-flex h-10 items-center px-6 text-sm font-bold">
-            Get started
-          </button>
-        </div>
-      </div>
-    </dialog>
+              <div key={`text-${step}`} className="flex flex-1 flex-col items-center justify-center p-6 text-center md:p-10">
+                {step === 0 ? <Welcome title={STEPS[0].title} text={STEPS[0].text} /> : <StepText title={STEPS[step].title} text={STEPS[step].text} />}
+              </div>
+            </div>
+
+            <div className="relative z-10 shrink-0 border-t border-border/60 bg-card/80 px-6 pt-4 pb-6 backdrop-blur-sm md:px-10 md:pt-5 md:pb-7">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-center gap-1.5" role="tablist" aria-label="Steps">
+                  {STEPS.map((s, i) => (
+                    <button key={s.title} type="button" role="tab" aria-selected={i === step} aria-label={`Step ${i + 1}`} onClick={() => go(i)} className={cn("h-1.5 transition-all duration-300", i === step ? "w-6 bg-primary" : "w-3 bg-muted-foreground/30 hover:bg-muted-foreground/60")} />
+                  ))}
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <button type="button" onClick={close} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                    Skip
+                  </button>
+                  <div className="flex items-center gap-4">
+                    {step > 0 && (
+                      <button type="button" onClick={() => go(step - 1)} className="inline-flex items-center gap-2 text-sm font-bold underline underline-offset-4 hover:text-primary">
+                        <ArrowLeft className="size-4" aria-hidden /> Back
+                      </button>
+                    )}
+                    {last ? (
+                      <button type="button" onClick={close} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-7 text-sm font-bold">
+                        Get started
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => go(step + 1)} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-7 text-sm font-bold">
+                        Next <ArrowRight className="size-4" aria-hidden />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

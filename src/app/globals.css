@@ -1903,3 +1903,18 @@ html[data-motion="reduce"] .high-flash { display: none; }
   }
 }
 
+
+/* The intro's welcome mark turns and settles into place (see IntroVisuals). */
+.intro-logo {
+  animation: intro-logo 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes intro-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

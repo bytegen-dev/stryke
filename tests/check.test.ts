@@ -122,7 +122,7 @@ test("a position with no price this time is shown without a value, is not run, a
 });
 
 test("dust and worthless airdrops are not watched", async () => {
-  const c = chain([tx("air", NOW - 5 * HOUR, { [SPAM]: 1_000_000 }), tx("dust", NOW - 4 * HOUR, { [OTHER]: 10 }, -0.005e9), BUY]);
+  const c = chain([tx("air", NOW - 5 * HOUR, { [SPAM]: 1_000_000 }), tx("dust", NOW - 4 * HOUR, { [OTHER]: 10 }, -0.0015e9), BUY]);
   const m = market({ [COIN]: 0.2, [SPAM]: 0.000000001, [OTHER]: 0.0001 });
   const out = await checkWallet(newWatch({}), deps(c, m));
   assert.deepEqual(out.view.map((v) => v.mint), [COIN]);
@@ -179,4 +179,29 @@ test("the SOL price is asked for once for a check, and each held coin once", asy
   assert.equal(m.calls.filter((x) => x === SOL_MINT).length, 1);
   assert.equal(m.calls.filter((x) => x === COIN).length, 1);
   assert.equal(m.calls.filter((x) => x === OTHER).length, 1);
+});
+
+test("the wallet's SOL balance is kept with the check, and a balance that cannot be read keeps the last one", async () => {
+  const c = chain([BUY]);
+  const m = market({ [COIN]: 0.2 });
+  let balance: number | null = 3.5;
+  const withBalance = (now = NOW): CheckDeps => ({ ...deps(c, m, now), balance: async () => balance });
+  let w = newWatch({});
+  w = apply(w, await checkWallet(w, withBalance()));
+  assert.equal(w.state?.solBalance, 3.5);
+  balance = null; // the RPC is down this time
+  const out = await checkWallet(w, withBalance(NOW + 60));
+  assert.equal(out.state.solBalance, 3.5);
+  balance = 4.25;
+  assert.equal((await checkWallet(apply(w, out), withBalance(NOW + 120))).state.solBalance, 4.25);
+  // Without a balance reader at all, nothing is claimed.
+  assert.equal((await checkWallet(newWatch({}), deps(chain([BUY]), market({ [COIN]: 0.2 })))).state.solBalance, null);
+});
+
+test("a small real buy is watched even in a small wallet, while a free airdrop of the same worth is not", async () => {
+  const SMALL = "SmallMint1111111111111111111111111111111111";
+  const c = chain([tx("small", NOW - HOUR, { [SMALL]: 100 }, -0.01e9), tx("air", NOW - 2 * HOUR, { [SPAM]: 1000 })]);
+  const m = market({ [SMALL]: 0.1, [SPAM]: 0.0001 }); // SMALL: 100 tokens at 0.1 dollars = 10 dollars = 0.1 SOL worth; SPAM: 1000 at 0.0001 = 0.1 dollars = 0.001 SOL
+  const out = await checkWallet(newWatch({}), deps(c, m));
+  assert.deepEqual(out.view.map((v) => v.mint), [SMALL]);
 });

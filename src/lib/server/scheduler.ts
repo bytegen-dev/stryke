@@ -1,0 +1,62 @@
+import { runCheck } from "./runCheck.ts";
+import { getStores } from "./stores.ts";
+import { getCheckDeps } from "../watch/live.ts";
+
+/** A wallet is due when it was last checked this long ago (seconds), and at most this many are taken in one run. */
+export const DUE_AFTER_SECONDS = 50;
+export const MAX_PER_RUN = 25;
+
+export interface RunSummary {
+  due: number;
+  checked: number;
+  failed: number;
+  alerts: number;
+}
+
+/**
+ * Checks the watched wallets that are due, whether or not anyone has the page open, so a new trade and the price-driven rules (a stop, a trim level, a give-back) alert
+ * with the app closed. Stops starting new checks after `budgetMs`. Returns null when wallet watching is not set up (no HELIUS_API_KEY).
+ */
+export async function runDueChecks(budgetMs: number): Promise<RunSummary | null> {
+  const deps = getCheckDeps(budgetMs);
+  if (!deps) return null;
+  const started = Date.now();
+  const due = await getStores().watches.due(deps.now() - DUE_AFTER_SECONDS, MAX_PER_RUN);
+  const out: RunSummary = { due: due.length, checked: 0, failed: 0, alerts: 0 };
+  for (const watch of due) {
+    if (Date.now() - started > budgetMs) break;
+    const r = await runCheck(watch, deps, { minGapSeconds: 0 });
+    if (r.skipped) continue;
+    if (r.error) out.failed++;
+    else out.checked++;
+    out.alerts += r.newAlerts.length;
+  }
+  return out;
+}
+
+const EVERY_MS = 60_000;
+
+/**
+ * The scheduler for a server that stays running (your laptop, or a host such as Railway): one timer inside the app checks the due wallets every minute, with no browser
+ * open and nothing external calling it. Started once per process. It does not start on Vercel, where the server is not kept running and /api/cron/check is called from
+ * outside instead, or when REPLAY_SCHEDULER=off.
+ */
+export function startScheduler(): void {
+  const g = globalThis as { __replayScheduler?: boolean };
+  if (g.__replayScheduler || process.env.VERCEL || process.env.REPLAY_SCHEDULER === "off") return;
+  g.__replayScheduler = true;
+  let busy = false;
+  const tick = async () => {
+    if (busy) return; // a slow run is never started over by the next minute
+    busy = true;
+    try {
+      await runDueChecks(45_000);
+    } catch (e) {
+      console.error("scheduled check failed:", e instanceof Error ? e.message : "unknown error");
+    } finally {
+      busy = false;
+    }
+  };
+  setTimeout(() => void tick(), 10_000);
+  setInterval(() => void tick(), EVERY_MS).unref?.();
+}

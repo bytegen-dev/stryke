@@ -8,6 +8,8 @@ export interface WatchState {
   newestSig: string | null;
   /** When the last check ran, in seconds since 1970. */
   checkedAt: number;
+  /** The wallet's SOL balance at the last check that could read it, or null when none could. */
+  solBalance?: number | null;
 }
 
 /** One open position as shown: what it cost, what it is worth now, and the gain, where a price could be found. */
