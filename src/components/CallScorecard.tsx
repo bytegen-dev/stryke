@@ -1,6 +1,6 @@
 "use client";
 
-import { EyeOff, Eye, Upload } from "lucide-react";
+import { BookOpen, ExternalLink, EyeOff, Eye, Monitor, Send, ShieldCheck, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Hint } from "@/components/Hint";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -9,6 +9,7 @@ import type { CallPrice } from "@/lib/trade/price.ts";
 import { callerStats, describeRule, ruleResults, type ScoredCall } from "@/lib/trade/score.ts";
 import { parseTelegramExport, type ParsedChat } from "@/lib/trade/telegram.ts";
 import { shortMint } from "@/lib/format.ts";
+import { DOC_PAGES } from "@/lib/links.ts";
 import { cn } from "@/lib/utils";
 
 /** The most recent calls scored: each coin is a price lookup on the free sources, so a very long chat is scored by its latest calls. */
@@ -126,7 +127,8 @@ export function CallScorecard() {
   return (
     <div className="flex flex-col gap-8">
       {/* Choosing the chat. */}
-      <section className="flex flex-col gap-4 border border-border bg-secondary p-5 sm:p-6" aria-label="Your chat">
+      <section className="grid gap-6 border border-border bg-secondary p-5 sm:p-6 lg:grid-cols-[1.15fr_1fr]" aria-label="Your chat">
+        <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <input ref={input} type="file" accept=".json,application/json" className="sr-only" aria-label="Telegram chat export" onChange={(e) => void pick(e.target.files?.[0]).then(() => { if (input.current) input.current.value = ""; })} />
           <button type="button" onClick={() => input.current?.click()} disabled={scoring} className="cut-btn inline-flex h-11 items-center gap-2 px-5 text-sm font-bold disabled:opacity-60">
@@ -138,10 +140,20 @@ export function CallScorecard() {
             </button>
           )}
         </div>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          In Telegram Desktop, open the chat, choose <strong className="font-bold text-foreground">Export chat history</strong>, pick the <strong className="font-bold text-foreground">JSON</strong> format, and upload the <code className="text-foreground">result.json</code> it makes.
-          The chat is read in this browser. Only coin addresses, call times and the names of callers are sent to be priced.
-        </p>
+        {!parsed && (
+          <ol className="flex flex-col gap-2 text-sm leading-relaxed text-muted-foreground">
+            <li>1. In Telegram Desktop, open the chat.</li>
+            <li>
+              2. Choose <strong className="font-bold text-foreground">Export chat history</strong>.
+            </li>
+            <li>
+              3. Pick the <strong className="font-bold text-foreground">JSON</strong> format.
+            </li>
+            <li>
+              4. Upload the <code className="text-foreground">result.json</code> it makes.
+            </li>
+          </ol>
+        )}
         {parsed && (
           <p className="text-sm">
             <span className="font-bold">{parsed.name}</span>: {parsed.messages.toLocaleString("en-US")} messages, <span className="font-bold">{parsed.calls.length.toLocaleString("en-US")}</span> coins called by <span className="font-bold">{parsed.callers}</span> {parsed.callers === 1 ? "person" : "people"}.
@@ -163,6 +175,33 @@ export function CallScorecard() {
             </p>
           </div>
         )}
+        </div>
+
+        <aside aria-label="What happens to your chat" className="flex flex-col gap-4 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          <h2 className="flex items-center gap-2 text-sm font-bold">
+            <ShieldCheck className="size-4 text-primary" aria-hidden /> What happens to your chat
+          </h2>
+          <ul className="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
+            <li className="flex gap-3">
+              <Monitor className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <span>It is read in this browser. The file itself is never uploaded.</span>
+            </li>
+            <li className="flex gap-3">
+              <Send className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <span>Only each coin&rsquo;s address and the time it was called are sent, to look up prices. Who said what stays in your browser.</span>
+            </li>
+          </ul>
+          <div className="mt-auto flex flex-wrap gap-x-5 gap-y-2 pt-1 text-sm">
+            <a href={DOC_PAGES.scorecard} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-bold underline underline-offset-4 hover:text-primary">
+              <BookOpen className="size-4" aria-hidden /> Read how it works <ExternalLink className="size-3.5 opacity-60" aria-hidden />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+            <a href={DOC_PAGES.safety} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-muted-foreground underline underline-offset-4 hover:text-foreground">
+              Is this safe? <ExternalLink className="size-3.5 opacity-60" aria-hidden />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </div>
+        </aside>
       </section>
 
       {showResults && (

@@ -31,7 +31,7 @@ export function InstallButton() {
         void prompt.prompt();
         setPrompt(null);
       }}
-      className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary"
+      className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary"
     >
       <Download className="size-4" aria-hidden /> Install app
     </button>

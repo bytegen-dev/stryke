@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { GainPill, Pill } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { ago } from "@/lib/ago.ts";
@@ -17,9 +18,9 @@ export function PositionRows({ positions, now }: { positions: (PositionView & { 
         <li key={p.mint} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 border-b border-border/60 py-3.5 last:border-b-0">
           <WalletAvatar address={p.mint} size={36} />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <a href={`https://solscan.io/token/${p.mint}`} target="_blank" rel="noreferrer" title={p.mint} className="w-fit font-bold underline-offset-4 hover:text-primary hover:underline">
+            <Link href={`/token/${p.mint}`} title={p.mint} className="w-fit font-bold underline-offset-4 hover:text-primary hover:underline">
               {shortMint(p.mint)}
-            </a>
+            </Link>
             <span className="text-xs text-muted-foreground">
               {p.free ? "Received free" : `Put in ${fmt(p.cost)}`} &middot; opened {ago(p.openedAt, now)}
             </span>

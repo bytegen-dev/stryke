@@ -15,12 +15,16 @@ function notifier(): Notifier | null {
   return (g.__replayNotifier = vapid ? createNotifier(getStores().push, webPushSender(vapid)) : null);
 }
 
-/** Pushes these payloads to the account's browsers. Does nothing when push is not set up. Never throws. */
-export async function notifyAccount(accountId: string, payloads: Payload[]): Promise<void> {
-  if (payloads.length === 0) return;
+/**
+ * Pushes these payloads to the account's browsers. Does nothing when push is not set up. Never throws. Says how many were accepted by the push service and how many
+ * browsers it said were gone, or null when nothing was attempted.
+ */
+export async function notifyAccount(accountId: string, payloads: Payload[]): Promise<{ sent: number; removed: number } | null> {
+  if (payloads.length === 0) return null;
   try {
-    await notifier()?.notify(accountId, payloads);
+    return (await notifier()?.notify(accountId, payloads)) ?? null;
   } catch (e) {
     console.error("notify failed:", e instanceof Error ? e.message : "unknown error");
+    return null;
   }
 }

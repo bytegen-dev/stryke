@@ -1,35 +1,12 @@
 /**
  * The viewer's settings: theme, reduced motion, high contrast, the currency amounts are shown in, and whether they are hidden. They live in localStorage and the
  * look ones are applied as attributes on <html> (data-theme, data-motion, data-contrast), which the stylesheet keys off. Pure logic here, so it is easy to test; the
- * browser-only parts are in SettingsProvider. The theme parts are Replay's own (../dca-checker/src/lib/settings.ts).
+ * browser-only parts are in SettingsProvider. The sound and pop-up settings are for the in-app alerts (see ToastHost). The theme parts are Replay's own (../dca-checker/src/lib/settings.ts).
  */
 
+import { currencyByCode } from "./currencies.ts";
+
 export type ThemePref = "light" | "system" | "dark";
-
-export interface Currency {
-  code: string;
-  name: string;
-}
-
-/** The currencies amounts can be shown in. SOL is the wallet's own unit; the rest are converted from dollars at the day's rate. */
-export const CURRENCIES: Currency[] = [
-  { code: "SOL", name: "Solana" },
-  { code: "USD", name: "US dollar" },
-  { code: "NGN", name: "Nigerian naira" },
-  { code: "EUR", name: "Euro" },
-  { code: "GBP", name: "British pound" },
-  { code: "CAD", name: "Canadian dollar" },
-  { code: "AUD", name: "Australian dollar" },
-  { code: "INR", name: "Indian rupee" },
-  { code: "KES", name: "Kenyan shilling" },
-  { code: "GHS", name: "Ghanaian cedi" },
-  { code: "ZAR", name: "South African rand" },
-  { code: "BRL", name: "Brazilian real" },
-  { code: "TRY", name: "Turkish lira" },
-  { code: "JPY", name: "Japanese yen" },
-  { code: "AED", name: "UAE dirham" },
-  { code: "PHP", name: "Philippine peso" },
-];
 
 export interface Settings {
   theme: ThemePref;
@@ -41,9 +18,15 @@ export interface Settings {
   currency: string;
   /** Show amounts as dots, for a screen others can see. */
   hideBalances: boolean;
+  /** Show a message in the corner of the screen when an alert arrives while the app is open. */
+  popups: boolean;
+  /** Play a short sound with each of those messages. */
+  sound: boolean;
+  /** How loud the sound is, 0 to 100. */
+  volume: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", hideBalances: false };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", hideBalances: false, popups: true, sound: true, volume: 60 };
 export const STORAGE_KEY = "replay-cotrader-settings";
 
 /** Reads stored settings, ignoring anything that is not a known value. */
@@ -55,8 +38,11 @@ export function parseSettings(raw: string | null | undefined): Settings {
       theme: p?.theme === "light" || p?.theme === "dark" || p?.theme === "system" ? p.theme : DEFAULT_SETTINGS.theme,
       reduceMotion: p?.reduceMotion === true,
       highContrast: p?.highContrast === true,
-      currency: typeof p?.currency === "string" && CURRENCIES.some((c) => c.code === p.currency) ? p.currency : DEFAULT_SETTINGS.currency,
+      currency: typeof p?.currency === "string" && currencyByCode(p.currency) ? p.currency.toUpperCase() : DEFAULT_SETTINGS.currency,
       hideBalances: p?.hideBalances === true,
+      popups: p?.popups !== false,
+      sound: p?.sound !== false,
+      volume: typeof p?.volume === "number" && Number.isFinite(p.volume) ? Math.min(100, Math.max(0, Math.round(p.volume))) : DEFAULT_SETTINGS.volume,
     };
   } catch {
     return DEFAULT_SETTINGS;

@@ -1397,6 +1397,16 @@ html[data-motion="reduce"] [data-slot="button"] {
   .cut-btn.cut-btn-solid:not(:disabled):hover {
     --fill: color-mix(in srgb, var(--primary) 86%, var(--background));
   }
+  /* The action that cannot be undone (stopping a watch, see WatchCard): filled with the danger colour instead of the brand colour. */
+  .cut-btn.cut-btn-danger {
+    --edge: var(--destructive);
+    --fill: var(--destructive);
+    color: var(--background);
+    --cut: 14px;
+  }
+  .cut-btn.cut-btn-danger:not(:disabled):hover {
+    --fill: color-mix(in srgb, var(--destructive) 86%, var(--background));
+  }
   .cut-card::before,
   .cut-card::after,
   .cut-dialog::before,
@@ -1954,5 +1964,129 @@ html[data-motion="reduce"] .high-flash { display: none; }
   }
   80% {
     transform: translateX(0);
+  }
+}
+
+/* The bell in the notifications prompt's "Turn on" button (NotifyBanner) rings in a short burst, swinging from its top, then rests before it rings again. */
+.art-bell {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+  animation: art-bell 3.2s ease-in-out infinite;
+}
+@keyframes art-bell {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0);
+  }
+  54% {
+    transform: rotate(16deg);
+  }
+  58% {
+    transform: rotate(-14deg);
+  }
+  62% {
+    transform: rotate(11deg);
+  }
+  66% {
+    transform: rotate(-8deg);
+  }
+  70% {
+    transform: rotate(5deg);
+  }
+  74% {
+    transform: rotate(-2deg);
+  }
+  78% {
+    transform: rotate(0);
+  }
+}
+
+/* Sidebar icons (see AppShell): each makes a small movement when its link is hovered or focused. The eye looks about and blinks, the bell rings, the cog turns. */
+.nav-link .ico {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: center;
+}
+.nav-link:is(:hover, :focus-visible) .ico-pop {
+  transform: scale(1.2);
+}
+.nav-link:is(:hover, :focus-visible) .ico-spin {
+  transform: rotate(90deg);
+}
+.nav-link:is(:hover, :focus-visible) .ico-search {
+  transform: scale(1.12) rotate(-14deg) translate(-1px, 1px);
+}
+.nav-link:is(:hover, :focus-visible) .ico-bob {
+  transform: translateY(-2px);
+}
+.nav-link:is(:hover, :focus-visible) .ico-plug {
+  transform: translateX(3px);
+}
+.nav-link:is(:hover, :focus-visible) .ico-scan {
+  transform: scale(1.15) rotate(-8deg);
+}
+.nav-link .ico-ring {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+}
+.nav-link:is(:hover, :focus-visible) .ico-ring {
+  animation: nav-ring 0.8s ease-in-out 1;
+}
+.eye-idle .art-blink,
+.eye-idle .art-look {
+  animation-play-state: paused;
+}
+.nav-link:is(:hover, :focus-visible) .eye-idle .art-blink,
+.nav-link:is(:hover, :focus-visible) .eye-idle .art-look,
+.nav-link:is(:hover, :focus-visible) .art-blink,
+.nav-link:is(:hover, :focus-visible) .art-look {
+  animation-play-state: running;
+}
+@keyframes nav-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+/* In-app alert messages (see ToastHost): one slides in from the right edge, a thin line counts down how long it stays, and it slides back out. */
+.toast-in {
+  animation: toast-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes toast-in {
+  from {
+    translate: calc(100% + 1rem) 0;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+.toast-progress {
+  transform-origin: left;
+  animation: toast-progress linear both;
+}
+@keyframes toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
   }
 }

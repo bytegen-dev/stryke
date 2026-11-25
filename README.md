@@ -1,6 +1,6 @@
-# Replay Co-trader
+# Replay CoTrader
 
-The app side of Replay, meant for `app.replay.si`. Replay (the other project, `../dca-checker`) shows what you fumbled; this is the co-trader that learns from it: it watches your trades with you, scores the calls in the chats you give it, and tells you when your own rules say to act. Later it can trade for you, inside limits you sign, through Merrymen.
+The app side of Replay, meant for `app.replay.si`. Replay (the other project, `../dca-checker`) shows what you fumbled; this is the CoTrader that learns from it: it watches your trades with you, scores the calls in the chats you give it, and tells you when your own rules say to act. Later it can trade for you, inside limits you sign, through Merrymen.
 
 > You can't change the past. You can learn from it.
 
@@ -12,7 +12,7 @@ The app side of Replay, meant for `app.replay.si`. Replay (the other project, `.
 - **Accounts and credits** (`src/lib/accounts/`, `src/lib/credits/`, `src/lib/db/schema.ts`): an account per wallet, and an append-only credits ledger with holds, settling and idempotency keys. It has a version in memory and one on Postgres; both run the same test suite, and the Postgres one is tested on a real engine (PGlite). The tables are created on first use (`ensureSchema`).
 - **Shared price lookup** (`src/lib/prices/`): Birdeye first, GeckoTerminal after, saved per coin in the database. Copied from Replay; see below.
 
-- **The co-trader's rule engine** (`src/lib/cotrader/`): positions and your own rules (stop alert, trim levels, give-back, daily target and loss limit) in, once-only alerts out. It holds you to rules you set; it never says "you should sell" and never sells.
+- **The CoTrader's rule engine** (`src/lib/cotrader/`): positions and your own rules (stop alert, trim levels, give-back, daily target and loss limit) in, once-only alerts out. It holds you to rules you set; it never says "you should sell" and never sells.
 - **Wallet watching** (`src/lib/watch/`, `src/app/api/watch/`, `/watch`): watch any wallet you prove you control, by connecting it and signing a short message made for watching (up to three per account; a watch message cannot be used to sign in, or the other way round). A check reads only the transactions newer than the last one (Helius), rebuilds what the wallet holds from its whole trade record (first in, first out; airdrops held at zero cost), values it, runs your rules and stores any new alerts. The **first check of a wallet is silent**, so connecting does not flood you with alerts about old holdings; from then on a new trade shows up as "Watching ..." and rules speak when met. Dust and worthless airdrops are not watched. The page checks on open and every minute while it stays open, and can show browser notifications while open.
 
 - **Alerts that reach you** (`src/lib/push/`, `src/app/api/push/`, `public/sw.js`, `public/manifest.webmanifest`): web push, so an alert shows as a notification with the app closed. The app is installable (a manifest and a small service worker that only shows notifications and opens the app when tapped; it caches nothing). On iPhone, push only works once the page is added to the Home Screen. Subscriptions are saved per account; a browser the push service says is gone is forgotten; a batch of alerts is folded to at most three notifications.
@@ -34,7 +34,7 @@ pnpm test       # node's test runner, no network
 pnpm typecheck && pnpm lint
 ```
 
-Copy `.env.example` to `.env.local`. `HELIUS_API_KEY` is needed for wallet watching (without it the check route answers 503). Without `BIRDEYE_API_KEY` prices come from GeckoTerminal alone (slower, tighter limits). Without `DATABASE_URL` accounts and credits are kept in memory and lost when the server restarts. `AUTH_SECRET` (32 or more characters) signs sessions and sign-in messages: it must be set in production, and locally a temporary one is made for each run, which signs everyone out on restart.
+Copy `.env.example` to `.env.local`. `HELIUS_API_KEY` is needed for wallet watching (without it the check route answers 503). Without `BIRDEYE_API_KEY` prices come from GeckoTerminal alone (slower, tighter limits). Without `DATABASE_URL`, development keeps accounts, watched wallets, alerts and notification subscriptions in a local Postgres (PGlite) in `.data/postgres`, so they survive a restart; production needs a Neon `DATABASE_URL`. `AUTH_SECRET` (32 or more characters) signs sessions and sign-in messages: it must be set in production, and locally without one a temporary secret is made for each run, which signs everyone out on restart, so set one in `.env.local` too.
 
 ## How it relates to Replay
 

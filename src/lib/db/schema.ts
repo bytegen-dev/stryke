@@ -47,7 +47,7 @@ export const SCHEMA: string[] = [
     provider    text NOT NULL,
     created_at  timestamptz NOT NULL DEFAULT now()
   )`,
-  // A wallet an account has asked the co-trader to watch, with its rules, what was read from the chain, and what the engine remembers between checks.
+  // A wallet an account has asked the CoTrader to watch, with its rules, what was read from the chain, and what the engine remembers between checks.
   `CREATE TABLE IF NOT EXISTS watched_wallets (
     id            text PRIMARY KEY,
     account_id    text NOT NULL REFERENCES accounts (id),

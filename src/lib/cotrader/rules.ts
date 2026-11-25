@@ -1,7 +1,7 @@
 import { shortMint } from "../format.ts";
 
 /**
- * The co-trader's brain: your positions and your own rules go in, the alerts those rules call for come out. It is plain logic, with no network and no clock of its
+ * The CoTrader's brain: your positions and your own rules go in, the alerts those rules call for come out. It is plain logic, with no network and no clock of its
  * own (the caller says what a position is worth and what time it is), so every rule is tested on its own.
  *
  * The alerts hold you to what you set. They say "your rule was +100%, this is at +112%", not "you should sell": the rules are yours, the engine only notices when one

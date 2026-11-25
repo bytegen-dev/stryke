@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HIDDEN, showMoney, type Rates } from "../src/lib/displayMoney.ts";
+import { currencyByCode, filterCurrencies, flagFor } from "../src/lib/currencies.ts";
 import { DEFAULT_SETTINGS, parseSettings, resolveTheme } from "../src/lib/settings.ts";
 
-const rates: Rates = { solUsd: 200, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150 } };
+const rates: Rates = { solUsd: 200, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150, KRW: 1400 } };
 
 test("stored settings are read back, and anything unknown falls back to the defaults", () => {
   assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(parseSettings("not json"), DEFAULT_SETTINGS);
-  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", hideBalances: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", hideBalances: true });
+  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", hideBalances: true, popups: false, sound: false, volume: 25 })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", hideBalances: true, popups: false, sound: false, volume: 25 });
   assert.deepEqual(parseSettings(JSON.stringify({ theme: "neon", currency: "XXX", hideBalances: "yes" })), DEFAULT_SETTINGS);
   assert.equal(parseSettings(JSON.stringify({ currency: "SOL" })).currency, "SOL");
 });
@@ -39,4 +40,34 @@ test("without rates, or for a currency with no rate, the amount stays in SOL rat
 test("hiding balances shows dots whatever the currency", () => {
   assert.equal(showMoney(1.5, { currency: "USD", rates, hide: true }), HIDDEN);
   assert.equal(showMoney(1.5, { currency: "SOL", rates: null, hide: true }), HIDDEN);
+});
+
+test("a currency with no minor unit is shown whole, and the others keep their cents", () => {
+  assert.equal(showMoney(1, { currency: "KRW", rates }), "₩280,000");
+  assert.equal(showMoney(0.0001, { currency: "KRW", rates }), "₩28");
+  assert.equal(showMoney(1, { currency: "EUR", rates }), "€180.00");
+});
+
+test("currencies are found by code, name, symbol or the start of a word, and each has its flag", () => {
+  assert.equal(filterCurrencies("")[0].code, "SOL");
+  assert.equal(filterCurrencies("ngn")[0].code, "NGN");
+  assert.equal(filterCurrencies("naira")[0].code, "NGN");
+  assert.equal(filterCurrencies("₦")[0].code, "NGN");
+  assert.ok(filterCurrencies("south").some((c) => c.code === "ZAR"));
+  assert.deepEqual(filterCurrencies("zzzz"), []);
+  assert.equal(flagFor("NGN"), "🇳🇬");
+  assert.equal(flagFor("eur"), "🇪🇺");
+  assert.equal(flagFor("SOL"), "");
+  assert.equal(currencyByCode("usd")?.name, "US Dollar");
+  assert.equal(currencyByCode("XXX"), undefined);
+});
+
+test("the pop-up and sound settings default to on at a moderate volume, and a volume is kept in range", () => {
+  assert.deepEqual([DEFAULT_SETTINGS.popups, DEFAULT_SETTINGS.sound, DEFAULT_SETTINGS.volume], [true, true, 60]);
+  assert.equal(parseSettings(JSON.stringify({ volume: 250 })).volume, 100);
+  assert.equal(parseSettings(JSON.stringify({ volume: -5 })).volume, 0);
+  assert.equal(parseSettings(JSON.stringify({ volume: "loud" })).volume, 60);
+  assert.equal(parseSettings(JSON.stringify({ volume: 33.4 })).volume, 33);
+  assert.equal(parseSettings(JSON.stringify({ popups: false })).popups, false);
+  assert.equal(parseSettings(JSON.stringify({ sound: false })).sound, false);
 });

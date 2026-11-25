@@ -46,7 +46,7 @@ function SoonCard({ logo, Icon, name, text }: Item) {
   );
 }
 
-/** The Connections screen: the agents and services the co-trader will work with, and the keys and webhooks for your own tools. None of it is ready yet. */
+/** The Connections screen: the agents and services the CoTrader will work with, and the keys and webhooks for your own tools. None of it is ready yet. */
 export function ConnectionsPanel() {
   return (
     <div className="flex flex-col gap-6">

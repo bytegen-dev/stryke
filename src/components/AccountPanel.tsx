@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ConnectButton, SESSION_EVENT } from "@/components/ConnectButton";
 import { Pill } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
+import { AccountSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
 import { SIGNOUT_EVENT } from "@/lib/privy/client.ts";
@@ -29,7 +30,7 @@ export function AccountPanel() {
     }
   }
 
-  if (me === undefined) return <p className="animate-pulse text-sm text-muted-foreground">Loading&hellip;</p>;
+  if (me === undefined) return <AccountSkeleton />;
   if (me === null) {
     return (
       <section className="flex max-w-xl flex-col gap-4 border border-border bg-secondary p-5 sm:p-6" aria-label="Sign in">
@@ -69,7 +70,7 @@ export function AccountPanel() {
                 {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               </button>
             </div>
-            <p className="text-sm text-muted-foreground">Your co-trader account</p>
+            <p className="text-sm text-muted-foreground">Your CoTrader account</p>
           </div>
         </div>
         <dl className="flex flex-col divide-y divide-border/60 border-y border-border/60 text-sm">

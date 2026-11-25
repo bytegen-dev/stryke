@@ -2,10 +2,11 @@
 
 import { BellRing } from "lucide-react";
 import Link from "next/link";
-import { InstallButton } from "@/components/InstallButton";
+import { Settings } from "lucide-react";
 import { EmptyState, Pill, Section } from "@/components/kit/kit";
-import { NotifyToggle } from "@/components/NotifyToggle";
+import { NotifyBanner } from "@/components/NotifyToggle";
 import { SignInGate } from "@/components/SignInGate";
+import { AlertsSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
 import { useWatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
@@ -96,27 +97,14 @@ export function AlertsPanel() {
   const me = useMe();
   const { data, now, failed } = useWatchData(me !== undefined && me !== null);
 
-  if (me === undefined) return <p className="animate-pulse text-sm text-muted-foreground">Loading&hellip;</p>;
+  if (me === undefined) return <AlertsSkeleton />;
   if (me === null) return <SignInGate text="Connect first, so alerts are kept for you and can reach you." />;
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Notifications" className="flex flex-col gap-3 border border-border bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex items-start gap-3">
-          <div className="grid size-9 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
-            <BellRing className="size-4" strokeWidth={1.75} aria-hidden />
-          </div>
-          <div className="flex flex-col gap-1">
-            <h2 className="text-base font-bold">Get them when the app is closed</h2>
-            <p className="text-xs leading-relaxed text-muted-foreground">Notifications arrive on this device. Installing the app to your home screen makes them reliable on a phone.</p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-1 sm:items-end">
-          <NotifyToggle />
-          <InstallButton />
-        </div>
-      </section>
+      <NotifyBanner />
 
+      {!data && !failed && <AlertsSkeleton />}
       {failed && !data && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">Couldn&rsquo;t load your alerts. Check your connection and reopen this screen.</p>}
       {data && (
         <Section title="All alerts" icon={BellRing}>
@@ -126,7 +114,7 @@ export function AlertsPanel() {
             empty={
               data.watches.length === 0 ? (
                 <>
-                  <Link href="/watch" className="font-bold text-primary underline-offset-4 hover:underline">Watch a wallet</Link> and set your rules. Alerts show here when one is met.
+                  <Link href="/watch?add=1" className="font-bold text-primary underline-offset-4 hover:underline">Add a wallet</Link> and set your rules. Alerts show here when one is met.
                 </>
               ) : (
                 "When one of your rules is met, or a watched wallet opens a new position, it shows here."
@@ -135,6 +123,10 @@ export function AlertsPanel() {
           />
         </Section>
       )}
+
+      <Link href="/settings?highlight=notifications" className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+        <Settings className="size-4" aria-hidden /> Manage notifications in Settings
+      </Link>
     </div>
   );
 }

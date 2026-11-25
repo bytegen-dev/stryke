@@ -1,0 +1,13 @@
+/** Where Replay's documentation lives. The CoTrader and Replay share one set of docs; these are the pages the app points to. */
+export const DOCS = "https://replay.bytegen.dev/docs";
+export const docsUrl = (path = "") => `${DOCS}${path}`;
+
+export const DOC_PAGES = {
+  overview: docsUrl("/cotrader"),
+  safety: docsUrl("/cotrader/safety"),
+  watching: docsUrl("/cotrader/watching"),
+  scorecard: docsUrl("/cotrader/call-scorecard"),
+  tokens: docsUrl("/cotrader/tokens"),
+  settings: docsUrl("/cotrader/settings"),
+  connections: docsUrl("/cotrader/connections"),
+} as const;

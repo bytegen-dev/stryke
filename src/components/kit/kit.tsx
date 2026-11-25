@@ -39,9 +39,9 @@ export function StatTile({ icon: Icon, label, value, tone, hint }: { icon: Lucid
 }
 
 /** A box with a titled header, for a group of related things. */
-export function Section({ icon: Icon, title, action, children, className }: { icon?: LucideIcon; title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Section({ icon: Icon, title, action, children, className, id }: { icon?: LucideIcon; title: string; action?: ReactNode; children: ReactNode; className?: string; /** An anchor, so a link can scroll to this box and light it. */ id?: string }) {
   return (
-    <section aria-label={title} className={cn("flex flex-col border border-border bg-secondary", className)}>
+    <section id={id} aria-label={title} className={cn("flex flex-col border border-border bg-secondary", className)}>
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <h2 className="flex items-center gap-2 text-base font-bold">
           {Icon && <Icon className="size-4 text-primary" strokeWidth={1.75} aria-hidden />} {title}
@@ -77,19 +77,19 @@ export function Toggle({ on, onChange, label, className }: { on: boolean; onChan
 }
 
 /** One setting as a line: what it is and what it does on the left, the control on the right. */
-export function SettingRow({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
+export function SettingRow({ title, text, children }: { title: string; text?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 border-b border-border/60 px-4 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div className="flex min-w-0 flex-col gap-0.5">
         <h3 className="text-sm font-bold">{title}</h3>
-        {text && <p className="text-xs leading-relaxed text-muted-foreground">{text}</p>}
+        {text && <div className="text-xs leading-relaxed text-muted-foreground">{text}</div>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
   );
 }
 
-/** The eye of the co-trader: it looks left and right and blinks now and then. It is the same shape as the Lucide eye, so it sits where that icon did. */
+/** The eye of the CoTrader: it looks left and right and blinks now and then. It is the same shape as the Lucide eye, so it sits where that icon did. */
 export function AnimatedEye({ className, strokeWidth = 1.5 }: { className?: string; strokeWidth?: number }) {
   return (
     <svg viewBox="0 0 24 24" className={cn("overflow-visible", className)} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable={false}>
@@ -99,4 +99,9 @@ export function AnimatedEye({ className, strokeWidth = 1.5 }: { className?: stri
       </g>
     </svg>
   );
+}
+
+/** A keyboard key as a small keycap: a square box with the key in it. Used for shortcuts (⌘ K), which are written as one keycap per key. */
+export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
+  return <kbd className={cn("inline-grid h-7 min-w-7 place-items-center border border-input bg-secondary px-1.5 font-mono text-sm font-bold leading-none text-foreground shadow-[0_1px_0_0_var(--border)]", className)}>{children}</kbd>;
 }

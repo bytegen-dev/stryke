@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPriceLookup } from "@/lib/prices/live.ts";
 import { SOL_MINT } from "@/lib/prices/prices.ts";
-import { CURRENCIES } from "@/lib/settings.ts";
+import { CURRENCIES } from "@/lib/currencies.ts";
 
 /** What is needed to show SOL amounts in other currencies: the dollar price of SOL (kept a minute) and the day's exchange rates (kept an hour). */
 interface Cache {

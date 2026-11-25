@@ -1,7 +1,8 @@
 "use client";
 
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellOff, BellRing } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type State = "checking" | "hidden" | "unsupported" | "needs-install" | "denied" | "off" | "on";
 
@@ -15,10 +16,10 @@ function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
 const post = (url: string, body?: unknown) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
 
 /**
- * Turning push notifications on and off for this browser. They reach the person with the app closed. On an iPhone they only work once the page has been added to
- * the Home Screen, so it says so there. Nothing is shown when the server has no push keys (it is not set up), and nothing is subscribed without the person's say-so.
+ * Push notifications for this browser: whether they are available, on or off, and how to turn them on and off. They reach the person with the app closed. On an iPhone
+ * they only work once the page has been added to the Home Screen. Nothing is subscribed without the person's say-so.
  */
-export function NotifyToggle() {
+function usePush() {
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -89,13 +90,43 @@ export function NotifyToggle() {
     setNote(null);
     try {
       const res = await post("/api/push/test");
-      setNote(res.ok ? "Sent. It should arrive in a moment." : res.status === 429 ? "Too many tests. Try again in a few minutes." : "Couldn't send the test.");
+      const j = (await res.json().catch(() => null)) as { error?: unknown } | null;
+      setNote(res.ok ? "Sent. If nothing appears, check that your computer's notifications are on for this browser and that Focus or Do Not Disturb is off." : res.status === 429 ? "Too many tests. Try again in a few minutes." : typeof j?.error === "string" ? j.error : "Couldn't send the test.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (state === "checking" || state === "hidden") return null;
+  return { state, busy, note, turnOn, turnOff, test };
+}
+
+/** A prompt at the top of Alerts, shown only while there is something to do: notifications are available but off. Once they are on, or cannot be, it is gone. */
+export function NotifyBanner() {
+  const { state, busy, note, turnOn } = usePush();
+  if (state !== "off" && state !== "needs-install") return null;
+  return (
+    <section aria-label="Notifications" className="flex flex-wrap items-center gap-x-4 gap-y-3 border border-primary/30 bg-primary/5 px-4 py-3.5">
+      <div className="grid size-9 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
+        <BellRing className="size-4" strokeWidth={1.75} aria-hidden />
+      </div>
+      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+        <p className="text-sm font-bold">Get alerts on this device</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{state === "needs-install" ? "On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen), then open it from there." : "A notification when one of your rules is met, even when the app is closed."}</p>
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      </div>
+      {state === "off" && (
+        <button type="button" onClick={() => void turnOn()} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-10 shrink-0 items-center gap-2 px-5 text-sm font-bold whitespace-nowrap disabled:opacity-60">
+          <Bell className="art-bell size-4" aria-hidden /> Turn on
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** The full control, for Settings: on or off, a test, and why it cannot be turned on when it cannot. */
+export function NotifyToggle() {
+  const { state, busy, note, turnOn, turnOff, test } = usePush();
+  if (state === "checking") return <Skeleton className="h-5 w-44" />;
   const link = "inline-flex items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary disabled:opacity-60";
   return (
     <div className="flex flex-col items-end gap-1 text-right">
@@ -117,6 +148,7 @@ export function NotifyToggle() {
       )}
       {state === "denied" && <span className="max-w-xs text-xs text-muted-foreground">Notifications are blocked for this site. Allow them in your browser&rsquo;s settings to turn them on.</span>}
       {state === "needs-install" && <span className="max-w-xs text-xs text-muted-foreground">On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen), then open it from there to turn notifications on.</span>}
+      {state === "hidden" && <span className="max-w-xs text-xs text-muted-foreground">Notifications aren&rsquo;t available right now.</span>}
       {state === "unsupported" && <span className="max-w-xs text-xs text-muted-foreground">This browser can&rsquo;t show notifications.</span>}
       {note && (
         <span role="status" className="max-w-xs text-xs text-muted-foreground">

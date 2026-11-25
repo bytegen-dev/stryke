@@ -1,13 +1,15 @@
 "use client";
 
-import { Wallet } from "lucide-react";
+import { ExternalLink, Info, Wallet } from "lucide-react";
 import { useState } from "react";
+import { Hint } from "@/components/Hint";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWallets } from "@/components/useWallets";
 import { shortMint } from "@/lib/format.ts";
+import { DOC_PAGES } from "@/lib/links.ts";
 import { WalletCancelled, type WalletOption } from "@/lib/wallet/standard.ts";
 
 /**
@@ -78,14 +80,23 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
 
   return (
     <Modal open={open} onClose={onClose} title="Add a wallet">
-      <p className="text-sm leading-relaxed text-muted-foreground">The co-trader reads a wallet&rsquo;s trades and tells you when your rules are met. It only reads: it can never move anything.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">Add the wallet you trade with, or one you wish to track. The CoTrader reads its trades and tells you when your rules are met. It only reads: it can never move anything.</p>
 
       <div className="flex flex-col gap-3">
         <button type="button" onClick={connect} disabled={busy} aria-expanded={wallets.length > 1 ? choosing : undefined} className="cut-btn cut-btn-solid inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
           {busy ? <MarkLoader className="size-4" /> : <Wallet className="size-4" aria-hidden />}
           Connect your wallet and sign
         </button>
-        <p className="text-center text-xs text-muted-foreground">Signing a short message shows the wallet is yours. It sends no transaction and costs nothing.</p>
+        <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+          <Hint text="Signing sends no transaction and costs nothing. It only shows you control the wallet." className="inline-flex items-center no-underline">
+            <Info className="size-3.5" aria-label="More about signing" />
+          </Hint>
+          Free to sign. Proves the wallet is yours.
+        </p>
+        <a href={DOC_PAGES.safety} target="_blank" rel="noopener noreferrer" className="mx-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+          Is this safe? Read the docs <ExternalLink className="size-3" aria-hidden />
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
 
         {choosing && (
           <div role="group" aria-label="Choose a wallet" className="flex flex-col gap-1 border border-border bg-popover p-2">

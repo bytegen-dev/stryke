@@ -1,0 +1,230 @@
+"use client";
+
+import { ArrowLeft, ArrowLeftRight, Check, Copy, ExternalLink, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { LineChart, DOWN, UP } from "@/components/LineChart";
+import { Pill, Section, StatTile } from "@/components/kit/kit";
+import { TokenSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PositionRows } from "@/components/PositionRows";
+import { TokenLogo } from "@/components/TokenLogo";
+import { useMe } from "@/components/useMe";
+import { useWatchData } from "@/components/useWatchData";
+import { ago } from "@/lib/ago.ts";
+import { shortMint } from "@/lib/format.ts";
+import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
+import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
+import type { TokenInfo } from "@/lib/tokens/info.ts";
+import { cn } from "@/lib/utils";
+
+type Load<T> = { state: "loading" } | { state: "ok"; value: T } | { state: "none"; message: string } | { state: "error"; message: string };
+
+async function getJson<T>(url: string): Promise<Load<T>> {
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    const j = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+    if (res.ok && j) return { state: "ok", value: j };
+    if (res.status === 404) return { state: "none", message: j?.error ?? "Not found." };
+    return { state: "error", message: j?.error ?? "Couldn't load this right now." };
+  } catch {
+    return { state: "error", message: "Couldn't reach the server. Check your connection." };
+  }
+}
+
+const toneOf = (n: number | null) => (n === null ? "muted" : n >= 0 ? "good" : "bad");
+
+/** The chart for a range, with its tabs. */
+function PriceChart({ mint, symbol }: { mint: string; symbol: string }) {
+  const [range, setRange] = useState<Range>("1D");
+  const [chart, setChart] = useState<Load<{ points: ChartPoint[]; change: number | null }>>({ state: "loading" });
+
+  useEffect(() => {
+    let alive = true;
+    void getJson<{ points: ChartPoint[]; change: number | null }>(`/api/tokens/${mint}/chart?range=${range}`).then((r) => alive && setChart(r));
+    return () => {
+      alive = false;
+    };
+  }, [mint, range]);
+
+  const pick = (r: Range) => {
+    setChart({ state: "loading" });
+    setRange(r);
+  };
+  const points = chart.state === "ok" ? chart.value.points : [];
+  const change = chart.state === "ok" ? chart.value.change : null;
+
+  return (
+    <Section title="Price" icon={TrendingUp} action={change !== null ? <Pill tone={toneOf(change)}>{fmtChange(change)} over {range}</Pill> : undefined}>
+      <div className="flex flex-col gap-3 p-4">
+        <div role="tablist" aria-label="Chart range" className="flex items-center gap-1">
+          {RANGES.map((r) => (
+            <button key={r} type="button" role="tab" aria-selected={r === range} onClick={() => pick(r)} className={cn("h-8 px-3 text-xs font-bold transition-colors", r === range ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+              {r}
+            </button>
+          ))}
+        </div>
+        {chart.state === "loading" && <Skeleton className="h-72 w-full" role="status" aria-label="Loading the chart" />}
+        {chart.state === "ok" && points.length < 2 && <p className="grid h-72 place-items-center text-center text-sm text-muted-foreground">No price history for {range} yet. A new token may not have enough trades.</p>}
+        {chart.state === "ok" && points.length >= 2 && (
+          <LineChart series={[{ key: "price", label: symbol || "Price", points, area: true, color: (change ?? 0) >= 0 ? UP : DOWN }]} yFormat={fmtPrice} withClock={range === "1D" || range === "7D"} height={288} ariaLabel={`${symbol || "Token"} price over ${range}`} />
+        )}
+        {(chart.state === "error" || chart.state === "none") && (
+          <p role="alert" className="grid h-72 place-items-center text-center text-sm text-muted-foreground">
+            {chart.message}
+          </p>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+/** A token's page: who it is and what it costs, its chart, the numbers behind it, where it is traded, what you hold of it, and (coming soon) a way to trade it. */
+export function TokenPanel({ mint }: { mint: string }) {
+  const me = useMe();
+  const router = useRouter();
+  const [info, setInfo] = useState<Load<TokenInfo>>({ state: "loading" });
+  const [copied, setCopied] = useState(false);
+  const { data, now } = useWatchData(Boolean(me));
+  const [tries, setTries] = useState(0);
+
+  const load = useCallback(() => {
+    setInfo({ state: "loading" });
+    setTries((t) => t + 1);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    void getJson<{ info: TokenInfo }>(`/api/tokens/${mint}`).then((r) => alive && setInfo(r.state === "ok" ? { state: "ok", value: r.value.info } : r));
+    // The price moves, so the details are read again every half minute while the page is in view.
+    const timer = setInterval(() => document.visibilityState === "visible" && void getJson<{ info: TokenInfo }>(`/api/tokens/${mint}`).then((r) => alive && r.state === "ok" && setInfo({ state: "ok", value: r.value.info })), 30_000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [mint, tries]);
+
+  const back = (
+    <button type="button" onClick={() => router.back()} className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+      <ArrowLeft className="size-4" aria-hidden /> Back
+    </button>
+  );
+
+  if (info.state === "loading")
+    return (
+      <div className="flex flex-col gap-6">
+        {back}
+        <TokenSkeleton />
+      </div>
+    );
+
+  if (info.state !== "ok")
+    return (
+      <div className="flex flex-col gap-6">
+        {back}
+        <Section title={info.state === "none" ? "No trading found" : "Couldn't load this token"} icon={Search}>
+          <div className="flex flex-col items-start gap-3 p-4">
+            <p className="text-sm leading-relaxed text-muted-foreground">{info.state === "none" ? "No trading pool was found for this address. The token may be new, may not be trading yet, or the address may not be a token." : info.message}</p>
+            <p className="break-all text-xs text-muted-foreground">{mint}</p>
+            {info.state === "error" && (
+              <button type="button" onClick={load} className="cut-btn cut-btn-solid inline-flex h-10 items-center px-5 text-sm font-bold">
+                Try again
+              </button>
+            )}
+          </div>
+        </Section>
+      </div>
+    );
+
+  const t = info.value;
+  const held = (data?.watches ?? []).flatMap((w) => w.view.filter((p) => p.mint === mint).map((p) => ({ ...p, unit: w.unit })));
+  const links = [...t.links, ...(t.topPool?.url ? [{ label: "DexScreener", url: t.topPool.url }] : []), { label: "Solscan", url: `https://solscan.io/token/${mint}` }];
+
+  return (
+    <div className="flex flex-col gap-6">
+      {back}
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <TokenLogo logo={t.logo} mint={t.mint} size={56} />
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{t.name}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span className="font-bold text-foreground">{t.symbol}</span>
+              <button
+                type="button"
+                onClick={() => void navigator.clipboard?.writeText(mint).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
+                aria-label="Copy the token address"
+                title={mint}
+                className="inline-flex items-center gap-1 text-xs transition-colors hover:text-primary"
+              >
+                {shortMint(mint)} {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(t.priceUsd)}</span>
+          <Pill tone={toneOf(t.change.h24)}>{fmtChange(t.change.h24)} today</Pill>
+        </div>
+      </div>
+
+      <PriceChart mint={mint} symbol={t.symbol} />
+
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Layers} label="Market cap" value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? `${fmtCompactUsd(t.fdv)} fully diluted` : undefined} />
+        <StatTile icon={Wallet} label="Liquidity" value={fmtCompactUsd(t.liquidityUsd)} hint={`${t.pools} pool${t.pools === 1 ? "" : "s"}`} />
+        <StatTile icon={TrendingUp} label="24h volume" value={fmtCompactUsd(t.volume24h)} />
+        <StatTile icon={Link2} label="Created" value={t.createdAt ? ago(Math.floor(t.createdAt / 1000), now).replace(" ago", "") : "n/a"} hint={t.createdAt ? "since its first pool" : undefined} />
+      </dl>
+
+      <Section title="Moves" icon={TrendingUp}>
+        <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
+          {([["5 minutes", t.change.m5], ["1 hour", t.change.h1], ["6 hours", t.change.h6], ["24 hours", t.change.h24]] as const).map(([label, v]) => (
+            <div key={label} className="flex flex-col gap-1">
+              <span className="text-xs text-muted-foreground">{label}</span>
+              <Pill tone={toneOf(v)} className="w-fit">
+                {fmtChange(v)}
+              </Pill>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {held.length > 0 && (
+        <Section title="You hold this" icon={Wallet}>
+          <div className="px-4">
+            <PositionRows positions={held} now={now} />
+          </div>
+        </Section>
+      )}
+
+      {/* Trading from here is not built yet. It will need a connected wallet and the person's own approval of each trade; until then this says so rather than offering a button that does nothing. */}
+      <section aria-label="Trade" className="flex gap-3 border border-border bg-secondary p-4 opacity-60">
+        <div className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground">
+          <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden />
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-bold">Trade {t.symbol}</h2>
+            <Pill>Coming soon</Pill>
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">Soon you will be able to trade from here with the wallet you connect. Every trade is approved by you in your wallet; nothing moves without your signature.</p>
+        </div>
+      </section>
+
+      <Section title="Links" icon={ExternalLink}>
+        <ul className="flex flex-wrap gap-2 p-4">
+          {links.map((l) => (
+            <li key={l.label}>
+              <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
+                {l.label} <ExternalLink className="size-3.5 opacity-60" aria-hidden />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </div>
+  );
+}

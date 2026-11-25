@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { AddWalletDialog } from "@/components/AddWalletDialog";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, Pill, StatTile, Toggle } from "@/components/kit/kit";
+import { Modal } from "@/components/kit/Modal";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { PositionRows } from "@/components/PositionRows";
+import { WatchSkeleton } from "@/components/skeletons";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Input } from "@/components/ui/input";
 import { useMoney } from "@/components/SettingsProvider";
@@ -29,7 +31,7 @@ interface Data {
 const offset = () => -new Date().getTimezoneOffset();
 
 /**
- * The co-trader's watch page: pick a wallet to watch, set your own rules, and see the positions it found and the alerts the rules have raised. The page checks the
+ * The CoTrader's watch page: pick a wallet to watch, set your own rules, and see the positions it found and the alerts the rules have raised. The page checks the
  * wallet when it opens and every minute while it stays open (a check reads only what is new); the scheduler and Helius webhooks check it when the page is closed, and
  * alerts reach the person as push notifications.
  */
@@ -44,12 +46,15 @@ export function WatchPanel() {
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/watch", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setError("Couldn't load your wallets. Check your connection and try again.");
+        return;
+      }
       const next = (await res.json()) as Data;
       setData(next);
       setNow(Math.floor(Date.now() / 1000));
     } catch {
-      /* the next check tries again */
+      setError("Couldn't load your wallets. Check your connection and try again."); // the next check tries again
     }
   }, []);
 
@@ -86,6 +91,14 @@ export function WatchPanel() {
     };
   }, [signedIn, load, check]);
 
+  // "/watch?add=1" (the Overview's button) opens the dialog straight away, and then drops the mark from the address so a reload does not open it again.
+  useEffect(() => {
+    if (!signedIn || typeof window === "undefined" || !new URLSearchParams(window.location.search).has("add")) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const id = setTimeout(() => setAdding(true), 0);
+    return () => clearTimeout(id);
+  }, [signedIn]);
+
   /** A wallet was added (the dialog did it): show it and read it straight away. */
   async function added() {
     await load();
@@ -97,12 +110,12 @@ export function WatchPanel() {
     await load();
   }
 
-  if (me === undefined) return <p className="animate-pulse text-sm text-muted-foreground">Loading&hellip;</p>;
+  if (me === undefined) return <WatchSkeleton />;
   if (me === null) {
     return (
       <section className="flex max-w-xl flex-col gap-4 border border-border bg-secondary p-5 sm:p-6" aria-label="Sign in">
         <h2 className="text-lg font-bold">Connect your wallet to start</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">The co-trader watches a wallet for you. Connect yours first, so your wallets and rules are kept for you.</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">The CoTrader watches a wallet for you. Connect yours first, so your wallets and rules are kept for you.</p>
         <ConnectButton align="start" />
       </section>
     );
@@ -116,18 +129,20 @@ export function WatchPanel() {
         </p>
       )}
 
+      {data === null && !error && <WatchSkeleton />}
+
       {data !== null && data.watches.length === 0 ? (
         <div className="cut-card">
           <EmptyState
             icon={Wallet}
-            title="Which wallet do you trade with?"
+            title="Which wallet do you trade with, or wish to track?"
             action={
               <button type="button" onClick={() => setAdding(true)} className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
-                <Plus className="size-4" aria-hidden /> Add wallet
+                <Plus className="size-4" aria-hidden /> Add a wallet
               </button>
             }
           >
-            Add it and the co-trader reads its history, learns what you hold, and tells you when your own rules are met.
+            Add it and the CoTrader reads its history, learns what it holds, and tells you when your own rules are met.
           </EmptyState>
         </div>
       ) : (
@@ -137,7 +152,7 @@ export function WatchPanel() {
               {data.watches.length} of {data.max} wallets
             </p>
             <button type="button" onClick={() => setAdding(true)} disabled={data.watches.length >= data.max} title={data.watches.length >= data.max ? `You can watch up to ${data.max} wallets` : undefined} className="cut-btn cut-btn-solid inline-flex h-10 items-center gap-2 px-5 text-sm font-bold disabled:opacity-50">
-              <Plus className="size-4" aria-hidden /> Add wallet
+              <Plus className="size-4" aria-hidden /> Add a wallet
             </button>
           </div>
         )
@@ -158,6 +173,7 @@ const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.d
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
 export function WatchCard({ watch, now, checking, onCheck, onStop, onSaved }: { watch: PublicWatch; now: number; checking: boolean; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
   const [tab, setTab] = useState<"positions" | "rules">("positions");
+  const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
   const first = watch.checkedAt === null;
   const on = rulesOn(watch.rules);
@@ -207,7 +223,7 @@ export function WatchCard({ watch, now, checking, onCheck, onStop, onSaved }: { 
           <button type="button" onClick={onCheck} disabled={checking} className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary disabled:opacity-60">
             {checking ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4" aria-hidden />} Check now
           </button>
-          <button type="button" onClick={onStop} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+          <button type="button" onClick={() => setConfirming(true)} className="text-sm font-bold text-destructive underline underline-offset-4 transition-opacity hover:opacity-80">
             Stop watching
           </button>
         </div>
@@ -244,6 +260,27 @@ export function WatchCard({ watch, now, checking, onCheck, onStop, onSaved }: { 
           <RulesForm watch={watch} onSaved={onSaved} />
         )}
       </div>
+
+      <Modal open={confirming} onClose={() => setConfirming(false)} title="Stop watching this wallet?">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <span className="font-bold text-foreground" title={watch.wallet}>{shortMint(watch.wallet)}</span> will no longer be followed. Its positions, your rules for it and the alerts it raised are removed. This cannot be undone, but you can add the wallet again later and set its rules afresh. Nothing in the wallet itself changes.
+        </p>
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <button type="button" onClick={() => setConfirming(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
+            Keep watching
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setConfirming(false);
+              onStop();
+            }}
+            className="cut-btn cut-btn-danger inline-flex h-11 items-center px-6 text-sm font-bold"
+          >
+            Stop watching
+          </button>
+        </div>
+      </Modal>
     </section>
   );
 }
@@ -301,7 +338,7 @@ const FieldLine = ({ label, children }: { label: string; children: React.ReactNo
 /** What a switched-on rule starts with, until the person types their own number. */
 const STARTS = { stop: "30", giveBack: "40", target: "2", loss: "1" };
 
-/** Your rules. They are yours: the co-trader tells you when one is met, once, and never sells for you. Each has a switch; saved with the button, and only valid numbers are kept by the server. */
+/** Your rules. They are yours: the CoTrader tells you when one is met, once, and never sells for you. Each has a switch; saved with the button, and only valid numbers are kept by the server. */
 export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () => void }) {
   const r = watch.rules;
   const [vals, setVals] = useState({ stop: toText(r.stopAlertPct), giveBack: toText(r.giveBackPct), target: toText(r.dailyTarget), loss: toText(r.dailyMaxLoss) });
@@ -365,7 +402,7 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
         if (!blocked) void save();
       }}
     >
-      <p className="text-sm leading-relaxed text-muted-foreground">These are your rules. The co-trader tells you when one is met, once. It never sells for you. Switch on the ones you want.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">These are your rules. The CoTrader tells you when one is met, once. It never sells for you. Switch on the ones you want.</p>
 
       <Group title="Alerts on each coin">
         <div className="grid gap-3 lg:grid-cols-2">

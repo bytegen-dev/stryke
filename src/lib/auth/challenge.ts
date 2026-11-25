@@ -15,8 +15,8 @@ const tag = (secret: string, purpose: Purpose, domain: string, address: string, 
   createHmac("sha256", secret).update(`${purpose}|${domain}|${address}|${random}|${expiresAt}`).digest("base64url").slice(0, 22);
 
 const LINES: Record<Purpose, { header: string; body: string }> = {
-  signin: { header: "wants you to sign in with your Solana account:", body: "Sign in to Replay Co-trader. This only proves the wallet is yours: it sends no transaction and costs nothing." },
-  watch: { header: "wants you to prove you control this Solana account:", body: "Prove this wallet is yours so Replay Co-trader can watch it. It sends no transaction and costs nothing." },
+  signin: { header: "wants you to sign in with your Solana account:", body: "Sign in to Replay CoTrader. This only proves the wallet is yours: it sends no transaction and costs nothing." },
+  watch: { header: "wants you to prove you control this Solana account:", body: "Prove this wallet is yours so Replay CoTrader can watch it. It sends no transaction and costs nothing." },
 };
 
 export interface Challenge {

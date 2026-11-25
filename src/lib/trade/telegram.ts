@@ -5,7 +5,7 @@ import { isSolanaAddress } from "../base58.ts";
  * the chat mentioned, who mentioned it first, and when. That first mention is the call: later mentions (people repeating it, bots echoing the address) are not
  * new calls, so a coin is counted once, for the person who brought it.
  *
- * It runs in the visitor's browser: the chat text never leaves their device. Only the coin addresses, the times and the names of the callers go on to be priced.
+ * It runs in the visitor's browser: the chat text never leaves their device. Only the coin addresses and the times of the calls go on to be priced; the names of the callers stay in the browser.
  */
 
 export interface Call {

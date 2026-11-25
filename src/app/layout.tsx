@@ -14,9 +14,9 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "Replay Co-trader", template: "%s | Replay Co-trader" },
-  description: "An AI co-trader that watches your trades with you, learns from your past, and tells you when your own rules say to act.",
-  applicationName: "Replay Co-trader",
+  title: { default: "Replay CoTrader", template: "%s | Replay CoTrader" },
+  description: "An AI CoTrader that watches your trades with you, learns from your past, and tells you when your own rules say to act.",
+  applicationName: "Replay CoTrader",
   manifest: "/manifest.webmanifest",
   icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
   appleWebApp: { capable: true, title: "Replay", statusBarStyle: "black-translucent" },

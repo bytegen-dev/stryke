@@ -6,7 +6,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { cn } from "@/lib/utils";
 
 /**
- * The pictures of the first-run intro: each one builds itself a piece at a time, so the person watches how the co-trader works rather than reading a list.
+ * The pictures of the first-run intro: each one builds itself a piece at a time, so the person watches how the CoTrader works rather than reading a list.
  * (The shape of it, a welcome and then diagrams that assemble beside the words, follows the onboarding of ../masumi-saas.)
  */
 

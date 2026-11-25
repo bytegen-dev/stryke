@@ -1,19 +1,40 @@
 "use client";
 
-import { Bell, Eye, Palette, RotateCcw } from "lucide-react";
+import { Bell, BellRing, Coins, Palette, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CurrencyPicker } from "@/components/CurrencyPicker";
+import { playChime } from "@/lib/sound.ts";
+import { pushToast } from "@/lib/toasts.ts";
 import { InstallButton } from "@/components/InstallButton";
 import { Section, SettingRow, Toggle } from "@/components/kit/kit";
+import { Slider } from "@/components/kit/Slider";
 import { NotifyToggle } from "@/components/NotifyToggle";
 import { useMoney, useSettings } from "@/components/SettingsProvider";
 import { ThemeSelector } from "@/components/ThemeSelector";
-import { CURRENCIES } from "@/lib/settings.ts";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /** The Settings screen. Everything here is saved in this browser and applies at once. */
 export function SettingsPanel() {
   const { settings, set, reset, rates } = useSettings();
   const fmt = useMoney();
+  // "/settings?highlight=notifications" (from the Alerts screen) scrolls to that box and lights it for a few seconds.
+  const [lit, setLit] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("highlight") !== "notifications") return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const start = setTimeout(() => {
+      document.getElementById("notifications")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      setLit(true);
+    }, 250);
+    const stop = setTimeout(() => setLit(false), 3600);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(stop);
+    };
+  }, []);
   const fiat = settings.currency !== "SOL";
-  const sample = settings.hideBalances ? "Hidden while balances are hidden" : fiat && rates ? `1 SOL is about ${fmt(1)}` : fiat ? "Loading the rate…" : "Amounts are shown in SOL";
+  const sample = settings.hideBalances ? "Hidden while balances are hidden" : fiat && rates ? `1 SOL is about ${fmt(1)}` : fiat ? <Skeleton className="h-3 w-40" role="status" aria-label="Getting the rate" /> : "Amounts are shown in SOL";
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -29,27 +50,42 @@ export function SettingsPanel() {
         </SettingRow>
       </Section>
 
-      <Section title="Amounts" icon={Eye}>
+      <Section title="Amounts" icon={Coins}>
         <SettingRow title="Currency" text={sample}>
-          <select
-            value={settings.currency}
-            onChange={(e) => set({ currency: e.target.value })}
-            aria-label="Currency"
-            className="h-10 w-full rounded-none border border-input bg-background px-3 text-sm font-bold outline-none focus-visible:border-ring sm:w-72"
-          >
-            {CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} · {c.name}
-              </option>
-            ))}
-          </select>
+          <CurrencyPicker value={settings.currency} onChange={(currency) => set({ currency })} className="sm:w-72" />
         </SettingRow>
         <SettingRow title="Hide balances" text="Shows dots instead of amounts, for when someone else can see your screen. Gains and losses in percent stay visible.">
           <Toggle on={settings.hideBalances} onChange={(hideBalances) => set({ hideBalances })} label="Hide balances" />
         </SettingRow>
       </Section>
 
-      <Section title="Notifications" icon={Bell}>
+      <Section title="Alerts in the app" icon={BellRing}>
+        <SettingRow title="Pop-ups" text="A message in the top right corner when an alert arrives while you are in the app.">
+          <Toggle on={settings.popups} onChange={(popups) => set({ popups })} label="Pop-ups" />
+        </SettingRow>
+        <SettingRow title="Sound" text="A short sound with each pop-up. Rising for good news, falling for bad.">
+          <Toggle on={settings.sound} onChange={(sound) => set({ sound })} label="Sound" />
+        </SettingRow>
+        <SettingRow title="Volume" text={settings.sound ? `${settings.volume}%` : "Sound is off"}>
+          <div className="flex w-full items-center gap-4 sm:w-72">
+            <Slider value={settings.volume} onChange={(volume) => set({ volume })} label="Volume" disabled={!settings.sound} />
+            <button
+              type="button"
+              disabled={!settings.sound}
+              onClick={() => {
+                // Plays the chime for the volume as it is now, and shows a sample message, so both can be judged.
+                void playChime("good", settings.volume);
+                if (settings.popups) pushToast({ id: `sample:${Date.now()}`, title: "This is how an alert looks", body: "A message like this appears when one of your rules is met.", tone: "good", kind: "trim", href: "/alerts", silent: true });
+              }}
+              className="shrink-0 text-sm font-bold underline underline-offset-4 hover:text-primary disabled:pointer-events-none disabled:opacity-40"
+            >
+              Try it
+            </button>
+          </div>
+        </SettingRow>
+      </Section>
+
+      <Section id="notifications" title="Notifications" icon={Bell} className={cn("transition-[box-shadow,border-color] duration-700", lit && "border-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_35%,transparent)]")}>
         <SettingRow title="Alerts on this device" text="Get a notification when a rule is met or a watched wallet opens a position, even when the app is closed.">
           <div className="flex flex-col gap-1 sm:items-end">
             <NotifyToggle />

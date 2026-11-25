@@ -1,10 +1,10 @@
 "use client";
 
-import { BellRing, Eye, Radar, Target, Wallet } from "lucide-react";
+import { BellRing, Eye, Plus, Radar, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { AlertList } from "@/components/AlertsPanel";
 import { AnimatedEye, EmptyState, Section, StatTile } from "@/components/kit/kit";
-import { MarkLoader } from "@/components/MarkLoader";
+import { OverviewSkeleton } from "@/components/skeletons";
 import { useMoney } from "@/components/SettingsProvider";
 import { PositionRows } from "@/components/PositionRows";
 import { SignInGate } from "@/components/SignInGate";
@@ -20,14 +20,14 @@ export function OverviewView({ data, now }: { data: WatchData; now: number }) {
       <Section title="Get started" icon={Radar}>
         <EmptyState
           icon={AnimatedEye}
-          title="Watch your first wallet"
+          title="Add your first wallet"
           action={
-            <Link href="/watch" className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center px-6 text-sm font-bold">
-              Watch a wallet
+            <Link href="/watch?add=1" className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
+              <Plus className="size-4" aria-hidden /> Add a wallet
             </Link>
           }
         >
-          Point the co-trader at the wallet you trade with. It reads the history, learns what is held, and from then on tells you when your own rules are met.
+          Add the wallet you trade with, or one you wish to track. The CoTrader reads its history, learns what it holds, and from then on tells you when your own rules are met.
         </EmptyState>
       </Section>
     );
@@ -76,13 +76,13 @@ export function OverviewPanel() {
   const me = useMe();
   const { data, now, failed } = useWatchData(me !== undefined && me !== null);
 
-  if (me === undefined) return <p className="animate-pulse text-sm text-muted-foreground">Loading&hellip;</p>;
+  if (me === undefined) return <OverviewSkeleton />;
   if (me === null) return <SignInGate text="Connect to see your wallets, positions and alerts in one place." />;
   if (!data) {
     return failed ? (
       <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">Couldn&rsquo;t load your overview. Check your connection and reopen this screen.</p>
     ) : (
-      <MarkLoader className="size-8 text-primary" />
+      <OverviewSkeleton />
     );
   }
   return <OverviewView data={data} now={now} />;

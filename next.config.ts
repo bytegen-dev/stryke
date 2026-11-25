@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The local development database is loaded only when it is used (never in production), so it is not bundled with the app.
+  serverExternalPackages: ["@electric-sql/pglite"],
   async headers() {
     return [
       // The service worker is always fetched fresh, so a new version takes over at once.

@@ -25,6 +25,8 @@ Look at Replay first, every time, for anything that looks or behaves like a dial
 
 ## Forms
 
+- Never use the browser's own dropdown (`<select>`). Every dropdown is a custom one in our style: copy Replay's `ui/select.tsx` for a short list, or build on `ui/popover.tsx` for a long one. A list of currencies or countries is `CurrencyPicker` (flag, code, name and a search box); any list of more than a handful of choices gets a search.
+
 - An input with a button beside it is one joined piece with no gap: a wrapper `flex`, the input inside `div.cut-bl` (height `h-11`, `rounded-none border-0 bg-transparent`), then a `Button` with `cut-tr cut-primary`. Copy `../dca-checker/src/components/NotifyForm.tsx`.
 - Stand-alone fields use `Input` from `components/ui/input` with `rounded-none`, a visible label above, and one clear action.
 - The main action is the filled mint button. A secondary action is a quiet underlined text link (for example "Use a wallet instead", "Watch without signing"), never a second button.
@@ -50,8 +52,17 @@ Look at Replay first, every time, for anything that looks or behaves like a dial
 - Signed-out visitors see only the sign-in card.
 - The line under a screen's title is `PageHeader`'s, which uses `SpotlightText` (the text brightens in a soft circle around the pointer, as in Replay). Do not write that paragraph by hand.
 - An intro or walkthrough follows masumi-saas's onboarding: a welcome, then each idea as a diagram that builds itself beside the words (`shell/IntroVisuals.tsx`), with dots, Skip, Back and Next underneath. A dialog is `kit/Modal`, built on Replay's own `ui/dialog`, or Radix with the same structure. The element that draws the cut border (`cut-dialog`) must never have `overflow` set, or the border is clipped and scrollbars appear: whatever scrolls is an inner wrapper with its scrollbar hidden. Adding things happens in a dialog, not in a card that takes up the page.
-- Waiting uses `MarkLoader`. Tooltips use `Hint`. Page content enters with `stagger-in` and nothing else animates on its own; motion that answers a click is fine. Respect reduced motion.
+- Each sidebar link's icon makes a small movement when hovered or focused (the `motion` class on its entry in `AppShell`: `ico-pop`, `ico-ring`, `ico-spin`, `ico-bob`, `ico-plug`, `ico-scan`, or the eye, `eye-idle`). A new link gets one that suits what it is. Things that are not ready sit in the sidebar's collapsible "Coming soon".
+- Search is a window (`SearchDialog`), not a page, opened with Cmd+K (Ctrl+K) or the Search button, in the way of the docs' search. A shortcut is shown as one keycap per key (`Kbd`: ⌘ then K), never as one box of text.
+- While a screen waits for its data it shows a skeleton shaped like what is coming (`components/skeletons.tsx`, built on `ui/skeleton`, the same as Replay's and masumi-saas's), never the words "Loading…" and never an empty gap. A new screen gets its own skeleton with the same boxes in the same places. `MarkLoader` is for a button that is working. Tooltips use `Hint`. Page content enters with `stagger-in` and nothing else animates on its own; motion that answers a click is fine. Respect reduced motion.
 - Layouts must work at phone width: 16px side gutters, no sideways page scroll.
+- Anything pinned to the height of the screen (the sidebar, the drawer, a dialog) must scroll when the screen is short, with its scrollbar hidden, and keep its last items reachable. Check it on a short screen, not only a tall one.
+
+## Think like the person using it
+
+- This is for traders, not for developers or AI agents. Before adding any card, message or control, ask what the person wants to do right now. If nothing is asked of them, show nothing: a prompt appears only while there is something to do (turn on notifications) and goes away once done.
+- Messages about how the server is set up (keys, configuration) are for the operator and do not go on a user's screen. A feature that cannot work for them says so in their words ("Notifications aren't available right now").
+- No control may wrap onto two lines or look cramped because of its container: give it room or shorten the label.
 
 ## Words
 

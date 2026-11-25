@@ -1,34 +1,38 @@
 "use client";
 
-import { BookOpen, Bot, CircleHelp, ExternalLink, Eye, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Send, UserRound, BellRing, X } from "lucide-react";
+import { BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
+import { AnimatedEye, Kbd, type IconComponent } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
-import { MarkLoader } from "@/components/MarkLoader";
+import { ShellSkeleton } from "@/components/skeletons";
 import { SignInScreen } from "@/components/SignInScreen";
+import { SearchDialog } from "@/components/SearchDialog";
+import { ToastHost } from "@/components/ToastHost";
 import { WelcomeDialog } from "@/components/shell/WelcomeDialog";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
 import { cn } from "@/lib/utils";
 
-const PAGES: { href: string; label: string; Icon: LucideIcon }[] = [
-  { href: "/dashboard", label: "Overview", Icon: LayoutDashboard },
-  { href: "/watch", label: "Watch", Icon: Eye },
-  { href: "/alerts", label: "Alerts", Icon: BellRing },
-  { href: "/calls", label: "Call scorecard", Icon: ScanSearch },
-  { href: "/connections", label: "Connections", Icon: Plug },
-  { href: "/account", label: "Account", Icon: UserRound },
-  { href: "/settings", label: "Settings", Icon: Settings },
+/** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
+const PAGES: { href: string; label: string; Icon: IconComponent; motion: string }[] = [
+  { href: "/dashboard", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
+  { href: "/watch", label: "Watch", Icon: AnimatedEye, motion: "eye-idle" },
+  { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
+  { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
+  { href: "/connections", label: "Connections", Icon: Plug, motion: "ico-plug" },
+  { href: "/account", label: "Account", Icon: UserRound, motion: "ico-bob" },
+  { href: "/settings", label: "Settings", Icon: Settings, motion: "ico-spin" },
 ];
 
 /** Where the docs and the team are, all outside the app, so they open in a new tab: Replay's documentation (guides and the public API), and bytegen's GitHub and X. */
-const LINKS: { href: string; label: string; Icon: (p: { className?: string }) => React.ReactNode }[] = [
-  { href: "https://replay.bytegen.dev/docs", label: "Docs", Icon: ({ className }) => <BookOpen className={className} aria-hidden /> },
-  { href: "https://github.com/bytegen-dev", label: "GitHub", Icon: GithubIcon },
-  { href: "https://x.com/bytegen_dev", label: "X", Icon: XIcon },
+const LINKS: { href: string; label: string; motion: string; Icon: (p: { className?: string }) => React.ReactNode }[] = [
+  { href: "https://replay.bytegen.dev/docs", label: "Docs", motion: "ico-pop", Icon: ({ className }) => <BookOpen className={className} aria-hidden /> },
+  { href: "https://github.com/bytegen-dev", label: "GitHub", motion: "ico-bob", Icon: GithubIcon },
+  { href: "https://x.com/bytegen_dev", label: "X", motion: "ico-pop", Icon: XIcon },
 ];
 
 const SOON: { label: string; Icon: LucideIcon }[] = [
@@ -52,46 +56,72 @@ function SidebarAccount({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-function SidebarBody({ onNavigate, onHelp }: { onNavigate: () => void; onHelp: () => void }) {
+function SidebarBody({ onNavigate, onHelp, onSearch }: { onNavigate: () => void; onHelp: () => void; onSearch: () => void }) {
   const pathname = usePathname();
+  const [soonOpen, setSoonOpen] = useState(false);
+  // The shortcut is ⌘ K on a Mac and Ctrl K elsewhere; which one is known only in the browser.
+  const [modifier, setModifier] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setModifier(/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"), 0);
+    return () => clearTimeout(id);
+  }, []);
   return (
-    <div className="flex h-full flex-col gap-6 p-4">
-      <Link href="/dashboard" onClick={onNavigate} className="group/logo flex items-center gap-3 px-1" aria-label="Replay Co-trader overview">
+    <div className="flex min-h-full flex-col gap-6 p-4">
+      <Link href="/dashboard" onClick={onNavigate} className="group/logo flex items-center gap-3 px-1" aria-label="Replay CoTrader overview">
         <BrandMark size={36} priority className="size-8 shrink-0 object-contain transition-transform duration-300 group-hover/logo:-rotate-6" />
         <span className="font-heading text-2xl font-bold tracking-tight">Replay</span>
-        <span className="border border-primary/50 px-1.5 py-0.5 text-xs font-bold text-primary">Co-trader</span>
+        <span className="border border-primary/50 px-1.5 py-0.5 text-xs font-bold text-primary">CoTrader</span>
       </Link>
 
       <nav aria-label="App" className="flex flex-col gap-1">
-        {PAGES.map(({ href, label, Icon }) => {
+        {PAGES.map(({ href, label, Icon, motion }, index) => {
           const active = pathname === href;
           return (
+            <Fragment key={href}>
             <Link
-              key={href}
               href={href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={cn("flex h-10 items-center gap-3 border-l-2 px-3 text-sm font-bold transition-colors", active ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground")}
+              className={cn("nav-link flex h-10 items-center gap-3 border-l-2 px-3 text-sm font-bold transition-colors", active ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground")}
             >
-              <Icon className="size-4 shrink-0" aria-hidden /> {label}
+              <Icon className={cn("ico size-4 shrink-0", motion)} /> {label}
             </Link>
+          
+            {index === 0 && <button type="button" onClick={() => { onNavigate(); onSearch(); }} className="nav-link flex h-10 w-full items-center gap-3 border-l-2 border-transparent px-3 text-sm font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+              <Search className="ico ico-search size-4 shrink-0" aria-hidden /> Search
+              {modifier && (
+                <span className="ml-auto flex items-center gap-1" aria-hidden>
+                  <Kbd>{modifier}</Kbd>
+                  <Kbd>K</Kbd>
+                </span>
+              )}
+            </button>}
+            </Fragment>
           );
         })}
       </nav>
 
-      <div className="flex flex-col gap-1">
-        <span className="px-3 text-xs text-muted-foreground">Coming soon</span>
-        {SOON.map(({ label, Icon }) => (
-          <span key={label} className="flex h-9 items-center gap-3 px-3 text-sm text-muted-foreground/60">
-            <Icon className="size-4 shrink-0" aria-hidden /> {label}
-          </span>
-        ))}
+      <div className="flex flex-col">
+        <button type="button" onClick={() => setSoonOpen((o) => !o)} aria-expanded={soonOpen} aria-controls="coming-soon" className="flex h-9 items-center gap-2 px-3 text-xs text-muted-foreground transition-colors hover:text-foreground">
+          Coming soon <span className="border border-border px-1.5 text-[10px] tabular-nums">{SOON.length}</span>
+          <ChevronDown className={cn("ml-auto size-4 transition-transform duration-300", soonOpen && "rotate-180")} aria-hidden />
+        </button>
+        {/* It opens and closes by animating its height, so it moves instead of jumping. */}
+        <div id="coming-soon" className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", soonOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!soonOpen}>
+          <div className="overflow-hidden">
+            {SOON.map(({ label, Icon }) => (
+              <span key={label} className="flex h-9 items-center gap-3 px-3 text-sm text-muted-foreground/60">
+                <Icon className="size-4 shrink-0" aria-hidden /> {label}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="mt-auto flex flex-col gap-3">
-        {LINKS.map(({ href, label, Icon }) => (
-          <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="flex h-9 items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
-            <Icon className="size-4 shrink-0" /> {label} <ExternalLink className="ml-auto size-3.5 opacity-60" aria-hidden />
+        {LINKS.map(({ href, label, Icon, motion }) => (
+          <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="nav-link flex h-9 items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
+            <Icon className={cn("ico size-4 shrink-0", motion)} /> {label} <ExternalLink className="ml-auto size-3.5 opacity-60" aria-hidden />
             <span className="sr-only">(opens in a new tab)</span>
           </a>
         ))}
@@ -108,6 +138,8 @@ function SidebarBody({ onNavigate, onHelp }: { onNavigate: () => void; onHelp: (
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const [welcome, setWelcome] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const closeDrawer = useCallback(() => setDrawer(false), []);
   const openWelcome = useCallback(() => {
     setDrawer(false);
@@ -132,20 +164,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [signedIn, pathname]);
 
+  // Cmd+K (Ctrl+K) opens the search window from anywhere, and closes it if it is open. "replay:welcome" shows the intro (Search can ask for it).
+  useEffect(() => {
+    if (!signedIn) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchQuery("");
+        setSearchOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    // "replay:search" opens it too, with an optional starting search: this is what /search and /search?q=... do.
+    const onSearch = (e: Event) => {
+      setSearchQuery(String((e as CustomEvent<{ q?: string }>).detail?.q ?? ""));
+      setSearchOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("replay:welcome", openWelcome);
+    window.addEventListener("replay:search", onSearch);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("replay:welcome", openWelcome);
+      window.removeEventListener("replay:search", onSearch);
+    };
+  }, [signedIn, openWelcome]);
+
   // Nothing inside the app is for a visitor: they get the sign-in screen at whatever address they opened.
   if (me === null) return <SignInScreen />;
   if (me === undefined) {
-    return (
-      <div className="grid min-h-dvh flex-1 place-items-center text-primary">
-        <MarkLoader className="size-8" label="Loading" />
-      </div>
-    );
+    return <ShellSkeleton />;
   }
 
   return (
     <div className="flex min-h-dvh w-full flex-1 md:flex-row">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-border bg-card md:block">
-        <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} />
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto overscroll-contain border-r border-border bg-card [scrollbar-width:none] md:block [&::-webkit-scrollbar]:hidden">
+        <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -156,6 +210,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <BrandMark size={28} className="size-7 object-contain" />
           <span className="font-heading text-xl font-bold tracking-tight">Replay</span>
           <div className="-mr-2 ml-auto flex items-center">
+            <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label="Search" className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+              <Search className="size-5" aria-hidden />
+            </button>
             {LINKS.map(({ href, label, Icon }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
                 <Icon className="size-5" />
@@ -170,14 +227,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* The drawer is always there and slides in and out (and the dimming fades), so it moves instead of appearing. While shut it cannot be reached by keyboard or screen reader. */}
       <div className={cn("fixed inset-0 z-50 md:hidden", drawer ? "pointer-events-auto" : "pointer-events-none")} inert={!drawer} aria-hidden={!drawer}>
         <button type="button" aria-label="Close menu" onClick={closeDrawer} className={cn("absolute inset-0 bg-black/70 transition-opacity duration-300", drawer ? "opacity-100" : "opacity-0")} />
-        <div className={cn("relative h-full w-72 max-w-[85vw] border-r border-border bg-card pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", drawer ? "translate-x-0" : "-translate-x-full")}>
+        <div className={cn("relative h-full w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-r border-border bg-card pt-[env(safe-area-inset-top)] [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", drawer ? "translate-x-0" : "-translate-x-full")}>
           <button type="button" onClick={closeDrawer} aria-label="Close menu" className="absolute right-2 top-3 grid size-9 place-items-center text-muted-foreground">
             <X className="size-5" aria-hidden />
           </button>
-          <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} />
+          <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} />
         </div>
       </div>
 
+      <ToastHost />
+      <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} initialQuery={searchQuery} />
       <WelcomeDialog open={welcome} onClose={closeWelcome} onAutoOpen={openWelcome} />
     </div>
   );

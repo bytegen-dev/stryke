@@ -23,7 +23,9 @@ export function showMoney(sol: number, o: { currency: string; rates: Rates | nul
   // Small amounts keep their cents (or more for a currency worth little per unit); large ones drop them.
   const digits = abs >= 1000 ? 0 : abs >= 1 ? 2 : abs >= 0.01 ? 3 : 4;
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency, currencyDisplay: "narrowSymbol", minimumFractionDigits: Math.min(digits, o.currency === "JPY" ? 0 : 2), maximumFractionDigits: o.currency === "JPY" ? 0 : digits }).format(value);
+    // A currency with no minor unit (yen, won, dong, ...) is shown whole; the others keep their cents, and small amounts get more digits so they do not show as zero.
+    const natural = new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency }).resolvedOptions().minimumFractionDigits ?? 2;
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency, currencyDisplay: "narrowSymbol", minimumFractionDigits: natural === 0 ? 0 : Math.min(digits, natural), maximumFractionDigits: natural === 0 ? 0 : Math.max(digits, natural) }).format(value);
   } catch {
     return money(sol, "SOL");
   }

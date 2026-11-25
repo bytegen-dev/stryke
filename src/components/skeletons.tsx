@@ -1,0 +1,217 @@
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+/**
+ * What each screen looks like before its data arrives: the same boxes in the same places, drawn as grey blocks, so nothing jumps when the real thing replaces them.
+ * They are shaped like the real components (StatTile, Section, PositionRows, the wallet card). Nothing here says "Loading": the page just fills in.
+ */
+
+const Status = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <div role="status" aria-busy="true" className={className}>
+    <span className="sr-only">Loading</span>
+    {children}
+  </div>
+);
+
+/** One StatTile: a label with its icon, the number, and a small line under it. */
+export function TileSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 border border-border bg-secondary p-4">
+      <div className="flex items-center gap-2">
+        <Skeleton className="size-4" />
+        <Skeleton className="h-3 w-24" />
+      </div>
+      <Skeleton className="h-8 w-28" />
+      <Skeleton className="h-3 w-20" />
+    </div>
+  );
+}
+
+export function TilesSkeleton({ count = 4, className }: { count?: number; className?: string }) {
+  return (
+    <div className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4", className)}>
+      {Array.from({ length: count }, (_, i) => (
+        <TileSkeleton key={i} />
+      ))}
+    </div>
+  );
+}
+
+/** Rows like PositionRows and the alert list: a square picture, two lines, and a figure on the right. */
+export function RowsSkeleton({ rows = 3, className }: { rows?: number; className?: string }) {
+  return (
+    <ul className={className}>
+      {Array.from({ length: rows }, (_, i) => (
+        <li key={i} className="flex items-center gap-4 border-b border-border/60 py-3.5 last:border-b-0">
+          <Skeleton className="size-9 shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+          <div className="flex flex-col items-end gap-2">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-5 w-12" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A Section: a titled header, then rows. */
+export function SectionSkeleton({ rows = 3, titleWidth = "w-32", className }: { rows?: number; titleWidth?: string; className?: string }) {
+  return (
+    <div className={cn("flex flex-col border border-border bg-secondary", className)}>
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3.5">
+        <Skeleton className="size-4" />
+        <Skeleton className={cn("h-4", titleWidth)} />
+      </div>
+      <RowsSkeleton rows={rows} className="px-4" />
+    </div>
+  );
+}
+
+/** The chart box: its range tabs and a plot area as tall as the real chart. */
+export function ChartSkeleton({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex flex-col gap-3", className)}>
+      <div className="flex gap-2">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-8 w-12" />
+        ))}
+      </div>
+      <Skeleton className="h-72 w-full" />
+    </div>
+  );
+}
+
+export function OverviewSkeleton() {
+  return (
+    <Status className="flex flex-col gap-6">
+      <TilesSkeleton />
+      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+        <SectionSkeleton rows={3} />
+        <SectionSkeleton rows={3} titleWidth="w-28" />
+      </div>
+    </Status>
+  );
+}
+
+/** The Watch screen: the count and the add button, then a wallet card with its numbers, tabs and positions. */
+export function WatchSkeleton() {
+  return (
+    <Status className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-10 w-36" />
+      </div>
+      <div className="flex flex-col gap-6 border border-border bg-card p-5 sm:p-6">
+        <div className="flex items-center gap-4">
+          <Skeleton className="size-[52px] shrink-0" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-3 w-52" />
+          </div>
+        </div>
+        <TilesSkeleton />
+        <div className="flex gap-6 border-b border-border pb-3">
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+        <RowsSkeleton rows={3} />
+      </div>
+    </Status>
+  );
+}
+
+export function AlertsSkeleton() {
+  return (
+    <Status className="flex flex-col gap-6">
+      <SectionSkeleton rows={4} titleWidth="w-24" />
+    </Status>
+  );
+}
+
+export function AccountSkeleton() {
+  return (
+    <Status className="flex max-w-2xl flex-col gap-6 border border-border bg-card p-5 sm:p-6">
+      <div className="flex items-center gap-4">
+        <Skeleton className="size-16 shrink-0" />
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-7 w-40" />
+          <Skeleton className="h-3 w-36" />
+        </div>
+      </div>
+      <div className="flex flex-col divide-y divide-border/60 border-y border-border/60">
+        {Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="flex items-center justify-between py-4">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-4 w-40" />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-4 w-20" />
+    </Status>
+  );
+}
+
+/** A token page: its picture, name and price, the chart, and the number tiles. */
+export function TokenSkeleton() {
+  return (
+    <Status className="flex flex-col gap-6">
+      <Skeleton className="h-4 w-16" />
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Skeleton className="size-14 shrink-0" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-7 w-44" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+      </div>
+      <div className="border border-border bg-secondary p-4">
+        <ChartSkeleton />
+      </div>
+      <TilesSkeleton />
+    </Status>
+  );
+}
+
+/** The whole app frame before we know who is signed in: the sidebar's shape on a wide screen, the top bar on a narrow one, and the page area. */
+export function ShellSkeleton() {
+  return (
+    <Status className="flex min-h-dvh w-full flex-1 md:flex-row">
+      <aside className="hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r border-border bg-card p-4 md:flex">
+        <div className="flex items-center gap-3 px-1">
+          <Skeleton className="size-8" />
+          <Skeleton className="h-6 w-24" />
+        </div>
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 7 }, (_, i) => (
+            <Skeleton key={i} className="h-10 w-full" />
+          ))}
+        </div>
+        <Skeleton className="mt-auto h-14 w-full" />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-3 border-b border-border px-4 py-2.5 md:hidden">
+          <Skeleton className="size-9" />
+          <Skeleton className="size-7" />
+          <Skeleton className="h-6 w-20" />
+        </header>
+        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-6 sm:px-8 sm:py-10">
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-9 w-48" />
+            <Skeleton className="h-4 w-80 max-w-full" />
+          </div>
+          <TilesSkeleton />
+          <SectionSkeleton rows={3} />
+        </main>
+      </div>
+    </Status>
+  );
+}
