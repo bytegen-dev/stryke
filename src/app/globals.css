@@ -1918,3 +1918,41 @@ html[data-motion="reduce"] .high-flash { display: none; }
     transform: none;
   }
 }
+
+/* The animated eye (see AnimatedEye in kit): it looks left and right, and blinks by closing the whole eye for a moment. */
+.art-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: art-blink 4.2s ease-in-out infinite;
+}
+.art-look {
+  animation: art-look 4.2s ease-in-out infinite;
+}
+@keyframes art-blink {
+  0%,
+  88%,
+  100% {
+    transform: scaleY(1);
+  }
+  92% {
+    transform: scaleY(0.06);
+  }
+}
+@keyframes art-look {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-3px);
+  }
+  42% {
+    transform: translateX(3px);
+  }
+  66% {
+    transform: translateX(-1.5px) translateY(1px);
+  }
+  80% {
+    transform: translateX(0);
+  }
+}

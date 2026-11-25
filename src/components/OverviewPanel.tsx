@@ -3,7 +3,7 @@
 import { BellRing, Eye, Radar, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { AlertList } from "@/components/AlertsPanel";
-import { EmptyState, Section, StatTile } from "@/components/kit/kit";
+import { AnimatedEye, EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useMoney } from "@/components/SettingsProvider";
 import { PositionRows } from "@/components/PositionRows";
@@ -19,7 +19,7 @@ export function OverviewView({ data, now }: { data: WatchData; now: number }) {
     return (
       <Section title="Get started" icon={Radar}>
         <EmptyState
-          icon={Eye}
+          icon={AnimatedEye}
           title="Watch your first wallet"
           action={
             <Link href="/watch" className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center px-6 text-sm font-bold">

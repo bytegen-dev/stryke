@@ -4,6 +4,9 @@ import { cn } from "@/lib/utils";
 
 type Tone = "good" | "bad" | "warn" | "muted";
 
+/** What can be drawn as an icon: a Lucide icon or one of our own, such as the animated eye. */
+export type IconComponent = React.ComponentType<{ className?: string; strokeWidth?: number }>;
+
 const TONE: Record<Tone, string> = {
   good: "border-primary/40 bg-primary/10 text-primary",
   bad: "border-destructive/40 bg-destructive/10 text-destructive",
@@ -51,7 +54,7 @@ export function Section({ icon: Icon, title, action, children, className }: { ic
 }
 
 /** What a part shows when there is nothing in it yet: what it is for and what to do. */
-export function EmptyState({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ icon: Icon, title, children, action }: { icon: IconComponent; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
       <div className="grid size-12 place-items-center border border-border bg-background/60 text-primary">
@@ -64,11 +67,11 @@ export function EmptyState({ icon: Icon, title, children, action }: { icon: Luci
   );
 }
 
-/** An on or off switch. Square, like everything here: the mint block slides to the right when it is on. */
-export function Toggle({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
+/** An on or off switch. Square, like everything here: the mint block slides to the right when it is on. The track pads the knob evenly on all four sides (3px). */
+export function Toggle({ on, onChange, label, className }: { on: boolean; onChange: (on: boolean) => void; label: string; className?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={cn("relative h-7 w-12 shrink-0 border transition-colors duration-200", on ? "border-primary bg-primary/20" : "border-input bg-background/60")}>
-      <span className={cn("absolute top-0.5 size-5 transition-all duration-200", on ? "left-[1.5rem] bg-primary" : "left-0.5 bg-muted-foreground")} />
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={cn("flex h-7 w-12 shrink-0 items-center border p-[3px] transition-colors duration-200", on ? "border-primary bg-primary/20" : "border-input bg-background/60", className)}>
+      <span className={cn("size-5 transition-all duration-200", on ? "translate-x-5 bg-primary" : "translate-x-0 bg-muted-foreground")} />
     </button>
   );
 }
@@ -83,5 +86,17 @@ export function SettingRow({ title, text, children }: { title: string; text?: st
       </div>
       <div className="shrink-0">{children}</div>
     </div>
+  );
+}
+
+/** The eye of the co-trader: it looks left and right and blinks now and then. It is the same shape as the Lucide eye, so it sits where that icon did. */
+export function AnimatedEye({ className, strokeWidth = 1.5 }: { className?: string; strokeWidth?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("overflow-visible", className)} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable={false}>
+      <g className="art-blink">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+        <circle className="art-look" cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+      </g>
+    </svg>
   );
 }

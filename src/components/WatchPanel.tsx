@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AddWalletDialog } from "@/components/AddWalletDialog";
 import { ConnectButton } from "@/components/ConnectButton";
-import { EmptyState, Pill, StatTile } from "@/components/kit/kit";
+import { EmptyState, Pill, StatTile, Toggle } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { PositionRows } from "@/components/PositionRows";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -250,66 +250,102 @@ export function WatchCard({ watch, now, checking, onCheck, onStop, onSaved }: { 
 
 const toText = (n: number | undefined) => (n === undefined ? "" : String(n));
 const toNumber = (s: string) => (s.trim() === "" ? undefined : Number(s));
+const valid = (v: string) => v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) > 0;
 
 /** A number box with its unit joined to the end of it, no gap between them. */
-function UnitField({ label, value, onChange, unit, placeholder }: { label: string; value: string; onChange: (v: string) => void; unit: string; placeholder: string }) {
+function UnitField({ label, value, onChange, unit, placeholder, disabled = false }: { label: string; value: string; onChange: (v: string) => void; unit: string; placeholder: string; disabled?: boolean }) {
   return (
-    <div className="flex h-10 w-36 shrink-0">
-      <Input inputMode="decimal" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="h-full min-w-0 flex-1 rounded-none text-right tabular-nums" />
+    <div className={cn("flex h-10 w-36 shrink-0 transition-opacity", disabled && "pointer-events-none opacity-40")}>
+      <Input inputMode="decimal" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} className="h-full min-w-0 flex-1 rounded-none text-right tabular-nums" />
       <span className="grid min-w-12 place-items-center border border-l-0 border-input bg-background/60 px-2 text-xs font-bold text-muted-foreground">{unit}</span>
     </div>
   );
 }
 
-/** One rule as a line: what it is, what it does in plain words, and the number to set. A rule left empty is off. */
-function RuleRow({ icon: Icon, title, text, on, children }: { icon: typeof Target; title: string; text: string; on: boolean; children: React.ReactNode }) {
+/** One rule as a card: what it is and what it does in plain words, an on and off switch, and the number to set. An off rule keeps its number, greyed, so turning it on again brings it back. */
+function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: { icon: typeof Target; title: string; text: string; on: boolean; onToggle: (on: boolean) => void; children: React.ReactNode; invalid?: boolean }) {
   return (
-    <div className={cn("flex flex-col gap-3 border bg-background/40 p-4 transition-colors sm:flex-row sm:items-center sm:justify-between", on ? "border-primary/40" : "border-border")}>
-      <div className="flex min-w-0 gap-3">
-        <div className={cn("grid size-9 shrink-0 place-items-center border", on ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground")}>
-          <Icon className="size-4" strokeWidth={1.75} aria-hidden />
-        </div>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="flex items-center gap-2">
-            <h4 className="text-sm font-bold">{title}</h4>
-            <Pill tone={on ? "good" : "muted"}>{on ? "On" : "Off"}</Pill>
+    <div className={cn("flex flex-col gap-4 border p-4 transition-colors duration-300", on ? "border-primary/40 bg-primary/5" : "border-border bg-background/40")}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 gap-3">
+          <div className={cn("grid size-9 shrink-0 place-items-center border transition-colors duration-300", on ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground")}>
+            <Icon className="size-4" strokeWidth={1.75} aria-hidden />
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">{text}</p>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h4 className="text-sm font-bold">{title}</h4>
+            <p className="text-xs leading-relaxed text-muted-foreground">{text}</p>
+          </div>
         </div>
+        <Toggle on={on} onChange={onToggle} label={`${title} ${on ? "on" : "off"}`} className="mt-1" />
       </div>
-      {children}
+      <div className="flex flex-col gap-1.5">{children}</div>
+      {invalid && <p className="-mt-2 text-xs font-bold text-destructive">Enter a number above 0.</p>}
     </div>
   );
 }
 
-/** Your rules. They are yours: the co-trader tells you when one is met, once, and never sells for you. Saved with the button; only valid numbers are kept by the server. */
+const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <div className="flex flex-col gap-3">
+    <h3 className="text-xs font-bold text-muted-foreground">{title}</h3>
+    {children}
+  </div>
+);
+
+const FieldLine = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="flex items-center gap-3">
+    <span className="w-20 shrink-0 text-xs text-muted-foreground">{label}</span>
+    {children}
+  </div>
+);
+
+/** What a switched-on rule starts with, until the person types their own number. */
+const STARTS = { stop: "30", giveBack: "40", target: "2", loss: "1" };
+
+/** Your rules. They are yours: the co-trader tells you when one is met, once, and never sells for you. Each has a switch; saved with the button, and only valid numbers are kept by the server. */
 export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () => void }) {
   const r = watch.rules;
-  const [stop, setStop] = useState(toText(r.stopAlertPct));
-  const [giveBack, setGiveBack] = useState(toText(r.giveBackPct));
-  const [target, setTarget] = useState(toText(r.dailyTarget));
-  const [loss, setLoss] = useState(toText(r.dailyMaxLoss));
+  const [vals, setVals] = useState({ stop: toText(r.stopAlertPct), giveBack: toText(r.giveBackPct), target: toText(r.dailyTarget), loss: toText(r.dailyMaxLoss) });
+  const [on, setOn] = useState({ stop: r.stopAlertPct !== undefined, giveBack: r.giveBackPct !== undefined, target: r.dailyTarget !== undefined, loss: r.dailyMaxLoss !== undefined, trims: Boolean(r.trims && r.trims.length) });
   const [trims, setTrims] = useState<{ at: string; sell: string }[]>(() => (r.trims && r.trims.length ? r.trims.map((t) => ({ at: String(t.atGainPct), sell: String(t.sellPct) })) : []));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const touch = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v);
+  const touch = () => {
     setSaved(false);
     setDirty(true);
   };
-  const valid = (v: string) => v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) > 0;
-  const trimsOn = trims.some((t) => valid(t.at) && valid(t.sell));
+  const setVal = (k: keyof typeof vals) => (v: string) => {
+    setVals((x) => ({ ...x, [k]: v }));
+    touch();
+  };
+  const toggle = (k: keyof typeof STARTS) => (next: boolean) => {
+    setOn((x) => ({ ...x, [k]: next }));
+    if (next && !valid(vals[k])) setVals((x) => ({ ...x, [k]: STARTS[k] }));
+    touch();
+  };
+  const toggleTrims = (next: boolean) => {
+    setOn((x) => ({ ...x, trims: next }));
+    if (next && trims.length === 0) setTrims([{ at: "100", sell: "50" }]);
+    touch();
+  };
+  const setTrim = (i: number, patch: Partial<{ at: string; sell: string }>) => {
+    setTrims((x) => x.map((y, j) => (j === i ? { ...y, ...patch } : y)));
+    touch();
+  };
+
+  const bad = (k: keyof typeof STARTS) => on[k] && !valid(vals[k]);
+  const trimsBad = on.trims && !trims.some((t) => valid(t.at) && valid(t.sell));
+  const blocked = bad("stop") || bad("giveBack") || bad("target") || bad("loss") || trimsBad;
 
   async function save() {
     setSaving(true);
     setSaved(false);
     const rules: Rules = {
-      stopAlertPct: toNumber(stop),
-      giveBackPct: toNumber(giveBack),
-      dailyTarget: toNumber(target),
-      dailyMaxLoss: toNumber(loss),
-      trims: trims.filter((t) => t.at.trim() && t.sell.trim()).map((t) => ({ atGainPct: Number(t.at), sellPct: Number(t.sell) })),
+      stopAlertPct: on.stop ? toNumber(vals.stop) : undefined,
+      giveBackPct: on.giveBack ? toNumber(vals.giveBack) : undefined,
+      dailyTarget: on.target ? toNumber(vals.target) : undefined,
+      dailyMaxLoss: on.loss ? toNumber(vals.loss) : undefined,
+      trims: on.trims ? trims.filter((t) => valid(t.at) && valid(t.sell)).map((t) => ({ atGainPct: Number(t.at), sellPct: Number(t.sell) })) : [],
     };
     try {
       await fetch("/api/watch/rules", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: watch.id, rules }) });
@@ -323,67 +359,90 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
 
   return (
     <form
-      className="flex flex-col gap-4 pt-5"
+      className="flex flex-col gap-6 pt-5"
       onSubmit={(e) => {
         e.preventDefault();
-        void save();
+        if (!blocked) void save();
       }}
     >
-      <p className="text-sm leading-relaxed text-muted-foreground">These are your rules. The co-trader tells you when one is met, once. It never sells for you. Leave a number empty to turn that rule off.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">These are your rules. The co-trader tells you when one is met, once. It never sells for you. Switch on the ones you want.</p>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <RuleRow icon={TrendingDown} title="Stop alert" text="Tell me when a coin is down this much from what I put in." on={valid(stop)}>
-          <UnitField label="Stop alert (%)" value={stop} onChange={touch(setStop)} unit="%" placeholder="30" />
-        </RuleRow>
-        <RuleRow icon={ArrowDownRight} title="Give-back alert" text="Tell me when a coin falls this far from its best profit." on={valid(giveBack)}>
-          <UnitField label="Give-back alert (%)" value={giveBack} onChange={touch(setGiveBack)} unit="%" placeholder="40" />
-        </RuleRow>
-        <RuleRow icon={Target} title="Daily profit target" text="Tell me when today's result reaches this." on={valid(target)}>
-          <UnitField label={`Daily profit target (${watch.unit})`} value={target} onChange={touch(setTarget)} unit={watch.unit} placeholder="2" />
-        </RuleRow>
-        <RuleRow icon={ShieldAlert} title="Daily loss limit" text="Tell me when today's loss reaches this." on={valid(loss)}>
-          <UnitField label={`Daily loss limit (${watch.unit})`} value={loss} onChange={touch(setLoss)} unit={watch.unit} placeholder="1" />
-        </RuleRow>
-      </div>
-
-      <div className={cn("flex flex-col gap-3 border bg-background/40 p-4", trimsOn ? "border-primary/40" : "border-border")}>
-        <div className="flex gap-3">
-          <div className={cn("grid size-9 shrink-0 place-items-center border", trimsOn ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground")}>
-            <Scissors className="size-4" strokeWidth={1.75} aria-hidden />
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold">Trim plan</h4>
-              <Pill tone={trimsOn ? "good" : "muted"}>{trimsOn ? "On" : "Off"}</Pill>
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">Take profit in steps. Tell me when a coin reaches a gain, and how much of it I planned to sell.</p>
-          </div>
+      <Group title="Alerts on each coin">
+        <div className="grid gap-3 lg:grid-cols-2">
+          <RuleCard icon={TrendingDown} title="Stop alert" text="Tell me when a coin is down this much from what I put in." on={on.stop} onToggle={toggle("stop")} invalid={bad("stop")}>
+            <FieldLine label="Down by">
+              <UnitField label="Stop alert (%)" value={vals.stop} onChange={setVal("stop")} unit="%" placeholder="30" disabled={!on.stop} />
+            </FieldLine>
+          </RuleCard>
+          <RuleCard icon={ArrowDownRight} title="Give-back alert" text="Tell me when a coin falls this far from its best profit." on={on.giveBack} onToggle={toggle("giveBack")} invalid={bad("giveBack")}>
+            <FieldLine label="Falls by">
+              <UnitField label="Give-back alert (%)" value={vals.giveBack} onChange={setVal("giveBack")} unit="%" placeholder="40" disabled={!on.giveBack} />
+            </FieldLine>
+          </RuleCard>
         </div>
-        {trims.map((t, i) => (
-          <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <div className="flex items-center gap-3">
-              <span className="text-muted-foreground">At</span>
-              <UnitField label="At gain (%)" value={t.at} onChange={touch((v: string) => setTrims((x) => x.map((y, j) => (j === i ? { ...y, at: v } : y))))} unit="% gain" placeholder="100" />
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-muted-foreground">sell</span>
-              <UnitField label="Sell (%)" value={t.sell} onChange={touch((v: string) => setTrims((x) => x.map((y, j) => (j === i ? { ...y, sell: v } : y))))} unit="%" placeholder="50" />
-            </div>
-            <button type="button" aria-label="Remove this level" onClick={() => touch(setTrims)(trims.filter((_, j) => j !== i))} className="ml-auto grid size-8 place-items-center text-muted-foreground transition-colors hover:text-destructive">
-              <X className="size-4" aria-hidden />
-            </button>
+      </Group>
+
+      <Group title="Limits for the day">
+        <div className="grid gap-3 lg:grid-cols-2">
+          <RuleCard icon={Target} title="Daily profit target" text="Tell me when today's result reaches this." on={on.target} onToggle={toggle("target")} invalid={bad("target")}>
+            <FieldLine label="Reaches">
+              <UnitField label={`Daily profit target (${watch.unit})`} value={vals.target} onChange={setVal("target")} unit={watch.unit} placeholder="2" disabled={!on.target} />
+            </FieldLine>
+          </RuleCard>
+          <RuleCard icon={ShieldAlert} title="Daily loss limit" text="Tell me when today's loss reaches this." on={on.loss} onToggle={toggle("loss")} invalid={bad("loss")}>
+            <FieldLine label="Reaches">
+              <UnitField label={`Daily loss limit (${watch.unit})`} value={vals.loss} onChange={setVal("loss")} unit={watch.unit} placeholder="1" disabled={!on.loss} />
+            </FieldLine>
+          </RuleCard>
+        </div>
+      </Group>
+
+      <Group title="Taking profit">
+        <RuleCard icon={Scissors} title="Trim plan" text="Take profit in steps. Tell me when a coin reaches a gain, and how much of it I planned to sell." on={on.trims} onToggle={toggleTrims} invalid={trimsBad}>
+          <div className={cn("flex flex-col gap-3 transition-opacity", !on.trims && "pointer-events-none opacity-40")}>
+            {trims.length === 0 && <p className="text-xs text-muted-foreground">No levels yet.</p>}
+            {trims.map((t, i) => (
+              <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                <div className="flex items-center gap-3">
+                  <span className="w-20 shrink-0 text-xs text-muted-foreground">{i === 0 ? "At gain" : "Then at"}</span>
+                  <UnitField label="At gain (%)" value={t.at} onChange={(v) => setTrim(i, { at: v })} unit="%" placeholder="100" disabled={!on.trims} />
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="w-20 shrink-0 text-xs text-muted-foreground sm:w-auto">Sell</span>
+                  <UnitField label="Sell (%)" value={t.sell} onChange={(v) => setTrim(i, { sell: v })} unit="%" placeholder="50" disabled={!on.trims} />
+                </div>
+                <button
+                  type="button"
+                  aria-label="Remove this level"
+                  onClick={() => {
+                    setTrims((x) => x.filter((_, j) => j !== i));
+                    touch();
+                  }}
+                  className="ml-auto grid size-8 place-items-center text-muted-foreground transition-colors hover:text-destructive"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            ))}
+            {trims.length < 3 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTrims((x) => [...x, { at: "", sell: "" }]);
+                  touch();
+                }}
+                className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary"
+              >
+                {trims.length === 0 ? "Add a level" : "Add another level"}
+              </button>
+            )}
           </div>
-        ))}
-        {trims.length < 3 && (
-          <button type="button" onClick={() => touch(setTrims)([...trims, { at: "", sell: "" }])} className="w-fit text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary">
-            {trims.length === 0 ? "Add a trim level" : "Add another level"}
-          </button>
-        )}
-      </div>
+        </RuleCard>
+      </Group>
 
       <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
-        <span className={cn("text-sm", saved ? "text-primary" : "text-muted-foreground")}>{saved ? "Saved" : dirty ? "You have unsaved changes" : "Nothing changed"}</span>
-        <button type="submit" disabled={saving || !dirty} className="cut-btn cut-btn-solid inline-flex h-10 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
+        <span className={cn("text-sm", saved ? "text-primary" : blocked ? "text-destructive" : "text-muted-foreground")}>{saved ? "Saved" : blocked ? "Fix the numbers marked above" : dirty ? "You have unsaved changes" : "Nothing changed"}</span>
+        <button type="submit" disabled={saving || !dirty || blocked} className="cut-btn cut-btn-solid inline-flex h-10 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
           {saving && <MarkLoader className="size-4" />}
           Save rules
         </button>
