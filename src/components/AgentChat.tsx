@@ -129,7 +129,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         )}
         {busy && (
           <p className="flex items-center gap-2 self-start text-xs text-muted-foreground" role="status">
-            <MarkLoader className="size-4" /> {name} is looking
+            <MarkLoader className="size-4" /> {name} is thinking
           </p>
         )}
         <div ref={end} />
