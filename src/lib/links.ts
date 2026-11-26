@@ -1,3 +1,6 @@
+/** This app's own repository (the GitHub link in the sidebar and the mobile header). */
+export const REPO_URL = "https://github.com/bytegen-dev/replay-cotrader";
+
 /** Where Replay's documentation lives. The CoTrader and Replay share one set of docs; these are the pages the app points to. */
 export const DOCS = "https://replay.bytegen.dev/docs";
 export const docsUrl = (path = "") => `${DOCS}${path}`;
