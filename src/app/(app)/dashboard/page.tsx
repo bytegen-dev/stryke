@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Overview" };
 export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Overview">Your portfolio, open positions, alerts and CoTraders across every wallet you watch.</PageHeader>
+      <PageHeader title="Overview">Your portfolio, positions, alerts and CoTraders in one place.</PageHeader>
       <OverviewPanel />
     </div>
   );
