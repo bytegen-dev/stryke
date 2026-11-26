@@ -7,6 +7,7 @@ import { pushToast } from "@/lib/toasts.ts";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AgentLogo } from "@/components/AgentLogo";
+import { AgentMarkdown } from "@/components/AgentMarkdown";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Button } from "@/components/ui/button";
@@ -113,7 +114,10 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         ) : (
           turns.map((t, i) => (
             <div key={i} className={cn("flex max-w-[88%] flex-col gap-1", t.role === "user" ? "self-end" : "self-start")}>
-              <p className={cn("whitespace-pre-wrap break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "border-primary/30 bg-primary/15" : t.failed ? "border-destructive/50 bg-destructive/10" : "border-border bg-secondary")}>{t.content}</p>
+              {/* What the person typed is shown as typed; an answer has its formatting drawn (bold, lists and so on), and an error is plain. */}
+              <div className={cn("break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "whitespace-pre-wrap border-primary/30 bg-primary/15" : t.failed ? "whitespace-pre-wrap border-destructive/50 bg-destructive/10" : "border-border bg-secondary")}>
+                {t.role === "assistant" && !t.failed ? <AgentMarkdown text={t.content} /> : t.content}
+              </div>
               {t.setup && onSetup && (
                 <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
                   {t.setup === "connect" ? "Connect OpenRouter" : t.setup === "model" ? "Choose another model" : "Reconnect your account"}

@@ -8,6 +8,7 @@ import { DEFAULT_BASE_URL, DEFAULT_MODEL, fromWire, openAiCompatible, ProviderEr
 import { handOverDefault } from "../src/lib/agent/sleep.ts";
 import { cleanBaseUrl, isPrivateAddress } from "../src/lib/agent/endpoint.ts";
 import { open, seal, secretFromEnv } from "../src/lib/agent/secret.ts";
+import { parseInline, parseMarkdown } from "../src/lib/agent/markdown.ts";
 import { createMemoryAgentStore, createSqlAgentStore, dayOf, MAX_AGENTS, type AgentStore } from "../src/lib/agent/store.ts";
 import { runTool, TOOLS, type ToolContext } from "../src/lib/agent/tools.ts";
 import type { Watch } from "../src/lib/watch/types.ts";
@@ -341,3 +342,27 @@ after(() => pg.close());
 const sqlAccounts = createSqlAccountStore(pg.query);
 const sqlStore = createSqlAgentStore(pg.query);
 suite("postgres", async () => ({ store: sqlStore, account: async () => (await sqlAccounts.upsertByWallet(`pw_${++n}`)).id }));
+
+test("an answer's formatting is read: bold, italic, code, headings and lists, and what is not formatting stays as it is", () => {
+  const plain = (nodes: ReturnType<typeof parseInline>): string => nodes.map((n) => (n.t === "text" || n.t === "code" ? n.v : plain(n.c))).join("");
+  assert.deepEqual(parseInline("a **bold** word"), [{ t: "text", v: "a " }, { t: "b", c: [{ t: "text", v: "bold" }] }, { t: "text", v: " word" }]);
+  assert.deepEqual(parseInline("`x` and *it*"), [{ t: "code", v: "x" }, { t: "text", v: " and " }, { t: "i", c: [{ t: "text", v: "it" }] }]);
+  // Not formatting: a sum with stars, snake_case, an unclosed mark.
+  assert.equal(plain(parseInline("5 * 3 * 2")), "5 * 3 * 2");
+  assert.deepEqual(parseInline("sol_balance and usdc_balance"), [{ t: "text", v: "sol_balance and usdc_balance" }]);
+  assert.deepEqual(parseInline("**never closed"), [{ t: "text", v: "**never closed" }]);
+  // A real answer: a bold title, then lines that keep their breaks, then a paragraph.
+  const blocks = parseMarkdown("**wallet 5V9z…QXNL**\nsol balance: 17.94\nusdc balance: 0.01\n\nthe first wallet is carrying a loss.");
+  assert.equal(blocks.length, 2);
+  assert.equal(blocks[0].t, "p");
+  assert.deepEqual((blocks[0] as { c: ReturnType<typeof parseInline> }).c[0], { t: "b", c: [{ t: "text", v: "wallet 5V9z…QXNL" }] });
+  assert.equal(plain((blocks[0] as { c: ReturnType<typeof parseInline> }).c), "wallet 5V9z…QXNL\nsol balance: 17.94\nusdc balance: 0.01");
+  // Lists and headings, and two lists apart stay two.
+  const l = parseMarkdown("# Positions\n- one\n- two\n\n1. first\n2) second\n\n- later");
+  assert.deepEqual(l.map((b) => b.t), ["h", "ul", "ol", "ul"]);
+  assert.equal((l[1] as { items: unknown[] }).items.length, 2);
+  assert.equal((l[2] as { items: unknown[] }).items.length, 2);
+  assert.deepEqual(parseMarkdown(""), []);
+  // HTML is only text: it is drawn as characters by the page, never as markup.
+  assert.equal(plain(parseInline("<img src=x onerror=alert(1)>")), "<img src=x onerror=alert(1)>");
+});
