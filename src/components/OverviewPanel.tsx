@@ -1,9 +1,10 @@
 "use client";
 
-import { BellRing, Layers, Plus, Radar, Target, Wallet } from "lucide-react";
+import { BellRing, Bot, Layers, Plus, Radar, Target, Wallet } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { AlertList } from "@/components/AlertsPanel";
-import { AnimatedEye, EmptyState, Section, StatTile } from "@/components/kit/kit";
+import { AnimatedEye, EmptyState, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
 import { useFigure, useMoney, useSettings, useSolUsd } from "@/components/SettingsProvider";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
@@ -14,6 +15,23 @@ import { useWatchData, type WatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
 import { solAndUsdc, walletSol } from "@/lib/displayMoney.ts";
 
+/** How many CoTraders the person has, or null until that is known. */
+function useAgentCount(signedIn: boolean): number | null {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    fetch("/api/agent", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ agents?: unknown[] }>) : null))
+      .then((j) => alive && Array.isArray(j?.agents) && setCount(j.agents.length))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [signedIn]);
+  return count;
+}
+
 /** How many open positions the Overview lists. The rest are on the Trades page. */
 const SHOWN = 10;
 
@@ -21,7 +39,7 @@ const SHOWN = 10;
 const DASHES = "\u2013\u2013\u2013";
 
 /** The Overview, from data already in hand: the numbers that matter across every watched wallet, the open positions and the latest alerts. */
-export function OverviewView({ data, now }: { data: WatchData; now: number }) {
+export function OverviewView({ data, now, agents = null }: { data: WatchData; now: number; /** How many CoTraders the person has, once known. */ agents?: number | null }) {
   const fmt = useMoney();
   const figure = useFigure();
   const [pnlRange] = usePnlRange();
@@ -64,7 +82,7 @@ export function OverviewView({ data, now }: { data: WatchData; now: number }) {
         <StatTile icon={Wallet} label="Portfolio" loading={lastChecked === null} value={balances.length === 0 ? (lastChecked === null ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, coins > 0 ? `${fmt(coins)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
         <StatTile icon={Target} label="P&L" action={<PnlToggle />} loading={lastChecked === null} value={lastChecked === null ? DASHES : sameUnit ? pnlFigure.main : "Mixed units"} tone={!sameUnit || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={[pnlFigure.sub, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
         <StatTile icon={Layers} label="Open positions" value={positions.length} />
-        <StatTile icon={BellRing} label="Alerts, 24h" value={alertsToday} />
+        <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents ?? DASHES, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
       </dl>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -100,6 +118,7 @@ export function OverviewView({ data, now }: { data: WatchData; now: number }) {
 export function OverviewPanel() {
   const me = useMe();
   const { data, now, failed } = useWatchData(me !== undefined && me !== null);
+  const agents = useAgentCount(me !== undefined && me !== null);
 
   if (me === undefined) return <OverviewSkeleton />;
   if (me === null) return <SignInGate text="Connect to see your wallets, positions and alerts in one place." />;
@@ -110,5 +129,5 @@ export function OverviewPanel() {
       <OverviewSkeleton />
     );
   }
-  return <OverviewView data={data} now={now} />;
+  return <OverviewView data={data} now={now} agents={agents} />;
 }
