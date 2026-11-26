@@ -14,7 +14,9 @@ import { SignInScreen } from "@/components/SignInScreen";
 import { SearchDialog } from "@/components/SearchDialog";
 import { ToastHost } from "@/components/ToastHost";
 import { WelcomeDialog } from "@/components/shell/WelcomeDialog";
+import { AlertsBell, badgeText } from "@/components/shell/AlertsBell";
 import { useMe } from "@/components/useMe";
+import { useUnseenAlerts } from "@/components/useUnseenAlerts";
 import { shortMint } from "@/lib/format.ts";
 import { REPO_URL } from "@/lib/links.ts";
 import { cn } from "@/lib/utils";
@@ -59,7 +61,7 @@ function SidebarAccount({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-function SidebarBody({ onNavigate, onHelp, onSearch }: { onNavigate: () => void; onHelp: () => void; onSearch: () => void }) {
+function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0 }: { onNavigate: () => void; onHelp: () => void; onSearch: () => void; /** How many alerts have not been looked at: shown on the Alerts link. */ unseen?: number }) {
   const pathname = usePathname();
   const [soonOpen, setSoonOpen] = useState(false);
   // The shortcut is ⌘ K on a Mac and Ctrl K elsewhere; which one is known only in the browser.
@@ -99,6 +101,12 @@ function SidebarBody({ onNavigate, onHelp, onSearch }: { onNavigate: () => void;
               className={cn("nav-link flex h-10 items-center gap-3 border-l-2 px-3 text-sm font-bold transition-colors", active ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground")}
             >
               <Icon className={cn("ico size-4 shrink-0", motion)} /> {label}
+              {href === "/alerts" && unseen > 0 && (
+                <span className="ml-auto border border-primary bg-primary px-1.5 text-[10px] font-bold leading-4 tabular-nums text-primary-foreground">
+                  {badgeText(unseen)}
+                  <span className="sr-only"> new</span>
+                </span>
+              )}
             </Link>
             </Fragment>
           );
@@ -153,6 +161,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
   const closeWelcome = useCallback(() => setWelcome(false), []);
   const me = useMe();
   const signedIn = Boolean(me);
+  const feed = useUnseenAlerts(signedIn);
 
   // Cmd+K (Ctrl+K) opens the search window from anywhere, and closes it if it is open. "replay:welcome" shows the intro (Search can ask for it).
   useEffect(() => {
@@ -187,7 +196,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
   return (
     <div className="flex min-h-dvh w-full flex-1 md:flex-row">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto overscroll-contain border-r border-border bg-card [scrollbar-width:none] md:block [&::-webkit-scrollbar]:hidden">
-        <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} />
+        <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -200,6 +209,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
             <span className="font-heading text-xl font-bold tracking-tight">Replay</span>
           </Link>
           <div className="-mr-2 ml-auto flex items-center">
+            <AlertsBell alerts={feed.alerts} unseen={feed.unseen.length} now={feed.now} onSeen={feed.markSeen} />
             <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label="Search" className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <Search className="size-5" aria-hidden />
             </button>
@@ -221,7 +231,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           <button type="button" onClick={closeDrawer} aria-label="Close menu" className="absolute right-2 top-3 grid size-9 place-items-center text-muted-foreground">
             <X className="size-5" aria-hidden />
           </button>
-          <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} />
+          <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} />
         </div>
       </div>
 

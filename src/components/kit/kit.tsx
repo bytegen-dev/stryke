@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BellRing, MessagesSquare, Radar, Search, Wallet } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FitText } from "@/components/kit/FitText";
@@ -94,12 +95,22 @@ export function Section({ icon: Icon, title, action, children, className, id }: 
   );
 }
 
+/** The small movement each page's icon makes in an empty card (see .empty-* in the stylesheet). An icon with its own life, such as the eye or the bot, is not here. */
+const EMPTY_MOTION = new Map<IconComponent, string>([
+  [BellRing, "empty-ring"],
+  [Wallet, "empty-tilt"],
+  [ArrowLeftRight, "empty-swap"],
+  [Radar, "empty-pulse"],
+  [Search, "empty-wiggle"],
+  [MessagesSquare, "empty-bob"],
+]);
+
 /** What a part shows when there is nothing in it yet: what it is for and what to do. */
 export function EmptyState({ icon: Icon, title, children, action }: { icon: IconComponent; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
       <div className="grid size-12 place-items-center border border-border bg-background/60 text-primary">
-        <Icon className="size-6" strokeWidth={1.5} aria-hidden />
+        <Icon className={cn("size-6", EMPTY_MOTION.get(Icon))} strokeWidth={1.5} aria-hidden />
       </div>
       <h3 className="font-heading text-lg font-medium">{title}</h3>
       {children && <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">{children}</p>}
