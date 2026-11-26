@@ -364,11 +364,14 @@ export function AgentChat() {
           <X className="size-3.5" aria-hidden />
         </button>
         <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); setOpen(true); }} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-1 focus-visible:p-1" : "p-1")}>
+          {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
+              clipped to the button's cut corners. */}
+          <span aria-hidden className={cn("fab-fx pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 [clip-path:polygon(0_0,calc(100%-var(--cut-in))_0,100%_var(--cut-in),100%_100%,var(--cut-in)_100%,0_calc(100%-var(--cut-in)))]", scrolled ? "opacity-0" : "opacity-100 group-hover:opacity-0 group-focus-visible:opacity-0")} />
           {/* The picture fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin when it opens. The layers that draw the button's cut corners sit behind the content, so the picture is cut to match: its bottom-left corner always, and its top-right too while the button is folded to just the picture (--tr), because only then does that corner sit at the button's own. */}
-          <span className={cn("block shrink-0 transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%-var(--tr))_0,100%_var(--tr),100%_100%,10.4px_100%,0_calc(100%-10.4px))] motion-reduce:transition-none", scrolled ? "size-[54px] [--tr:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px]" : "size-[46px] [--tr:0px]")}>
+          <span className={cn("relative block shrink-0 transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%-var(--tr))_0,100%_var(--tr),100%_100%,10.4px_100%,0_calc(100%-10.4px))] motion-reduce:transition-none", scrolled ? "size-[54px] [--tr:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px]" : "size-[46px] [--tr:0px]")}>
             <AgentLogo logo={active.logo} size={54} fill className="border-0" />
           </span>
-          <span className={cn("overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-3 group-hover:mr-5 group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-3 group-focus-visible:mr-5 group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-3 mr-5 max-w-[19rem] opacity-100")}>Chat with {name}</span>
+          <span className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-3 group-hover:mr-5 group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-3 group-focus-visible:mr-5 group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-3 mr-5 max-w-[19rem] opacity-100")}>Chat with {name}</span>
         </button>
       </div>
     );

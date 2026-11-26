@@ -173,10 +173,10 @@ export function TradesPanel() {
           ) : (
             <>
               <div className="md:hidden">
-                <PositionCards rows={positions.slice(0, count.positions)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+                <PositionCards rows={positions.slice(0, count.positions)} slant={positions.length <= PAGE} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
               </div>
               <div className="hidden md:block">
-                <PositionsTable rows={positions.slice(0, count.positions)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+                <PositionsTable rows={positions.slice(0, count.positions)} slant={positions.length <= PAGE} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
               </div>
               <LoadMore shown={Math.min(count.positions, positions.length)} total={positions.length} onMore={() => setCount((c) => ({ ...c, positions: c.positions + PAGE }))} />
             </>
@@ -188,10 +188,10 @@ export function TradesPanel() {
         ) : (
           <>
             <div className="md:hidden">
-              <HistoryCards rows={history.slice(0, count.history)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+              <HistoryCards rows={history.slice(0, count.history)} slant={history.length <= PAGE} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
             </div>
             <div className="hidden md:block">
-              <HistoryTable rows={history.slice(0, count.history)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+              <HistoryTable rows={history.slice(0, count.history)} slant={history.length <= PAGE} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
             </div>
           </>
         )}
@@ -202,15 +202,21 @@ export function TradesPanel() {
 }
 
 
+/** The box around a list or table. When nothing sits under it (no "Load more" bar, which has the slanted bottom-left corner), the box takes that corner itself, so the last row ends the way the bar would. */
+const boxed = (slant: boolean) => (slant ? "cut-bl border [--c:9px] [--edge:var(--border)]" : "border border-border");
+
 /** A bordered table that scrolls sideways when it is wider than the screen, and that a mouse can drag sideways, as in Replay's tables. */
-function DragBox({ min, children }: { min: string; children: React.ReactNode }) {
+function DragBox({ min, slant, children }: { min: string; slant: boolean; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useDragScroll(box, '[data-slot="table-container"]');
   return (
-    <div ref={box} className="border border-border">
-      <Table className={min} containerClassName="cursor-grab overflow-x-auto">
-        {children}
-      </Table>
+    <div ref={box} className={boxed(slant)}>
+      {/* Clipped to the inside of the slanted corner, so the cells' own backgrounds do not cover its edge. */}
+      <div className={slant ? "[clip-path:var(--poly-in)]" : undefined}>
+        <Table className={min} containerClassName="cursor-grab overflow-x-auto">
+          {children}
+        </Table>
+      </div>
     </div>
   );
 }
@@ -262,6 +268,8 @@ function PriceCell({ price, mcap }: { price: number | null; mcap: number | null 
 type Row = { mint: string };
 interface TableProps<T extends Row> {
   rows: T[];
+  /** Nothing is under the list, so its last row ends in the slanted corner. */
+  slant: boolean;
   briefs: Record<string, TokenBrief>;
   solUsd: number | null;
   now: number;
@@ -269,9 +277,9 @@ interface TableProps<T extends Row> {
 }
 
 /** What the wallets hold now: the coin, what each was bought at (price and market cap) against now, how many are held and what they are worth. */
-function PositionsTable({ rows, briefs, solUsd, now, fmt, several }: TableProps<PositionView & { unit: string; wallet: string; walletName: string }> & { several: boolean }) {
+function PositionsTable({ rows, slant, briefs, solUsd, now, fmt, several }: TableProps<PositionView & { unit: string; wallet: string; walletName: string }> & { several: boolean }) {
   return (
-    <DragBox min="min-w-[1000px]">
+    <DragBox min="min-w-[1000px]" slant={slant}>
         <TableHeader className="bg-card">
           <TableRow className="hover:bg-transparent">
             <TableHead className={firstHead}>Token</TableHead>
@@ -324,9 +332,9 @@ function PositionsTable({ rows, briefs, solUsd, now, fmt, several }: TableProps<
 }
 
 /** Every buy, sell and free receive: the coin, what it was, the price and market cap it happened at, the amount, and for a sell what it made. */
-function HistoryTable({ rows, briefs, solUsd, now, fmt, several }: TableProps<HistoryRow & { wallet: string; walletName: string }> & { several: boolean }) {
+function HistoryTable({ rows, slant, briefs, solUsd, now, fmt, several }: TableProps<HistoryRow & { wallet: string; walletName: string }> & { several: boolean }) {
   return (
-    <DragBox min="min-w-[820px]">
+    <DragBox min="min-w-[820px]" slant={slant}>
         <TableHeader className="bg-card">
           <TableRow className="hover:bg-transparent">
             <TableHead className={firstHead}>Token</TableHead>
@@ -379,9 +387,9 @@ function HistoryTable({ rows, briefs, solUsd, now, fmt, several }: TableProps<Hi
 
 
 /** On a phone the table is a list of compact rows instead: the token and what it is worth on top, the entry and how long ago underneath. Nothing has to scroll sideways. */
-function PositionCards({ rows, briefs, solUsd, now, fmt, several }: TableProps<PositionView & { unit: string; wallet: string; walletName: string }> & { several: boolean }) {
+function PositionCards({ rows, slant, briefs, solUsd, now, fmt, several }: TableProps<PositionView & { unit: string; wallet: string; walletName: string }> & { several: boolean }) {
   return (
-    <ul className="border border-border">
+    <ul className={boxed(slant)}>
       {rows.map((p) => {
         const brief = briefs[p.mint];
         const entry = entryPriceUsd(p.cost, p.tokens, solUsd);
@@ -408,9 +416,9 @@ function PositionCards({ rows, briefs, solUsd, now, fmt, several }: TableProps<P
   );
 }
 
-function HistoryCards({ rows, briefs, solUsd, now, fmt, several }: TableProps<HistoryRow & { wallet: string; walletName: string }> & { several: boolean }) {
+function HistoryCards({ rows, slant, briefs, solUsd, now, fmt, several }: TableProps<HistoryRow & { wallet: string; walletName: string }> & { several: boolean }) {
   return (
-    <ul className="border border-border">
+    <ul className={boxed(slant)}>
       {rows.map((h) => {
         const { label, Icon } = KIND[h.kind];
         const brief = briefs[h.mint];

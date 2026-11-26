@@ -30,15 +30,16 @@ export function GainPill({ pct }: { pct: number | null }) {
 }
 
 /** One number that matters, with what it is. */
-export function StatTile({ icon: Icon, label, value, tone, hint, action, loading }: { icon: LucideIcon; label: string; value: ReactNode; tone?: "good" | "bad"; hint?: string; /** The value is being read or refreshed: the figure (or the dash standing in for it) shimmers until it is done. */ loading?: boolean; /** A control in the corner of the tile, such as a range switch. */ action?: ReactNode }) {
+export function StatTile({ icon: Icon, label, value, tone, hint, action, corner, loading }: { icon: LucideIcon; label: string; value: ReactNode; tone?: "good" | "bad"; hint?: string; /** The value is being read or refreshed: the figure (or the dash standing in for it) shimmers until it is done. */ loading?: boolean; /** A control in the corner of the tile, such as a range switch. */ action?: ReactNode; /** A control in the bottom right corner, such as a sync button. */ corner?: ReactNode }) {
   return (
-    <div className="tex-hover flex h-full flex-col gap-2 border border-border bg-secondary p-4 transition-colors duration-300 hover:border-primary/50">
+    <div className="tex-hover relative flex h-full flex-col gap-2 border border-border bg-secondary p-4 transition-colors duration-300 hover:border-primary/50">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Icon className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> {label}
         {action && <div className="ml-auto">{action}</div>}
       </div>
       <FitText className={cn("font-heading text-2xl font-bold tabular-nums sm:text-3xl", tone === "good" && "text-primary", tone === "bad" && "text-destructive")}>{loading ? <span className="shimmer" role="status" aria-label="Updating">{value}</span> : value}</FitText>
       {hint && <Marquee className="text-xs text-muted-foreground">{hint}</Marquee>}
+      {corner && <div className="absolute right-3 bottom-3">{corner}</div>}
     </div>
   );
 }
