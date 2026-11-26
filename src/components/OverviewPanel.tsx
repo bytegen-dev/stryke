@@ -82,9 +82,9 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   return (
     <div className="flex flex-col gap-6">
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" loading={lastChecked === null} value={balances.length === 0 ? (lastChecked === null ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, coins > 0 ? `${fmt(coins)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Wallet} label="Portfolio" href="/wallets" loading={lastChecked === null} value={balances.length === 0 ? (lastChecked === null ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, coins > 0 ? `${fmt(coins)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
         <StatTile icon={Target} label="P&L" action={<PnlToggle />} loading={lastChecked === null} value={lastChecked === null ? DASHES : sameUnit ? pnlFigure.main : "Mixed units"} tone={!sameUnit || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={[pnlFigure.sub, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
-        <StatTile icon={Layers} label="Open positions" value={positions.length} corner={onSync ? <SyncButton onSync={onSync} /> : undefined} />
+        <StatTile icon={Layers} label="Open positions" href="/trades" value={positions.length} corner={onSync ? <SyncButton onSync={onSync} /> : undefined} />
         <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents ?? DASHES, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
       </dl>
 
