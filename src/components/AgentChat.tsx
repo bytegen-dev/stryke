@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, Maximize2, Pin, Reply, X } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useScrollLock } from "@/components/useScrollLock";
 import { pushToast } from "@/lib/toasts.ts";
@@ -31,6 +31,31 @@ function setOpenChats(ids: readonly string[]) {
   openListeners.forEach((l) => l());
 }
 const NO_CHATS: readonly string[] = [];
+
+// What each CoTrader has been said in this visit, so the search can find a message. (Conversations are kept only while the app is open.)
+export interface ChatLog {
+  agentId: string;
+  name: string;
+  turns: readonly Turn[];
+}
+let chatLog: readonly ChatLog[] = [];
+const logListeners = new Set<() => void>();
+function setChatLog(log: readonly ChatLog[]) {
+  chatLog = log;
+  logListeners.forEach((l) => l());
+}
+const NO_LOG: readonly ChatLog[] = [];
+/** The conversations had so far, one for each CoTrader that has been talked to. */
+export function useChatLog(): readonly ChatLog[] {
+  return useSyncExternalStore(
+    (l) => {
+      logListeners.add(l);
+      return () => logListeners.delete(l);
+    },
+    () => chatLog,
+    () => NO_LOG,
+  );
+}
 /** The ids of the CoTraders whose chat is on the screen. */
 export function useOpenChats(): readonly string[] {
   return useSyncExternalStore(
@@ -315,6 +340,10 @@ interface WindowProps {
   rect: Rect;
   z: number;
   pinned: boolean;
+  /** Dim the window while the pointer is off it and nothing in it has focus (a pinned window, when the person has asked for it). */
+  fade: boolean;
+  /** How visible it is while faded, 0 to 1. */
+  fadeLevel: number;
   canPin: boolean;
   turns: Turn[];
   draft: string;
@@ -355,7 +384,7 @@ function Tip({ text, children }: { text: string; children: React.ReactNode }) {
  * to drag and resize it. The same window is a dialog over the dimmed page until it is pinned, and then stays on the screen over the page without dimming it, so the app can
  * be used while it is open. Its place and size come from, and go back to, the one that holds the windows.
  */
-function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, onClear, onExpand }: WindowProps) {
+function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, onClear, onExpand }: WindowProps) {
   const [switching, setSwitching] = useState(false);
   // A drag or a resize in progress: what was taken hold of, where the pointer was, and the window then. The new size and place are worked out from these, not from the last one.
   const gesture = useRef<{ kind: "move" | Edge; px: number; py: number; start: Rect; last: Rect } | null>(null);
@@ -395,8 +424,8 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, canPin, turns
       aria-modal={modal || undefined}
       aria-label={`Chat with ${agent.name}`}
       onPointerDownCapture={onRaise}
-      style={wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z } : undefined}
-      className={cn("fixed flex flex-col border border-primary/50 bg-card", !wide && "inset-x-4 bottom-4 top-20 z-[81]")}
+      style={wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
+      className={cn("fixed flex flex-col border border-primary/50 bg-card", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-4 top-20 z-[81]")}
     >
       {wide && (
         <div className="flex h-5 shrink-0 items-center justify-center">
@@ -471,7 +500,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, canPin, turns
         )}
         <Tip text="Open in a new window">
           <button type="button" onClick={onExpand} aria-label="Open the chat in a new window" className={iconButton}>
-            <Maximize2 className="size-4" aria-hidden />
+            <SquareArrowOutUpRight className="size-4" aria-hidden />
           </button>
         </Tip>
         <Tip text="Close">
@@ -631,6 +660,11 @@ export function AgentChat() {
     setOpenChats([...shown].sort());
   });
   useEffect(() => () => setOpenChats(NO_CHATS), []);
+  // The conversations are shared with the search, which finds a message in them.
+  useEffect(() => {
+    setChatLog(agents.filter((a) => (talks[a.id]?.length ?? 0) > 0).map((a) => ({ agentId: a.id, name: a.name, turns: talks[a.id] })));
+  }, [agents, talks]);
+  useEffect(() => () => setChatLog(NO_LOG), []);
 
   /** An answer that comes while its chat is not on the screen is announced, and tapping the message brings the chat back. */
   const announce = (a: Mine, reply: string) => {
@@ -775,6 +809,8 @@ export function AgentChat() {
         rect={wide ? (rects[id] ? adapt(rects[id], viewport()) : defaultRect(order, viewport())) : { x: 0, y: 0, w: 0, h: 0 }}
         z={pinnedNow ? 60 + livePinned.indexOf(id) : 81}
         pinned={pinnedNow}
+        fade={pinnedNow && settings.fadePinned}
+        fadeLevel={settings.fadeOpacity / 100}
         canPin={livePinned.length < MAX_PINNED}
         turns={talks[id] ?? NONE}
         draft={drafts[id] ?? ""}

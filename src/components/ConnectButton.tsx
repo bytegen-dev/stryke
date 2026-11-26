@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 export const SESSION_EVENT = "replay:session";
 
 export interface Me {
-  account: { id: string; wallet: string; plan: string; /** How a Privy login signed in, or null for a wallet extension. */ login: string | null };
+  account: { id: string; wallet: string; plan: string; /** How a Privy login signed in, or null for a wallet extension. */ login: string | null; /** The name they chose to be called, or empty. */ displayName: string; /** Their picture (a seed or an image), or empty for the one made from their wallet. */ avatar: string };
   credits: number;
 }
 
