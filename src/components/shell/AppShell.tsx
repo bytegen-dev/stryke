@@ -209,15 +209,17 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
             <span className="font-heading text-xl font-bold tracking-tight">Replay</span>
           </Link>
           <div className="-mr-2 ml-auto flex items-center">
-            <AlertsBell alerts={feed.alerts} unseen={feed.unseen.length} now={feed.now} onSeen={feed.markSeen} />
             <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label="Search" className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <Search className="size-5" aria-hidden />
             </button>
-            {LINKS.map(({ href, label, Icon }) => (
+            {/* Only the docs on a phone: GitHub and X are in the menu. */}
+            {LINKS.filter((l) => l.label === "Docs").map(({ href, label, Icon }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
                 <Icon className="size-5" />
               </a>
             ))}
+            {/* The bell is the last icon: the one nearest the edge, where a thumb reaches. */}
+            <AlertsBell alerts={feed.alerts} unseen={feed.unseen.length} now={feed.now} onSeen={feed.markSeen} />
           </div>
         </header>
 
