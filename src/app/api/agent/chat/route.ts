@@ -14,7 +14,7 @@ const NO_STORE = { "cache-control": "no-store" };
 /**
  * Asks a CoTrader something. `POST { "agentId": "...", "messages": [{ "role": "user", "content": "..." }] }` -> `{ reply, looked, left }`.
  * The answer comes from the person's own model account when they have connected one (no daily limit, their provider bills them), else from the shared one (a daily limit).
- * 401 not signed in, 400 nothing to answer, 404 no such CoTrader, 429 today's messages are used up, 503 the model is not set up, is busy or could not be reached.
+ * 401 not signed in, 400 nothing to answer, 404 no such CoTrader, 409 it is in sleep mode, 429 today's messages are used up, 503 the model is not set up, is busy or could not be reached.
  */
 export async function POST(request: Request) {
   const account = await accountFor(request);
@@ -26,6 +26,8 @@ export async function POST(request: Request) {
   const { agent, watches } = getStores();
   const me = typeof body?.agentId === "string" ? await agent.get(account.id, body.agentId) : null;
   if (!me) return NextResponse.json({ error: "That CoTrader wasn't found. Open the Agents screen to make one." }, { status: 404, headers: NO_STORE });
+
+  if (me.asleep) return NextResponse.json({ error: `${me.name} is in sleep mode. Turn it off on the Agents screen to chat.` }, { status: 409, headers: NO_STORE });
 
   // Their own account if they have connected one, else the shared one.
   let provider: ProviderConfig | null = providerFromEnv();

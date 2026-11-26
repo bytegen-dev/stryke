@@ -1,12 +1,13 @@
 "use client";
 
-import { Bot, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle } from "lucide-react";
+import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
 import { Hint } from "@/components/Hint";
-import { EmptyState, Pill, Section, SettingRow } from "@/components/kit/kit";
+import { EmptyState, Pill, Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
+import { Zzz } from "@/components/kit/Zzz";
 import { MarkLoader } from "@/components/MarkLoader";
 import { AgentSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,9 @@ async function shrink(file: File): Promise<string | null> {
   return null;
 }
 
+/** Asks the Chat connection card to open and light up (from the note near the title that says chat is not set up). */
+const CONNECTION_EVENT = "replay:agent-connection";
+
 const openChat = (id: string) => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id } }));
 
 /** The Agents screen: the person's CoTraders, a way to make another, and to change, delete or chat with each. What a CoTrader may do is fixed, so this only sets its picture, name and manner. */
@@ -63,7 +67,6 @@ export function AgentPanel() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [editing, setEditing] = useState<{ agent: Agent | null } | null>(null);
   const [deleting, setDeleting] = useState<Agent | null>(null);
-  const [removing, setRemoving] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,21 +114,6 @@ export function AgentPanel() {
       setError("It couldn't be made the default. Try again.");
     }
   }
-  async function remove(a: Agent) {
-    setRemoving(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/agent/${a.id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("failed");
-      setDeleting(null);
-      changed();
-    } catch {
-      setDeleting(null);
-      setError("It couldn't be deleted. Try again.");
-    } finally {
-      setRemoving(false);
-    }
-  }
   const changed = () => {
     setEditing(null);
     setVersion((v) => v + 1);
@@ -134,6 +122,20 @@ export function AgentPanel() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
+      {/* Chat is off until there is a model behind it: said once, up by the title, with the way to fix it when there is one. */}
+      {!loaded.available && (
+        <div className="-mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <Hint text={loaded.canConnect ? "Chat isn't turned on yet. Connect your own account to start chatting with your CoTraders." : "Chat isn't available right now."} className="inline-flex items-center gap-1.5 no-underline">
+            <Info className="size-4 text-muted-foreground" aria-hidden />
+            <span className="underline decoration-muted-foreground/50 decoration-dotted underline-offset-4">Chat is off</span>
+          </Hint>
+          {loaded.canConnect && (
+            <button type="button" onClick={() => window.dispatchEvent(new Event(CONNECTION_EVENT))} className="font-bold text-primary underline-offset-4 hover:underline">
+              Set up chat
+            </button>
+          )}
+        </div>
+      )}
       <Section title="Your CoTraders" icon={Bot} action={loaded.agents.length > 0 && !full ? <button type="button" onClick={() => setEditing({ agent: null })} className="inline-flex h-8 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"><Plus className="size-4" aria-hidden /> Create another</button> : undefined}>
         {loaded.agents.length === 0 ? (
           <EmptyState icon={Bot} title="No CoTraders yet" action={create}>Give it a name, a picture and a way of speaking. It reads your wallets, positions, trades and alerts and answers in plain words.</EmptyState>
@@ -141,11 +143,12 @@ export function AgentPanel() {
           <ul>
             {loaded.agents.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border/60 px-4 py-4 last:border-b-0">
-                <AgentLogo logo={a.logo} size={48} />
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <AgentLogo logo={a.logo} size={48} className={cn(a.asleep && "opacity-50 grayscale")} />
+                <div className={cn("flex min-w-0 flex-1 flex-col gap-0.5", a.asleep && "opacity-60")}>
                   <div className="flex min-w-0 items-center gap-2">
                     <h3 className="truncate text-sm font-bold">{a.name}</h3>
-                    {a.isDefault && <Pill tone="good">Default</Pill>}
+                    {a.isDefault && !a.asleep && <Pill tone="good">Default</Pill>}
+                    {a.asleep && <Pill>Sleep mode</Pill>}
                   </div>
                   <p className="truncate text-xs text-muted-foreground" title={`${TONE_TEXT[a.tone].label}. ${TONE_TEXT[a.tone].text}`}>{TONE_TEXT[a.tone].label}. {TONE_TEXT[a.tone].text}</p>
                 </div>
@@ -159,7 +162,7 @@ export function AgentPanel() {
                     <PopoverContent align="end" className="w-48 gap-0 rounded-none bg-card p-1 shadow-none ring-0 border border-border">
                       {[
                         { label: "Edit", run: () => setEditing({ agent: a }), show: true },
-                        { label: "Make default", run: () => void makeDefault(a.id), show: !a.isDefault && loaded.agents.length > 1 },
+                        { label: "Make default", run: () => void makeDefault(a.id), show: !a.isDefault && !a.asleep && loaded.agents.length > 1 },
                         { label: "Delete", run: () => setDeleting(a), show: true, danger: true },
                       ]
                         .filter((o) => o.show)
@@ -170,7 +173,7 @@ export function AgentPanel() {
                         ))}
                     </PopoverContent>
                   </Popover>
-                  {loaded.available && (
+                  {loaded.available && !a.asleep && (
                     <button type="button" onClick={() => openChat(a.id)} className="cut-btn inline-flex h-10 items-center gap-2 px-5 text-sm font-bold">
                       <MessagesSquare className="size-4" aria-hidden /> Chat
                     </button>
@@ -182,26 +185,52 @@ export function AgentPanel() {
         )}
       </Section>
       {loaded.canConnect && <ConnectionSection provider={loaded.provider} onChanged={changed} />}
-      {loaded.agents.length > 0 && (
+      {loaded.agents.length > 0 && (loaded.available || full) && (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {loaded.provider ? "Chats use your own account, so there is no daily limit. " : loaded.available ? `${loaded.left} of ${loaded.limit} messages left today, shared between your CoTraders. ` : "Chat isn't available right now. "}
+          {loaded.provider ? "Chats use your own account, so there is no daily limit. " : loaded.available ? `${loaded.left} of ${loaded.limit} messages left today, shared between your CoTraders. ` : ""}
           {full && `You can have up to ${loaded.max} CoTraders. Delete one to make another.`}
         </p>
       )}
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing?.agent ? "Edit your CoTrader" : "Create a CoTrader"} className="sm:max-w-xl">
-        {editing && <AgentForm key={editing.agent?.id ?? "new"} agent={editing.agent} onDelete={(x) => { setEditing(null); setDeleting(x); }} onDone={changed} onCancel={() => setEditing(null)} />}
+      <AgentDialogs editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
+    </div>
+  );
+}
+
+/** The dialogs for making, changing and deleting a CoTrader, shared by the Agents screen and a CoTrader's own chat screen. The caller says which is open and what to do afterwards. */
+export function AgentDialogs({ editing, deleting, onEditing, onDeleting, onSaved, onDeleted, onError }: { editing: { agent: Agent | null } | null; deleting: Agent | null; onEditing: (e: { agent: Agent | null } | null) => void; onDeleting: (a: Agent | null) => void; onSaved: () => void; onDeleted: (a: Agent) => void; onError: (message: string) => void }) {
+  const [removing, setRemoving] = useState(false);
+
+  async function remove(a: Agent) {
+    setRemoving(true);
+    try {
+      const res = await fetch(`/api/agent/${a.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("failed");
+      onDeleting(null);
+      onDeleted(a);
+    } catch {
+      onDeleting(null);
+      onError("It couldn't be deleted. Try again.");
+    } finally {
+      setRemoving(false);
+    }
+  }
+
+  return (
+    <>
+      <Modal open={editing !== null} onClose={() => onEditing(null)} title={editing?.agent ? "Edit your CoTrader" : "Create a CoTrader"} className="sm:max-w-xl">
+        {editing && <AgentForm key={editing.agent?.id ?? "new"} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
       </Modal>
 
-      <Modal open={deleting !== null} onClose={() => !removing && setDeleting(null)} title="Delete this CoTrader?">
+      <Modal open={deleting !== null} onClose={() => !removing && onDeleting(null)} title="Delete this CoTrader?">
         {deleting && (
           <>
             <p className="text-sm leading-relaxed text-muted-foreground">
               <span className="font-bold text-foreground">{deleting.name}</span> will be removed with its picture, notes and way of speaking. Its conversation is not kept. This cannot be undone, but you can create another any time. Your wallets are not touched.
             </p>
             <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-              <button type="button" onClick={() => setDeleting(null)} disabled={removing} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
+              <button type="button" onClick={() => onDeleting(null)} disabled={removing} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
                 Keep it
               </button>
               <button type="button" onClick={() => void remove(deleting)} disabled={removing} className="cut-btn cut-btn-danger inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
@@ -211,13 +240,13 @@ export function AgentPanel() {
           </>
         )}
       </Modal>
-    </div>
+    </>
   );
 }
 
 /** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
 function AgentForm({ agent, onDone, onCancel, onDelete }: { agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
-  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo } : { ...DEFAULT_PROFILE, logo: newSeed() }));
+  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep } : { ...DEFAULT_PROFILE, logo: newSeed() }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -230,13 +259,20 @@ function AgentForm({ agent, onDone, onCancel, onDelete }: { agent: Agent | null;
     else setError("That picture couldn't be used. Choose a PNG, JPEG or WebP image.");
   }
 
-  async function send(method: "POST" | "PUT") {
+  async function send(method: "POST" | "PUT", andDefault = false) {
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(agent ? `/api/agent/${agent.id}` : "/api/agent", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
-      const j = (await res.json().catch(() => ({}))) as { error?: string };
+      const j = (await res.json().catch(() => ({}))) as { error?: string; newDefault?: { name: string } | null };
       if (!res.ok) throw new Error(j.error ?? "That didn't work. Try again.");
+      // The changes are saved first; then, if asked, it becomes the default.
+      if (andDefault && agent) {
+        const made = await fetch(`/api/agent/${agent.id}/default`, { method: "POST" });
+        if (!made.ok) throw new Error("It was saved, but couldn't be made the default. Try again.");
+      }
+      // Putting the default to sleep hands the place to another: say which.
+      if (j.newDefault) pushToast({ id: `new-default:${Date.now()}`, title: `${j.newDefault.name} is now your default CoTrader`, body: `${draft.name} is in sleep mode.`, tone: "good", kind: "info", silent: true });
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : "That didn't work. Try again.");
@@ -307,6 +343,16 @@ function AgentForm({ agent, onDone, onCancel, onDelete }: { agent: Agent | null;
         <span className="self-end text-xs tabular-nums text-muted-foreground">{draft.personality.length} / {MAX_PERSONALITY}</span>
       </div>
 
+      {agent && (
+        <div className="zzz-row flex items-center justify-between gap-4 border border-border bg-background/40 px-3 py-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-2 text-sm font-bold">Sleep mode <Zzz on={draft.asleep} className="text-base" /></span>
+            <span className="text-xs leading-relaxed text-muted-foreground">In sleep mode a CoTrader keeps everything but doesn&apos;t answer, and its chat button goes away. Turn it off any time.</span>
+          </div>
+          <Toggle on={draft.asleep} onChange={(asleep) => setDraft({ ...draft, asleep })} label="Sleep mode" />
+        </div>
+      )}
+
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -317,6 +363,11 @@ function AgentForm({ agent, onDone, onCancel, onDelete }: { agent: Agent | null;
         <button type="button" onClick={onCancel} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
           Cancel
         </button>
+        {agent && !agent.isDefault && !agent.asleep && !draft.asleep && (
+          <button type="button" onClick={() => void send("PUT", true)} disabled={busy} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-60">
+            Make default
+          </button>
+        )}
         {agent && (
           <button type="button" onClick={() => onDelete(agent)} className="ml-auto text-sm text-destructive underline underline-offset-4">
             Delete this CoTrader
@@ -341,6 +392,26 @@ function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Folds away like the rules on a wallet, and is open to begin with.
+  const [open, setOpen] = useState(true);
+  const [lit, setLit] = useState(false);
+
+  // "Set up chat" up by the title: open the card, bring it into view and light it for a few seconds.
+  useEffect(() => {
+    let off: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      setOpen(true);
+      setLit(true);
+      setTimeout(() => document.getElementById("chat-connection-card")?.scrollIntoView({ block: "center", behavior: "smooth" }), 320);
+      clearTimeout(off);
+      off = setTimeout(() => setLit(false), 3600);
+    };
+    window.addEventListener(CONNECTION_EVENT, show);
+    return () => {
+      window.removeEventListener(CONNECTION_EVENT, show);
+      clearTimeout(off);
+    };
+  }, []);
 
   async function connect() {
     setBusy(true);
@@ -372,7 +443,16 @@ function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider
   }
 
   return (
-    <Section title="Chat connection" icon={Plug}>
+    <section id="chat-connection-card" aria-label="Chat connection" className={cn("flex flex-col border border-border bg-secondary transition-[box-shadow,border-color] duration-700", lit && "border-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_35%,transparent)]")}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="chat-connection" className="no-press flex w-full items-center gap-3 px-4 py-3 text-left">
+        <Plug className="size-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden />
+        <h2 className="text-base font-bold">Chat connection</h2>
+        <Pill tone={provider ? "good" : "muted"} className="ml-1">{provider ? "Your own account" : "Shared free model"}</Pill>
+        <ChevronDown className={cn("ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-300", open && "rotate-180")} aria-hidden />
+      </button>
+      <div id="chat-connection" className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!open}>
+        <div className="overflow-hidden">
+          <div className="border-t border-border">
       {provider ? (
         <SettingRow title="Your own account" text={`${hostOf(provider.baseUrl)}, model ${provider.model}. No daily limit. Your provider bills you, and you manage your plan and credits there.`}>
           <div className="flex items-center gap-4">
@@ -397,6 +477,9 @@ function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider
         </SettingRow>
       )}
       {error && <p role="alert" className="mx-4 mb-4 border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
+          </div>
+        </div>
+      </div>
 
       <Modal open={form} onClose={() => setForm(false)} title={provider ? "Change your account" : "Use another provider"} className="sm:max-w-md">
         {form && <ProviderForm provider={provider} onDone={() => { setForm(false); onChanged(); }} onCancel={() => setForm(false)} />}
@@ -413,7 +496,7 @@ function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider
           </button>
         </div>
       </Modal>
-    </Section>
+    </section>
   );
 }
 

@@ -27,7 +27,7 @@ export interface AgentStore {
   list(accountId: string): Promise<Agent[]>;
   /** One of the account's CoTraders, or null when there is none with that id (another account's counts as none). */
   get(accountId: string, id: string): Promise<Agent | null>;
-  /** Makes a CoTrader from a cleaned profile, with a generated picture when none was chosen. Null when the account already has the most it may. */
+  /** Makes a CoTrader from a cleaned profile, with a generated picture when none was chosen, and makes it the default. Null when the account already has the most it may. */
   create(accountId: string, profile: AgentProfile): Promise<Agent | null>;
   /** Replaces a CoTrader's profile. Null when there is none with that id. */
   update(accountId: string, id: string, profile: AgentProfile): Promise<Agent | null>;
@@ -59,7 +59,7 @@ export function createMemoryAgentStore(): AgentStore {
   const used = new Map<string, number>();
   const providers = new Map<string, StoredProvider>();
   const key = (a: string, d: string) => `${a}|${d}`;
-  const strip = (a: Agent): Agent => ({ id: a.id, name: a.name, tone: a.tone, personality: a.personality, logo: a.logo, isDefault: a.isDefault });
+  const strip = (a: Agent): Agent => ({ id: a.id, name: a.name, tone: a.tone, personality: a.personality, logo: a.logo, asleep: a.asleep, isDefault: a.isDefault });
   return {
     async list(accountId) {
       return (agents.get(accountId) ?? []).map(strip);
@@ -71,7 +71,9 @@ export function createMemoryAgentStore(): AgentStore {
     async create(accountId, profile) {
       const mine = agents.get(accountId) ?? [];
       if (mine.length >= MAX_AGENTS) return null;
-      const a = { id: `agt_${randomUUID().replace(/-/g, "")}`, accountId, isDefault: mine.length === 0, ...made(profile) };
+      // The newest CoTrader is the default: the person has just made it, so it is the one they want.
+      for (const x of mine) x.isDefault = false;
+      const a = { id: `agt_${randomUUID().replace(/-/g, "")}`, accountId, isDefault: true, ...made(profile) };
       agents.set(accountId, [...mine, a]);
       return strip(a);
     },
@@ -123,9 +125,9 @@ export function createSqlAgentStore(query: Query): AgentStore {
     await ensureSchema(query);
     return (await query(sql, params)) as T[];
   };
-  type Row = { id: string; name: string; tone: string; personality: string; logo: string; is_default: boolean };
-  const COLUMNS = "id, name, tone, personality, logo, is_default";
-  const agent = (r: Row): Agent => ({ id: r.id, ...cleanProfile(r), isDefault: r.is_default === true });
+  type Row = { id: string; name: string; tone: string; personality: string; logo: string; asleep: boolean; is_default: boolean };
+  const COLUMNS = "id, name, tone, personality, logo, asleep, is_default";
+  const agent = (r: Row): Agent => ({ id: r.id, ...cleanProfile({ ...r, asleep: r.asleep === true }), isDefault: r.is_default === true });
   return {
     async list(accountId) {
       return (await run<Row>(`SELECT ${COLUMNS} FROM agents WHERE account_id = $1 ORDER BY created_at, id`, [accountId])).map(agent);
@@ -137,19 +139,22 @@ export function createSqlAgentStore(query: Query): AgentStore {
     async create(accountId, profile) {
       const p = made(profile);
       const rows = await run<Row>(
-        `INSERT INTO agents (id, account_id, name, tone, personality, logo, is_default)
-         SELECT $1, $2, $3, $4, $5, $6, NOT EXISTS (SELECT 1 FROM agents WHERE account_id = $2) WHERE (SELECT count(*) FROM agents WHERE account_id = $2) < $7
+        `INSERT INTO agents (id, account_id, name, tone, personality, logo, asleep, is_default)
+         SELECT $1, $2, $3, $4, $5, $6, $8, false WHERE (SELECT count(*) FROM agents WHERE account_id = $2) < $7
          RETURNING ${COLUMNS}`,
-        [`agt_${randomUUID().replace(/-/g, "")}`, accountId, p.name, p.tone, p.personality, p.logo, MAX_AGENTS],
+        [`agt_${randomUUID().replace(/-/g, "")}`, accountId, p.name, p.tone, p.personality, p.logo, MAX_AGENTS, p.asleep],
       );
-      return rows[0] ? agent(rows[0]) : null;
+      if (!rows[0]) return null;
+      // The newest CoTrader is the default: the person has just made it, so it is the one they want.
+      await run("UPDATE agents SET is_default = (id = $2) WHERE account_id = $1", [accountId, rows[0].id]);
+      return agent({ ...rows[0], is_default: true });
     },
     async update(accountId, id, profile) {
       const p = cleanProfile(profile);
       const rows = await run<Row>(
-        `UPDATE agents SET name = $3, tone = $4, personality = $5, logo = CASE WHEN $6 = '' THEN logo ELSE $6 END, updated_at = now()
+        `UPDATE agents SET name = $3, tone = $4, personality = $5, logo = CASE WHEN $6 = '' THEN logo ELSE $6 END, asleep = $7, updated_at = now()
          WHERE account_id = $1 AND id = $2 RETURNING ${COLUMNS}`,
-        [accountId, id, p.name, p.tone, p.personality, p.logo],
+        [accountId, id, p.name, p.tone, p.personality, p.logo, p.asleep],
       );
       return rows[0] ? agent(rows[0]) : null;
     },

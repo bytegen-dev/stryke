@@ -13,9 +13,11 @@ export interface AgentProfile {
   personality: string;
   /** Its picture: `seed:<letters and digits>` for a generated avatar (the same seed always draws the same one), or a small uploaded image as a data URL. */
   logo: string;
+  /** Sleep mode: kept as it is, but it does not answer until sleep mode is turned off. */
+  asleep: boolean;
 }
 
-export const DEFAULT_PROFILE: AgentProfile = { name: "CoTrader", tone: "calm", personality: "", logo: "" };
+export const DEFAULT_PROFILE: AgentProfile = { name: "CoTrader", tone: "calm", personality: "", logo: "", asleep: false };
 
 export const MAX_NAME = 24;
 export const MAX_PERSONALITY = 600;
@@ -40,7 +42,7 @@ export function cleanProfile(input: unknown): AgentProfile {
   const tone = TONES.find((t) => t === r.tone) ?? DEFAULT_PROFILE.tone;
   const personality = typeof r.personality === "string" ? clean(r.personality).slice(0, MAX_PERSONALITY).trim() : "";
   const logo = typeof r.logo === "string" && r.logo.length <= MAX_LOGO && (LOGO.test(r.logo) || SEED.test(r.logo)) ? r.logo : "";
-  return { name: name || DEFAULT_PROFILE.name, tone, personality, logo };
+  return { name: name || DEFAULT_PROFILE.name, tone, personality, logo, asleep: r.asleep === true };
 }
 
 const TONE_LINE: Record<Tone, string> = {

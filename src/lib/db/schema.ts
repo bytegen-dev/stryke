@@ -107,6 +107,7 @@ export const SCHEMA: string[] = [
     updated_at  timestamptz NOT NULL DEFAULT now()
   )`,
   `ALTER TABLE agents ADD COLUMN IF NOT EXISTS is_default boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE agents ADD COLUMN IF NOT EXISTS asleep boolean NOT NULL DEFAULT false`,
   `CREATE INDEX IF NOT EXISTS agents_account_idx ON agents (account_id, created_at)`,
   // The earlier one-per-account table, if this database has it: its rows become agents once, and the table goes, so a deleted agent is never brought back.
   `DO $$ BEGIN

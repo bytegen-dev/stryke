@@ -88,7 +88,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch }: { onNavigate: () => void;
 
       <nav aria-label="App" className="flex flex-col gap-1">
         {PAGES.map(({ href, label, Icon, motion }) => {
-          const active = pathname === href;
+          // A CoTrader's chat belongs to Agents, so that link stays lit there.
+          const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/"));
           return (
             <Fragment key={href}>
             <Link

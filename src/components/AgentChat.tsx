@@ -3,7 +3,7 @@
 import { Check, ChevronDown, Eraser, Maximize2, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { pushToast } from "@/lib/toasts.ts";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AgentLogo } from "@/components/AgentLogo";
 import { Modal } from "@/components/kit/Modal";
@@ -28,7 +28,6 @@ export interface Turn {
 }
 
 const NONE: Turn[] = [];
-const WINDOW_FEATURES = "popup,width=480,height=720";
 const POS_KEY = "replay:agent-pos";
 
 /** A CoTrader as the chat needs it. */
@@ -37,6 +36,7 @@ interface Mine {
   name: string;
   logo: string;
   isDefault: boolean;
+  asleep?: boolean;
 }
 const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts" };
 const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
@@ -60,7 +60,7 @@ const clamp = (p: { x: number; y: number }) => ({ x: Math.min(Math.max(EDGE, p.x
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
  * same. The turns live with whoever holds this, so the panel can keep one conversation for each CoTrader.
  */
-export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void }) {
+export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void }) {
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
@@ -79,7 +79,10 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
       const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, messages: next.filter((t) => !t.failed).map(({ role, content: c }) => ({ role, content: c })) }) });
       const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string };
       if (typeof j.left === "number") onLeft(j.left);
-      if (res.ok && j.reply) onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked }]);
+      if (res.ok && j.reply) {
+        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked }]);
+        onReply?.(j.reply);
+      }
       else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
     } catch {
       onTurns([...next, { role: "assistant", content: "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
@@ -149,6 +152,7 @@ export function AgentChat() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
   const { settings, set } = useSettings();
   const [left, setLeft] = useState<number | null>(null);
   // Each CoTrader keeps its own conversation while the app is open.
@@ -159,6 +163,7 @@ export function AgentChat() {
   const [switching, setSwitching] = useState(false);
   const [closing, setClosing] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef(false);
   // Where the chat grew from: the button that was clicked, or the corner where it sits.
   const origin = useRef<DOMRect | null>(null);
   const [wide, setWide] = useState(false);
@@ -226,7 +231,8 @@ export function AgentChat() {
         .then((r) => (r.ok ? r.json() : null))
         .then((j: { agents?: Mine[]; left?: number; provider?: unknown } | null) => {
           if (j?.agents) {
-            setAgents(j.agents);
+            // A sleeping CoTrader does not answer, so it is not offered here at all.
+            setAgents(j.agents.filter((a) => !a.asleep));
             setActiveId(null); // back to the default: it may have just been changed
           }
           // On their own model account there is no daily count to show.
@@ -240,6 +246,28 @@ export function AgentChat() {
     window.addEventListener(AGENT_PROFILE_EVENT, load);
     return () => window.removeEventListener(AGENT_PROFILE_EVENT, load);
   }, []);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  /** An answer that comes after the dialog was closed is announced, and tapping the message brings the chat back. */
+  const announce = (a: Mine, reply: string) => {
+    if (openRef.current || !settings.popups) return;
+    pushToast({
+      id: `reply:${a.id}:${Date.now()}`,
+      title: `${a.name} replied`,
+      body: reply,
+      tone: "good",
+      kind: "info",
+      silent: true,
+      onOpen: () => {
+        choose(a.id);
+        origin.current = null;
+        setOpen(true);
+      },
+    });
+  };
 
   const draft = active ? (drafts[active.id] ?? "") : "";
 
@@ -316,7 +344,8 @@ export function AgentChat() {
 
   // Nothing floats over the page until the person has created a CoTrader.
   if (!active) return null;
-  if (!open && !settings.chatButton) return null;
+  // On a CoTrader's own chat screen the button would only point at itself.
+  if (!open && (!settings.chatButton || pathname.startsWith("/chat/"))) return null;
   if (!open) {
     return (
       // The cut-corner button sets its own position, so the fixed place is the wrapper's.
@@ -401,8 +430,13 @@ export function AgentChat() {
         <button
           type="button"
           onClick={() => {
-            window.open(`/chat/${active.id}`, `replay-chat-${active.id}`, WINDOW_FEATURES);
-            close();
+            // The page opens first, in a new tab; only once it has, the dialog here folds away. If the browser refuses, the dialog stays and says why.
+            const opened = window.open(`/chat/${active.id}`, `replay-chat-${active.id}`);
+            if (!opened) {
+              pushToast({ id: `chat-window-blocked:${Date.now()}`, title: "The chat didn't open in a new tab", body: "Your browser blocked it. Allow pop-ups for this site and try again.", tone: "bad", kind: "info", silent: true });
+              return;
+            }
+            setTimeout(close, 400);
           }}
           aria-label="Open the chat in a new window"
           title="Open in a new window"
@@ -415,7 +449,7 @@ export function AgentChat() {
         </button>
       </div>
 
-      <ChatThread key={active.id} agentId={active.id} name={name} turns={turns} onTurns={(t) => setTalks((all) => ({ ...all, [active.id]: t }))} text={draft} onText={(t) => setDrafts((all) => ({ ...all, [active.id]: t }))} left={left} onLeft={setLeft} />
+      <ChatThread key={active.id} agentId={active.id} name={name} turns={turns} onTurns={(t) => setTalks((all) => ({ ...all, [active.id]: t }))} text={draft} onText={(t) => setDrafts((all) => ({ ...all, [active.id]: t }))} left={left} onLeft={setLeft} onReply={(r) => announce(active, r)} />
       </div>
 
       <Modal open={asking} onClose={() => setAsking(false)} title="Close the chat?">
