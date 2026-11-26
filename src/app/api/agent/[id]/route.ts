@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { cleanProfile } from "@/lib/agent/profile.ts";
+import { cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
 import { handOverDefault } from "@/lib/agent/sleep.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { getStores } from "@/lib/server/stores.ts";
@@ -14,7 +14,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Send the name, tone, notes and picture." }, { status: 400, headers: NO_STORE });
   const store = getStores().agent;
-  const saved = await store.update(account.id, (await params).id, cleanProfile(body));
+  const id = (await params).id;
+  const profile = cleanProfile(body);
+  if (nameTaken(await store.list(account.id), profile.name, id)) return NextResponse.json({ error: "A CoTrader with that name already exists. Choose another name." }, { status: 409, headers: NO_STORE });
+  const saved = await store.update(account.id, id, profile);
   if (!saved) return NextResponse.json(NOT_FOUND, { status: 404, headers: NO_STORE });
   // Putting the default to sleep passes the default on, and the answer says to whom so the page can tell the person.
   const newDefault = await handOverDefault(store, account.id, saved);

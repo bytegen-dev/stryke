@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowDown, Check, ChevronDown, Copy, Eraser, Maximize2, Reply, X } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, Maximize2, Pin, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useScrollLock } from "@/components/useScrollLock";
 import { pushToast } from "@/lib/toasts.ts";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AgentLogo } from "@/components/AgentLogo";
 import { TypedAnswer } from "@/components/TypedAnswer";
 import { parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
@@ -14,11 +15,33 @@ import { MarkLoader } from "@/components/MarkLoader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, type Edge, type Rect, type Stored, type Viewport } from "@/lib/agent/windows.ts";
 import { motionReduced } from "@/lib/settings.ts";
 import { cn } from "@/lib/utils";
 
 /** The event that opens the chat from anywhere (the Agent screen, search). */
 export const AGENT_EVENT = "replay:agent";
+
+// Which CoTrader chats are on the screen now (a dialog or a pinned window), so the CoTraders list can switch off the Chat button of one that is already open.
+let openChats: readonly string[] = [];
+const openListeners = new Set<() => void>();
+function setOpenChats(ids: readonly string[]) {
+  if (ids.length === openChats.length && ids.every((id, i) => id === openChats[i])) return;
+  openChats = ids;
+  openListeners.forEach((l) => l());
+}
+const NO_CHATS: readonly string[] = [];
+/** The ids of the CoTraders whose chat is on the screen. */
+export function useOpenChats(): readonly string[] {
+  return useSyncExternalStore(
+    (l) => {
+      openListeners.add(l);
+      return () => openListeners.delete(l);
+    },
+    () => openChats,
+    () => NO_CHATS,
+  );
+}
 /** Asks the Chat connection card on the Agents screen to open and light up (from "Set up chat" there, and from the link under a chat that could not answer). */
 export const CONNECTION_EVENT = "replay:agent-connection";
 /** Sent when the profile is saved, so the button and the panel pick up the new name and picture. */
@@ -51,7 +74,6 @@ const SHOW_LATEST = 160;
 /** The time now, in milliseconds (the page asks through this when an answer arrives). */
 const clock = () => Date.now();
 const NONE: Turn[] = [];
-const POS_KEY = "replay:agent-pos";
 
 /** A CoTrader as the chat needs it. */
 interface Mine {
@@ -63,21 +85,6 @@ interface Mine {
 }
 const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts" };
 const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
-
-/** The panel's size on a wide screen, to keep it inside the window when it is dragged. */
-const PANEL_W = 384;
-const EDGE = 8;
-
-function readPos(): { x: number; y: number } | null {
-  try {
-    const raw = JSON.parse(localStorage.getItem(POS_KEY) ?? "null") as { x?: unknown; y?: unknown } | null;
-    return raw && typeof raw.x === "number" && typeof raw.y === "number" ? { x: raw.x, y: raw.y } : null;
-  } catch {
-    return null;
-  }
-}
-
-const clamp = (p: { x: number; y: number }) => ({ x: Math.min(Math.max(EDGE, p.x), Math.max(EDGE, window.innerWidth - PANEL_W - EDGE)), y: Math.min(Math.max(EDGE, p.y), Math.max(EDGE, window.innerHeight - 120)) });
 
 /**
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
@@ -262,16 +269,239 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   );
 }
 
+
+/** Where each CoTrader's chat window was last put and how big it was made, kept in this browser. */
+const RECTS_KEY = "replay:agent-rects";
+/** Which chats are pinned to the screen, kept in this browser so they are still there after a reload. */
+const PINNED_KEY = "replay:agent-pinned";
+function readPinned(): string[] {
+  try {
+    return parsePinned(JSON.parse(localStorage.getItem(PINNED_KEY) ?? "null"));
+  } catch {
+    return [];
+  }
+}
+
+function readRects(): Record<string, Stored> {
+  try {
+    return parseRects(JSON.parse(localStorage.getItem(RECTS_KEY) ?? "null"));
+  } catch {
+    return {};
+  }
+}
+
+const viewport = (): Viewport => ({ w: window.innerWidth, h: window.innerHeight });
+
+/** The thin strips along the edges and the corners of a window that are taken hold of to resize it. */
+const HANDLES: { edge: Edge; className: string }[] = [
+  { edge: "n", className: "inset-x-3 -top-1 h-2 cursor-ns-resize" },
+  { edge: "s", className: "inset-x-3 -bottom-1 h-2 cursor-ns-resize" },
+  { edge: "w", className: "inset-y-3 -left-1 w-2 cursor-ew-resize" },
+  { edge: "e", className: "inset-y-3 -right-1 w-2 cursor-ew-resize" },
+  { edge: "nw", className: "-left-1 -top-1 size-3 cursor-nwse-resize" },
+  { edge: "ne", className: "-right-1 -top-1 size-3 cursor-nesw-resize" },
+  { edge: "sw", className: "-bottom-1 -left-1 size-3 cursor-nesw-resize" },
+  { edge: "se", className: "-bottom-1 -right-1 size-3 cursor-nwse-resize" },
+];
+
+interface WindowProps {
+  agent: Mine;
+  /** Every CoTrader that can be talked to, for the switcher in a window that is not pinned. */
+  agents: Mine[];
+  /** A dialog over a dimmed page (not pinned). */
+  modal: boolean;
+  /** A wide screen: windows can be dragged, resized and pinned. A phone gets a sheet. */
+  wide: boolean;
+  rect: Rect;
+  z: number;
+  pinned: boolean;
+  canPin: boolean;
+  turns: Turn[];
+  draft: string;
+  left: number | null;
+  attachPanel: (el: HTMLDivElement | null) => void;
+  onRect: (rect: Rect, commit: boolean) => void;
+  onRaise: () => void;
+  onPin: () => void;
+  onClose: () => void;
+  onChoose: (id: string) => void;
+  onTurns: (turns: Turn[]) => void;
+  onText: (text: string) => void;
+  onLeft: (left: number) => void;
+  onReply: (reply: string) => void;
+  onSetup: () => void;
+  onClear: () => void;
+  onExpand: () => void;
+}
+
+/** A tooltip for an icon in a window's header: above the window (a window sits over the page), and on a wrapper so it also shows on a disabled button. */
+function Tip({ text, children }: { text: string; children: React.ReactNode }) {
+  return (
+    <TooltipProvider delayDuration={100}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">{children}</span>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="z-[120]">
+          {text}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 /**
- * The chat with the person's CoTrader: a button in the corner that opens a panel they can drag anywhere on a wide screen (on a phone it is a sheet over the page). It
- * stays open and keeps the conversation while they move between screens. Everything it knows comes from the server, which lets it only read.
+ * One CoTrader's chat in its frame: the header (who is talking, and the buttons to pin, clear, open in a tab and close), the conversation, and on a wide screen the strips
+ * to drag and resize it. The same window is a dialog over the dimmed page until it is pinned, and then stays on the screen over the page without dimming it, so the app can
+ * be used while it is open. Its place and size come from, and go back to, the one that holds the windows.
+ */
+function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, onClear, onExpand }: WindowProps) {
+  const [switching, setSwitching] = useState(false);
+  // A drag or a resize in progress: what was taken hold of, where the pointer was, and the window then. The new size and place are worked out from these, not from the last one.
+  const gesture = useRef<{ kind: "move" | Edge; px: number; py: number; start: Rect; last: Rect } | null>(null);
+
+  const begin = (kind: "move" | Edge, e: React.PointerEvent<HTMLElement>) => {
+    if (!wide || e.button !== 0) return;
+    if (kind === "move" && pinned) return;
+    if (kind === "move" && (e.target as HTMLElement).closest("button")) return;
+    gesture.current = { kind, px: e.clientX, py: e.clientY, start: rect, last: rect };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* a pointer that is not held (a test, a pen lifted): the gesture still follows the moves it is sent */
+    }
+    e.stopPropagation();
+    onRaise();
+  };
+  const track = (e: React.PointerEvent<HTMLElement>) => {
+    const g = gesture.current;
+    if (!g) return;
+    const dx = e.clientX - g.px;
+    const dy = e.clientY - g.py;
+    g.last = g.kind === "move" ? fit({ ...g.start, x: g.start.x + dx, y: g.start.y + dy }, viewport()) : resize(g.kind, g.start, dx, dy, viewport());
+    onRect(g.last, false);
+  };
+  const finish = () => {
+    const g = gesture.current;
+    gesture.current = null;
+    if (g) onRect(g.last, true);
+  };
+
+  const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
+  return (
+    <div
+      ref={attachPanel}
+      role="dialog"
+      aria-modal={modal || undefined}
+      aria-label={`Chat with ${agent.name}`}
+      onPointerDownCapture={onRaise}
+      style={wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z } : undefined}
+      className={cn("fixed flex flex-col border border-primary/50 bg-card", !wide && "inset-x-4 bottom-4 top-20 z-[81]")}
+    >
+      {wide && (
+        <div className="flex h-5 shrink-0 items-center justify-center">
+          {pinned ? (
+            <Tip text="Unpin to drag the widget">
+              <span className="grid h-5 w-12 cursor-not-allowed place-items-center text-muted-foreground/40" aria-label="Dragging is off while the chat is pinned">
+                <GripHorizontal className="size-4" aria-hidden />
+              </span>
+            </Tip>
+          ) : (
+            <div role="presentation" aria-label="Drag to move the chat" onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className="grid h-5 w-12 cursor-grab touch-none place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing">
+              <GripHorizontal className="size-4" aria-hidden />
+            </div>
+          )}
+        </div>
+      )}
+      <div onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex items-center gap-2 border-b border-border px-4 pb-3", wide ? "pt-0" : "pt-3", wide && !pinned && "cursor-grab touch-none active:cursor-grabbing")}>
+        {agents.length > 1 && !pinned ? (
+          // With several CoTraders the name in the header is the way to change which one is talking (not in a pinned window: that one is its CoTrader's).
+          <Popover open={switching} onOpenChange={setSwitching}>
+            <PopoverTrigger asChild>
+              <button type="button" aria-label={`Talking to ${agent.name}. Change CoTrader`} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                <AgentLogo logo={agent.logo} size={32} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="flex items-center gap-1 text-sm font-bold">
+                    <span className="truncate">{agent.name}</span>
+                    <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", switching && "rotate-180")} aria-hidden />
+                  </h2>
+                  {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
+                </div>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-64 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+              {agents.map((a) => (
+                <button key={a.id} type="button" onClick={() => { onChoose(a.id); setSwitching(false); }} className={cn("flex h-12 w-full items-center gap-3 px-2 text-left text-sm transition-colors hover:bg-secondary", a.id === agent.id && "bg-secondary")}>
+                  <AgentLogo logo={a.logo} size={32} />
+                  <span className="min-w-0 flex-1 truncate font-bold">{a.name}</span>
+                  {a.id === agent.id && <Check className="size-4 shrink-0 text-primary" aria-hidden />}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
+        ) : (
+          <>
+            <AgentLogo logo={agent.logo} size={32} />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-sm font-bold">{agent.name}</h2>
+              {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
+            </div>
+          </>
+        )}
+        {wide && (
+          <Tip text={pinned ? "Unpin: the chat goes back to a dialog over the page" : canPin ? "Pin: keep this chat on the screen while you use the app" : `You can pin up to ${MAX_PINNED} chats. Unpin one first.`}>
+          <button
+            type="button"
+            onClick={onPin}
+            disabled={!pinned && !canPin}
+            aria-pressed={pinned}
+            aria-label={pinned ? "Unpin this chat" : "Pin this chat to the screen"}
+            className={cn(iconButton, pinned && "text-primary", !pinned && !canPin && "opacity-40")}
+          >
+            <Pin className={cn("size-4", pinned && "fill-current")} aria-hidden />
+          </button>
+          </Tip>
+        )}
+        {turns.length > 0 && (
+          <Tip text="Clear the conversation">
+            <button type="button" onClick={onClear} aria-label="Clear the conversation" className={iconButton}>
+              <Eraser className="size-4" aria-hidden />
+            </button>
+          </Tip>
+        )}
+        <Tip text="Open in a new window">
+          <button type="button" onClick={onExpand} aria-label="Open the chat in a new window" className={iconButton}>
+            <Maximize2 className="size-4" aria-hidden />
+          </button>
+        </Tip>
+        <Tip text="Close">
+          <button type="button" onClick={onClose} aria-label="Close the chat" className={iconButton}>
+            <X className="size-4" aria-hidden />
+          </button>
+        </Tip>
+      </div>
+
+      <ChatThread key={agent.id} agentId={agent.id} name={agent.name} turns={turns} onTurns={onTurns} text={draft} onText={onText} left={left} onLeft={onLeft} onReply={onReply} onSetup={onSetup} />
+
+      {wide && HANDLES.map((h) => <div key={h.edge} aria-hidden onPointerDown={(e) => begin(h.edge, e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("absolute z-10 touch-none", h.className)} />)}
+    </div>
+  );
+}
+
+/**
+ * The chat with the person's CoTraders: a button in the corner that opens a CoTrader's chat as a dialog over the dimmed page. On a wide screen the window can be dragged
+ * and resized (between a smallest and a largest size), and pinned: a pinned chat stays on the screen over the page with no dimming, so the app can be used while it is open,
+ * and up to five can be pinned (one for each CoTrader). On a phone the dialog is a sheet. Each CoTrader keeps its conversation and its unsent message while the app is open.
+ * Everything it knows comes from the server, which lets it only read.
  */
 export function AgentChat() {
   const [open, setOpen] = useState(false);
-  // The dialog dims and blurs the page; the page does not scroll behind it.
+  // The dialog dims and blurs the page; the page does not scroll behind it. (A pinned chat does neither.)
   useScrollLock(open);
   const [agents, setAgents] = useState<Mine[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  // The chats pinned to the screen, in the order they were last used: the last is on top.
+  const [pinned, setPinned] = useState<string[]>([]);
   const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -281,17 +511,21 @@ export function AgentChat() {
   const [talks, setTalks] = useState<Record<string, Turn[]>>({});
   // What is typed and not sent, for each CoTrader: it stays when the chat is closed and comes back with it.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [asking, setAsking] = useState(false);
-  const [switching, setSwitching] = useState(false);
+  // The CoTrader whose chat is being closed with something typed in it (the question is waiting), if any.
+  const [asking, setAsking] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panels = useRef<Record<string, HTMLDivElement | null>>({});
   const label = useRef<HTMLSpanElement>(null);
-  const openRef = useRef(false);
-  // Where the chat grew from: the button that was clicked, or the corner where it sits.
+  // Which chats are on the screen now, for deciding whether a new answer has to be announced.
+  const visible = useRef<Set<string>>(new Set());
+  // Where the chat grew from: the button that was clicked, or the corner where it sits. (Not set when a pinned chat is unpinned: it is already there.)
   const origin = useRef<DOMRect | null>(null);
+  const skipGrow = useRef(false);
   const [wide, setWide] = useState(false);
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
-  const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const [rects, setRects] = useState<Record<string, Stored>>({});
+  const rectsRef = useRef<Record<string, Stored>>({});
+  // Set once the remembered pins are read, so the empty list the app starts with does not overwrite them.
+  const pinsRead = useRef(false);
   const loaded = useRef(false);
 
   // The button carries its words at the top of a page and folds down to the picture once the page is scrolled. The capture flag hears a scrolling box inside the page too.
@@ -308,37 +542,56 @@ export function AgentChat() {
   // The chat opens with the default CoTrader until another is picked in the panel.
   const active = agents.find((a) => a.id === activeId) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
   const name = active?.name ?? "CoTrader";
-  const turns = (active ? talks[active.id] : undefined) ?? NONE;
+  // Pinned chats of CoTraders that are still there (one that was deleted or put to sleep drops out).
+  const livePinned = pinned.filter((id) => agents.some((a) => a.id === id));
+  const isPinned = (id: string) => livePinned.includes(id);
 
-  const choose = useCallback((id: string) => setActiveId(id), []);
+  /** Brings a pinned chat to the front. */
+  const raise = useCallback((id: string) => setPinned((p) => (p[p.length - 1] === id ? p : [...p.filter((x) => x !== id), id])), []);
 
-  // Asking to chat (an id says which CoTrader) opens the panel, or leads to the Agents screen when there is none to talk to yet.
+  /** Opens a CoTrader's chat: its pinned window comes to the front when it has one, else it opens as a dialog. */
+  const openFor = useCallback(
+    (id: string) => {
+      if (wide && pinned.includes(id)) {
+        raise(id);
+        setOpen(false);
+        return;
+      }
+      setActiveId(id);
+      setOpen(true);
+    },
+    [wide, pinned, raise],
+  );
+
+  // Asking to chat (an id says which CoTrader) opens a chat, or leads to the Agents screen when there is none to talk to yet.
   const show = useCallback(
     (e: Event) => {
       if (agents.length === 0) return router.push("/agents");
       const id = (e as CustomEvent<{ id?: string }>).detail?.id;
-      if (id && agents.some((a) => a.id === id)) choose(id);
       origin.current = null;
-      setOpen(true);
+      openFor(id && agents.some((a) => a.id === id) ? id : (activeId ?? active?.id ?? agents[0].id));
     },
-    [agents, router, choose],
+    [agents, router, openFor, activeId, active],
   );
   useEffect(() => {
     window.addEventListener(AGENT_EVENT, show);
     return () => window.removeEventListener(AGENT_EVENT, show);
   }, [show]);
 
-  // Wide screens can drag the panel; a phone gets the sheet. The saved place is read once the browser is there.
+  // Wide screens can drag, resize and pin; a phone gets the sheet. The remembered places are read once the browser is there.
   useEffect(() => {
     const q = window.matchMedia("(min-width: 768px)");
     const sync = () => setWide(q.matches);
     const id = setTimeout(() => {
       sync();
-      const saved = readPos();
-      if (saved) setPos(clamp(saved));
+      rectsRef.current = readRects();
+      setRects(rectsRef.current);
+      setPinned(readPinned());
+      pinsRead.current = true;
     }, 0);
     q.addEventListener("change", sync);
-    const onResize = () => setPos((p) => (p ? clamp(p) : p));
+    // A smaller window of the browser pulls the chats back onto the screen (what is remembered is not changed until one is moved).
+    const onResize = () => setRects((r) => ({ ...r }));
     window.addEventListener("resize", onResize);
     return () => {
       clearTimeout(id);
@@ -370,29 +623,31 @@ export function AgentChat() {
     return () => window.removeEventListener(AGENT_PROFILE_EVENT, load);
   }, []);
 
+  // The windows on the screen: the pinned ones (on a wide screen) in their order, and the dialog if one is open and not pinned.
+  const dialogId = open && active ? active.id : null;
+  const shown = [...(wide ? livePinned : []), ...(dialogId && !(wide && isPinned(dialogId)) ? [dialogId] : [])];
   useEffect(() => {
-    openRef.current = open;
-  }, [open]);
+    visible.current = new Set(shown);
+    setOpenChats([...shown].sort());
+  });
+  useEffect(() => () => setOpenChats(NO_CHATS), []);
 
-  /** An answer that comes after the dialog was closed is announced, and tapping the message brings the chat back. */
+  /** An answer that comes while its chat is not on the screen is announced, and tapping the message brings the chat back. */
   const announce = (a: Mine, reply: string) => {
-    if (openRef.current || !settings.popups) return;
+    if (visible.current.has(a.id) || !settings.popups) return;
     pushToast({
-      id: `reply:${a.id}:${Date.now()}`,
+      id: `reply:${a.id}:${clock()}`,
       title: `${a.name} replied`,
       body: reply,
       tone: "good",
       kind: "info",
       silent: true,
       onOpen: () => {
-        choose(a.id);
         origin.current = null;
-        setOpen(true);
+        openFor(a.id);
       },
     });
   };
-
-  const draft = active ? (drafts[active.id] ?? "") : "";
 
   /** The box the chat grows out of and shrinks back into: the button that was clicked, else the corner where the button sits. */
   const cornerRect = () => {
@@ -401,17 +656,26 @@ export function AgentChat() {
   };
   const flip = (to: DOMRect, from: DOMRect) => `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px, ${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width}, ${from.height / to.height})`;
 
-  // Opening: the panel starts as the button and grows into place.
+  // Opening: the dialog starts as the button and grows into place.
   useLayoutEffect(() => {
-    const el = panelRef.current;
+    const el = dialogId ? panels.current[dialogId] : null;
     if (!open || !el || motionReduced()) return;
+    if (skipGrow.current) {
+      skipGrow.current = false;
+      return;
+    }
     el.animate([{ transform: flip(el.getBoundingClientRect(), origin.current ?? cornerRect()), opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
-  }, [open]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- it runs when the dialog opens, not each time the rest changes
 
-  /** Shrinks back into the button, then closes. */
-  function close() {
-    const el = panelRef.current;
-    setAsking(false);
+  /** Closes a chat: a pinned one goes at once; the dialog shrinks back into the button first. */
+  function closeChat(id: string) {
+    setAsking(null);
+    if (isPinned(id)) {
+      setPinned((p) => p.filter((x) => x !== id));
+      if (dialogId === id) setOpen(false);
+      return;
+    }
+    const el = panels.current[id];
     if (!el || motionReduced()) return setOpen(false);
     setClosing(true);
     el.animate([{ transform: "none", opacity: 1 }, { transform: flip(el.getBoundingClientRect(), cornerRect()), opacity: 0 }], { duration: 220, easing: "ease-in", fill: "forwards" }).finished.then(
@@ -424,16 +688,30 @@ export function AgentChat() {
   }
 
   /** Closing with something typed and not sent asks first. What was typed stays in the box either way. */
-  function requestClose() {
-    if (draft.trim()) setAsking(true);
-    else close();
+  function requestClose(id: string) {
+    if ((drafts[id] ?? "").trim()) setAsking(id);
+    else closeChat(id);
   }
 
-  // Escape closes like the X does, and a typed message is not lost to a reload by accident.
+  /** Pins the open dialog to the screen (it stays where it is, and the page is let go), or unpins a pinned chat (it becomes the dialog again). */
+  function togglePin(id: string) {
+    if (isPinned(id)) {
+      skipGrow.current = true;
+      setPinned((p) => p.filter((x) => x !== id));
+      setActiveId(id);
+      setOpen(true);
+      return;
+    }
+    if (livePinned.length >= MAX_PINNED) return;
+    setPinned((p) => [...p.filter((x) => x !== id), id]);
+    setOpen(false);
+  }
+
+  // Escape closes the dialog like the X does (a pinned chat is not a dialog: it stays), and a typed message is not lost to a reload by accident.
   useEffect(() => {
-    if (!open) return;
+    if (!open || !dialogId) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !asking) requestClose();
+      if (e.key === "Escape" && asking === null) requestClose(dialogId);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -446,24 +724,27 @@ export function AgentChat() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [anyDraft]);
 
-  function startDrag(e: React.PointerEvent<HTMLDivElement>) {
-    if (!wide || (e.target as HTMLElement).closest("button")) return;
-    const box = e.currentTarget.parentElement!.getBoundingClientRect();
-    drag.current = { dx: e.clientX - box.left, dy: e.clientY - box.top };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }
-  function moveDrag(e: React.PointerEvent<HTMLDivElement>) {
-    if (drag.current) setPos(clamp({ x: e.clientX - drag.current.dx, y: e.clientY - drag.current.dy }));
-  }
-  function endDrag() {
-    if (!drag.current) return;
-    drag.current = null;
+  // The pinned chats are kept as they change.
+  useEffect(() => {
+    if (!pinsRead.current) return;
     try {
-      if (pos) localStorage.setItem(POS_KEY, JSON.stringify(pos));
+      localStorage.setItem(PINNED_KEY, JSON.stringify(pinned));
+    } catch {
+      /* the pins just are not remembered */
+    }
+  }, [pinned]);
+
+  /** A window dragged or resized: its new place is shown at once, and kept (in this browser) when the gesture is over. */
+  const setRect = (id: string, rect: Rect, commit: boolean) => {
+    rectsRef.current = { ...rectsRef.current, [id]: { ...rect, vw: window.innerWidth, vh: window.innerHeight } };
+    setRects(rectsRef.current);
+    if (!commit) return;
+    try {
+      localStorage.setItem(RECTS_KEY, JSON.stringify(rectsRef.current));
     } catch {
       /* the place just is not remembered */
     }
-  }
+  };
 
   // The button's width is whole pixels (the words are measured and rounded up, and every margin is in pixels), so the picture's edges fall on pixel rows and columns and its
   // 1px border is drawn at full strength. A fraction of a pixel anywhere puts it between two columns of pixels, and it looks dull.
@@ -477,135 +758,109 @@ export function AgentChat() {
   // Nothing floats over the page until the person has created a CoTrader.
   if (!active) return null;
   // On a CoTrader's own chat screen the button would only point at itself.
-  if (!open && (!settings.chatButton || pathname.startsWith("/chat/"))) return null;
-  if (!open) {
-    return (
-      // The cut-corner button sets its own position, so the fixed place is the wrapper's.
-      <div className="group/chat fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
-        {/* Shows on hover or focus, at the top right: hides the button, and the toast says where it comes back. */}
-        <button
-          type="button"
-          aria-label="Hide the floating action button"
-          title="Hide the floating action button"
-          onClick={() => {
-            set({ chatButton: false });
-            pushToast({ id: `chat-button-hidden:${Date.now()}`, title: "Floating action button hidden", body: "You can show it again under CoTrader in Settings.", tone: "good", kind: "info", href: "/settings", silent: true });
-          }}
-          className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center border border-border bg-card text-muted-foreground opacity-0 transition-[opacity,color,background-color,border-color] hover:border-destructive hover:bg-destructive hover:text-white focus-visible:opacity-100 group-hover/chat:opacity-100"
-        >
-          <X className="size-3.5" aria-hidden />
-        </button>
-        <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); setOpen(true); }} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
-          {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
-          {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
-              clipped to the button's cut corners. */}
-          <span aria-hidden className={cn("fab-fx pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 [clip-path:polygon(0_0,calc(100%-var(--cut-in))_0,100%_var(--cut-in),100%_100%,var(--cut-in)_100%,0_calc(100%-var(--cut-in)))]", scrolled ? "opacity-0" : "opacity-100 group-hover:opacity-0 group-focus-visible:opacity-0")} />
-          {/* The picture sits in a 1px frame in the border colour, cut at its bottom-left corner (and its top-right while the button is folded to just the picture). The frame
-              and the picture are cut on parallel diagonals, the picture's a little inside the frame's, so the frame shows as a border along the diagonal as well as the straight
-              sides, where a border on the image itself would stop at the cut. While the button is open, the picture's cut is 8.66px, not the button's 11px: the picture's corner is 4px in from the button's on both axes, which
-              would leave the two slants 4 x 1.41 = 5.66px apart; trimming the cut brings them to 4px, the same as the top, left and bottom. It fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin
-              when it opens. The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its edges between two rows of pixels and its border was drawn at half strength. */}
-          <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%_-_var(--tr))_0,100%_var(--tr),100%_100%,var(--bl)_100%,0_calc(100%_-_var(--bl)))] motion-reduce:transition-none", scrolled ? "size-[54px] [--tr:11px] [--tri:10.4px] [--bl:11px] [--bli:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-hover:[--tri:0px] group-hover:[--bl:8.66px] group-hover:[--bli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px] group-focus-visible:[--tri:0px] group-focus-visible:[--bl:8.66px] group-focus-visible:[--bli:8.07px]" : "size-[46px] [--tr:0px] [--tri:0px] [--bl:8.66px] [--bli:8.07px]")}>
-            <span className="block size-full [clip-path:polygon(0_0,calc(100%_-_var(--tri))_0,100%_var(--tri),100%_100%,var(--bli)_100%,0_calc(100%_-_var(--bli)))]">
-              <AgentLogo logo={active.logo} size={52} fill className="border-0" />
-            </span>
-          </span>
-          <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>Chat with {name}</span>
-        </button>
-      </div>
-    );
-  }
+  // Nor when the chat it opens is already on the screen, pinned.
+  const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(active.id));
 
-  const placed = wide && pos ? { left: pos.x, top: pos.y } : undefined;
+  const windowFor = (id: string, order: number) => {
+    const agent = agents.find((a) => a.id === id);
+    if (!agent) return null;
+    const pinnedNow = wide && isPinned(id);
+    return (
+      <ChatWindow
+        key={id}
+        agent={agent}
+        agents={agents}
+        modal={!pinnedNow}
+        wide={wide}
+        rect={wide ? (rects[id] ? adapt(rects[id], viewport()) : defaultRect(order, viewport())) : { x: 0, y: 0, w: 0, h: 0 }}
+        z={pinnedNow ? 60 + livePinned.indexOf(id) : 81}
+        pinned={pinnedNow}
+        canPin={livePinned.length < MAX_PINNED}
+        turns={talks[id] ?? NONE}
+        draft={drafts[id] ?? ""}
+        left={left}
+        attachPanel={(el) => {
+          panels.current[id] = el;
+        }}
+        onRect={(r, commit) => setRect(id, r, commit)}
+        onRaise={() => pinnedNow && raise(id)}
+        onPin={() => togglePin(id)}
+        onClose={() => requestClose(id)}
+        onChoose={(next) => (wide && isPinned(next) ? (raise(next), setOpen(false)) : setActiveId(next))}
+        onTurns={(t) => setTalks((all) => ({ ...all, [id]: t }))}
+        onText={(t) => setDrafts((all) => ({ ...all, [id]: t }))}
+        onLeft={setLeft}
+        onReply={(r) => announce(agent, r)}
+        onSetup={() => {
+          closeChat(id);
+          // Already on the Agents screen: just ask the card. Anywhere else: go there, and it opens on arrival.
+          if (pathname === "/agents") window.dispatchEvent(new Event(CONNECTION_EVENT));
+          else router.push("/agents?setup=chat");
+        }}
+        onClear={() => setTalks((all) => ({ ...all, [id]: [] }))}
+        onExpand={() => {
+          // The page opens first, in a new tab; only once it has, the chat here goes. If the browser refuses, the chat stays and says why.
+          const opened = window.open(`/chat/${id}`, `replay-chat-${id}`);
+          if (!opened) {
+            pushToast({ id: `chat-window-blocked:${clock()}`, title: "The chat didn't open in a new tab", body: "Your browser blocked it. Allow pop-ups for this site and try again.", tone: "bad", kind: "info", silent: true });
+            return;
+          }
+          setTimeout(() => closeChat(id), 400);
+        }}
+      />
+    );
+  };
+
   return (
     <>
-      {/* Behind the panel, the page is dimmed and blurred like behind any dialog; a click on it asks to close. */}
-      <div aria-hidden onClick={requestClose} className={cn("fixed inset-0 z-[80] touch-none bg-background/80 backdrop-blur-sm transition-opacity duration-200 animate-in fade-in-0", closing && "opacity-0")} />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Chat with ${name}`}
-        style={placed}
-        className={cn("fixed z-[81] flex flex-col border border-primary/50 bg-card", placed ? "h-[min(34rem,calc(100dvh-4rem))] w-96" : "inset-x-4 bottom-4 top-20 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(34rem,calc(100dvh-6rem))] md:w-96")}
-      >
-      <div onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} className={cn("flex items-center gap-2 border-b border-border px-4 py-3", wide && "cursor-grab touch-none active:cursor-grabbing")}>
-        {agents.length > 1 ? (
-          // With several CoTraders the name in the header is the way to change which one is talking.
-          <Popover open={switching} onOpenChange={setSwitching}>
-            <PopoverTrigger asChild>
-              <button type="button" aria-label={`Talking to ${name}. Change CoTrader`} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                <AgentLogo logo={active.logo} size={32} />
-                <div className="min-w-0 flex-1">
-                  <h2 className="flex items-center gap-1 text-sm font-bold">
-                    <span className="truncate">{name}</span>
-                    <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", switching && "rotate-180")} aria-hidden />
-                  </h2>
-                  {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
-                </div>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-64 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
-              {agents.map((a) => (
-                <button key={a.id} type="button" onClick={() => { choose(a.id); setSwitching(false); }} className={cn("flex h-12 w-full items-center gap-3 px-2 text-left text-sm transition-colors hover:bg-secondary", a.id === active.id && "bg-secondary")}>
-                  <AgentLogo logo={a.logo} size={32} />
-                  <span className="min-w-0 flex-1 truncate font-bold">{a.name}</span>
-                  {a.id === active.id && <Check className="size-4 shrink-0 text-primary" aria-hidden />}
-                </button>
-              ))}
-            </PopoverContent>
-          </Popover>
-        ) : (
-          <>
-            <AgentLogo logo={active.logo} size={32} />
-            <div className="min-w-0 flex-1">
-              <h2 className="truncate text-sm font-bold">{name}</h2>
-              {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
-            </div>
-          </>
-        )}
-        {turns.length > 0 && (
-          <button type="button" onClick={() => setTalks((all) => ({ ...all, [active.id]: [] }))} aria-label="Clear the conversation" title="Clear the conversation" className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
-            <Eraser className="size-4" aria-hidden />
+      {showButton && (
+        // The cut-corner button sets its own position, so the fixed place is the wrapper's.
+        <div className="group/chat fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
+          {/* Shows on hover or focus, at the top right: hides the button, and the toast says where it comes back. */}
+          <button
+            type="button"
+            aria-label="Hide the floating action button"
+            title="Hide the floating action button"
+            onClick={() => {
+              set({ chatButton: false });
+              pushToast({ id: `chat-button-hidden:${clock()}`, title: "Floating action button hidden", body: "You can show it again under CoTrader in Settings.", tone: "good", kind: "info", href: "/settings", silent: true });
+            }}
+            className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center border border-border bg-card text-muted-foreground opacity-0 transition-[opacity,color,background-color,border-color] hover:border-destructive hover:bg-destructive hover:text-white focus-visible:opacity-100 group-hover/chat:opacity-100"
+          >
+            <X className="size-3.5" aria-hidden />
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            // The page opens first, in a new tab; only once it has, the dialog here folds away. If the browser refuses, the dialog stays and says why.
-            const opened = window.open(`/chat/${active.id}`, `replay-chat-${active.id}`);
-            if (!opened) {
-              pushToast({ id: `chat-window-blocked:${Date.now()}`, title: "The chat didn't open in a new tab", body: "Your browser blocked it. Allow pop-ups for this site and try again.", tone: "bad", kind: "info", silent: true });
-              return;
-            }
-            setTimeout(close, 400);
-          }}
-          aria-label="Open the chat in a new window"
-          title="Open in a new window"
-          className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <Maximize2 className="size-4" aria-hidden />
-        </button>
-        <button type="button" onClick={requestClose} aria-label="Close the chat" className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
-          <X className="size-4" aria-hidden />
-        </button>
-      </div>
+          <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); openFor(active.id); }} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+            {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
+            {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
+                clipped to the button's cut corners. */}
+            <span aria-hidden className={cn("fab-fx pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 [clip-path:polygon(0_0,calc(100%-var(--cut-in))_0,100%_var(--cut-in),100%_100%,var(--cut-in)_100%,0_calc(100%-var(--cut-in)))]", scrolled ? "opacity-0" : "opacity-100 group-hover:opacity-0 group-focus-visible:opacity-0")} />
+            {/* The picture sits in a 1px frame in the border colour, cut at its bottom-left corner (and its top-right while the button is folded to just the picture). The frame
+                and the picture are cut on parallel diagonals, the picture's a little inside the frame's, so the frame shows as a border along the diagonal as well as the straight
+                sides, where a border on the image itself would stop at the cut. While the button is open, the picture's cut is 8.66px, not the button's 11px: the picture's corner is 4px in from the button's on both axes, which
+                would leave the two slants 4 x 1.41 = 5.66px apart; trimming the cut brings them to 4px, the same as the top, left and bottom. It fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin
+                when it opens. */}
+            <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%_-_var(--tr))_0,100%_var(--tr),100%_100%,var(--bl)_100%,0_calc(100%_-_var(--bl)))] motion-reduce:transition-none", scrolled ? "size-[54px] [--tr:11px] [--tri:10.4px] [--bl:11px] [--bli:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-hover:[--tri:0px] group-hover:[--bl:8.66px] group-hover:[--bli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px] group-focus-visible:[--tri:0px] group-focus-visible:[--bl:8.66px] group-focus-visible:[--bli:8.07px]" : "size-[46px] [--tr:0px] [--tri:0px] [--bl:8.66px] [--bli:8.07px]")}>
+              <span className="block size-full [clip-path:polygon(0_0,calc(100%_-_var(--tri))_0,100%_var(--tri),100%_100%,var(--bli)_100%,0_calc(100%_-_var(--bli)))]">
+                <AgentLogo logo={active.logo} size={52} fill className="border-0" />
+              </span>
+            </span>
+            <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>Chat with {name}</span>
+          </button>
+        </div>
+      )}
 
-      <ChatThread key={active.id} agentId={active.id} name={name} turns={turns} onTurns={(t) => setTalks((all) => ({ ...all, [active.id]: t }))} text={draft} onText={(t) => setDrafts((all) => ({ ...all, [active.id]: t }))} left={left} onLeft={setLeft} onReply={(r) => announce(active, r)} onSetup={() => {
-            close();
-            // Already on the Agents screen: just ask the card. Anywhere else: go there, and it opens on arrival.
-            if (pathname === "/agents") window.dispatchEvent(new Event(CONNECTION_EVENT));
-            else router.push("/agents?setup=chat");
-          }} />
-      </div>
+      {/* Behind the dialog the page is dimmed and blurred like behind any dialog; a click on it asks to close. A pinned chat has no backdrop. */}
+      {dialogId && !(wide && isPinned(dialogId)) && <div aria-hidden onClick={() => requestClose(dialogId)} className={cn("fixed inset-0 z-[80] touch-none bg-background/80 backdrop-blur-sm transition-opacity duration-200 animate-in fade-in-0", closing && "opacity-0")} />}
 
-      <Modal open={asking} onClose={() => setAsking(false)} title="Close the chat?">
+      {shown.map((id, order) => windowFor(id, order))}
+
+      <Modal open={asking !== null} onClose={() => setAsking(null)} title="Close the chat?">
         <p className="text-sm leading-relaxed text-muted-foreground">You have a message you haven&apos;t sent. It stays in the box, so it will be there when you open the chat again.</p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-          <button type="button" onClick={() => setAsking(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
+          <button type="button" onClick={() => setAsking(null)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
             Keep typing
           </button>
-          <button type="button" onClick={close} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
+          <button type="button" onClick={() => asking !== null && closeChat(asking)} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
             Close the chat
           </button>
         </div>

@@ -17,6 +17,19 @@ export interface AgentProfile {
   asleep: boolean;
 }
 
+/** Whether a name is already one of the CoTraders' (ignoring case and spacing), other than the one being saved. */
+export function nameTaken(agents: { id: string; name: string }[], name: string, exceptId?: string): boolean {
+  const key = name.trim().replace(/\s+/g, " ").toLowerCase();
+  return agents.some((a) => a.id !== exceptId && a.name.trim().replace(/\s+/g, " ").toLowerCase() === key);
+}
+
+/** The name a new CoTrader starts with: "CoTrader", or "CoTrader 2", "CoTrader 3"... when that is taken. */
+export function nextName(agents: { id: string; name: string }[]): string {
+  const base = "CoTrader";
+  if (!nameTaken(agents, base)) return base;
+  for (let n = 2; ; n++) if (!nameTaken(agents, `${base} ${n}`)) return `${base} ${n}`;
+}
+
 export const DEFAULT_PROFILE: AgentProfile = { name: "CoTrader", tone: "calm", personality: "", logo: "", asleep: false };
 
 export const MAX_NAME = 24;

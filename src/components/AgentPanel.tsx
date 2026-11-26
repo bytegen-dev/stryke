@@ -2,7 +2,7 @@
 
 import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AGENT_EVENT, AGENT_PROFILE_EVENT, CONNECTION_EVENT } from "@/components/AgentChat";
+import { AGENT_EVENT, AGENT_PROFILE_EVENT, CONNECTION_EVENT, useOpenChats } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
 import { Hint } from "@/components/Hint";
 import { BotIcon } from "@/components/kit/BotIcon";
@@ -17,7 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { OPENROUTER_URL, DEFAULT_MODEL } from "@/lib/agent/provider.ts";
 import { pushToast } from "@/lib/toasts.ts";
-import { DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, newSeed, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
+import { DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 
 const TONE_TEXT: Record<Tone, { label: string; text: string }> = {
@@ -64,6 +64,7 @@ const openChat = (id: string) => window.dispatchEvent(new CustomEvent(AGENT_EVEN
 
 /** The Agents screen: the person's CoTraders, a way to make another, and to change, delete or chat with each. What a CoTrader may do is fixed, so this only sets its picture, name and manner. */
 export function AgentPanel() {
+  const opened = useOpenChats();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [editing, setEditing] = useState<{ agent: Agent | null } | null>(null);
   const [deleting, setDeleting] = useState<Agent | null>(null);
@@ -157,11 +158,13 @@ export function AgentPanel() {
                     <TooltipProvider delayDuration={100}>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button type="button" onClick={() => openChat(a.id)} aria-label={`Chat with ${a.name}`} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground">
-                            <MessagesSquare className="size-5" aria-hidden />
-                          </button>
+                          <span className="inline-flex">
+                            <button type="button" onClick={() => openChat(a.id)} disabled={opened.includes(a.id)} aria-label={`Chat with ${a.name}`} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent disabled:hover:text-muted-foreground">
+                              <MessagesSquare className="size-5" aria-hidden />
+                            </button>
+                          </span>
                         </TooltipTrigger>
-                        <TooltipContent side="top">Chat with {a.name}</TooltipContent>
+                        <TooltipContent side="top">{opened.includes(a.id) ? `Your chat with ${a.name} is already open` : `Chat with ${a.name}`}</TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
                   )}
@@ -200,13 +203,13 @@ export function AgentPanel() {
       )}
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
-      <AgentDialogs editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
+      <AgentDialogs agents={loaded.agents} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
     </div>
   );
 }
 
 /** The dialogs for making, changing and deleting a CoTrader, shared by the Agents screen and a CoTrader's own chat screen. The caller says which is open and what to do afterwards. */
-export function AgentDialogs({ editing, deleting, onEditing, onDeleting, onSaved, onDeleted, onError }: { editing: { agent: Agent | null } | null; deleting: Agent | null; onEditing: (e: { agent: Agent | null } | null) => void; onDeleting: (a: Agent | null) => void; onSaved: () => void; onDeleted: (a: Agent) => void; onError: (message: string) => void }) {
+export function AgentDialogs({ agents, editing, deleting, onEditing, onDeleting, onSaved, onDeleted, onError }: { agents: Agent[]; editing: { agent: Agent | null } | null; deleting: Agent | null; onEditing: (e: { agent: Agent | null } | null) => void; onDeleting: (a: Agent | null) => void; onSaved: () => void; onDeleted: (a: Agent) => void; onError: (message: string) => void }) {
   const [removing, setRemoving] = useState(false);
 
   async function remove(a: Agent) {
@@ -227,7 +230,7 @@ export function AgentDialogs({ editing, deleting, onEditing, onDeleting, onSaved
   return (
     <>
       <Modal open={editing !== null} onClose={() => onEditing(null)} title={editing?.agent ? "Edit your CoTrader™" : "Create a CoTrader™"} className="sm:max-w-xl">
-        {editing && <AgentForm key={editing.agent?.id ?? "new"} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
+        {editing && <AgentForm key={editing.agent?.id ?? "new"} agents={agents} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
       </Modal>
 
       <Modal open={deleting !== null} onClose={() => !removing && onDeleting(null)} title="Delete this CoTrader?">
@@ -252,8 +255,8 @@ export function AgentDialogs({ editing, deleting, onEditing, onDeleting, onSaved
 }
 
 /** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
-function AgentForm({ agent, onDone, onCancel, onDelete }: { agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
-  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep } : { ...DEFAULT_PROFILE, logo: newSeed() }));
+function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agent[]; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
+  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -267,6 +270,10 @@ function AgentForm({ agent, onDone, onCancel, onDelete }: { agent: Agent | null;
   }
 
   async function send(method: "POST" | "PUT", andDefault = false) {
+    if (nameTaken(agents, draft.name.trim() || DEFAULT_PROFILE.name, agent?.id)) {
+      setError("A CoTrader with that name already exists. Choose another name.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -476,7 +483,7 @@ function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider
             <button type="button" onClick={() => setForm(true)} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
               Change
             </button>
-            <button type="button" onClick={() => setLeaving(true)} className="cut-btn inline-flex h-10 items-center px-5 text-sm font-bold">
+            <button type="button" onClick={() => setLeaving(true)} className="cut-btn cut-btn-danger inline-flex h-10 items-center px-5 text-sm font-bold">
               Disconnect
             </button>
           </div>
