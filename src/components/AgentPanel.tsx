@@ -217,7 +217,7 @@ export function AgentDialogs({ editing, deleting, onEditing, onDeleting, onSaved
 
   return (
     <>
-      <Modal open={editing !== null} onClose={() => onEditing(null)} title={editing?.agent ? "Edit your CoTrader" : "Create a CoTrader"} className="sm:max-w-xl">
+      <Modal open={editing !== null} onClose={() => onEditing(null)} title={editing?.agent ? "Edit your CoTrader™" : "Create a CoTrader™"} className="sm:max-w-xl">
         {editing && <AgentForm key={editing.agent?.id ?? "new"} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
       </Modal>
 
