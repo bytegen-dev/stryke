@@ -27,9 +27,10 @@ const page = (id: string, title: string, text: string, href: string, icon: strin
 
 export const ENTRIES: Entry[] = [
   page("overview", "Overview", "Where your watched wallets stand right now", "/dashboard", "overview", "home dashboard balance today"),
-  page("watch", "Watch", "Your wallets, positions and rules", "/watch", "watch", "wallets positions tracked"),
+  page("watch", "Watch", "Your wallets and the rules you set for each", "/watch", "watch", "wallets tracked rules"),
+  page("trades", "Trades", "What your wallets hold now, and every buy and sell", "/trades", "swap", "positions history buys sells orders"),
   page("alerts", "Alerts", "Everything your rules have told you", "/alerts", "alerts", "notifications history"),
-  page("calls", "Call scorecard", "How the coins called in a Telegram chat turned out", "/calls", "scan", "telegram chat calls callers score export"),
+  page("calls", "Call scorecard", "How the tokens called in a Telegram chat turned out", "/calls", "scan", "telegram chat calls callers score export"),
   page("connections", "Connections", "Agents and services, API keys and webhooks", "/connections", "plug", "integrations"),
   page("account", "Account", "How you signed in, your plan and your wallet", "/account", "user", "profile sign out logout plan"),
   page("settings", "Settings", "Theme, currency, hide balances and notifications", "/settings", "settings", "preferences"),
@@ -48,8 +49,8 @@ export const ENTRIES: Entry[] = [
   { id: "intro", group: "Do", title: "Show the intro", text: "The short tour of what the CoTrader does", action: "welcome", icon: "help", keywords: "tour welcome help what is here onboarding" },
   { id: "sign-out", group: "Do", title: "Sign out", text: "End this session", href: "/account", icon: "user", keywords: "log out logout" },
 
-  { id: "stop", group: "Rules", title: "Stop alert", text: "Tell me when a coin is down this much from what I put in", href: "/watch", icon: "down", keywords: "loss rule percent" },
-  { id: "giveback", group: "Rules", title: "Give-back alert", text: "Tell me when a coin falls this far from its best profit", href: "/watch", icon: "down", keywords: "drawdown rule peak" },
+  { id: "stop", group: "Rules", title: "Stop alert", text: "Tell me when a token is down this much from what I put in", href: "/watch", icon: "down", keywords: "loss rule percent" },
+  { id: "giveback", group: "Rules", title: "Give-back alert", text: "Tell me when a token falls this far from its best profit", href: "/watch", icon: "down", keywords: "drawdown rule peak" },
   { id: "target", group: "Rules", title: "Daily profit target", text: "Tell me when today's result reaches this", href: "/watch", icon: "target", keywords: "goal rule" },
   { id: "loss-limit", group: "Rules", title: "Daily loss limit", text: "Tell me when today's loss reaches this", href: "/watch", icon: "shield", keywords: "max loss rule" },
   { id: "trim", group: "Rules", title: "Trim plan", text: "Take profit in steps, at gains you choose", href: "/watch", icon: "scissors", keywords: "take profit sell levels rule" },

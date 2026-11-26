@@ -13,7 +13,7 @@ export const MAX_WATCHES = 3;
 
 export const EMPTY_MEMORY: Memory = { positions: {}, day: null };
 
-export type WatchPatch = Partial<Pick<Watch, "rules" | "state" | "memory" | "view" | "resultToday" | "utcOffsetMinutes">>;
+export type WatchPatch = Partial<Pick<Watch, "name" | "rules" | "state" | "memory" | "view" | "resultToday" | "utcOffsetMinutes">>;
 
 export interface WatchStore {
   /** Starts watching a wallet. Refused when the account already watches it, or already watches the most it may. */
@@ -47,7 +47,7 @@ export function createMemoryWatchStore(now: () => number = () => Math.floor(Date
       const mine = [...watches.values()].filter((w) => w.accountId === accountId);
       if (mine.some((w) => w.wallet === wallet)) return { ok: false, reason: "exists" };
       if (mine.length >= MAX_WATCHES) return { ok: false, reason: "limit" };
-      const watch: Watch = { id: `watch_${randomUUID()}`, accountId, wallet, unit, rules: clone(rules), state: null, memory: clone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: now() };
+      const watch: Watch = { id: `watch_${randomUUID()}`, accountId, wallet, name: "", unit, rules: clone(rules), state: null, memory: clone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: now() };
       watches.set(watch.id, watch);
       return { ok: true, watch: clone(watch) };
     },
@@ -105,6 +105,7 @@ const toWatch = (r: Record<string, unknown>): Watch => ({
   id: String(r.id),
   accountId: String(r.account_id),
   wallet: String(r.wallet),
+  name: r.name == null ? "" : String(r.name),
   unit: String(r.unit) as Unit,
   rules: json<Rules>(r.rules),
   state: r.state == null ? null : json<Watch["state"]>(r.state),
@@ -115,7 +116,7 @@ const toWatch = (r: Record<string, unknown>): Watch => ({
   createdAt: Math.floor((r.created_at instanceof Date ? r.created_at : new Date(String(r.created_at))).getTime() / 1000),
 });
 
-const WATCH_COLUMNS = "id, account_id, wallet, unit, rules, state, memory, view, result_today, utc_offset, created_at";
+const WATCH_COLUMNS = "id, account_id, wallet, name, unit, rules, state, memory, view, result_today, utc_offset, created_at";
 
 export function createSqlWatchStore(query: Query): WatchStore {
   return {
@@ -152,6 +153,7 @@ export function createSqlWatchStore(query: Query): WatchStore {
         params.push(value);
         sets.push(`${column} = $${params.length}${cast}`);
       };
+      if (patch.name !== undefined) set("name", patch.name, "::text");
       if (patch.rules !== undefined) set("rules", JSON.stringify(patch.rules), "::jsonb");
       if (patch.state !== undefined) set("state", JSON.stringify(patch.state), "::jsonb");
       if (patch.memory !== undefined) set("memory", JSON.stringify(patch.memory), "::jsonb");

@@ -1,4 +1,4 @@
-import { fetchHistory, fetchSolBalance } from "../chain/helius.ts";
+import { fetchHistory, fetchSolBalance, fetchUsdcBalance } from "../chain/helius.ts";
 import { getPriceLookup } from "../prices/live.ts";
 import type { CheckDeps } from "./check.ts";
 
@@ -20,6 +20,7 @@ export function getCheckDeps(budgetMs = 45_000): CheckDeps | null {
     history: (wallet, o) => fetchHistory(wallet, { apiKey, untilSignature: o.untilSignature, maxPages: o.untilSignature ? 5 : 30, maxMs: o.untilSignature ? 10_000 : 20_000 }),
     prices: (mint, from, now) => (Date.now() > deadline ? Promise.resolve(null) : lookup(mint, from, now)),
     balance: (wallet) => fetchSolBalance(wallet, apiKey),
+    usdc: (wallet) => fetchUsdcBalance(wallet, apiKey),
     now: () => Math.floor(Date.now() / 1000),
   };
 }

@@ -30,3 +30,41 @@ export function showMoney(sol: number, o: { currency: string; rates: Rates | nul
     return money(sol, "SOL");
   }
 }
+
+export interface Figure {
+  /** The big figure. */
+  main: string;
+  /** The small line under it, or null when there is none to show. */
+  sub: string | null;
+}
+
+/**
+ * One figure the way the viewer chose: the big one in their main currency and, under it, the same amount in their second currency. The small line never
+ * has a sign (the big figure already says gain or loss), it is marked "≈" when it is a converted currency, and it is left out when it would repeat the big
+ * figure, when there is none chosen, when balances are hidden, or when the rates are not known yet.
+ */
+export function showFigure(sol: number, o: { currency: string; second: string; rates: Rates | null; hide?: boolean }): Figure {
+  const main = showMoney(sol, o);
+  if (o.hide || o.second === "NONE" || o.second === o.currency) return { main, sub: null };
+  if (o.second === "SOL") return { main, sub: money(Math.abs(sol), "SOL") };
+  const text = showMoney(Math.abs(sol), { currency: o.second, rates: o.rates });
+  // showMoney falls back to SOL when the rates are not known: that is not a second currency, so there is no line.
+  return { main, sub: /SOL$/.test(text) ? null : `\u2248${text}` };
+}
+
+/** What a wallet's SOL and USDC are worth together, in SOL, at the SOL price. Without a price the dollars cannot be turned into SOL, so only the SOL counts. */
+export function walletSol(sol: number | null, usdc: number | null, solUsd: number | null | undefined): number | null {
+  if (sol === null && usdc === null) return null;
+  const dollars = usdc !== null && solUsd && solUsd > 0 ? usdc / solUsd : 0;
+  return (sol ?? 0) + dollars;
+}
+
+/**
+ * The small SOL line under a portfolio when part of it is USDC: the SOL part, a comma, then the USDC in dollars ("2.34 SOL, 50.00 USDC"). `totalSol` is the whole
+ * portfolio in SOL with the USDC counted in it, so the SOL part is what is left once the USDC (at the SOL price) is taken out. Null when there is no USDC to show.
+ */
+export function solAndUsdc(totalSol: number, usdc: number | null, solUsd: number | null | undefined): string | null {
+  if (usdc === null || !(usdc > 0.005) || !solUsd || !(solUsd > 0)) return null;
+  const solPart = Math.max(0, totalSol - usdc / solUsd);
+  return `${money(solPart, "SOL")}, ${usdc.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`;
+}

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Marquee } from "@/components/kit/Marquee";
 import { cn } from "@/lib/utils";
 
 type Tone = "good" | "bad" | "warn" | "muted";
@@ -33,7 +34,7 @@ export function StatTile({ icon: Icon, label, value, tone, hint }: { icon: Lucid
         <Icon className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> {label}
       </div>
       <div className={cn("font-heading text-2xl font-bold tabular-nums sm:text-3xl", tone === "good" && "text-primary", tone === "bad" && "text-destructive")}>{value}</div>
-      {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+      {hint && <Marquee className="text-xs text-muted-foreground">{hint}</Marquee>}
     </div>
   );
 }

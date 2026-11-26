@@ -31,6 +31,20 @@ export function localQuery(dir = process.env.LOCAL_DB_DIR ?? ".data/postgres"): 
         }
       });
       g.__replayLocalDb.catch(() => (g.__replayLocalDb = undefined)); // a failed open is tried again next time, not remembered
+      // Stopping the dev server in the middle of a write is what damages the folder, so on a normal stop the database is closed first, which finishes the write.
+      let closing = false;
+      const closeThenExit = (signal: NodeJS.Signals) => {
+        if (closing) return;
+        closing = true;
+        const done = () => process.exit(signal === "SIGINT" ? 130 : 143);
+        const timer = setTimeout(done, 3000); // never hang the stop
+        void g.__replayLocalDb?.then((db) => (db as unknown as { close?: () => Promise<void> }).close?.()).catch(() => undefined).finally(() => {
+          clearTimeout(timer);
+          done();
+        });
+      };
+      process.once("SIGINT", closeThenExit);
+      process.once("SIGTERM", closeThenExit);
     }
     return g.__replayLocalDb;
   };

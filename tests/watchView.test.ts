@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { PublicWatch } from "../src/lib/watch/public.ts";
+import { activeCount, applyView, DEFAULT_VIEW, parseView, portfolioValue } from "../src/lib/watch/view.ts";
+
+const w = (id: string, o: Partial<PublicWatch> = {}): PublicWatch => ({ id, wallet: `Wallet${id}1111111111111111111111111111111111`, name: "", unit: "SOL", rules: {}, view: [], resultToday: 0, checkedAt: 100, lastActivityAt: null, solBalance: 0, usdcBalance: null, ...o });
+const ids = (l: PublicWatch[]) => l.map((x) => x.id).join(",");
+const list = [w("a", { solBalance: 1, lastActivityAt: 50 }), w("b", { solBalance: 9, lastActivityAt: 10, name: "Degen" }), w("c", { solBalance: 3, lastActivityAt: 90, resultToday: 2 })];
+
+test("sorting by added, value and recent activity", () => {
+  assert.equal(ids(applyView(list, DEFAULT_VIEW)), "a,b,c");
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, sort: "value" })), "b,c,a");
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, sort: "activity" })), "c,a,b");
+});
+
+test("a wallet's value is its SOL plus its priced coins", () => {
+  const coin = { mint: "m", tokens: 1, cost: 1, openedAt: 1, free: false, gainPct: 0 };
+  assert.equal(portfolioValue(w("x", { solBalance: 2, view: [{ ...coin, value: 3 }, { ...coin, value: null }] })), 5);
+});
+
+test("search matches the name or the address", () => {
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, query: "degen" })), "b");
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, query: "walletc" })), "c");
+});
+
+test("filters all have to pass, and hidden wallets stay out unless asked for", () => {
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, filters: ["up"] })), "c");
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, filters: ["up", "positions"] })), "");
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, hidden: ["a"] })), "b,c");
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, hidden: ["a"], showHidden: true })), "a,b,c");
+});
+
+test("the Options badge counts what differs from the plain list", () => {
+  assert.equal(activeCount(DEFAULT_VIEW), 0);
+  assert.equal(activeCount({ ...DEFAULT_VIEW, sort: "value", filters: ["up", "down"], showHidden: true }), 4);
+});
+
+test("a saved view that is not ours is ignored", () => {
+  assert.deepEqual(parseView({ sort: "nonsense", filters: ["up", "x"], hidden: ["a", 3] }), { ...DEFAULT_VIEW, filters: ["up"], hidden: ["a"] });
+  assert.deepEqual(parseView(null), DEFAULT_VIEW);
+});

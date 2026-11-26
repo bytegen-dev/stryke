@@ -25,6 +25,8 @@ export interface CheckDeps {
   prices: (mint: string, from: number, now: number) => Promise<PriceSeries | null>;
   /** The wallet's SOL balance, or null when it could not be read. Optional: without it the balance is simply not updated. */
   balance?: (wallet: string) => Promise<number | null>;
+  /** The wallet's USDC balance in dollars, or null when it could not be read. Optional like `balance`. */
+  usdc?: (wallet: string) => Promise<number | null>;
   /** Seconds since 1970. */
   now: () => number;
 }
@@ -138,5 +140,6 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   const newestSig = history.txs[0]?.signature ?? watch.state?.newestSig ?? null;
   // A balance that cannot be read this time keeps the last one known, rather than showing nothing.
   const solBalance = (deps.balance ? await deps.balance(watch.wallet).catch(() => null) : null) ?? watch.state?.solBalance ?? null;
-  return { state: { trades, receives, newestSig, checkedAt: now, solBalance }, memory, view, resultToday, alerts, baseline, read: history.txs.length };
+  const usdcBalance = (deps.usdc ? await deps.usdc(watch.wallet).catch(() => null) : null) ?? watch.state?.usdcBalance ?? null;
+  return { state: { trades, receives, newestSig, checkedAt: now, solBalance, usdcBalance }, memory, view, resultToday, alerts, baseline, read: history.txs.length };
 }

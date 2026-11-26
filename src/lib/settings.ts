@@ -16,6 +16,8 @@ export interface Settings {
   highContrast: boolean;
   /** The currency amounts are shown in: SOL, or the code of a fiat currency. */
   currency: string;
+  /** The small line under each figure: "NONE" for no line, "SOL", or the code of a currency. */
+  second: string;
   /** Show amounts as dots, for a screen others can see. */
   hideBalances: boolean;
   /** Show a message in the corner of the screen when an alert arrives while the app is open. */
@@ -26,7 +28,7 @@ export interface Settings {
   volume: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", hideBalances: false, popups: true, sound: true, volume: 60 };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", second: "SOL", hideBalances: false, popups: true, sound: true, volume: 60 };
 export const STORAGE_KEY = "replay-cotrader-settings";
 
 /** Reads stored settings, ignoring anything that is not a known value. */
@@ -39,6 +41,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
       reduceMotion: p?.reduceMotion === true,
       highContrast: p?.highContrast === true,
       currency: typeof p?.currency === "string" && currencyByCode(p.currency) ? p.currency.toUpperCase() : DEFAULT_SETTINGS.currency,
+      second: p?.second === "NONE" ? "NONE" : typeof p?.second === "string" && currencyByCode(p.second) ? p.second.toUpperCase() : DEFAULT_SETTINGS.second,
       hideBalances: p?.hideBalances === true,
       popups: p?.popups !== false,
       sound: p?.sound !== false,

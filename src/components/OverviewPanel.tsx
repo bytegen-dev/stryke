@@ -1,20 +1,27 @@
 "use client";
 
-import { BellRing, Eye, Plus, Radar, Target, Wallet } from "lucide-react";
+import { BellRing, Layers, Plus, Radar, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { AlertList } from "@/components/AlertsPanel";
 import { AnimatedEye, EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
-import { useMoney } from "@/components/SettingsProvider";
+import { useFigure, useMoney, useSettings, useSolUsd } from "@/components/SettingsProvider";
 import { PositionRows } from "@/components/PositionRows";
 import { SignInGate } from "@/components/SignInGate";
 import { useMe } from "@/components/useMe";
 import { useWatchData, type WatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
+import { solAndUsdc, walletSol } from "@/lib/displayMoney.ts";
+
+/** How many open positions the Overview lists. The rest are on the Trades page. */
+const SHOWN = 10;
 
 /** The Overview, from data already in hand: the numbers that matter across every watched wallet, the open positions and the latest alerts. */
 export function OverviewView({ data, now }: { data: WatchData; now: number }) {
   const fmt = useMoney();
+  const figure = useFigure();
+  const { settings } = useSettings();
+  const solUsd = useSolUsd();
   if (data.watches.length === 0) {
     return (
       <Section title="Get started" icon={Radar}>
@@ -38,28 +45,41 @@ export function OverviewView({ data, now }: { data: WatchData; now: number }) {
   const today = data.watches.reduce((sum, w) => sum + w.resultToday, 0);
   const lastChecked = data.watches.reduce<number | null>((m, w) => (w.checkedAt === null ? m : Math.max(m ?? 0, w.checkedAt)), null);
   const alertsToday = data.alerts.filter((a) => now - a.at < 86_400).length;
-  const balances = data.watches.map((w) => w.solBalance).filter((b): b is number => b !== null);
+  const balances = data.watches.map((w) => walletSol(w.solBalance, w.usdcBalance, solUsd)).filter((b): b is number => b !== null);
   const balance = balances.reduce((a, b) => a + b, 0);
+  const todayFigure = figure(today);
   const coins = positions.reduce((sum, p) => sum + (p.value ?? 0), 0);
+  const portfolioFigure = figure(balance + coins);
+  const usdc = data.watches.reduce((sum, w) => sum + (w.usdcBalance ?? 0), 0);
+  const portfolioSub = (settings.second === "SOL" && !settings.hideBalances ? solAndUsdc(balance + coins, usdc, solUsd) : null) ?? portfolioFigure.sub;
 
   return (
     <div className="flex flex-col gap-6">
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Wallet balance" value={balances.length === 0 ? "Not read" : fmt(balance)} hint={coins > 0 ? `+ ${fmt(coins)} in coins` : `${data.watches.length} of ${data.max} wallets watched`} />
-        <StatTile icon={Target} label="Today so far" value={sameUnit ? fmt(today) : "Mixed units"} tone={!sameUnit || today === 0 ? undefined : today > 0 ? "good" : "bad"} hint={lastChecked === null ? "Reading your wallets" : `Checked ${ago(lastChecked, now)}`} />
-        <StatTile icon={Eye} label="Open positions" value={positions.length} />
+        <StatTile icon={Wallet} label="Portfolio" value={balances.length === 0 ? "Not read" : portfolioFigure.main} hint={[portfolioSub, coins > 0 ? `${fmt(coins)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Target} label="Today's P&L" value={sameUnit ? todayFigure.main : "Mixed units"} tone={!sameUnit || today === 0 ? undefined : today > 0 ? "good" : "bad"} hint={[todayFigure.sub, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Layers} label="Open positions" value={positions.length} />
         <StatTile icon={BellRing} label="Alerts, last 24 hours" value={alertsToday} />
       </dl>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <Section title="Open positions" icon={Eye} action={<Link href="/watch" className="text-sm font-bold text-primary underline-offset-4 hover:underline">Manage</Link>}>
+        <Section title="Open positions" icon={Layers} action={<Link href="/trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">Manage</Link>}>
           {positions.length === 0 ? (
             <EmptyState icon={Radar} title="Waiting for the next trade">
-              When a watched wallet buys a coin, it shows here.
+              When a watched wallet buys a token, it shows here.
             </EmptyState>
           ) : (
             <div className="px-4">
-              <PositionRows positions={positions} now={now} />
+              <PositionRows positions={positions.slice(0, SHOWN)} now={now} />
+              {positions.length > SHOWN && (
+                <p className="border-t border-border/60 py-3.5 text-sm text-muted-foreground">
+                  Showing {SHOWN} of {positions.length}. Manage the rest on the{" "}
+                  <Link href="/trades" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                    Trades page
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
           )}
         </Section>

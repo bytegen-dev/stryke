@@ -10,7 +10,7 @@ const KEY = "replay:welcomed";
 
 const STEPS = [
   {
-    title: "Your CoTrader",
+    title: "Replay CoTrader™",
     text: "You can't change the past. You can learn from it. Your CoTrader watches your wallet with you and tells you when your own rules say to act.",
   },
   {

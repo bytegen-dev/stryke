@@ -10,6 +10,8 @@ export interface WatchState {
   checkedAt: number;
   /** The wallet's SOL balance at the last check that could read it, or null when none could. */
   solBalance?: number | null;
+  /** The wallet's USDC balance in dollars at the last check that could read it, or null. */
+  usdcBalance?: number | null;
 }
 
 /** One open position as shown: what it cost, what it is worth now, and the gain, where a price could be found. */
@@ -29,6 +31,8 @@ export interface Watch {
   id: string;
   accountId: string;
   wallet: string;
+  /** What the person calls it. Empty when they have not named it. */
+  name: string;
   unit: Unit;
   rules: Rules;
   /** Null until the first check. */

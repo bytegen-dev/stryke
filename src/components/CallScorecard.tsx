@@ -58,7 +58,7 @@ export function CallScorecard() {
       const chat = parseTelegramExport(json);
       if (chat.calls.length === 0) {
         setParsed(null);
-        setError("No coin addresses were found in that chat. Calls are found by the coin's address, so a chat that only names tickers will not show up.");
+        setError("No token addresses were found in that chat. Calls are found by the token's address, so a chat that only names tickers will not show up.");
         return;
       }
       setParsed(chat);
@@ -156,7 +156,7 @@ export function CallScorecard() {
         )}
         {parsed && (
           <p className="text-sm">
-            <span className="font-bold">{parsed.name}</span>: {parsed.messages.toLocaleString("en-US")} messages, <span className="font-bold">{parsed.calls.length.toLocaleString("en-US")}</span> coins called by <span className="font-bold">{parsed.callers}</span> {parsed.callers === 1 ? "person" : "people"}.
+            <span className="font-bold">{parsed.name}</span>: {parsed.messages.toLocaleString("en-US")} messages, <span className="font-bold">{parsed.calls.length.toLocaleString("en-US")}</span> tokens called by <span className="font-bold">{parsed.callers}</span> {parsed.callers === 1 ? "person" : "people"}.
             {parsed.calls.length > MAX_SCORED && <span className="text-muted-foreground"> The most recent {MAX_SCORED} are scored.</span>}
           </p>
         )}
@@ -171,7 +171,7 @@ export function CallScorecard() {
               <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${Math.round((answered.length / Math.max(1, selected.length)) * 100)}%` }} />
             </div>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <MarkLoader className="size-4" /> Pricing coins, {answered.length} of {selected.length}. This takes a minute or two.
+              <MarkLoader className="size-4" /> Pricing tokens, {answered.length} of {selected.length}. This takes a minute or two.
             </p>
           </div>
         )}
@@ -188,7 +188,7 @@ export function CallScorecard() {
             </li>
             <li className="flex gap-3">
               <Send className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-              <span>Only each coin&rsquo;s address and the time it was called are sent, to look up prices. Who said what stays in your browser.</span>
+              <span>Only each token&rsquo;s address and the time it was called are sent, to look up prices. Who said what stays in your browser.</span>
             </li>
           </ul>
           <div className="mt-auto flex flex-wrap gap-x-5 gap-y-2 pt-1 text-sm">
@@ -208,7 +208,7 @@ export function CallScorecard() {
         <>
           <section className="flex flex-col gap-2" aria-label="Summary">
             <p className="text-sm leading-relaxed">
-              <span className="font-bold">{pricedCount}</span> of {answered.length} calls could be priced. The rest had no price history, usually coins that no longer trade, so these results lean optimistic.
+              <span className="font-bold">{pricedCount}</span> of {answered.length} calls could be priced. The rest had no price history, usually tokens that no longer trade, so these results lean optimistic.
               Everything is with hindsight, from candles that are coarse for old calls: it shows how the calls did, not how the next one will.
             </p>
             <button type="button" onClick={() => setMask((m) => !m)} className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary">
@@ -226,7 +226,7 @@ export function CallScorecard() {
                 Holding every call to the end averaged <span className="font-bold text-foreground">{percent(rules.hold.average)}</span>.
               </p>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                A rule picked after the fact will always look good on the calls it was picked from. It assumes you could sell at the target price, and real exits slip, most of all in thin coins. Treat it as a hint about when to take profit, not a promise.
+                A rule picked after the fact will always look good on the calls it was picked from. It assumes you could sell at the target price, and real exits slip, most of all in thin tokens. Treat it as a hint about when to take profit, not a promise.
               </p>
             </section>
           )}

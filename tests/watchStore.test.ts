@@ -154,3 +154,13 @@ function crossAccountSuite(label: string, make: () => Promise<{ store: WatchStor
 
 crossAccountSuite("memory", async () => ({ store: createMemoryWatchStore(), newAccount: async () => (await memoryAccounts.upsertByWallet(`cw_${++n}`)).id }));
 crossAccountSuite("postgres", async () => ({ store: sqlStore, newAccount: async () => (await sqlAccounts.upsertByWallet(`cpw_${++n}`)).id }));
+
+import { cleanWalletName, walletLabel } from "../src/lib/watch/name.ts";
+
+test("a wallet starts unnamed and a name sticks, trimmed and cut", () => {
+  assert.equal(cleanWalletName("  Main   wallet \n"), "Main wallet");
+  assert.equal(cleanWalletName("x".repeat(80)).length, 40);
+  assert.equal(cleanWalletName("   "), "");
+  assert.equal(walletLabel({ name: "Main", wallet: "5V9z1111111111111111111111111111111111QXNL" }), "Main");
+  assert.match(walletLabel({ name: "", wallet: "5V9z1111111111111111111111111111111111QXNL" }), /5V9z/);
+});

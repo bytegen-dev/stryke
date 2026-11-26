@@ -97,7 +97,7 @@ export function OverviewSkeleton() {
   );
 }
 
-/** The Watch screen: the count and the add button, then a wallet card with its numbers, tabs and positions. */
+/** The Watch screen: the count and the add button, then a wallet card with its numbers and rules. */
 export function WatchSkeleton() {
   return (
     <Status className="flex flex-col gap-6">
@@ -114,11 +114,22 @@ export function WatchSkeleton() {
           </div>
         </div>
         <TilesSkeleton />
+        <RowsSkeleton rows={3} />
+      </div>
+    </Status>
+  );
+}
+
+/** The Trades screen: a tab bar and rows of positions or trades. */
+export function TradesSkeleton() {
+  return (
+    <Status className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2 border border-border bg-card p-5 sm:p-6">
         <div className="flex gap-6 border-b border-border pb-3">
-          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-5 w-32" />
           <Skeleton className="h-5 w-20" />
         </div>
-        <RowsSkeleton rows={3} />
+        <RowsSkeleton rows={5} />
       </div>
     </Status>
   );

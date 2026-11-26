@@ -67,6 +67,7 @@ export const SCHEMA: string[] = [
     UNIQUE (account_id, wallet)
   )`,
   `ALTER TABLE watched_wallets ADD COLUMN IF NOT EXISTS utc_offset integer NOT NULL DEFAULT 0`,
+  `ALTER TABLE watched_wallets ADD COLUMN IF NOT EXISTS name text NOT NULL DEFAULT ''`,
   // The alerts the rules have raised. `key` is unique per account, so the same alert can never be stored twice.
   `CREATE TABLE IF NOT EXISTS alerts (
     id          bigserial PRIMARY KEY,

@@ -25,13 +25,13 @@ const MAX_AGE_SECONDS = 400 * 86400;
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { calls?: unknown } | null;
   const raw = Array.isArray(body?.calls) ? (body!.calls as unknown[]) : null;
-  if (!raw || raw.length === 0 || raw.length > MAX_COINS) return NextResponse.json({ error: `Send between 1 and ${MAX_COINS} coins at a time.` }, { status: 400 });
+  if (!raw || raw.length === 0 || raw.length > MAX_COINS) return NextResponse.json({ error: `Send between 1 and ${MAX_COINS} tokens at a time.` }, { status: 400 });
   const now = Math.floor(Date.now() / 1000);
   const calls: { mint: string; time: number }[] = [];
   for (const c of raw) {
     const x = c as { mint?: unknown; time?: unknown };
     if (typeof x?.mint !== "string" || !isSolanaAddress(x.mint) || typeof x.time !== "number" || !Number.isFinite(x.time) || x.time > now + 60 || x.time < now - MAX_AGE_SECONDS) {
-      return NextResponse.json({ error: "A call needs a coin address and a time within the last 400 days." }, { status: 400 });
+      return NextResponse.json({ error: "A call needs a token address and a time within the last 400 days." }, { status: 400 });
     }
     calls.push({ mint: x.mint, time: Math.floor(x.time) });
   }

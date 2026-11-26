@@ -2,18 +2,22 @@
 
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { SolanaMark } from "@/components/kit/SolanaMark";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { currencyByCode, filterCurrencies, flagFor } from "@/lib/currencies.ts";
 import { cn } from "@/lib/utils";
 
-/** The flag beside a currency; SOL has none, so it gets its own glyph. */
-const Flag = ({ code }: { code: string }) => (
-  <span aria-hidden className="w-5 shrink-0 text-center text-base leading-none">
-    {flagFor(code) || (code === "SOL" ? "◎" : "")}
-  </span>
-);
+/** The flag beside a currency; SOL has none, so it gets the Solana mark. */
+const Flag = ({ code }: { code: string }) =>
+  code === "SOL" ? (
+    <SolanaMark className="mx-0.5 size-4 shrink-0" />
+  ) : (
+    <span aria-hidden className="w-5 shrink-0 text-center text-base leading-none">
+      {flagFor(code)}
+    </span>
+  );
 
-function List({ value, onPick }: { value: string; onPick: (code: string) => void }) {
+function List({ value, onPick, none }: { value: string; onPick: (code: string) => void; none?: string }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const items = useMemo(() => filterCurrencies(query), [query]);
@@ -53,6 +57,14 @@ function List({ value, onPick }: { value: string; onPick: (code: string) => void
         />
       </div>
       <ul id="currency-options" role="listbox" className="max-h-64 overflow-y-auto py-1">
+        {none && query.trim() === "" && (
+          <li role="option" aria-selected={value === "NONE"} onClick={() => onPick("NONE")} className={cn("flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-secondary", value === "NONE" && "font-bold")}>
+            <span className="w-5 shrink-0 text-center text-base leading-none" aria-hidden>
+              &ndash;
+            </span>
+            <span className="truncate">{none}</span>
+          </li>
+        )}
         {items.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">No currency matches “{query.trim()}”.</li>}
         {items.map((c, i) => (
           <li
@@ -77,7 +89,7 @@ function List({ value, onPick }: { value: string; onPick: (code: string) => void
 }
 
 /** Choosing a currency: a button showing the flag, code and name, opening a searchable list. Never the browser's own dropdown. This is Replay's CurrencyPicker. */
-export function CurrencyPicker({ value, onChange, ariaLabel = "Currency", className }: { value: string; onChange: (code: string) => void; ariaLabel?: string; className?: string }) {
+export function CurrencyPicker({ value, onChange, ariaLabel = "Currency", className, none }: { value: string; onChange: (code: string) => void; ariaLabel?: string; className?: string; /** When set, the list starts with a choice of this name that means "no currency" (the value "NONE"). */ none?: string }) {
   const [open, setOpen] = useState(false);
   const cur = currencyByCode(value);
   return (
@@ -91,15 +103,22 @@ export function CurrencyPicker({ value, onChange, ariaLabel = "Currency", classN
           className={cn("flex h-10 w-full items-center justify-between gap-2 border border-input bg-transparent px-3 text-sm outline-none transition-colors hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50", className)}
         >
           <span className="flex min-w-0 items-center gap-2">
-            <Flag code={value} />
-            <span className="font-bold">{value}</span>
-            <span className="truncate text-muted-foreground">{cur?.name ?? ""}</span>
+            {value === "NONE" ? (
+              <span className="truncate">{none ?? "None"}</span>
+            ) : (
+              <>
+                <Flag code={value} />
+                <span className="font-bold">{value}</span>
+                <span className="truncate text-muted-foreground">{cur?.name ?? ""}</span>
+              </>
+            )}
           </span>
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} aria-hidden />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(20rem,calc(100vw-2rem))] gap-0 rounded-none border border-border bg-popover p-0 ring-0">
         <List
+          none={none}
           value={value}
           onPick={(code) => {
             onChange(code);

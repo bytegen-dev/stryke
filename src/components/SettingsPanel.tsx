@@ -51,8 +51,11 @@ export function SettingsPanel() {
       </Section>
 
       <Section title="Amounts" icon={Coins}>
-        <SettingRow title="Currency" text={sample}>
-          <CurrencyPicker value={settings.currency} onChange={(currency) => set({ currency })} className="sm:w-72" />
+        <SettingRow title="Main currency" text={sample}>
+          <CurrencyPicker value={settings.currency} ariaLabel="Main currency" onChange={(currency) => set({ currency })} className="sm:w-72" />
+        </SettingRow>
+        <SettingRow title="Second currency" text="The small line under each amount.">
+          <CurrencyPicker value={settings.second} ariaLabel="Second currency" none="None" onChange={(second) => set({ second })} className="sm:w-72" />
         </SettingRow>
         <SettingRow title="Hide balances" text="Shows dots instead of amounts, for when someone else can see your screen. Gains and losses in percent stay visible.">
           <Toggle on={settings.hideBalances} onChange={(hideBalances) => set({ hideBalances })} label="Hide balances" />

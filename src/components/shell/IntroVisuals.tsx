@@ -87,7 +87,7 @@ export function RulesVisual() {
   const p = usePhase([200, 650, 1100]);
   return (
     <Stage>
-      <Node icon={TrendingDown} label="A coin falls 30%" visible={p >= 1} />
+      <Node icon={TrendingDown} label="A token falls 30%" visible={p >= 1} />
       <Connector visible={p >= 2} />
       <Node icon={ShieldAlert} label="Your stop rule is met" visible={p >= 2} />
       <Connector visible={p >= 3} />

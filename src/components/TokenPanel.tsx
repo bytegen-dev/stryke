@@ -15,6 +15,7 @@ import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
+import { venues } from "@/lib/tokens/venues.ts";
 import type { TokenInfo } from "@/lib/tokens/info.ts";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,26 @@ async function getJson<T>(url: string): Promise<Load<T>> {
 }
 
 const toneOf = (n: number | null) => (n === null ? "muted" : n >= 0 ? "good" : "bad");
+
+/** DexScreener's own chart for the token's deepest pool, embedded: candles, indicators and every timeframe, the same chart DexScreener shows. */
+function DexChart({ pool, url }: { pool: string; url: string | null }) {
+  const [loaded, setLoaded] = useState(false);
+  // The chart follows the app's light or dark theme (read once the page is in the browser).
+  const [theme, setTheme] = useState("dark");
+  useEffect(() => {
+    const id = setTimeout(() => setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark"), 0);
+    return () => clearTimeout(id);
+  }, []);
+  const src = `https://dexscreener.com/solana/${encodeURIComponent(pool)}?embed=1&loadChartSettings=0&trades=0&tabs=0&info=0&chartLeftToolbar=0&chartTheme=${theme}&theme=${theme}&chartStyle=1&chartType=usd&interval=15`;
+  return (
+    <Section title="Price" icon={TrendingUp} action={url ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline">Open on DexScreener <ExternalLink className="size-3.5" aria-hidden /></a> : undefined}>
+      <div className="relative h-[28rem] w-full">
+        {!loaded && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label="Loading the chart" />}
+        <iframe key={theme} src={src} title="Price chart from DexScreener" loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
+      </div>
+    </Section>
+  );
+}
 
 /** The chart for a range, with its tabs. */
 function PriceChart({ mint, symbol }: { mint: string; symbol: string }) {
@@ -138,7 +159,8 @@ export function TokenPanel({ mint }: { mint: string }) {
 
   const t = info.value;
   const held = (data?.watches ?? []).flatMap((w) => w.view.filter((p) => p.mint === mint).map((p) => ({ ...p, unit: w.unit })));
-  const links = [...t.links, ...(t.topPool?.url ? [{ label: "DexScreener", url: t.topPool.url }] : []), { label: "Solscan", url: `https://solscan.io/token/${mint}` }];
+  const trade = venues(mint, t.topPool?.address);
+  const links = [...t.links, ...(t.topPool?.url ? [{ label: "DexScreener", url: t.topPool.url }] : [])];
 
   return (
     <div className="flex flex-col gap-6">
@@ -169,7 +191,7 @@ export function TokenPanel({ mint }: { mint: string }) {
         </div>
       </div>
 
-      <PriceChart mint={mint} symbol={t.symbol} />
+      {t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} /> : <PriceChart mint={mint} symbol={t.symbol} />}
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Layers} label="Market cap" value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? `${fmtCompactUsd(t.fdv)} fully diluted` : undefined} />
@@ -212,6 +234,22 @@ export function TokenPanel({ mint }: { mint: string }) {
           <p className="text-xs leading-relaxed text-muted-foreground">Soon you will be able to trade from here with the wallet you connect. Every trade is approved by you in your wallet; nothing moves without your signature.</p>
         </div>
       </section>
+
+      <Section title="Trade on" icon={ArrowLeftRight}>
+        <ul className="flex flex-wrap gap-2 p-4">
+          {trade.map((v) => (
+            <li key={v.label}>
+              <a href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2.5 border border-border pl-1.5 pr-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed icon from /public, nothing for the image optimiser to do */}
+                <img src={v.logo} alt="" width={28} height={28} className="size-7 shrink-0 rounded-full border border-border object-cover" />
+                {v.label}
+                <ExternalLink className="size-3.5 opacity-60" aria-hidden />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Section>
 
       <Section title="Links" icon={ExternalLink}>
         <ul className="flex flex-wrap gap-2 p-4">

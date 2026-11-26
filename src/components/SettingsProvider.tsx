@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { showMoney, type Rates } from "@/lib/displayMoney.ts";
+import { showFigure, showMoney, type Figure, type Rates } from "@/lib/displayMoney.ts";
 import { applySettings, DEFAULT_SETTINGS, parseSettings, STORAGE_KEY, type Settings } from "@/lib/settings.ts";
 
 interface Ctx {
@@ -12,8 +12,20 @@ interface Ctx {
   rates: Rates | null;
 }
 
+/** The last rates, kept in this browser so amounts are in the chosen currency from the first paint of a reload, and not in SOL until the rates arrive. They are refreshed right after. */
+const RATES_KEY = "replay-cotrader-rates";
+
 const SettingsContext = createContext<Ctx>({ settings: DEFAULT_SETTINGS, set: () => {}, reset: () => {}, rates: null });
 export const useSettings = () => useContext(SettingsContext);
+
+/** One amount of SOL as a big figure and a small line under it, the way the viewer chose. */
+export function useFigure(): (sol: number) => Figure {
+  const { settings, rates } = useSettings();
+  return useCallback((sol: number) => showFigure(sol, { currency: settings.currency, second: settings.second, rates, hide: settings.hideBalances }), [settings.currency, settings.second, settings.hideBalances, rates]);
+}
+
+/** The dollar price of SOL, once known. */
+export const useSolUsd = (): number | null => useSettings().rates?.solUsd ?? null;
 
 /** Shows an amount of SOL the way the viewer chose: their currency, or dots when balances are hidden. */
 export function useMoney(): (sol: number) => string {
@@ -44,6 +56,19 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(id);
   }, []);
 
+  // The rates from the last visit, if they are less than a day old.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(RATES_KEY) ?? "null") as { at?: number; rates?: Rates } | null;
+        if (saved?.rates && typeof saved.at === "number" && Date.now() - saved.at < 86_400_000 && saved.rates.solUsd > 0) setRates((prev) => prev ?? saved.rates!);
+      } catch {
+        /* nothing saved, or unreadable: they are fetched */
+      }
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
+
   // Another tab changed the settings.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -63,15 +88,23 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener("change", apply);
   }, [settings, loaded]);
 
-  // The rates, while they are needed and the page is in view.
-  const fiat = loaded && settings.currency !== "SOL";
+  // The rates are always needed: a wallet's USDC is turned into SOL with the SOL price, and any currency or small line uses the rates. Fetched while the page is in view.
+  const fiat = loaded;
   useEffect(() => {
     if (!fiat) return;
     let alive = true;
     const load = async () => {
       try {
         const j = (await (await fetch("/api/rates")).json()) as { solUsd: number | null; perUsd: Record<string, number> };
-        if (alive && j.solUsd) setRates({ solUsd: j.solUsd, perUsd: j.perUsd });
+        if (alive && j.solUsd) {
+          const next = { solUsd: j.solUsd, perUsd: j.perUsd };
+          setRates(next);
+          try {
+            localStorage.setItem(RATES_KEY, JSON.stringify({ at: Date.now(), rates: next }));
+          } catch {
+            /* not saved: the next load fetches again */
+          }
+        }
       } catch {
         /* amounts stay in SOL until the rates arrive */
       }

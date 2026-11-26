@@ -1,0 +1,365 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Gift, Plus } from "lucide-react";
+import { ConnectButton } from "@/components/ConnectButton";
+import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
+import { WalletAvatar } from "@/components/kit/WalletAvatar";
+import { useMoney, useSolUsd } from "@/components/SettingsProvider";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TokenLogo } from "@/components/TokenLogo";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { entryPriceUsd, marketCapAt } from "@/lib/watch/entry.ts";
+import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
+import { venues } from "@/lib/tokens/venues.ts";
+import type { TokenBrief } from "@/lib/tokens/batch.ts";
+import { TradesSkeleton } from "@/components/skeletons";
+import { useMe } from "@/components/useMe";
+import { ago } from "@/lib/ago.ts";
+import { useDragScroll } from "@/lib/dragScroll.ts";
+import { shortMint } from "@/lib/format.ts";
+import { walletLabel } from "@/lib/watch/name.ts";
+import { cn } from "@/lib/utils";
+import type { HistoryRow } from "@/lib/watch/history.ts";
+import type { PositionView } from "@/lib/watch/types.ts";
+import type { PublicWatch } from "@/lib/watch/public.ts";
+
+/** How many trades or positions a list shows at a time. */
+const PAGE = 10;
+
+/** The foot of a table: how many rows are shown, and, while there are more, the whole bar is the button for the next ten. It sits flush under the table. */
+function LoadMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
+  if (total <= PAGE) return null;
+  const bar = "-mt-2 flex h-12 w-full items-center justify-between border border-t-0 border-border px-4 text-sm";
+  if (shown >= total) return <p className={cn(bar, "text-muted-foreground")}>All {total} shown</p>;
+  return (
+    <button type="button" onClick={onMore} className={cn(bar, "group text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground")}>
+      <span className="tabular-nums">
+        {shown} of {total}
+      </span>
+      <span className="inline-flex items-center gap-2 font-bold text-foreground group-hover:text-primary">
+        Load more <ChevronDown className="size-4 transition-transform duration-200 group-hover:translate-y-0.5" aria-hidden />
+      </span>
+    </button>
+  );
+}
+
+type Wallet = PublicWatch & { history: HistoryRow[] };
+
+const KIND = {
+  buy: { label: "Bought", Icon: ArrowDownLeft },
+  sell: { label: "Sold", Icon: ArrowUpRight },
+  received: { label: "Received", Icon: Gift },
+} as const;
+
+/** The Trades screen: what your watched wallets hold now, and every buy and sell they have made. A wallet button narrows both to one wallet. */
+export function TradesPanel() {
+  const me = useMe();
+  const fmt = useMoney();
+  const solUsd = useSolUsd();
+  const [wallets, setWallets] = useState<Wallet[] | null>(null);
+  const [error, setError] = useState(false);
+  const [which, setWhich] = useState<string>("all");
+  const [tab, setTab] = useState<"positions" | "history">("positions");
+  /** How many rows of each list are shown. Ten to start, ten more each time "Load more" is pressed; picking another wallet starts over. */
+  const [count, setCount] = useState({ positions: PAGE, history: PAGE });
+  const pick = (id: string) => {
+    setWhich(id);
+    setCount({ positions: PAGE, history: PAGE });
+  };
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/trades", { cache: "no-store" });
+      if (!res.ok) return setError(true);
+      setWallets(((await res.json()) as { wallets: Wallet[] }).wallets);
+      setNow(Math.floor(Date.now() / 1000));
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }, []);
+
+  const signedIn = me !== undefined && me !== null;
+  useEffect(() => {
+    if (!signedIn) return;
+    const first = setTimeout(() => void load(), 0);
+    const timer = setInterval(() => document.visibilityState === "visible" && void load(), 60_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [signedIn, load]);
+
+  // "/trades?wallet=<id>" (the link on a wallet's card) starts on that wallet.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("wallet");
+    if (id) setTimeout(() => setWhich(id), 0);
+  }, []);
+
+  const shown = useMemo(() => (wallets ?? []).filter((w) => which === "all" || w.id === which), [wallets, which]);
+  const positions = useMemo(() => shown.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit, wallet: w.wallet, walletName: walletLabel(w) }))), [shown]);
+  const history = useMemo(() => shown.flatMap((w) => w.history.map((h) => ({ ...h, wallet: w.wallet, walletName: walletLabel(w) }))).sort((a, b) => b.time - a.time), [shown]);
+
+  // Names, pictures and market caps are fetched for the rows that are on screen.
+  const visible = useMemo(() => [...positions.slice(0, count.positions).map((p) => p.mint), ...history.slice(0, count.history).map((h) => h.mint)], [positions, history, count]);
+  const briefs = useTokenBriefs(visible);
+
+  if (me === undefined) return <TradesSkeleton />;
+  if (me === null) {
+    return (
+      <section className="flex max-w-xl flex-col gap-4 border border-border bg-secondary p-5 sm:p-6" aria-label="Sign in">
+        <h2 className="text-lg font-bold">Connect your wallet to start</h2>
+        <ConnectButton align="start" />
+      </section>
+    );
+  }
+  if (error && wallets === null) return <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">Couldn&apos;t load your trades. Check your connection and try again.</p>;
+  if (wallets === null) return <TradesSkeleton />;
+  if (wallets.length === 0) {
+    return (
+      <div className="cut-card">
+        <EmptyState
+          icon={ArrowLeftRight}
+          title="No trades yet"
+          action={
+            <Link href="/watch?add=1" className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
+              <Plus className="size-4" aria-hidden /> Add a wallet
+            </Link>
+          }
+        >
+          Add a wallet and its positions and trades show up here.
+        </EmptyState>
+      </div>
+    );
+  }
+
+  const tabClass = (active: boolean) => cn("relative -mb-px inline-flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-bold transition-colors", active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground");
+  const chip = (active: boolean) => cn("inline-flex h-9 items-center gap-2 border px-3 text-sm font-bold transition-colors", active ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground");
+
+  return (
+    <div className="flex flex-col gap-6">
+      {wallets.length > 1 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Wallet">
+          <button type="button" onClick={() => pick("all")} aria-pressed={which === "all"} className={chip(which === "all")}>
+            All wallets
+          </button>
+          {wallets.map((w) => (
+            <button key={w.id} type="button" onClick={() => pick(w.id)} aria-pressed={which === w.id} className={chip(which === w.id)} title={w.wallet}>
+              <WalletAvatar address={w.wallet} size={18} /> {walletLabel(w)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <section className="cut-card flex flex-col gap-2 p-5 sm:p-6">
+        <div role="tablist" aria-label="Trades" className="flex items-center gap-6 border-b border-border">
+          <button type="button" role="tab" aria-selected={tab === "positions"} onClick={() => setTab("positions")} className={tabClass(tab === "positions")}>
+            Open positions <Pill>{positions.length}</Pill>
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "history"} onClick={() => setTab("history")} className={tabClass(tab === "history")}>
+            History <Pill>{history.length}</Pill>
+          </button>
+        </div>
+
+        {tab === "positions" ? (
+          positions.length === 0 ? (
+            <EmptyState icon={ArrowLeftRight} title="Nothing open">
+              When a watched wallet buys a token it shows up here.
+            </EmptyState>
+          ) : (
+            <>
+              <PositionsTable rows={positions.slice(0, count.positions)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+              <LoadMore shown={Math.min(count.positions, positions.length)} total={positions.length} onMore={() => setCount((c) => ({ ...c, positions: c.positions + PAGE }))} />
+            </>
+          )
+        ) : history.length === 0 ? (
+          <EmptyState icon={ArrowLeftRight} title="No trades read yet">
+            Buys and sells from your wallets are listed here once they are read.
+          </EmptyState>
+        ) : (
+          <HistoryTable rows={history.slice(0, count.history)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+        )}
+        {tab === "history" && history.length > 0 && <LoadMore shown={Math.min(count.history, history.length)} total={history.length} onMore={() => setCount((c) => ({ ...c, history: c.history + PAGE }))} />}
+      </section>
+    </div>
+  );
+}
+
+
+/** A bordered table that scrolls sideways when it is wider than the screen, and that a mouse can drag sideways, as in Replay's tables. */
+function DragBox({ min, children }: { min: string; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useDragScroll(box, '[data-slot="table-container"]');
+  return (
+    <div ref={box} className="border border-border">
+      <Table className={min} containerClassName="cursor-grab overflow-x-auto">
+        {children}
+      </Table>
+    </div>
+  );
+}
+
+const head = "sticky top-0 z-10 bg-card text-sm text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]";
+const firstHead = cn(head, "left-0 z-20 shadow-[inset_0_-1px_0_var(--border),inset_-1px_0_0_var(--border)]");
+const firstCell = "sticky left-0 z-[5] max-w-[9rem] bg-card whitespace-nowrap shadow-[inset_-1px_0_0_var(--border)] sm:max-w-[14rem]";
+const compact = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(n);
+const Dash = () => <span className="text-muted-foreground">&mdash;</span>;
+
+/** A token as a table cell: its picture, then its ticker (a link to its page) over its name. Without a name or ticker it shows the shortened address. */
+function TokenCell({ mint, brief }: { mint: string; brief: TokenBrief | undefined }) {
+  return (
+    <Link href={`/token/${mint}`} title={`Open ${brief?.symbol || shortMint(mint)}`} className="group/token flex min-w-0 items-center gap-2.5">
+      <TokenLogo logo={brief?.logo ?? null} mint={mint} size={32} />
+      <span className="flex min-w-0 flex-col">
+        <span className="w-fit font-bold underline-offset-4 group-hover/token:text-primary group-hover/token:underline">{brief?.symbol || shortMint(mint)}</span>
+        <span className="truncate text-xs text-muted-foreground">{brief?.name ?? (brief === undefined ? "" : "No name found")}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** The trade sites as small round logos, one link each. */
+function TradeLinks({ mint, pool }: { mint: string; pool: string | null | undefined }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      {venues(mint, pool).map((v) => (
+        <a key={v.label} href={v.url} target="_blank" rel="noopener noreferrer" title={`Trade on ${v.label}`} aria-label={`Trade on ${v.label} (opens in a new tab)`} className="grid size-7 shrink-0 place-items-center transition-transform hover:scale-110">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed icon from /public, nothing for the image optimiser to do */}
+          <img src={v.logo} alt="" width={24} height={24} className="size-6 rounded-full border border-border object-cover" />
+        </a>
+      ))}
+    </span>
+  );
+}
+
+/** A price over the market cap it means, the way a trader reads an entry. */
+function PriceCell({ price, mcap }: { price: number | null; mcap: number | null }) {
+  if (price === null) return <Dash />;
+  return (
+    <>
+      <span className="block font-bold tabular-nums">{fmtPrice(price)}</span>
+      <span className="block text-xs text-muted-foreground tabular-nums">{mcap === null ? "no market cap" : `${fmtCompactUsd(mcap)} mcap`}</span>
+    </>
+  );
+}
+
+type Row = { mint: string };
+interface TableProps<T extends Row> {
+  rows: T[];
+  briefs: Record<string, TokenBrief>;
+  solUsd: number | null;
+  now: number;
+  fmt: (sol: number) => string;
+}
+
+/** What the wallets hold now: the coin, what each was bought at (price and market cap) against now, how many are held and what they are worth. */
+function PositionsTable({ rows, briefs, solUsd, now, fmt, several }: TableProps<PositionView & { unit: string; wallet: string; walletName: string }> & { several: boolean }) {
+  return (
+    <DragBox min="min-w-[1000px]">
+        <TableHeader className="bg-card">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={firstHead}>Token</TableHead>
+            <TableHead className={cn(head, "text-right")}>Avg entry</TableHead>
+            <TableHead className={cn(head, "text-right")}>Now</TableHead>
+            <TableHead className={cn(head, "text-right")}>Held</TableHead>
+            <TableHead className={cn(head, "text-right")}>24h</TableHead>
+            <TableHead className={cn(head, "text-right")}>Liquidity</TableHead>
+            <TableHead className={cn(head, "text-right")}>Value</TableHead>
+            <TableHead className={cn(head, "text-right")}>P&amp;L</TableHead>
+            {several && <TableHead className={head}>Wallet</TableHead>}
+            <TableHead className={cn(head, "text-right")}>Opened</TableHead>
+            <TableHead className={head}>Trade</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((p) => {
+            const brief = briefs[p.mint];
+            const entry = entryPriceUsd(p.cost, p.tokens, solUsd);
+            return (
+              <TableRow key={`${p.wallet}-${p.mint}`} className="align-top odd:bg-muted/40 hover:bg-muted/60">
+                <TableCell className={firstCell}>
+                  <TokenCell mint={p.mint} brief={brief} />
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap">{p.free ? <span className="text-muted-foreground">Received free</span> : <PriceCell price={entry} mcap={marketCapAt(entry, brief)} />}</TableCell>
+                <TableCell className="text-right whitespace-nowrap">
+                  <PriceCell price={brief?.priceUsd ?? null} mcap={brief?.marketCap ?? null} />
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap tabular-nums">{compact(p.tokens)}</TableCell>
+                <TableCell className="text-right whitespace-nowrap">
+                  {brief?.change24h == null ? <Dash /> : <span className={cn("font-bold tabular-nums", brief.change24h >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(brief.change24h)}</span>}
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap tabular-nums">{brief ? fmtCompactUsd(brief.liquidityUsd) : <Dash />}</TableCell>
+                <TableCell className="text-right whitespace-nowrap">
+                  {p.value === null ? <span className="text-muted-foreground">No price</span> : <span className="block font-bold tabular-nums">{fmt(p.value)}</span>}
+                  {!p.free && <span className="block text-xs text-muted-foreground tabular-nums">cost {fmt(p.cost)}</span>}
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap">{p.free ? <Pill>Free</Pill> : p.gainPct !== null ? <GainPill pct={p.gainPct} /> : <Dash />}</TableCell>
+                {several && <TableCell className="whitespace-nowrap text-muted-foreground">{p.walletName}</TableCell>}
+                <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{ago(p.openedAt, now)}</TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <TradeLinks mint={p.mint} pool={brief?.pool} />
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </DragBox>
+  );
+}
+
+/** Every buy, sell and free receive: the coin, what it was, the price and market cap it happened at, the amount, and for a sell what it made. */
+function HistoryTable({ rows, briefs, solUsd, now, fmt, several }: TableProps<HistoryRow & { wallet: string; walletName: string }> & { several: boolean }) {
+  return (
+    <DragBox min="min-w-[820px]">
+        <TableHeader className="bg-card">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={firstHead}>Token</TableHead>
+            <TableHead className={head}>Type</TableHead>
+            <TableHead className={cn(head, "text-right")}>Price</TableHead>
+            <TableHead className={cn(head, "text-right")}>Amount</TableHead>
+            <TableHead className={cn(head, "text-right")}>Result</TableHead>
+            <TableHead className={cn(head, "text-right")}>When</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((h) => {
+            const { label, Icon } = KIND[h.kind];
+            const brief = briefs[h.mint];
+            const price = h.kind === "received" ? null : entryPriceUsd(h.sol, h.tokens, solUsd);
+            return (
+              <TableRow key={`${h.signature}-${h.mint}-${h.kind}`} className="align-top odd:bg-muted/40 hover:bg-muted/60">
+                <TableCell className={firstCell}>
+                  <TokenCell mint={h.mint} brief={brief} />
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5 font-bold">
+                    <Icon className={cn("size-4", h.kind === "sell" ? "text-destructive" : "text-primary")} aria-hidden /> {label}
+                  </span>
+                  {h.source && <span className="block text-xs text-muted-foreground">{h.source}</span>}
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap">
+                  <PriceCell price={price} mcap={marketCapAt(price, brief)} />
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap">
+                  <span className="block font-bold tabular-nums">{h.kind === "received" ? "Free" : fmt(h.sol)}</span>
+                  <span className="block text-xs text-muted-foreground tabular-nums">
+                    {compact(h.tokens)} {brief?.symbol ?? ""}
+                  </span>
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap">
+                  {h.kind === "sell" && h.result !== undefined ? <span className={cn("font-bold tabular-nums", h.result >= 0 ? "text-primary" : "text-destructive")}>{h.result >= 0 ? "+" : "\u2212"}{fmt(Math.abs(h.result))}</span> : <Dash />}
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">
+                  {ago(h.time, now)}
+                  {several && <span className="block text-xs">{h.walletName}</span>}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </DragBox>
+  );
+}

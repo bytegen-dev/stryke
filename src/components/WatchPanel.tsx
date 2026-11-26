@@ -1,26 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddWalletDialog } from "@/components/AddWalletDialog";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, Pill, StatTile, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
-import { PositionRows } from "@/components/PositionRows";
 import { WatchSkeleton } from "@/components/skeletons";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Input } from "@/components/ui/input";
-import { useMoney } from "@/components/SettingsProvider";
+import { useFigure, useMoney, useSettings, useSolUsd } from "@/components/SettingsProvider";
 import { useMe } from "@/components/useMe";
 import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
+import { DOC_PAGES } from "@/lib/links.ts";
 import { shortMint } from "@/lib/format.ts";
-import { ArrowDownRight, Check, Copy, ExternalLink, Radar, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
+import { ArrowDownRight, ArrowLeftRight, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { solAndUsdc, walletSol } from "@/lib/displayMoney.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
+import { WalletOptions } from "@/components/WalletOptions";
+import { activeCount, applyView, DEFAULT_VIEW, parseView, type View } from "@/lib/watch/view.ts";
 import { cn } from "@/lib/utils";
 
-/** How often a watched wallet is checked while this page is open. */
-const CHECK_EVERY_MS = 60_000;
+/** How often the page re-reads what the server has stored, and how often while a wallet is still being read for the first time. */
+const READ_EVERY_MS = 60_000;
+const READING_POLL_MS = 5_000;
 
 interface Data {
   watches: PublicWatch[];
@@ -28,10 +34,12 @@ interface Data {
   max: number;
 }
 
+const VIEW_KEY = "replay:watch-view";
+
 const offset = () => -new Date().getTimezoneOffset();
 
 /**
- * The CoTrader's watch page: pick a wallet to watch, set your own rules, and see the positions it found and the alerts the rules have raised. The page checks the
+ * The CoTrader's watch page: the wallets being watched and your own rules for each (their positions and trades are on the Trades page). The page checks the
  * wallet when it opens and every minute while it stays open (a check reads only what is new); the scheduler and Helius webhooks check it when the page is closed, and
  * alerts reach the person as push notifications.
  */
@@ -41,6 +49,27 @@ export function WatchPanel() {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [adding, setAdding] = useState(false);
+  /** With two or more wallets they are stacked, and any number can be open: undefined is "just the first". */
+  const [view, setViewState] = useState<View>(DEFAULT_VIEW);
+  const [options, setOptions] = useState(false);
+  // The person's search, sort, filters and hidden wallets are kept in this browser, so the list is the way they left it.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(VIEW_KEY);
+      if (saved) setTimeout(() => setViewState(parseView(JSON.parse(saved))), 0);
+    } catch {
+      /* private window: the list simply starts plain */
+    }
+  }, []);
+  const setView = useCallback((next: View) => {
+    setViewState(next);
+    try {
+      localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: next.sort, filters: next.filters, hidden: next.hidden, showHidden: next.showHidden }));
+    } catch {
+      /* not saved; it still applies for now */
+    }
+  }, []);
+  const [openIds, setOpenIds] = useState<string[] | undefined>(undefined);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
 
   const load = useCallback(async () => {
@@ -63,7 +92,7 @@ export function WatchPanel() {
     try {
       const res = await fetch("/api/watch/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ utcOffsetMinutes: offset() }) });
       const j = (await res.json().catch(() => null)) as { error?: unknown; results?: { error?: unknown }[] } | null;
-      if (!res.ok) setError(typeof j?.error === "string" ? j.error : "Couldn't check your wallet.");
+      if (!res.ok) setError(typeof j?.error === "string" ? j.error : "Couldn't sync your wallet.");
       else setError(j?.results?.find((r) => typeof r.error === "string")?.error as string | undefined ?? null);
       await load();
     } catch {
@@ -73,8 +102,11 @@ export function WatchPanel() {
     }
   }, [load]);
 
-  // When signed in: load what there is, check once, and check again every minute while the page is open and in view.
+  // When signed in: load what there is and sync once, which also tells the server the person's time zone (for "today"). After that the page only reads what the server
+  // has stored, every minute while it is in view, or every few seconds while a wallet is being read for the first time. Syncing is the server's job (the scheduler, and
+  // Helius when a wallet trades); the Sync button forces a check.
   const signedIn = me !== undefined && me !== null;
+  const reading = (data?.watches ?? []).some((w) => w.checkedAt === null);
   useEffect(() => {
     if (!signedIn) return;
     let alive = true;
@@ -82,14 +114,17 @@ export function WatchPanel() {
       await load();
       if (alive) await check();
     })();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void check();
-    }, CHECK_EVERY_MS);
     return () => {
       alive = false;
-      clearInterval(timer);
     };
   }, [signedIn, load, check]);
+  useEffect(() => {
+    if (!signedIn) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, reading ? READING_POLL_MS : READ_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [signedIn, reading, load]);
 
   // "/watch?add=1" (the Overview's button) opens the dialog straight away, and then drops the mark from the address so a reload does not open it again.
   useEffect(() => {
@@ -109,6 +144,9 @@ export function WatchPanel() {
     await fetch("/api/watch/remove", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
     await load();
   }
+
+  const shown = useMemo(() => applyView(data?.watches ?? [], view), [data, view]);
+  const hiddenOut = view.showHidden ? 0 : (data?.watches ?? []).filter((w) => view.hidden.includes(w.id)).length;
 
   if (me === undefined) return <WatchSkeleton />;
   if (me === null) {
@@ -142,25 +180,76 @@ export function WatchPanel() {
               </button>
             }
           >
-            Add it and the CoTrader reads its history, learns what it holds, and tells you when your own rules are met.
+            The CoTrader follows it and tells you when your rules are met.{" "}
+            <a href={DOC_PAGES.watching} target="_blank" rel="noopener noreferrer" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+              Read the docs
+            </a>
           </EmptyState>
         </div>
       ) : (
         data !== null && (
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              {data.watches.length} of {data.max} wallets
-            </p>
-            <button type="button" onClick={() => setAdding(true)} disabled={data.watches.length >= data.max} title={data.watches.length >= data.max ? `You can watch up to ${data.max} wallets` : undefined} className="cut-btn cut-btn-solid inline-flex h-10 items-center gap-2 px-5 text-sm font-bold disabled:opacity-50">
+          <div className="flex w-full items-center justify-between gap-3">
+            <div className="flex h-11 min-w-0 flex-1 items-center border border-border bg-background/40 transition-colors focus-within:border-primary/60 sm:max-w-80">
+              <Search className="ml-3 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <Input value={view.query} onChange={(e) => setViewState({ ...view, query: e.target.value })} placeholder="Search wallets" aria-label="Search your wallets" className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-0" />
+              {view.query && (
+                <button type="button" onClick={() => setViewState({ ...view, query: "" })} aria-label="Clear the search" className="mr-1 grid size-6 shrink-0 place-items-center text-muted-foreground hover:text-foreground">
+                  <X className="size-4" aria-hidden />
+                </button>
+              )}
+              <button type="button" onClick={() => setOptions(true)} aria-label="Sort and filter" title="Sort and filter" className="relative grid h-full w-11 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:text-foreground">
+                <SlidersHorizontal className="size-4" aria-hidden />
+                {activeCount(view) > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground">{activeCount(view)}</span>}
+              </button>
+            </div>
+            <button type="button" onClick={() => setAdding(true)} disabled={data.watches.length >= data.max} title={data.watches.length >= data.max ? `You can watch up to ${data.max} wallets` : undefined} className="cut-btn cut-btn-solid inline-flex h-11 shrink-0 items-center gap-2 px-5 text-sm font-bold disabled:opacity-50">
               <Plus className="size-4" aria-hidden /> Add a wallet
             </button>
           </div>
         )
       )}
 
-      {data?.watches.map((w) => (
-        <WatchCard key={w.id} watch={w} now={now} checking={checking} onCheck={() => void check()} onStop={() => void stop(w.id)} onSaved={() => void load()} />
+      {data !== null && data.watches.length > 0 && shown.length === 0 && (
+        <div className="border border-border">
+          <EmptyState icon={Search} title="No wallet matches">
+            {view.query ? "Try another name or address, or " : "Change the filters, or "}
+            <button type="button" onClick={() => setView({ ...DEFAULT_VIEW, hidden: view.hidden })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+              reset the list
+            </button>
+            .
+          </EmptyState>
+        </div>
+      )}
+
+      {shown.map((w, i) => (
+        <WatchCard
+          key={w.id}
+          watch={w}
+          now={now}
+          checking={checking}
+          hidden={view.hidden.includes(w.id)}
+          onHide={() => setView({ ...view, hidden: view.hidden.includes(w.id) ? view.hidden.filter((x) => x !== w.id) : [...view.hidden, w.id] })}
+          open={shown.length < 2 ? undefined : (openIds === undefined ? i === 0 : openIds.includes(w.id))}
+          onToggle={() => {
+            const now = openIds ?? shown.slice(0, 1).map((x) => x.id);
+            setOpenIds(now.includes(w.id) ? now.filter((x) => x !== w.id) : [...now, w.id]);
+          }}
+          onCheck={() => void check()}
+          onStop={() => void stop(w.id)}
+          onSaved={() => void load()}
+        />
       ))}
+
+      {hiddenOut > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {hiddenOut} hidden wallet{hiddenOut === 1 ? "" : "s"}. Still watched, and still alerting you.{" "}
+          <button type="button" onClick={() => setView({ ...view, showHidden: true })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+            Show
+          </button>
+        </p>
+      )}
+
+      <WalletOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} watches={data?.watches ?? []} />
 
       <AddWalletDialog open={adding} onClose={() => setAdding(false)} ownWallet={me.account.login === null ? me.account.wallet : null} watched={(data?.watches ?? []).map((w) => w.wallet)} onAdded={() => void added()} />
     </div>
@@ -171,13 +260,33 @@ const RULES_TOTAL = 5;
 const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0);
 
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
-export function WatchCard({ watch, now, checking, onCheck, onStop, onSaved }: { watch: PublicWatch; now: number; checking: boolean; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
-  const [tab, setTab] = useState<"positions" | "rules">("positions");
+export function WatchCard({ watch, now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved }: { watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Undefined when it is the only wallet (nothing to fold); otherwise whether this one is open. */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [draft, setDraft] = useState("");
+  async function saveName() {
+    setRenaming(false);
+    await fetch("/api/watch/rename", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: watch.id, name: draft }) });
+    onSaved();
+  }
+  const stacked = open !== undefined;
+  const shut = stacked && !open;
   const first = watch.checkedAt === null;
   const on = rulesOn(watch.rules);
   const fmt = useMoney();
+  const figure = useFigure();
+  const solUsd = useSolUsd();
+  /** SOL and USDC together. */
+  const balance = walletSol(watch.solBalance, watch.usdcBalance, solUsd);
+  /** The whole portfolio: what the wallet holds in SOL and USDC, plus its tokens. */
+  const portfolio = balance === null ? null : balance + watch.view.reduce((sum, v) => sum + (v.value ?? 0), 0);
+  const portfolioFigure = figure(portfolio ?? 0);
+  const { settings } = useSettings();
+  // With USDC in the wallet, the small SOL line says how much of it is USDC.
+  const portfolioSub = (settings.second === "SOL" && !settings.hideBalances && portfolio !== null ? solAndUsdc(portfolio, watch.usdcBalance, solUsd) : null) ?? portfolioFigure.sub;
+  const todayFigure = figure(watch.resultToday);
   const coinsValue = watch.view.reduce((sum, p) => sum + (p.value ?? 0), 0);
 
   function copy() {
@@ -187,18 +296,39 @@ export function WatchCard({ watch, now, checking, onCheck, onStop, onSaved }: { 
     });
   }
 
-  const tabClass = (active: boolean) => cn("relative -mb-px inline-flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-bold transition-colors", active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground");
-
   return (
-    <section aria-label={`Wallet ${shortMint(watch.wallet)}`} className="cut-card flex flex-col gap-6 p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
+      <div className={cn("flex flex-wrap justify-between gap-4", shut ? "items-center" : "items-start")}>
         <div className="flex min-w-0 items-center gap-4">
           <WalletAvatar address={watch.wallet} size={52} />
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="flex items-center gap-2">
-              <h2 className="font-heading text-xl font-bold tracking-tight" title={watch.wallet}>
-                {shortMint(watch.wallet)}
-              </h2>
+              {renaming ? (
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void saveName();
+                  }}
+                >
+                  <Input autoFocus aria-label="Wallet name" value={draft} maxLength={MAX_NAME_LENGTH} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setRenaming(false)} placeholder="Name this wallet" className="h-9 w-48 rounded-none" />
+                  <button type="submit" className="text-sm font-bold underline underline-offset-4 hover:text-primary">
+                    Save
+                  </button>
+                  <button type="button" onClick={() => setRenaming(false)} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <h2 className="font-heading text-xl font-bold tracking-tight" title={watch.wallet}>
+                    {walletLabel(watch)}
+                  </h2>
+                  <button type="button" onClick={() => { setDraft(watch.name); setRenaming(true); }} aria-label={watch.name ? "Rename this wallet" : "Name this wallet"} title={watch.name ? "Rename" : "Name this wallet"} className="grid size-7 place-items-center text-muted-foreground transition-colors hover:text-primary">
+                    <Pencil className="size-4" aria-hidden />
+                  </button>
+                </>
+              )}
               <button type="button" onClick={copy} aria-label="Copy the address" className="grid size-7 place-items-center text-muted-foreground transition-colors hover:text-primary">
                 {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               </button>
@@ -206,6 +336,7 @@ export function WatchCard({ watch, now, checking, onCheck, onStop, onSaved }: { 
                 <ExternalLink className="size-4" aria-hidden />
               </a>
             </div>
+            {watch.name && <p className="text-xs text-muted-foreground">{shortMint(watch.wallet)}</p>}
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               {first ? (
                 <>
@@ -213,57 +344,81 @@ export function WatchCard({ watch, now, checking, onCheck, onStop, onSaved }: { 
                 </>
               ) : (
                 <>
-                  <span className="size-2 bg-primary" aria-hidden /> Watching &middot; checked {ago(watch.checkedAt!, now)}
+                  <span className="size-2 bg-primary" aria-hidden /> Watching &middot; synced {ago(watch.checkedAt!, now)}
                 </>
               )}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-4">
+          {!shut && <>
+          <Link href={`/trades?wallet=${watch.id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary">
+            <ArrowLeftRight className="size-4" aria-hidden /> See trades
+          </Link>
+          {onHide && (
+            <button type="button" onClick={onHide} className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary">
+              {hidden ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />} {hidden ? "Unhide" : "Hide"}
+            </button>
+          )}
           <button type="button" onClick={onCheck} disabled={checking} className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary disabled:opacity-60">
-            {checking ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4" aria-hidden />} Check now
+            {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4" aria-hidden />} {checking && !first ? "Syncing" : "Sync"}
           </button>
           <button type="button" onClick={() => setConfirming(true)} className="text-sm font-bold text-destructive underline underline-offset-4 transition-opacity hover:opacity-80">
             Stop watching
           </button>
+          </>}
+          {shut && (
+            <span className="hidden text-sm text-muted-foreground sm:block">
+              {portfolio === null ? "Not read" : fmt(portfolio)} &middot; {on} of {RULES_TOTAL} rules
+            </span>
+          )}
+          {shut && onHide && (
+            <button type="button" onClick={onHide} aria-label={hidden ? "Unhide this wallet" : "Hide this wallet"} title={hidden ? "Unhide" : "Hide"} className="grid size-9 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+              {hidden ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
+            </button>
+          )}
+          {stacked && (
+            <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? "Hide this wallet" : "Show this wallet"} className="grid size-9 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+              {open ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
+            </button>
+          )}
         </div>
       </div>
 
+      {/* A stacked wallet opens and closes by animating its height, so it moves instead of jumping. */}
+      <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", shut ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100")} inert={shut}>
+        <div className="-m-1 overflow-hidden p-1">
+          <div className="flex flex-col gap-6 pt-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Wallet balance" value={watch.solBalance === null ? (first ? "…" : "Not read") : fmt(watch.solBalance)} hint={coinsValue > 0 ? `+ ${fmt(coinsValue)} in coins` : undefined} />
-        <StatTile icon={Target} label="Today so far" value={first ? "…" : fmt(watch.resultToday)} tone={first || watch.resultToday === 0 ? undefined : watch.resultToday > 0 ? "good" : "bad"} />
-        <StatTile icon={Eye} label="Open positions" value={watch.view.length} />
+        <StatTile icon={Wallet} label="Portfolio" value={portfolio === null ? (first ? "…" : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue)} in tokens` : null].filter(Boolean).join(" · ") || undefined} />
+        <StatTile icon={Target} label="Today's P&L" hint={todayFigure.sub ?? undefined} value={first ? "…" : todayFigure.main} tone={first || watch.resultToday === 0 ? undefined : watch.resultToday > 0 ? "good" : "bad"} />
+        <StatTile icon={Layers} label="Open positions" value={watch.view.length} />
         <StatTile icon={ShieldAlert} label="Rules on" value={`${on} of ${RULES_TOTAL}`} />
       </div>
 
-      <div>
-        <div role="tablist" aria-label="Wallet details" className="flex items-center gap-6 border-b border-border">
-          <button type="button" role="tab" aria-selected={tab === "positions"} onClick={() => setTab("positions")} className={tabClass(tab === "positions")}>
-            Positions <Pill>{watch.view.length}</Pill>
-          </button>
-          <button type="button" role="tab" aria-selected={tab === "rules"} onClick={() => setTab("rules")} className={tabClass(tab === "rules")}>
-            Rules <Pill tone={on > 0 ? "good" : "muted"}>{on}</Pill>
-          </button>
+      {/* Rules fold out: a custom fold, not a native one, so it opens by animating its height like the rest. */}
+      <div className="flex flex-col border border-border">
+        <button type="button" onClick={() => setRulesOpen((o) => !o)} aria-expanded={rulesOpen} aria-controls={`rules-${watch.id}`} className="flex h-12 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-secondary">
+          <ShieldAlert className="size-4 shrink-0 text-primary" aria-hidden />
+          <span className="text-sm font-bold">Rules</span>
+          <Pill tone={on > 0 ? "good" : "muted"}>{on} of {RULES_TOTAL} on</Pill>
+          <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform duration-300", rulesOpen && "rotate-180")} aria-hidden />
+        </button>
+        <div id={`rules-${watch.id}`} className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", rulesOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!rulesOpen}>
+          <div className="-m-1 overflow-hidden p-1">
+            <div className="border-t border-border p-4 sm:p-5">
+              <RulesForm watch={watch} onSaved={onSaved} />
+            </div>
+          </div>
         </div>
-
-        {tab === "positions" ? (
-          watch.view.length === 0 ? (
-            first ? null : (
-              <EmptyState icon={Radar} title="Waiting for the next trade">
-                When this wallet buys a coin it shows up here, and you are told.
-              </EmptyState>
-            )
-          ) : (
-            <PositionRows positions={watch.view.map((p) => ({ ...p, unit: watch.unit }))} now={now} />
-          )
-        ) : (
-          <RulesForm watch={watch} onSaved={onSaved} />
-        )}
+      </div>
+          </div>
+        </div>
       </div>
 
       <Modal open={confirming} onClose={() => setConfirming(false)} title="Stop watching this wallet?">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          <span className="font-bold text-foreground" title={watch.wallet}>{shortMint(watch.wallet)}</span> will no longer be followed. Its positions, your rules for it and the alerts it raised are removed. This cannot be undone, but you can add the wallet again later and set its rules afresh. Nothing in the wallet itself changes.
+          <span className="font-bold text-foreground" title={watch.wallet}>{walletLabel(watch)}</span> will no longer be followed. Its positions, your rules for it and the alerts it raised are removed. This cannot be undone, but you can add the wallet again later and set its rules afresh. Nothing in the wallet itself changes.
         </p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={() => setConfirming(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
@@ -402,16 +557,15 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
         if (!blocked) void save();
       }}
     >
-      <p className="text-sm leading-relaxed text-muted-foreground">These are your rules. The CoTrader tells you when one is met, once. It never sells for you. Switch on the ones you want.</p>
 
-      <Group title="Alerts on each coin">
+      <Group title="Alerts on each token">
         <div className="grid gap-3 lg:grid-cols-2">
-          <RuleCard icon={TrendingDown} title="Stop alert" text="Tell me when a coin is down this much from what I put in." on={on.stop} onToggle={toggle("stop")} invalid={bad("stop")}>
+          <RuleCard icon={TrendingDown} title="Stop alert" text="Tell me when a token is down this much from what I put in." on={on.stop} onToggle={toggle("stop")} invalid={bad("stop")}>
             <FieldLine label="Down by">
               <UnitField label="Stop alert (%)" value={vals.stop} onChange={setVal("stop")} unit="%" placeholder="30" disabled={!on.stop} />
             </FieldLine>
           </RuleCard>
-          <RuleCard icon={ArrowDownRight} title="Give-back alert" text="Tell me when a coin falls this far from its best profit." on={on.giveBack} onToggle={toggle("giveBack")} invalid={bad("giveBack")}>
+          <RuleCard icon={ArrowDownRight} title="Give-back alert" text="Tell me when a token falls this far from its best profit." on={on.giveBack} onToggle={toggle("giveBack")} invalid={bad("giveBack")}>
             <FieldLine label="Falls by">
               <UnitField label="Give-back alert (%)" value={vals.giveBack} onChange={setVal("giveBack")} unit="%" placeholder="40" disabled={!on.giveBack} />
             </FieldLine>
@@ -435,7 +589,7 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
       </Group>
 
       <Group title="Taking profit">
-        <RuleCard icon={Scissors} title="Trim plan" text="Take profit in steps. Tell me when a coin reaches a gain, and how much of it I planned to sell." on={on.trims} onToggle={toggleTrims} invalid={trimsBad}>
+        <RuleCard icon={Scissors} title="Trim plan" text="Take profit in steps. Tell me when a token reaches a gain, and how much of it I planned to sell." on={on.trims} onToggle={toggleTrims} invalid={trimsBad}>
           <div className={cn("flex flex-col gap-3 transition-opacity", !on.trims && "pointer-events-none opacity-40")}>
             {trims.length === 0 && <p className="text-xs text-muted-foreground">No levels yet.</p>}
             {trims.map((t, i) => (

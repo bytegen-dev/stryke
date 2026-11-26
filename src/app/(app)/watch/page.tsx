@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Watch", description: "Add a wallet: 
 export default function WatchPage() {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Watch">Add the wallet you trade with, or one you wish to track. The CoTrader notices when it buys a coin, follows each position against your own rules, and tells you when one is met. It only tells you; you stay in charge.</PageHeader>
+      <PageHeader title="Watch">The wallets you trade with or wish to track, and your rules for each.</PageHeader>
       <WatchPanel />
     </div>
   );

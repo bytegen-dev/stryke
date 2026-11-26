@@ -2010,6 +2010,9 @@ html[data-motion="reduce"] .high-flash { display: none; }
 .nav-link:is(:hover, :focus-visible) .ico-pop {
   transform: scale(1.2);
 }
+.nav-link:is(:hover, :focus-visible) .ico-swap {
+  transform: scaleX(-1);
+}
 .nav-link:is(:hover, :focus-visible) .ico-spin {
   transform: rotate(90deg);
 }
@@ -2089,4 +2092,66 @@ html[data-motion="reduce"] .high-flash { display: none; }
   to {
     transform: scaleX(0);
   }
+}
+
+/* A line too wide for its box (see kit/Marquee): it slides to show its end, waits, and slides back. Pointing at it pauses it. */
+@keyframes marquee-ping {
+  0%,
+  22% {
+    transform: translateX(0);
+  }
+  50%,
+  72% {
+    transform: translateX(var(--shift));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+.marquee-ping {
+  animation: marquee-ping var(--dur, 8s) ease-in-out infinite;
+}
+.marquee-ping:hover {
+  animation-play-state: paused;
+}
+
+
+/* The fades at the two ends of a sliding line (see kit/Marquee). --fl and --fr are how wide each fade is; they change in step with the slide, so the left one is gone while the text is at its
+   start and the right one is gone once it has reached its end. */
+@property --fl {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fr {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 14px;
+}
+@keyframes marquee-fade {
+  0%,
+  22% {
+    --fl: 0px;
+    --fr: 14px;
+  }
+  50%,
+  72% {
+    --fl: 14px;
+    --fr: 0px;
+  }
+  100% {
+    --fl: 0px;
+    --fr: 14px;
+  }
+}
+.marquee-box {
+  --fl: 0px;
+  --fr: 14px;
+  animation: marquee-fade var(--dur, 8s) ease-in-out infinite;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+}
+.marquee-box:hover,
+.marquee-box:hover .marquee-ping {
+  animation-play-state: paused;
 }

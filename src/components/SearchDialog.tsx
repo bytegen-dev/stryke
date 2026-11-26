@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, BellRing, BookOpen, Coins, Eye, EyeOff, KeyRound, LayoutDashboard, type LucideIcon, Palette, Plug, Scissors, ScanSearch, Search, Settings, ShieldAlert, Target, UserRound, Wallet, Webhook, CircleHelp, TrendingDown } from "lucide-react";
+import { ArrowDownRight, BellRing, BookOpen, Coins, Eye, EyeOff, KeyRound, LayoutDashboard, type LucideIcon, Palette, Plug, Scissors, ScanSearch, Search, Settings, ShieldAlert, Target, UserRound, Wallet, Webhook, CircleHelp, TrendingDown, ArrowLeftRight } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,7 +15,7 @@ import { isMint, type TokenHit } from "@/lib/tokens/search.ts";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
-  overview: LayoutDashboard, watch: Eye, alerts: BellRing, scan: ScanSearch, plug: Plug, user: UserRound, settings: Settings, palette: Palette, coins: Coins, eyeoff: EyeOff, bell: BellRing,
+  overview: LayoutDashboard, swap: ArrowLeftRight, watch: Eye, alerts: BellRing, scan: ScanSearch, plug: Plug, user: UserRound, settings: Settings, palette: Palette, coins: Coins, eyeoff: EyeOff, bell: BellRing,
   wallet: Wallet, help: CircleHelp, down: ArrowDownRight, target: Target, shield: ShieldAlert, scissors: Scissors, key: KeyRound, webhook: Webhook, book: BookOpen, trend: TrendingDown,
 };
 
@@ -34,13 +34,13 @@ interface Row {
 }
 
 /** The order the groups appear in. The person's own things and tokens come first; the app's own entries follow. */
-const ORDER = ["Your coins", "Your wallets", "Tokens", "Go to", "Do", "Settings", "Rules", "Connections", "Docs", "Alerts"];
+const ORDER = ["Your tokens", "Your wallets", "Tokens", "Go to", "Do", "Settings", "Rules", "Connections", "Docs", "Alerts"];
 /** With nothing typed, only these are shown: the rest would be a wall. */
 const BROWSE: Group[] = ["Go to", "Do", "Docs"];
 
 /**
  * The search window, opened with Cmd+K (Ctrl+K) or the Search button, in the way of the docs' search: a box at the top, the results under it, arrow keys and Enter to
- * choose, Escape to close. It finds any screen, setting, action, rule or doc, your own wallets, coins and alerts, and any Solana token by name or address.
+ * choose, Escape to close. It finds any screen, setting, action, rule or doc, your own wallets, tokens and alerts, and any Solana token by name or address.
  */
 export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: boolean; onOpenChange: (open: boolean) => void; /** What the box starts with each time it opens (a link to /search?q=bonk). */ initialQuery?: string }) {
   const router = useRouter();
@@ -83,7 +83,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
     if (text) {
       for (const w of data?.watches ?? []) {
         mine.push({ key: `w:${w.wallet}`, group: "Your wallets", title: shortMint(w.wallet), text: `Watched wallet, ${w.view.length} open position${w.view.length === 1 ? "" : "s"}`, keywords: w.wallet, icon: "wallet", href: "/watch" });
-        for (const p of w.view) mine.push({ key: `c:${p.mint}`, group: "Your coins", title: shortMint(p.mint), text: p.free ? "You hold this, received free" : "You hold this", keywords: p.mint, icon: "coins", href: `/token/${p.mint}` });
+        for (const p of w.view) mine.push({ key: `c:${p.mint}`, group: "Your tokens", title: shortMint(p.mint), text: p.free ? "You hold this, received free" : "You hold this", keywords: p.mint, icon: "coins", href: `/token/${p.mint}` });
       }
       for (const a of data?.alerts ?? []) mine.push({ key: `a:${a.id}`, group: "Alerts", title: a.title, text: a.body, icon: "alerts", href: "/alerts" });
     }
@@ -148,7 +148,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
                     choose(rows[at]);
                   }
                 }}
-                placeholder="Search screens, settings, your coins, or any token"
+                placeholder="Search screens, settings, your tokens, or any token"
                 aria-label="Search"
                 role="combobox"
                 aria-expanded

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const deps = getCheckDeps();
   if (!deps) return NextResponse.json({ error: "Wallet watching isn't set up yet." }, { status: 503 });
   const limit = await hitRateLimit(`watch-check:${hashSecret(account.id).slice(0, 16)}`, 60, 600);
-  if (!limit.ok) return NextResponse.json({ error: "Too many checks. Try again in a few minutes." }, { status: 429, headers: { "retry-after": String(limit.resetSeconds) } });
+  if (!limit.ok) return NextResponse.json({ error: "Too many syncs. Try again in a few minutes." }, { status: 429, headers: { "retry-after": String(limit.resetSeconds) } });
 
   const body = (await request.json().catch(() => null)) as { id?: unknown; utcOffsetMinutes?: unknown } | null;
   const offset = typeof body?.utcOffsetMinutes === "number" && Number.isFinite(body.utcOffsetMinutes) ? Math.max(-840, Math.min(840, Math.round(body.utcOffsetMinutes))) : undefined;

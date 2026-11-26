@@ -9,9 +9,11 @@ const rates: Rates = { solUsd: 200, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150, KRW
 test("stored settings are read back, and anything unknown falls back to the defaults", () => {
   assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(parseSettings("not json"), DEFAULT_SETTINGS);
-  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", hideBalances: true, popups: false, sound: false, volume: 25 })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", hideBalances: true, popups: false, sound: false, volume: 25 });
+  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25 })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25 });
   assert.deepEqual(parseSettings(JSON.stringify({ theme: "neon", currency: "XXX", hideBalances: "yes" })), DEFAULT_SETTINGS);
   assert.equal(parseSettings(JSON.stringify({ currency: "SOL" })).currency, "SOL");
+  assert.equal(parseSettings(JSON.stringify({ second: "NONE" })).second, "NONE");
+  assert.equal(parseSettings(JSON.stringify({ second: "XXX" })).second, DEFAULT_SETTINGS.second);
 });
 
 test("the system theme follows the device, the others are taken as they are", () => {
@@ -70,4 +72,31 @@ test("the pop-up and sound settings default to on at a moderate volume, and a vo
   assert.equal(parseSettings(JSON.stringify({ volume: 33.4 })).volume, 33);
   assert.equal(parseSettings(JSON.stringify({ popups: false })).popups, false);
   assert.equal(parseSettings(JSON.stringify({ sound: false })).sound, false);
+});
+
+import { showFigure, solAndUsdc, walletSol } from "../src/lib/displayMoney.ts";
+
+test("a figure has a big line and a small one under it, unsigned, and never repeats itself", () => {
+  assert.deepEqual(showFigure(1.5, { currency: "USD", second: "SOL", rates }), { main: "$300.00", sub: "1.50 SOL" });
+  assert.deepEqual(showFigure(-0.5, { currency: "USD", second: "SOL", rates }), { main: "-$100.00", sub: "0.50 SOL" });
+  assert.deepEqual(showFigure(1.5, { currency: "SOL", second: "USD", rates }), { main: "1.50 SOL", sub: "\u2248$300.00" });
+  assert.equal(showFigure(1.5, { currency: "USD", second: "USD", rates }).sub, null);
+  assert.equal(showFigure(1.5, { currency: "USD", second: "NONE", rates }).sub, null);
+  assert.equal(showFigure(1.5, { currency: "USD", second: "SOL", rates, hide: true }).sub, null);
+  assert.equal(showFigure(1.5, { currency: "SOL", second: "USD", rates: null }).sub, null); // no rates yet: no line, rather than a wrong one
+});
+
+test("a wallet's balance counts its USDC as well as its SOL", () => {
+  assert.equal(walletSol(2, 400, 200), 4); // 400 dollars at 200 dollars a SOL is 2 SOL
+  assert.equal(walletSol(2, null, 200), 2);
+  assert.equal(walletSol(null, 400, 200), 2);
+  assert.equal(walletSol(2, 400, null), 2); // no price: the dollars cannot be counted yet
+  assert.equal(walletSol(null, null, 200), null);
+});
+
+test("the small SOL line splits out the USDC when there is some", () => {
+  assert.equal(solAndUsdc(4, 400, 200), "2.00 SOL, 400.00 USDC"); // 400 dollars is 2 of the 4 SOL
+  assert.equal(solAndUsdc(4, 0, 200), null);
+  assert.equal(solAndUsdc(4, null, 200), null);
+  assert.equal(solAndUsdc(4, 400, null), null);
 });

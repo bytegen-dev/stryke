@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X } from "lucide-react";
+import { BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 const PAGES: { href: string; label: string; Icon: IconComponent; motion: string }[] = [
   { href: "/dashboard", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
   { href: "/watch", label: "Watch", Icon: AnimatedEye, motion: "eye-idle" },
+  { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
   { href: "/connections", label: "Connections", Icon: Plug, motion: "ico-plug" },
@@ -73,8 +74,18 @@ function SidebarBody({ onNavigate, onHelp, onSearch }: { onNavigate: () => void;
         <span className="border border-primary/50 px-1.5 py-0.5 text-xs font-bold text-primary">CoTrader</span>
       </Link>
 
+      <button type="button" onClick={() => { onNavigate(); onSearch(); }} className="nav-link -mt-2 flex h-10 w-full items-center gap-2 border border-border bg-background/40 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+        <Search className="ico ico-search size-4 shrink-0" aria-hidden /> Search…
+        {modifier && (
+          <span className="ml-auto flex items-center gap-1" aria-hidden>
+            <Kbd>{modifier}</Kbd>
+            <Kbd>K</Kbd>
+          </span>
+        )}
+      </button>
+
       <nav aria-label="App" className="flex flex-col gap-1">
-        {PAGES.map(({ href, label, Icon, motion }, index) => {
+        {PAGES.map(({ href, label, Icon, motion }) => {
           const active = pathname === href;
           return (
             <Fragment key={href}>
@@ -86,16 +97,6 @@ function SidebarBody({ onNavigate, onHelp, onSearch }: { onNavigate: () => void;
             >
               <Icon className={cn("ico size-4 shrink-0", motion)} /> {label}
             </Link>
-          
-            {index === 0 && <button type="button" onClick={() => { onNavigate(); onSearch(); }} className="nav-link flex h-10 w-full items-center gap-3 border-l-2 border-transparent px-3 text-sm font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
-              <Search className="ico ico-search size-4 shrink-0" aria-hidden /> Search
-              {modifier && (
-                <span className="ml-auto flex items-center gap-1" aria-hidden>
-                  <Kbd>{modifier}</Kbd>
-                  <Kbd>K</Kbd>
-                </span>
-              )}
-            </button>}
             </Fragment>
           );
         })}
@@ -147,22 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
   const closeWelcome = useCallback(() => setWelcome(false), []);
   const me = useMe();
-  const pathname = usePathname();
   const signedIn = Boolean(me);
-
-  // Watched wallets are checked every minute while any screen is open and in view, so a trade is noticed wherever you are in the app. The Watch screen runs its own checks.
-  useEffect(() => {
-    if (!signedIn || pathname === "/watch") return;
-    const run = () => {
-      if (document.visibilityState === "visible") void fetch("/api/watch/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ utcOffsetMinutes: -new Date().getTimezoneOffset() }) }).catch(() => undefined);
-    };
-    const first = setTimeout(run, 2_000);
-    const timer = setInterval(run, 60_000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-    };
-  }, [signedIn, pathname]);
 
   // Cmd+K (Ctrl+K) opens the search window from anywhere, and closes it if it is open. "replay:welcome" shows the intro (Search can ask for it).
   useEffect(() => {
