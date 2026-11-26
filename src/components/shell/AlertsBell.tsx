@@ -7,17 +7,18 @@ import { AlertList } from "@/components/AlertsPanel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 
-/** How many alerts the small list shows. The rest are on the Alerts screen. */
+/** How many new alerts the small list shows. The rest are on the Alerts screen. */
 const SHOWN = 5;
 
 /** The count as it fits in a badge. */
 export const badgeText = (n: number) => (n > 9 ? "9+" : String(n));
 
 /**
- * The bell in the phone's top bar: a badge with how many alerts have not been looked at, and a small list of the latest ones that opens under it, with a button to
- * the whole Alerts screen. Closing the list, however it is closed, counts as having looked.
+ * The bell in the phone's top bar: a badge with how many alerts have not been looked at, and a small list of those new ones that opens under it (the ones already seen
+ * are on the Alerts screen, not here), with a button to the whole screen. Closing the list, however it is closed, counts as having looked.
  */
-export function AlertsBell({ alerts, unseen, now, onSeen }: { alerts: StoredAlert[]; unseen: number; now: number; onSeen: () => void }) {
+export function AlertsBell({ alerts, now, onSeen }: { /** The alerts that have not been looked at yet, newest first. */ alerts: StoredAlert[]; now: number; onSeen: () => void }) {
+  const unseen = alerts.length;
   const [open, setOpen] = useState(false);
   const close = () => {
     setOpen(false);
@@ -37,7 +38,7 @@ export function AlertsBell({ alerts, unseen, now, onSeen }: { alerts: StoredAler
           <span className="text-xs text-muted-foreground">{unseen > 0 ? `${unseen} new` : "Nothing new"}</span>
         </div>
         <div className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <AlertList alerts={alerts.slice(0, SHOWN)} now={now} flat empty="When one of your rules is met, it shows here." />
+          {alerts.length > 0 ? <AlertList alerts={alerts.slice(0, SHOWN)} now={now} flat empty="" /> : <p className="px-4 py-6 text-sm text-muted-foreground">You&apos;re all caught up. New alerts show here as they arrive.</p>}
         </div>
         <div className="border-t border-border p-3">
           <Link href="/alerts" onClick={close} className="cut-btn cut-btn-solid inline-flex h-11 w-full items-center justify-center px-6 text-sm font-bold">
