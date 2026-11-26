@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, Maximize2, Pin, Reply, X } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useScrollLock } from "@/components/useScrollLock";
 import { pushToast } from "@/lib/toasts.ts";
@@ -340,6 +340,10 @@ interface WindowProps {
   rect: Rect;
   z: number;
   pinned: boolean;
+  /** Dim the window while the pointer is off it and nothing in it has focus (a pinned window, when the person has asked for it). */
+  fade: boolean;
+  /** How visible it is while faded, 0 to 1. */
+  fadeLevel: number;
   canPin: boolean;
   turns: Turn[];
   draft: string;
@@ -380,7 +384,7 @@ function Tip({ text, children }: { text: string; children: React.ReactNode }) {
  * to drag and resize it. The same window is a dialog over the dimmed page until it is pinned, and then stays on the screen over the page without dimming it, so the app can
  * be used while it is open. Its place and size come from, and go back to, the one that holds the windows.
  */
-function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, onClear, onExpand }: WindowProps) {
+function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, onClear, onExpand }: WindowProps) {
   const [switching, setSwitching] = useState(false);
   // A drag or a resize in progress: what was taken hold of, where the pointer was, and the window then. The new size and place are worked out from these, not from the last one.
   const gesture = useRef<{ kind: "move" | Edge; px: number; py: number; start: Rect; last: Rect } | null>(null);
@@ -420,8 +424,8 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, canPin, turns
       aria-modal={modal || undefined}
       aria-label={`Chat with ${agent.name}`}
       onPointerDownCapture={onRaise}
-      style={wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z } : undefined}
-      className={cn("fixed flex flex-col border border-primary/50 bg-card", !wide && "inset-x-4 bottom-4 top-20 z-[81]")}
+      style={wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
+      className={cn("fixed flex flex-col border border-primary/50 bg-card", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-4 top-20 z-[81]")}
     >
       {wide && (
         <div className="flex h-5 shrink-0 items-center justify-center">
@@ -496,7 +500,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, canPin, turns
         )}
         <Tip text="Open in a new window">
           <button type="button" onClick={onExpand} aria-label="Open the chat in a new window" className={iconButton}>
-            <Maximize2 className="size-4" aria-hidden />
+            <SquareArrowOutUpRight className="size-4" aria-hidden />
           </button>
         </Tip>
         <Tip text="Close">
@@ -805,6 +809,8 @@ export function AgentChat() {
         rect={wide ? (rects[id] ? adapt(rects[id], viewport()) : defaultRect(order, viewport())) : { x: 0, y: 0, w: 0, h: 0 }}
         z={pinnedNow ? 60 + livePinned.indexOf(id) : 81}
         pinned={pinnedNow}
+        fade={pinnedNow && settings.fadePinned}
+        fadeLevel={settings.fadeOpacity / 100}
         canPin={livePinned.length < MAX_PINNED}
         turns={talks[id] ?? NONE}
         draft={drafts[id] ?? ""}

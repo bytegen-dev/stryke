@@ -8,6 +8,7 @@ import { pushToast } from "@/lib/toasts.ts";
 import { InstallButton } from "@/components/InstallButton";
 import { Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Slider } from "@/components/kit/Slider";
+import { FADE_MAX, FADE_MIN } from "@/lib/settings.ts";
 import { NotifyToggle } from "@/components/NotifyToggle";
 import { useMoney, useSettings } from "@/components/SettingsProvider";
 import { ThemeSelector } from "@/components/ThemeSelector";
@@ -53,6 +54,14 @@ export function SettingsPanel() {
       <Section title="CoTrader" icon={Bot}>
         <SettingRow title="Floating action button" text="The button in the corner that opens your CoTrader. You can still chat from the Agents screen.">
           <Toggle on={settings.chatButton} onChange={(chatButton) => set({ chatButton })} label="Floating action button" />
+        </SettingRow>
+        <SettingRow title="Fade pinned chats" text="A chat pinned to the screen dims while you aren't pointing at it or typing in it, so the page behind stays easy to read.">
+          <Toggle on={settings.fadePinned} onChange={(fadePinned) => set({ fadePinned })} label="Fade pinned chats" />
+        </SettingRow>
+        <SettingRow title="Fade level" dim={!settings.fadePinned} text={settings.fadePinned ? `${settings.fadeOpacity}% visible` : "Fading is off"}>
+          <div className="w-full sm:w-72">
+            <Slider value={settings.fadeOpacity} onChange={(fadeOpacity) => set({ fadeOpacity })} min={FADE_MIN} max={FADE_MAX} label="Fade level" disabled={!settings.fadePinned} />
+          </div>
         </SettingRow>
       </Section>
 
