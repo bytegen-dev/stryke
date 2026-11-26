@@ -1,4 +1,6 @@
 import type { LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BellRing, MessagesSquare, Radar, Search, Wallet } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { FitText } from "@/components/kit/FitText";
 import { Marquee } from "@/components/kit/Marquee";
@@ -41,6 +43,43 @@ export function StatTile({ icon: Icon, label, value, tone, hint, action, loading
   );
 }
 
+/** One half of a SplitStatTile: a number, what it is, and where it goes. */
+interface Half {
+  icon: LucideIcon;
+  label: string;
+  value: ReactNode;
+  href: string;
+}
+
+/**
+ * Two numbers in one tile, the size of any other tile, one above the other. A line runs between them that is not straight: it comes in diagonally from the top right
+ * corner, runs level across the middle, and leaves diagonally for the bottom left corner. Each half is a link of that shape (clipped to it, so a tap on the diagonal goes
+ * to the half it is in), and the words sit well inside their own half.
+ */
+export function SplitStatTile({ top, bottom }: { top: Half; bottom: Half }) {
+  // The two shapes, in percentages of the tile, so they follow it at any size. They share the line: (100,0) (88,50) (12,50) (0,100).
+  const UPPER = "[clip-path:polygon(0_0,100%_0,88%_50%,12%_50%,0_100%)]";
+  const LOWER = "[clip-path:polygon(100%_0,100%_100%,0_100%,12%_50%,88%_50%)]";
+  const half = ({ icon: Icon, label, value, href }: Half, shape: string, place: string) => (
+    <Link href={href} aria-label={`${label}: ${typeof value === "number" || typeof value === "string" ? value : ""}`} className={cn("absolute inset-0 transition-colors hover:bg-primary/5 focus-visible:bg-primary/10 focus-visible:outline-none", shape)}>
+      <span className={cn("absolute flex -translate-y-1/2 items-center gap-2", place)}>
+        <Icon className="size-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden />
+        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="font-heading text-2xl font-bold tabular-nums">{value}</span>
+      </span>
+    </Link>
+  );
+  return (
+    <div className="tex-hover relative h-full min-h-[6.75rem] border border-border bg-secondary transition-colors duration-300 hover:border-primary/50">
+      {half(top, UPPER, "top-1/4 left-4")}
+      {half(bottom, LOWER, "top-3/4 left-9")}
+      <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full text-border">
+        <polyline points="100,0 88,50 12,50 0,100" fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
+  );
+}
+
 /** A box with a titled header, for a group of related things. */
 export function Section({ icon: Icon, title, action, children, className, id }: { icon?: LucideIcon; title: string; action?: ReactNode; children: ReactNode; className?: string; /** An anchor, so a link can scroll to this box and light it. */ id?: string }) {
   return (
@@ -56,12 +95,22 @@ export function Section({ icon: Icon, title, action, children, className, id }: 
   );
 }
 
+/** The small movement each page's icon makes in an empty card (see .empty-* in the stylesheet). An icon with its own life, such as the eye or the bot, is not here. */
+const EMPTY_MOTION = new Map<IconComponent, string>([
+  [BellRing, "empty-ring"],
+  [Wallet, "empty-tilt"],
+  [ArrowLeftRight, "empty-swap"],
+  [Radar, "empty-pulse"],
+  [Search, "empty-wiggle"],
+  [MessagesSquare, "empty-bob"],
+]);
+
 /** What a part shows when there is nothing in it yet: what it is for and what to do. */
 export function EmptyState({ icon: Icon, title, children, action }: { icon: IconComponent; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
       <div className="grid size-12 place-items-center border border-border bg-background/60 text-primary">
-        <Icon className="size-6" strokeWidth={1.5} aria-hidden />
+        <Icon className={cn("size-6", EMPTY_MOTION.get(Icon))} strokeWidth={1.5} aria-hidden />
       </div>
       <h3 className="font-heading text-lg font-medium">{title}</h3>
       {children && <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">{children}</p>}

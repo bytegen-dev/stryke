@@ -2218,3 +2218,143 @@ html {
     opacity: 1;
   }
 }
+
+/* The bot's idle life (BotIcon): a slow float, and a blink every few seconds. */
+.bot-idle {
+  animation: bot-float 3.2s ease-in-out infinite;
+}
+.bot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bot-blink 4.5s ease-in-out infinite;
+}
+@keyframes bot-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes bot-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* The icon in an empty status card (EmptyState) is alive: each page's icon makes its own small movement, then rests, over and over. They follow the sidebar's
+   movements for the same pages (the bell rings, the wallet tips, the arrows swap), at a slower and quieter pace. Reduced motion stops them. */
+.empty-ring,
+.empty-tilt,
+.empty-swap,
+.empty-pulse,
+.empty-wiggle,
+.empty-bob {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.empty-ring {
+  transform-origin: 50% 8%;
+  animation: empty-ring 4.5s ease-in-out infinite;
+}
+.empty-tilt {
+  animation: empty-tilt 4.5s ease-in-out infinite;
+}
+.empty-swap {
+  animation: empty-swap 5s ease-in-out infinite;
+}
+.empty-pulse {
+  animation: empty-pulse 3.6s ease-in-out infinite;
+}
+.empty-wiggle {
+  animation: empty-wiggle 4.5s ease-in-out infinite;
+}
+.empty-bob {
+  animation: empty-bob 3.2s ease-in-out infinite;
+}
+@keyframes empty-ring {
+  0%,
+  22%,
+  100% {
+    transform: rotate(0);
+  }
+  4% {
+    transform: rotate(16deg);
+  }
+  8% {
+    transform: rotate(-14deg);
+  }
+  12% {
+    transform: rotate(10deg);
+  }
+  16% {
+    transform: rotate(-6deg);
+  }
+  20% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes empty-tilt {
+  0%,
+  45%,
+  100% {
+    transform: rotate(0);
+  }
+  12% {
+    transform: rotate(-12deg) scale(1.08);
+  }
+  24% {
+    transform: rotate(6deg);
+  }
+  36% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes empty-swap {
+  0%,
+  35%,
+  100% {
+    transform: scaleX(1);
+  }
+  45%,
+  85% {
+    transform: scaleX(-1);
+  }
+}
+@keyframes empty-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.14);
+  }
+}
+@keyframes empty-wiggle {
+  0%,
+  45%,
+  100% {
+    transform: rotate(0) translate(0, 0);
+  }
+  15% {
+    transform: rotate(-14deg) translate(-1px, 1px);
+  }
+  30% {
+    transform: rotate(8deg) translate(1px, -1px);
+  }
+}
+@keyframes empty-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
