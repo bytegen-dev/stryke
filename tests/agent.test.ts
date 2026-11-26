@@ -5,6 +5,8 @@ import { chat, MAX_STEPS, type Complete, type ModelRequest, type ModelTurn } fro
 import { cleanHistory } from "../src/lib/agent/history.ts";
 import { cleanProfile, DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, systemPrompt } from "../src/lib/agent/profile.ts";
 import { DEFAULT_BASE_URL, DEFAULT_MODEL, fromWire, openAiCompatible, ProviderError, providerFromEnv, readInlineCalls, toWire } from "../src/lib/agent/provider.ts";
+import { cleanBaseUrl, isPrivateAddress } from "../src/lib/agent/endpoint.ts";
+import { open, seal, secretFromEnv } from "../src/lib/agent/secret.ts";
 import { createMemoryAgentStore, createSqlAgentStore, dayOf, MAX_AGENTS, type AgentStore } from "../src/lib/agent/store.ts";
 import { runTool, TOOLS, type ToolContext } from "../src/lib/agent/tools.ts";
 import type { Watch } from "../src/lib/watch/types.ts";
@@ -175,6 +177,28 @@ test("the provider call sends the key and the tools, and an error answer or a de
   await assert.rejects(dead({ system: "S", messages: [], tools: [] }), (e: unknown) => e instanceof ProviderError && e.status === 0);
 });
 
+test("a key is sealed and opens only with the same secret, and a changed value never opens", () => {
+  const secret = "a-long-enough-secret-for-the-test-1234";
+  const sealed = seal("sk-or-secret", secret);
+  assert.doesNotMatch(sealed, /sk-or-secret/);
+  assert.equal(open(sealed, secret), "sk-or-secret");
+  assert.equal(open(sealed, "another-long-enough-secret-for-test-99"), null);
+  assert.equal(open(sealed.slice(0, -2) + "AA", secret), null);
+  assert.equal(open("not sealed", secret), null);
+  assert.notEqual(seal("sk-or-secret", secret), sealed);
+  assert.equal(secretFromEnv({ AGENT_KEY_SECRET: "short" }), null);
+  assert.equal(secretFromEnv({ AGENT_KEY_SECRET: secret }), secret);
+  assert.equal(secretFromEnv({}), null);
+});
+
+test("only a public https address is accepted for a person's own provider", () => {
+  assert.equal(cleanBaseUrl("https://openrouter.ai/api/v1/"), "https://openrouter.ai/api/v1");
+  assert.equal(cleanBaseUrl(" https://inference-api.nousresearch.com/v1 "), "https://inference-api.nousresearch.com/v1");
+  for (const bad of ["http://openrouter.ai/api/v1", "https://localhost/v1", "https://127.0.0.1/v1", "https://[::1]/v1", "https://169.254.169.254/latest", "https://10.0.0.5/v1", "https://db.internal/v1", "https://printer.local/v1", "https://user:pw@openrouter.ai/v1", "https://openrouter.ai/v1?x=1", "https://singlelabel/v1", "ftp://a.com", "not a url", 42]) assert.equal(cleanBaseUrl(bad), null, String(bad));
+  for (const ip of ["10.1.2.3", "127.0.0.1", "169.254.169.254", "172.16.0.1", "172.31.255.255", "192.168.1.1", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1"]) assert.equal(isPrivateAddress(ip), true, ip);
+  for (const ip of ["8.8.8.8", "172.32.0.1", "104.18.0.1", "2606:4700::1111"]) assert.equal(isPrivateAddress(ip), false, ip);
+});
+
 /** The store's rules, as tests that both versions have to pass. */
 function suite(label: string, make: () => Promise<{ store: AgentStore; account: () => Promise<string> }>) {
   test(`${label}: an account starts with no CoTraders, makes them cleaned and with a generated picture, and they are its own`, async () => {
@@ -240,6 +264,22 @@ function suite(label: string, make: () => Promise<{ store: AgentStore; account: 
     assert.equal((await store.list(a)).length, MAX_AGENTS);
     await store.remove(a, made[0]);
     assert.notEqual(await store.create(a, DEFAULT_PROFILE), null);
+  });
+
+  test(`${label}: an account's own model account is kept, replaced and forgotten, and is its own`, async () => {
+    const { store, account } = await make();
+    const a = await account();
+    const b = await account();
+    assert.equal(await store.getProvider(a), null);
+    const p = { kind: "openrouter" as const, keyEnc: "v1.x.y.z", baseUrl: "https://openrouter.ai/api/v1", model: "m1" };
+    await store.setProvider(a, p);
+    assert.deepEqual(await store.getProvider(a), p);
+    assert.equal(await store.getProvider(b), null);
+    await store.setProvider(a, { ...p, kind: "custom", model: "m2" });
+    assert.deepEqual(await store.getProvider(a), { ...p, kind: "custom", model: "m2" });
+    assert.equal(await store.removeProvider(b), false);
+    assert.equal(await store.removeProvider(a), true);
+    assert.equal(await store.getProvider(a), null);
   });
 
   test(`${label}: messages are counted per account and day, stop at the limit, and the count does not pass it`, async () => {

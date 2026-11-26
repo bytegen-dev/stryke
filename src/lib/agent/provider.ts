@@ -10,6 +10,8 @@ import type { Complete, Message, ModelRequest, ModelTurn, ToolCall } from "./cha
  */
 
 export const DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
+/** OpenRouter, where "Connect OpenRouter" sends the chat of a person who connects their own account there. */
+export const OPENROUTER_URL = DEFAULT_BASE_URL;
 export const DEFAULT_MODEL = "nousresearch/hermes-3-llama-3.1-405b:free";
 
 export interface ProviderConfig {

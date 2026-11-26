@@ -14,6 +14,14 @@ export const DAILY_MESSAGES = 40;
 /** CoTraders one account may have. */
 export const MAX_AGENTS = 5;
 
+/** A person's own model account. The key is kept sealed (see secret.ts); only the chat route opens it. */
+export interface StoredProvider {
+  kind: "openrouter" | "custom";
+  keyEnc: string;
+  baseUrl: string;
+  model: string;
+}
+
 export interface AgentStore {
   /** The account's CoTraders, oldest first. */
   list(accountId: string): Promise<Agent[]>;
@@ -27,6 +35,11 @@ export interface AgentStore {
   setDefault(accountId: string, id: string): Promise<boolean>;
   /** Deletes a CoTrader (when it was the default, the oldest left becomes it). False when there is none with that id. */
   remove(accountId: string, id: string): Promise<boolean>;
+  /** The account's own model account, or null when it uses the shared one. */
+  getProvider(accountId: string): Promise<StoredProvider | null>;
+  setProvider(accountId: string, provider: StoredProvider): Promise<void>;
+  /** Forgets the account's own model account. False when it had none. */
+  removeProvider(accountId: string): Promise<boolean>;
   /** Counts one message for the day and says whether it is allowed. Past the limit it counts nothing and says no. */
   take(accountId: string, day: string, limit: number): Promise<{ ok: boolean; left: number }>;
   /** How many messages are left today. */
@@ -44,6 +57,7 @@ const made = (profile: AgentProfile): AgentProfile => {
 export function createMemoryAgentStore(): AgentStore {
   const agents = new Map<string, (Agent & { accountId: string })[]>();
   const used = new Map<string, number>();
+  const providers = new Map<string, StoredProvider>();
   const key = (a: string, d: string) => `${a}|${d}`;
   const strip = (a: Agent): Agent => ({ id: a.id, name: a.name, tone: a.tone, personality: a.personality, logo: a.logo, isDefault: a.isDefault });
   return {
@@ -81,6 +95,16 @@ export function createMemoryAgentStore(): AgentStore {
       agents.set(accountId, rest);
       if (rest.length > 0 && !rest.some((x) => x.isDefault)) rest[0].isDefault = true;
       return rest.length !== mine.length;
+    },
+    async getProvider(accountId) {
+      const p = providers.get(accountId);
+      return p ? { ...p } : null;
+    },
+    async setProvider(accountId, provider) {
+      providers.set(accountId, { ...provider });
+    },
+    async removeProvider(accountId) {
+      return providers.delete(accountId);
     },
     async take(accountId, day, limit) {
       const n = used.get(key(accountId, day)) ?? 0;
@@ -138,6 +162,21 @@ export function createSqlAgentStore(query: Query): AgentStore {
       // If the default went, the oldest left takes its place.
       if (gone) await run("UPDATE agents SET is_default = true WHERE account_id = $1 AND NOT EXISTS (SELECT 1 FROM agents WHERE account_id = $1 AND is_default) AND id = (SELECT id FROM agents WHERE account_id = $1 ORDER BY created_at, id LIMIT 1)", [accountId]);
       return gone;
+    },
+    async getProvider(accountId) {
+      const rows = await run<{ kind: string; key_enc: string; base_url: string; model: string }>("SELECT kind, key_enc, base_url, model FROM agent_providers WHERE account_id = $1", [accountId]);
+      const r = rows[0];
+      return r ? { kind: r.kind === "openrouter" ? "openrouter" : "custom", keyEnc: r.key_enc, baseUrl: r.base_url, model: r.model } : null;
+    },
+    async setProvider(accountId, p) {
+      await run(
+        `INSERT INTO agent_providers (account_id, kind, key_enc, base_url, model) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (account_id) DO UPDATE SET kind = EXCLUDED.kind, key_enc = EXCLUDED.key_enc, base_url = EXCLUDED.base_url, model = EXCLUDED.model, updated_at = now()`,
+        [accountId, p.kind, p.keyEnc, p.baseUrl, p.model],
+      );
+    },
+    async removeProvider(accountId) {
+      return (await run("DELETE FROM agent_providers WHERE account_id = $1 RETURNING account_id", [accountId])).length > 0;
     },
     async take(accountId, day, limit) {
       // One statement counts the message only while the day is under the limit, so two at once cannot both pass the last place.

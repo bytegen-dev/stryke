@@ -121,6 +121,15 @@ export const SCHEMA: string[] = [
   `UPDATE agents a SET is_default = true
      WHERE NOT EXISTS (SELECT 1 FROM agents d WHERE d.account_id = a.account_id AND d.is_default)
        AND a.id = (SELECT x.id FROM agents x WHERE x.account_id = a.account_id ORDER BY x.created_at, x.id LIMIT 1)`,
+  // A person's own model account for the chat (their key is kept sealed): where the chat goes instead of the shared free model.
+  `CREATE TABLE IF NOT EXISTS agent_providers (
+    account_id  text PRIMARY KEY REFERENCES accounts (id),
+    kind        text NOT NULL,
+    key_enc     text NOT NULL,
+    base_url    text NOT NULL,
+    model       text NOT NULL,
+    updated_at  timestamptz NOT NULL DEFAULT now()
+  )`,
   `CREATE TABLE IF NOT EXISTS agent_usage (
     account_id  text NOT NULL REFERENCES accounts (id),
     day         text NOT NULL,

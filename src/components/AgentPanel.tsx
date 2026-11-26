@@ -1,16 +1,18 @@
 "use client";
 
-import { Bot, Ellipsis, Info, MessagesSquare, Plus, Shuffle } from "lucide-react";
+import { Bot, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
 import { Hint } from "@/components/Hint";
-import { EmptyState, Pill, Section } from "@/components/kit/kit";
+import { EmptyState, Pill, Section, SettingRow } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { AgentSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { OPENROUTER_URL, DEFAULT_MODEL } from "@/lib/agent/provider.ts";
+import { pushToast } from "@/lib/toasts.ts";
 import { DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, newSeed, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +28,10 @@ interface Loaded {
   limit: number;
   max: number;
   available: boolean;
+  /** The person's own model account, without its key. */
+  provider: { kind: "openrouter" | "custom"; baseUrl: string; model: string } | null;
+  /** Whether this server can keep a person's key, so connecting an account is possible. */
+  canConnect: boolean;
 }
 
 const SIZE = 128;
@@ -62,6 +68,14 @@ export function AgentPanel() {
   const [error, setError] = useState<string | null>(null);
 
   const [version, setVersion] = useState(0);
+
+  // Back from OpenRouter: say how it went, and clear the note from the address.
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get("connect");
+    if (result !== "connected" && result !== "failed") return;
+    window.history.replaceState(null, "", window.location.pathname);
+    pushToast(result === "connected" ? { id: `connect:${Date.now()}`, title: "OpenRouter connected", body: "Your chats now use your own account.", tone: "good", kind: "info", silent: true } : { id: `connect:${Date.now()}`, title: "OpenRouter wasn't connected", body: "Try again, or use another provider.", tone: "bad", kind: "info", silent: true });
+  }, []);
 
   // Asked when the screen opens, and again whenever something is created, changed or deleted.
   useEffect(() => {
@@ -167,9 +181,10 @@ export function AgentPanel() {
           </ul>
         )}
       </Section>
+      {loaded.canConnect && <ConnectionSection provider={loaded.provider} onChanged={changed} />}
       {loaded.agents.length > 0 && (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {loaded.available ? `${loaded.left} of ${loaded.limit} messages left today, shared between your CoTraders. ` : "Chat isn't available right now. "}
+          {loaded.provider ? "Chats use your own account, so there is no daily limit. " : loaded.available ? `${loaded.left} of ${loaded.limit} messages left today, shared between your CoTraders. ` : "Chat isn't available right now. "}
           {full && `You can have up to ${loaded.max} CoTraders. Delete one to make another.`}
         </p>
       )}
@@ -307,6 +322,153 @@ function AgentForm({ agent, onDone, onCancel, onDelete }: { agent: Agent | null;
             Delete this CoTrader
           </button>
         )}
+      </div>
+    </form>
+  );
+}
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+};
+
+/** Where the chat gets its answers: the shared free model, or the person's own account (OpenRouter in one click, or any provider with its key). Billing and plans stay with their provider. */
+function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider"]; onChanged: () => void }) {
+  const [form, setForm] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function connect() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/agent/provider/openrouter/start", { method: "POST" });
+      const j = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !j.url) throw new Error(j.error ?? "It couldn't be started. Try again.");
+      window.location.href = j.url;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "It couldn't be started. Try again.");
+      setBusy(false);
+    }
+  }
+
+  async function disconnect() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/agent/provider", { method: "DELETE" });
+      if (!res.ok) throw new Error("failed");
+      setLeaving(false);
+      onChanged();
+    } catch {
+      setError("It couldn't be disconnected. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section title="Chat connection" icon={Plug}>
+      {provider ? (
+        <SettingRow title="Your own account" text={`${hostOf(provider.baseUrl)}, model ${provider.model}. No daily limit. Your provider bills you, and you manage your plan and credits there.`}>
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={() => setForm(true)} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+              Change
+            </button>
+            <button type="button" onClick={() => setLeaving(true)} className="cut-btn inline-flex h-10 items-center px-5 text-sm font-bold">
+              Disconnect
+            </button>
+          </div>
+        </SettingRow>
+      ) : (
+        <SettingRow title="Shared free model" text="40 messages a day, shared between your CoTraders. Connect your own account to chat without that limit: your provider bills you, and you manage your plan and credits there.">
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <button type="button" onClick={() => void connect()} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+              {busy && <MarkLoader className="size-4" />} Connect OpenRouter
+            </button>
+            <button type="button" onClick={() => setForm(true)} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+              Use another provider
+            </button>
+          </div>
+        </SettingRow>
+      )}
+      {error && <p role="alert" className="mx-4 mb-4 border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
+
+      <Modal open={form} onClose={() => setForm(false)} title={provider ? "Change your account" : "Use another provider"} className="sm:max-w-md">
+        {form && <ProviderForm provider={provider} onDone={() => { setForm(false); onChanged(); }} onCancel={() => setForm(false)} />}
+      </Modal>
+
+      <Modal open={leaving} onClose={() => !busy && setLeaving(false)} title="Disconnect your account?">
+        <p className="text-sm leading-relaxed text-muted-foreground">Your key is deleted from here, and your chats go back to the shared free model with its daily limit. Nothing changes on your provider&apos;s side, and you can connect again any time.</p>
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <button type="button" onClick={() => setLeaving(false)} disabled={busy} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
+            Keep it connected
+          </button>
+          <button type="button" onClick={() => void disconnect()} disabled={busy} className="cut-btn cut-btn-danger inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
+            {busy && <MarkLoader className="size-4" />} Disconnect
+          </button>
+        </div>
+      </Modal>
+    </Section>
+  );
+}
+
+/** A provider's key, address and model, for any service that speaks the common chat format. The key is never shown again once saved. */
+function ProviderForm({ provider, onDone, onCancel }: { provider: Loaded["provider"]; onDone: () => void; onCancel: () => void }) {
+  const [apiKey, setApiKey] = useState("");
+  const [baseUrl, setBaseUrl] = useState(provider?.baseUrl ?? OPENROUTER_URL);
+  const [model, setModel] = useState(provider?.model ?? DEFAULT_MODEL);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/agent/provider", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ apiKey, baseUrl, model }) });
+      const j = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(j.error ?? "That didn't work. Try again.");
+      onDone();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-bold">Key</span>
+        <Input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={provider ? "Leave empty to keep the saved key" : "Paste your provider's key"} className="h-11 rounded-none px-3 text-sm" />
+      </label>
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-bold">Provider address</span>
+        <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={OPENROUTER_URL} className="h-11 rounded-none px-3 text-sm" />
+        <span className="text-xs leading-relaxed text-muted-foreground">For the Nous Portal: https://inference-api.nousresearch.com/v1</span>
+      </label>
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-bold">Model</span>
+        <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder={DEFAULT_MODEL} className="h-11 rounded-none px-3 text-sm" />
+      </label>
+      <p className="text-xs leading-relaxed text-muted-foreground">Your key is stored encrypted and used only to answer your own chats. Your provider bills you for them.</p>
+      {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
+      <div className="flex items-center gap-5">
+        <button type="submit" disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+          {busy && <MarkLoader className="size-4" />} Save
+        </button>
+        <button type="button" onClick={onCancel} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+          Cancel
+        </button>
       </div>
     </form>
   );
