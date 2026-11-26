@@ -1,49 +1,150 @@
 # Replay CoTrader
 
-The app side of Replay, meant for `app.replay.si`. Replay (the other project, `../dca-checker`) shows what you fumbled; this is the CoTrader that learns from it: it watches your trades with you, scores the calls in the chats you give it, and tells you when your own rules say to act. Later it can trade for you, inside limits you sign, through Merrymen.
+Replay CoTrader watches a Solana wallet against its owner's own rules and tells them when one is met. It reads the wallet, works out what it holds and what each position cost, and sends an alert when a position or the day crosses a line the owner set. It only tells; it never trades and never moves anything.
+
+It is the app side of [Replay](https://replay.bytegen.dev), which looks back at past trades. The two projects share their documentation: [replay.bytegen.dev/docs/cotrader](https://replay.bytegen.dev/docs/cotrader).
 
 > You can't change the past. You can learn from it.
 
-## What is here
+## What is in it
 
-- **Call scorecard** (`/calls`): upload a Telegram chat export and see how every coin called in it turned out, who calls well, and which exit rule worked best. The chat is read in the browser; only coin addresses, call times and caller names go to the server (`src/lib/trade/`, `src/components/CallScorecard.tsx`, `src/app/api/calls/price`).
-- **Sign-in** (`src/lib/auth/`, `src/app/api/auth/`, `src/components/ConnectButton.tsx`): connect a Solana wallet and sign a short message (no transaction, no cost). The message names the site, the wallet and a nonce, expires in five minutes and works once; the server checks the ed25519 signature, makes the wallet's account the first time, and starts a signed, HttpOnly session cookie that lasts 30 days. Wallets are found through the Wallet Standard (Phantom, Solflare, Backpack and most others), so only a wallet in the same browser works.
-- **Email and Google sign-in** (`src/lib/privy/`, `src/lib/auth/privyLogin.ts`, `src/components/PrivyFlow.tsx`, `/api/auth/privy`): follows Merrymen's pattern with Privy. A person with no wallet extension signs in with email or Google and gets an embedded Solana wallet. TWO PROOFS are required: a Privy access token the server verifies (the person's DID, with the app id checked as well as the signature), and the embedded wallet's signature over a challenge this server issued. The DID then decides the account (a login always returns the same account, and cannot take a wallet whose account belongs to another login). It only appears when `NEXT_PUBLIC_PRIVY_APP_ID` is set and well-formed; a mistyped id leaves the wallet sign-in working. Privy's start-up has no deadline of its own, so the button gives up after 15 seconds with a plain message. Signing out also ends the Privy login. The Privy and Solana package versions are pinned to the ones Merrymen runs.
-- **Accounts and credits** (`src/lib/accounts/`, `src/lib/credits/`, `src/lib/db/schema.ts`): an account per wallet, and an append-only credits ledger with holds, settling and idempotency keys. It has a version in memory and one on Postgres; both run the same test suite, and the Postgres one is tested on a real engine (PGlite). The tables are created on first use (`ensureSchema`).
-- **Shared price lookup** (`src/lib/prices/`): Birdeye first, GeckoTerminal after, saved per coin in the database. Copied from Replay; see below.
+| Screen | Address | What it does |
+| --- | --- | --- |
+| Overview | `/dashboard` | Portfolio, P&L over 24 hours, 7 days or 30 days, open positions, latest alerts. |
+| Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. |
+| Trades | `/trades` | Open positions and trade history as tables, with token names, entry price and market cap, and links to trade sites. |
+| Alerts | `/alerts` | Every alert the rules have raised. |
+| Call scorecard | `/calls` | Upload a Telegram chat export and see how each token called in it turned out, and who calls well. |
+| Token | `/token/<mint>` | Chart (DexScreener), details, and links to Axiom, GMGN and Pump.fun. |
+| Settings | `/settings` | Theme, main and second currency, hide balances, pop-ups and sound, notifications. |
+| Search | `Cmd+K` / `Ctrl+K` | Every screen, setting and rule, your wallets and tokens, and any Solana token. |
 
-- **The CoTrader's rule engine** (`src/lib/cotrader/`): positions and your own rules (stop alert, trim levels, give-back, daily target and loss limit) in, once-only alerts out. It holds you to rules you set; it never says "you should sell" and never sells.
-- **Wallet watching** (`src/lib/watch/`, `src/app/api/watch/`, `/watch`): watch any wallet you prove you control, by connecting it and signing a short message made for watching (up to three per account; a watch message cannot be used to sign in, or the other way round). A check reads only the transactions newer than the last one (Helius), rebuilds what the wallet holds from its whole trade record (first in, first out; airdrops held at zero cost), values it, runs your rules and stores any new alerts. The **first check of a wallet is silent**, so connecting does not flood you with alerts about old holdings; from then on a new trade shows up as "Watching ..." and rules speak when met. Dust and worthless airdrops are not watched. The page checks on open and every minute while it stays open, and can show browser notifications while open.
+Also: a Recap link on each wallet that opens [Replay's recap](https://replay.bytegen.dev/recap) for it, and a Connections screen that lists what is planned.
 
-- **Alerts that reach you** (`src/lib/push/`, `src/app/api/push/`, `public/sw.js`, `public/manifest.webmanifest`): web push, so an alert shows as a notification with the app closed. The app is installable (a manifest and a small service worker that only shows notifications and opens the app when tapped; it caches nothing). On iPhone, push only works once the page is added to the Home Screen. Subscriptions are saved per account; a browser the push service says is gone is forgotten; a batch of alerts is folded to at most three notifications.
-- **A scheduler** (`/api/cron/check`): checks the watched wallets that are due (never checked, or not for 50 seconds), so price-driven rules alert with the page closed. It needs `CRON_SECRET` and is never open. Call it every minute: Vercel Cron does it on a plan that allows minute-level cron (it sends the secret itself), or any scheduler that can send the header (cron-job.org, for instance).
-- **Real-time detection** (`/api/webhooks/helius`, `src/lib/watch/webhook.ts`): Helius watches the wallets for us and tells the app within seconds when one has a transaction; the check that is already there reads what it was. It needs `HELIUS_WEBHOOK_SECRET` (Helius sends it back as the Authorization header; it does not sign messages) and `NEXT_PUBLIC_SITE_URL` set to the public https address. The webhook's wallet list is kept in step when a wallet is added or removed (each change costs Helius credits, so it only changes when the list differs).
+### Rules
 
-Not built yet: coin names (positions show the shortened address), "position closed" alerts, chat commands, the Telegram bot, holder watch, billing, auto mode.
+Each wallet has its own rules. Every rule fires once for a position or a day, never repeatedly.
 
-## Going live: what has to be set
+- **Stop alert**: a token is down a set percentage from what was put in.
+- **Give-back alert**: a token falls a set percentage from its best profit.
+- **Trim plan**: a token reaches a gain, and how much of it was planned to be sold.
+- **Daily profit target** and **daily loss limit**: the day's result reaches a set amount.
 
-`AUTH_SECRET`, `DATABASE_URL`, `HELIUS_API_KEY`, `NEXT_PUBLIC_PRIVY_APP_ID` and `PRIVY_APP_SECRET` (for email and Google sign-in) (and `BIRDEYE_API_KEY` for faster prices), `NEXT_PUBLIC_SITE_URL` (public https), `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` with a scheduler calling `/api/cron/check`, and `HELIUS_WEBHOOK_SECRET`. Each feature works without the ones it does not need and says so when it is not set up. Real delivery of a push to a phone, and Helius calling the webhook, can only be tried on a deployed address: both were tested here against stand-ins, not the real services.
+## How it works
+
+### Signing in
+
+Email or Google through [Privy](https://privy.io) (which gives the person an embedded Solana wallet), or a wallet extension through the Wallet Standard. Both end in the same kind of account.
+
+- A Privy login needs **two proofs**: an access token the server verifies, and a signature from the embedded wallet over a challenge the server issued.
+- A wallet signs a short message that names the site, the wallet and a nonce. It expires in five minutes and works once. The server checks the ed25519 signature. Signing sends no transaction and costs nothing.
+- Sessions are a signed, `HttpOnly` cookie that lasts 30 days.
+- A message made for watching a wallet cannot be used to sign in, and the other way round.
+
+### Adding a wallet
+
+A wallet can be added by signing a message with it (proving it is the person's own) or by its address alone, which only reads public data. An account can watch up to three wallets.
+
+### Syncing
+
+Syncing reads what is new on the chain, rebuilds what the wallet holds from its whole trade record (first in, first out; free tokens held at zero cost), prices it, runs the rules and stores any new alerts. The first sync of a wallet is silent, so adding a wallet does not flood the person with alerts about old holdings.
+
+- **Who syncs:** a scheduler (every minute, for wallets not synced in the last 50 seconds), a Helius webhook when a watched wallet has a new transaction, the **Sync** button, and the Wallets page once when it opens. Pages otherwise only read what the server has stored.
+- **One set of numbers:** everything read about a wallet (history, balances, prices) is shared for 20 seconds across every account, and the clock moves in 20-second steps. Syncing a wallet also syncs every account's copy of it. Two accounts watching the same wallet therefore show the same figures, and a second sync inside the window costs no calls.
+- **Prices:** current prices come from DexScreener, 30 tokens to a request. A token with no pool that has real liquidity has no price. Candle sources (Birdeye, GeckoTerminal, Pyth) are used only if DexScreener cannot be reached, and a sync spends at most 30 seconds on them.
+- **P&L:** realized profit from sells in the window, plus the gain so far on positions opened in the window. A sell counts only for the tokens whose purchase is in the history, so tokens bought before it starts or received free do not show their whole sale as profit. The windows end at the wallet's last sync.
+
+### Alerts that reach you
+
+In the app, as pop-ups with a sound (both can be turned off), and as web push notifications with the app closed. On iPhone, push works once the app is added to the Home Screen. A batch of alerts is folded into at most three notifications.
+
+### Data
+
+Postgres. Production needs a [Neon](https://neon.tech) `DATABASE_URL`. In development without one, a local Postgres ([PGlite](https://pglite.dev)) keeps its data in `.data/postgres`, so it survives restarts, and a folder that will not open is set aside and replaced. Tests use memory.
+
+### Data sources
+
+| Source | Used for |
+| --- | --- |
+| [Helius](https://helius.dev) | Wallet history, balances (SOL and USDC), token metadata, webhooks |
+| [DexScreener](https://dexscreener.com) | Token names, tickers, logos, current prices, market caps, liquidity, charts |
+| Birdeye, GeckoTerminal, Pyth | Price history, and a fallback for current prices |
+| [open.er-api.com](https://open.er-api.com) | Exchange rates for the display currencies |
+| [Privy](https://privy.io) | Email and Google sign-in |
 
 ## Run it
 
+Requires Node 22 and [pnpm](https://pnpm.io).
+
 ```bash
 pnpm install
-pnpm dev        # http://localhost:3200
-pnpm test       # node's test runner, no network
-pnpm typecheck && pnpm lint
+cp .env.example .env.local   # then fill in what you need
+pnpm dev                     # http://localhost:3200
 ```
 
-Copy `.env.example` to `.env.local`. `HELIUS_API_KEY` is needed for wallet watching (without it the check route answers 503). Without `BIRDEYE_API_KEY` prices come from GeckoTerminal alone (slower, tighter limits). Without `DATABASE_URL`, development keeps accounts, watched wallets, alerts and notification subscriptions in a local Postgres (PGlite) in `.data/postgres`, so they survive a restart; production needs a Neon `DATABASE_URL`. `AUTH_SECRET` (32 or more characters) signs sessions and sign-in messages: it must be set in production, and locally without one a temporary secret is made for each run, which signs everyone out on restart, so set one in `.env.local` too.
+Without any keys the app starts, and each feature says plainly when it is not set up. Wallet syncing needs `HELIUS_API_KEY`.
 
-## How it relates to Replay
+### Environment
 
-This started as a copy of Replay's foundation (theme, a few UI components, the price lookup) so the two share a look. The price code in `src/lib/prices/` exists in both projects: a fix to one has to be made in the other until it is pulled out into a shared package, which should happen when the wallet trade parsing is needed here too.
+| Name | Needed for |
+| --- | --- |
+| `AUTH_SECRET` | Signs sessions and sign-in messages. 32 or more characters. Required in production; locally, a temporary one is made for each run, which signs everyone out on restart, so set one. |
+| `HELIUS_API_KEY` | Reading wallets. Required for syncing. |
+| `DATABASE_URL` | A Neon Postgres connection string. Required in production. |
+| `NEXT_PUBLIC_SITE_URL` | The public https address of the app. |
+| `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Email and Google sign-in. Both are needed. `PRIVY_VERIFICATION_KEY` is optional and lets tokens be verified offline. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications. `pnpm vapid` makes a pair. |
+| `CRON_SECRET` | The scheduler endpoint, `GET /api/cron/check`, called about every minute with `Authorization: Bearer <CRON_SECRET>`. Vercel Cron sends it itself; a server that stays running does this with its own timer. |
+| `HELIUS_WEBHOOK_SECRET`, `WEBHOOK_PUBLIC_URL` | Real-time detection: Helius calls `/api/webhooks/helius`. Needs a public https address. |
+| `BIRDEYE_API_KEY`, `PYTH_API_KEY` | Optional price fallbacks. |
 
-## Decisions still open
+Privy's dashboard needs Email and Google login on, embedded Solana wallets on, and this app's address (and `http://localhost:3200` for development) as an allowed origin.
 
-- Payments: cards, crypto, or both. The ledger is built so either can credit it.
-- Plans and what each credit costs (scoring a call, a model reply, an alert).
-- Email for receipts (accounts have an optional email field; nothing sets it yet).
-- A sign-in message is shown to the user as plain text, so a look-alike site could ask for the same signature. The `solana:signIn` Wallet Standard feature checks the site against the wallet's own record; it is worth adopting.
-- Where the always-on monitoring runs (webhooks plus a scheduler; probably a small worker, not only serverless functions).
+### Scripts
+
+| Command | |
+| --- | --- |
+| `pnpm dev` | Development server on port 3200 |
+| `pnpm build`, `pnpm start` | Production build and server |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | The individual checks (tests use Node's test runner and need no network) |
+| `pnpm check` | Lint, typecheck, tests and build: everything a pull request has to pass |
+| `pnpm vapid` | Generates a VAPID key pair |
+
+## Code
+
+```
+src/app/            Screens (app) and API routes (api)
+src/components/     Screens' parts; ui/ is the shared kit, kit/ the app's own pieces
+src/lib/watch/      Positions, P&L, the sync, rules, wallets and their store
+src/lib/cotrader/   The rule engine: positions and rules in, once-only alerts out
+src/lib/auth/       Challenges, sessions, Privy login
+src/lib/tokens/     Token details, quotes, search, charts
+src/lib/server/     What runs on the server: scheduler, notifications, stores
+tests/              One file per area
+```
+
+How screens look and read is written down in [UI-RULES.md](UI-RULES.md): it comes from Replay and from corrections made while building, and applies to anything that touches a screen.
+
+## Contributing
+
+Nothing goes straight to `main`.
+
+1. Branch, make the change, and run `pnpm check`.
+2. Push the branch. A pre-push hook ([Husky](https://typicode.github.io/husky)) refuses pushes to `main` and runs `pnpm check` first, so a failure shows up before the pull request does.
+3. Open a pull request. The template asks for three things, and a pull request that does not meet all of them will not be merged:
+   - You ran your preferred review or bug-finding tool on the change and fixed what it found.
+   - `pnpm check` passes, and the PR check on GitHub is green.
+   - The pull request is clean: only files that belong to the change, no secrets or `.env` files, no leftover debug code.
+
+The PR check runs the same four steps as `pnpm check` on Node 22.
+
+## Not built yet
+
+Chat commands and a Telegram bot, holder watch, billing and credits on sale, and trading for the person within limits they sign. The Connections screen lists what is planned. The accounts and credits ledger (an append-only record with holds, settling and idempotency keys) exists and is tested, but nothing is sold yet, so no credits are shown.
+
+## Open decisions
+
+- Payments: cards, crypto, or both. The ledger can be credited either way.
+- Plans, and what each credit costs.
+- Where always-on syncing runs: a small worker is likely a better fit than serverless functions alone.
+- Adopting the `solana:signIn` Wallet Standard feature, which checks the site against the wallet's own record, so a look-alike site cannot ask for the same signature.
