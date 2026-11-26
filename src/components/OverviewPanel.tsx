@@ -4,7 +4,8 @@ import { BellRing, Bot, Layers, Plus, Radar, Target, Wallet } from "lucide-react
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AlertList } from "@/components/AlertsPanel";
-import { AnimatedEye, EmptyState, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
+import { CyclingIcon } from "@/components/kit/CyclingIcon";
+import { EmptyState, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
 import { useFigure, useMoney, useSettings, useSolUsd } from "@/components/SettingsProvider";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
@@ -51,7 +52,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
     return (
       <Section title="Get started" icon={Radar}>
         <EmptyState
-          icon={AnimatedEye}
+          icon={CyclingIcon}
           title="Add your first wallet"
           action={
             <Link href="/wallets?add=1" className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
