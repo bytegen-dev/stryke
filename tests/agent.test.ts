@@ -3,11 +3,13 @@ import { after, test } from "node:test";
 import { createMemoryAccountStore, createSqlAccountStore } from "../src/lib/accounts/store.ts";
 import { chat, MAX_STEPS, type Complete, type ModelRequest, type ModelTurn } from "../src/lib/agent/chat.ts";
 import { cleanHistory } from "../src/lib/agent/history.ts";
-import { cleanProfile, DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, systemPrompt } from "../src/lib/agent/profile.ts";
+import { cleanProfile, DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, nameTaken, nextName, systemPrompt } from "../src/lib/agent/profile.ts";
 import { DEFAULT_BASE_URL, DEFAULT_MODEL, fromWire, openAiCompatible, ProviderError, providerFromEnv, readInlineCalls, toWire } from "../src/lib/agent/provider.ts";
 import { handOverDefault } from "../src/lib/agent/sleep.ts";
 import { cleanBaseUrl, isPrivateAddress } from "../src/lib/agent/endpoint.ts";
 import { open, seal, secretFromEnv } from "../src/lib/agent/secret.ts";
+import { adapt, defaultRect, EDGE, fit, MAX_W, MIN_H, MIN_W, parsePinned, parseRects, resize } from "../src/lib/agent/windows.ts";
+import { blocksLength, parseInline, parseMarkdown, plainDocument, plainText, truncateBlocks } from "../src/lib/agent/markdown.ts";
 import { createMemoryAgentStore, createSqlAgentStore, dayOf, MAX_AGENTS, type AgentStore } from "../src/lib/agent/store.ts";
 import { runTool, TOOLS, type ToolContext } from "../src/lib/agent/tools.ts";
 import type { Watch } from "../src/lib/watch/types.ts";
@@ -135,11 +137,11 @@ test("a model that keeps asking for tools is stopped, and a refusal is answered 
   assert.ok((await chat(empty, DEFAULT_PROFILE, [{ role: "user", content: "x" }], ctx())).reply.length > 0);
 });
 
-test("the provider is read from the environment: a key is needed, and the free Hermes model on OpenRouter is the default", () => {
+test("the provider is read from the environment: a key is needed, and a free model on OpenRouter is the default", () => {
   assert.equal(providerFromEnv({}), null);
   assert.equal(providerFromEnv({ AGENT_API_KEY: "  " }), null);
   assert.deepEqual(providerFromEnv({ OPENROUTER_API_KEY: "k" }), { apiKey: "k", baseUrl: DEFAULT_BASE_URL, model: DEFAULT_MODEL });
-  assert.match(DEFAULT_MODEL, /hermes.*:free$/);
+  assert.match(DEFAULT_MODEL, /:free$/);
   assert.deepEqual(providerFromEnv({ AGENT_API_KEY: "a", OPENROUTER_API_KEY: "b", AGENT_BASE_URL: "https://x.test/v1/", AGENT_MODEL: "m" }), { apiKey: "a", baseUrl: "https://x.test/v1", model: "m" });
 });
 
@@ -341,3 +343,124 @@ after(() => pg.close());
 const sqlAccounts = createSqlAccountStore(pg.query);
 const sqlStore = createSqlAgentStore(pg.query);
 suite("postgres", async () => ({ store: sqlStore, account: async () => (await sqlAccounts.upsertByWallet(`pw_${++n}`)).id }));
+
+test("an answer's formatting is read: bold, italic, code, headings and lists, and what is not formatting stays as it is", () => {
+  const plain = (nodes: ReturnType<typeof parseInline>): string => nodes.map((n) => (n.t === "text" || n.t === "code" ? n.v : plain(n.c))).join("");
+  assert.deepEqual(parseInline("a **bold** word"), [{ t: "text", v: "a " }, { t: "b", c: [{ t: "text", v: "bold" }] }, { t: "text", v: " word" }]);
+  assert.deepEqual(parseInline("`x` and *it*"), [{ t: "code", v: "x" }, { t: "text", v: " and " }, { t: "i", c: [{ t: "text", v: "it" }] }]);
+  // Not formatting: a sum with stars, snake_case, an unclosed mark.
+  assert.equal(plain(parseInline("5 * 3 * 2")), "5 * 3 * 2");
+  assert.deepEqual(parseInline("sol_balance and usdc_balance"), [{ t: "text", v: "sol_balance and usdc_balance" }]);
+  assert.deepEqual(parseInline("**never closed"), [{ t: "text", v: "**never closed" }]);
+  // A real answer: a bold title, then lines that keep their breaks, then a paragraph.
+  const blocks = parseMarkdown("**wallet 5V9z…QXNL**\nsol balance: 17.94\nusdc balance: 0.01\n\nthe first wallet is carrying a loss.");
+  assert.equal(blocks.length, 2);
+  assert.equal(blocks[0].t, "p");
+  assert.deepEqual((blocks[0] as { c: ReturnType<typeof parseInline> }).c[0], { t: "b", c: [{ t: "text", v: "wallet 5V9z…QXNL" }] });
+  assert.equal(plain((blocks[0] as { c: ReturnType<typeof parseInline> }).c), "wallet 5V9z…QXNL\nsol balance: 17.94\nusdc balance: 0.01");
+  // Lists and headings, and two lists apart stay two.
+  const l = parseMarkdown("# Positions\n- one\n- two\n\n1. first\n2) second\n\n- later");
+  assert.deepEqual(l.map((b) => b.t), ["h", "ul", "ol", "ul"]);
+  assert.equal((l[1] as { items: unknown[] }).items.length, 2);
+  assert.equal((l[2] as { items: unknown[] }).items.length, 2);
+  assert.deepEqual(parseMarkdown(""), []);
+  // HTML is only text: it is drawn as characters by the page, never as markup.
+  assert.equal(plain(parseInline("<img src=x onerror=alert(1)>")), "<img src=x onerror=alert(1)>");
+});
+
+test("an answer can be cut to its first n characters without breaking its formatting", () => {
+  const blocks = parseMarkdown("**wallet one**\nsol: 17.94\n\n- first *item*\n- second item");
+  const total = blocksLength(blocks);
+  assert.equal(total, "wallet one\nsol: 17.94".length + "first item".length + "second item".length);
+  assert.deepEqual(truncateBlocks(blocks, total), blocks);
+  assert.deepEqual(truncateBlocks(blocks, 0), []);
+  assert.deepEqual(truncateBlocks(blocks, 4)[0], { t: "p", c: [{ t: "b", c: [{ t: "text", v: "wall" }] }] });
+  // Half way through the first list item, the second has not started.
+  const cut = truncateBlocks(blocks, "wallet one\nsol: 17.94".length + 3);
+  assert.equal(cut.length, 2);
+  assert.equal((cut[1] as { items: unknown[] }).items.length, 1);
+  // Counting is by characters shown, so it goes up one at a time and never past the total.
+  for (let n = 0; n <= total + 3; n++) assert.equal(blocksLength(truncateBlocks(blocks, n)), Math.min(n, total));
+});
+
+test("a reply to an earlier message carries a short quote of it, and only a person's own turn can", () => {
+  const turns = cleanHistory([
+    { role: "user", content: "how are my wallets doing" },
+    { role: "assistant", content: "the first wallet is down" },
+    { role: "user", content: "why?", replyTo: { from: "assistant", text: "  the first   wallet is down  " } },
+  ])!;
+  assert.equal(turns[2].content, '(Replying to your earlier answer: "the first wallet is down")\nwhy?');
+  const mine = cleanHistory([{ role: "user", content: "and this one?", replyTo: { from: "user", text: "how are my wallets doing" } }])!;
+  assert.equal(mine[0].content, '(Replying to my earlier message: "how are my wallets doing")\nand this one?');
+  // The quote is cut short, and a malformed or an assistant-side one is ignored.
+  assert.ok(cleanHistory([{ role: "user", content: "x", replyTo: { from: "user", text: "y".repeat(5000) } }])![0].content.length < 400);
+  assert.equal(cleanHistory([{ role: "user", content: "x", replyTo: { from: "someone", text: "y" } }])![0].content, "x");
+  assert.equal(cleanHistory([{ role: "user", content: "x", replyTo: "y" }])![0].content, "x");
+  assert.equal(cleanHistory([{ role: "user", content: "x", replyTo: { from: "user", text: "   " } }])![0].content, "x");
+  assert.equal(plainText(parseMarkdown("**one**\ntwo\n\n- a\n- b")), "one two a; b");
+});
+
+test("an answer can be copied as text: lines kept, lists as lines, formatting marks gone", () => {
+  assert.equal(plainDocument(parseMarkdown("**wallet one**\nsol: 17.94\n\n- first *item*\n- second\n\n1. a\n2. b")), "wallet one\nsol: 17.94\n\n- first item\n- second\n\n1. a\n2. b");
+  assert.equal(plainDocument(parseMarkdown("")), "");
+});
+
+test("a chat window is kept between its smallest and largest size and on the screen, and resizing moves only the sides dragged", () => {
+  const v = { w: 1440, h: 900 };
+  const start = { x: 400, y: 200, w: 400, h: 500 };
+  assert.deepEqual(fit({ x: -50, y: -50, w: 100, h: 100 }, v), { x: EDGE, y: EDGE, w: MIN_W, h: MIN_H });
+  assert.deepEqual(fit({ x: 5000, y: 5000, w: 5000, h: 5000 }, v), { x: v.w - MAX_W - EDGE, y: v.h - (v.h - 2 * EDGE) - EDGE, w: MAX_W, h: v.h - 2 * EDGE });
+  // A small screen: the window shrinks to what fits, but never below the smallest.
+  assert.equal(fit({ x: 0, y: 0, w: 700, h: 700 }, { w: 800, h: 500 }).h, 500 - 2 * EDGE);
+  assert.equal(fit({ x: 0, y: 0, w: 700, h: 700 }, { w: 800, h: 300 }).h, MIN_H);
+  // Dragging the right side out grows the width and keeps the left side where it was; the bottom edge does the same for the height.
+  assert.deepEqual(resize("e", start, 100, 0, v), { ...start, w: 500 });
+  assert.deepEqual(resize("s", start, 0, 80, v), { ...start, h: 580 });
+  // The left and top sides move the window as they grow it, so the opposite sides stay.
+  const w = resize("w", start, -60, 0, v);
+  assert.deepEqual([w.x, w.w, w.x + w.w], [340, 460, 800]);
+  const n = resize("n", start, 0, -50, v);
+  assert.deepEqual([n.y, n.h, n.y + n.h], [150, 550, 700]);
+  // A corner does both, and the limits hold however far it is dragged.
+  const c = resize("se", start, 5000, 5000, v);
+  assert.deepEqual([c.w, c.h], [MAX_W, v.h - 2 * EDGE]);
+  const small = resize("nw", start, 5000, 5000, v);
+  assert.deepEqual([small.w, small.h], [MIN_W, MIN_H]);
+  assert.equal(small.x + small.w, 800);
+  assert.equal(small.y + small.h, 700);
+  // New windows cascade up and left from the bottom right corner.
+  const a = defaultRect(0, v);
+  const b = defaultRect(1, v);
+  assert.deepEqual([a.x - b.x, a.y - b.y], [28, 28]);
+  assert.equal(a.x + a.w, v.w - 24);
+  // What is stored is read back only where it is numbers.
+  assert.deepEqual(parseRects({ a: { x: 1, y: 2, w: 3, h: 4 }, b: { x: "1", y: 2, w: 3, h: 4 }, c: null, d: 5 }), { a: { x: 1, y: 2, w: 3, h: 4 } });
+  assert.deepEqual(parseRects(null), {});
+});
+
+test("names: a new CoTrader's name skips the taken ones, and a duplicate is spotted", () => {
+  const a = (id: string, name: string) => ({ id, name });
+  assert.equal(nextName([]), "CoTrader");
+  assert.equal(nextName([a("1", "CoTrader")]), "CoTrader 2");
+  assert.equal(nextName([a("1", "CoTrader"), a("2", "cotrader 2")]), "CoTrader 3");
+  assert.equal(nameTaken([a("1", "Budz")], "  budz "), true);
+  assert.equal(nameTaken([a("1", "Budz")], "Budz", "1"), false);
+});
+
+test("windows: a remembered window follows a screen that changes size, and the pins are read safely", () => {
+  const saved = { x: 872, y: 232, w: 384, h: 544, vw: 1280, vh: 800 };
+  assert.deepEqual(adapt(saved, { w: 1280, h: 800 }), { x: 872, y: 232, w: 384, h: 544 });
+  // A narrower screen: a window in the right half keeps its distance from the right edge.
+  assert.deepEqual(adapt(saved, { w: 1000, h: 800 }), { x: 592, y: 232, w: 384, h: 544 });
+  // A screen that grows back brings it back to where it was put.
+  assert.equal(adapt(saved, { w: 1280, h: 800 }).x, 872);
+  // A window in the left half keeps its distance from the left edge.
+  assert.equal(adapt({ x: 40, y: 40, w: 384, h: 544, vw: 1280, vh: 800 }, { w: 1000, h: 700 }).x, 40);
+  // Too small a screen still holds the window wholly inside.
+  const small = adapt(saved, { w: 800, h: 500 });
+  assert.ok(small.x >= EDGE && small.y >= EDGE && small.x + small.w <= 800 - EDGE && small.y + small.h <= 500 - EDGE);
+  assert.deepEqual(parsePinned(["a", "b", "a", 3, null]), ["a", "b"]);
+  assert.deepEqual(parsePinned("nope"), []);
+  assert.deepEqual(parsePinned(["1", "2", "3", "4", "5", "6"]), ["2", "3", "4", "5", "6"]);
+  assert.deepEqual(parseRects({ a: { x: 1, y: 2, w: 3, h: 4, vw: 100, vh: 50 }, b: { x: 1, y: 2, w: 3, h: 4 } }), { a: { x: 1, y: 2, w: 3, h: 4, vw: 100, vh: 50 }, b: { x: 1, y: 2, w: 3, h: 4 } });
+});

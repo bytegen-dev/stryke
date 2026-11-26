@@ -222,7 +222,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
               </a>
             ))}
             {/* The bell is the last icon: the one nearest the edge, where a thumb reaches. */}
-            <AlertsBell alerts={feed.alerts} unseen={feed.unseen.length} now={feed.now} onSeen={feed.markSeen} />
+            <AlertsBell alerts={feed.unseen} now={feed.now} onSeen={feed.markSeen} />
           </div>
         </header>
 

@@ -2487,3 +2487,31 @@ html {
     transform: scale(0.3);
   }
 }
+
+/* A one-line text that slides only while it is pointed at (see kit/Marquee, `onHover`): at rest it is still with a fade on its right where more is hidden; pointed at, it slides to
+   its end and the fades move with it (the left one comes in, the right one goes). The slide takes its time (--slide, set by how much is hidden) and is level, so it can be read; the
+   way back, when the pointer leaves, is quick (a transition takes the timing of the state it is going to, so the resting rule has the quick one and the pointed-at rule the slow one).
+   The transitions of the slide and of --fl and --fr take the same time in each direction, so the fades keep step. */
+.marquee-hover {
+  --fl: 0px;
+  --fr: 14px;
+  transition:
+    --fl 0.18s ease-out,
+    --fr 0.18s ease-out;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+}
+.marquee-hover .marquee-slide {
+  transition: transform 0.18s ease-out;
+}
+.marquee-hover:hover {
+  --fl: 14px;
+  --fr: 0px;
+  transition:
+    --fl var(--slide, 1.5s) linear,
+    --fr var(--slide, 1.5s) linear;
+}
+.marquee-hover:hover .marquee-slide {
+  transform: translateX(var(--shift));
+  transition: transform var(--slide, 1.5s) linear;
+}

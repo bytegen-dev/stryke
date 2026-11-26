@@ -63,7 +63,7 @@ In the app, as pop-ups with a sound (both can be turned off), and as web push no
 
 The Agents screen creates CoTraders (several per account, kept in the `agents` table) and sets each one's name, picture, tone and a note on how you like to be spoken to, and a chat panel (a button in the corner once the CoTrader is created, draggable on a wide screen) asks it questions. The model gets four read-only tools (wallets, positions, trades, alerts) over what the app has already stored for the signed-in account, and nothing that trades or changes anything. Each account gets 40 messages a day.
 
-The model sits behind any chat-completions service that supports tools. The default is a free Hermes model on OpenRouter, so it costs nothing per message; it needs `AGENT_API_KEY` (or `OPENROUTER_API_KEY`), and without one the chat says it is not available. `AGENT_BASE_URL` and `AGENT_MODEL` switch it to another provider, for example the Nous Portal. A free model is shared with many people and is sometimes busy or slow.
+The model sits behind any chat-completions service that supports tools. The default is a free model on OpenRouter (NVIDIA Nemotron; the free Hermes there was withdrawn), so it costs nothing per message; it needs `AGENT_API_KEY` (or `OPENROUTER_API_KEY`), and without one the chat says it is not available. `AGENT_BASE_URL` and `AGENT_MODEL` switch it to another provider, for example the Nous Portal. A free model is shared with many people and is sometimes busy or slow.
 
 A person can connect their own model account under Agents: "Connect OpenRouter" (OAuth with PKCE, so they sign in or sign up on OpenRouter and approve) or any provider with a key, address and model. Their key is sealed with `AGENT_KEY_SECRET`, never sent back to the page, and used only for their own chats, which then have no daily limit and are billed by their provider. The address must be a public https one (checked when saved and again on each chat), because the server calls it.
 
@@ -80,7 +80,7 @@ Postgres. Production needs a [Neon](https://neon.tech) `DATABASE_URL`. In develo
 | Birdeye, GeckoTerminal, Pyth | Price history, and a fallback for current prices |
 | [open.er-api.com](https://open.er-api.com) | Exchange rates for the display currencies |
 | [Privy](https://privy.io) | Email and Google sign-in |
-| [OpenRouter](https://openrouter.ai) (or any chat-completions service) | The CoTrader's chat, on a free Hermes model by default |
+| [OpenRouter](https://openrouter.ai) (or any chat-completions service) | The CoTrader's chat, on a free Nemotron model by default |
 
 ## Run it
 

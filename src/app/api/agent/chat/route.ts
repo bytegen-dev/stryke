@@ -14,7 +14,7 @@ const NO_STORE = { "cache-control": "no-store" };
 /**
  * Asks a CoTrader something. `POST { "agentId": "...", "messages": [{ "role": "user", "content": "..." }] }` -> `{ reply, looked, left }`.
  * The answer comes from the person's own model account when they have connected one (no daily limit, their provider bills them), else from the shared one (a daily limit).
- * An error that can be fixed by connecting an account carries `setup`: "connect" (nothing is behind the chat) or "reconnect" (their own account was not accepted).
+ * An error that can be fixed by connecting an account carries `setup`: "connect" (nothing is behind the chat), "reconnect" (their own account was not accepted) or "model" (their provider no longer has the model they chose).
  * 401 not signed in, 400 nothing to answer, 404 no such CoTrader, 409 it is in sleep mode, 429 today's messages are used up, 503 the model is not set up, is busy or could not be reached.
  */
 export async function POST(request: Request) {
@@ -53,12 +53,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ reply: result.reply, looked: result.looked, ...left }, { headers: NO_STORE });
   } catch (e) {
     const status = e instanceof ProviderError ? e.status : 0;
+    // For whoever runs the server: what went wrong, in the provider's words. (Nothing the person wrote and no key is in it.)
+    console.error("agent chat failed:", e instanceof ProviderError ? `provider answered ${e.status}: ${e.detail}` : e instanceof Error ? e.message : e);
     // A free model is shared by many people and is sometimes busy: say so, and that trying again is the fix. On their own account, say what their provider said.
     const error =
       own && (status === 401 || status === 403) ? "Your provider didn't accept your key. Reconnect it on the Agents screen."
+      : own && status === 404 ? "That model isn't available on your provider anymore. Choose another under Chat connection."
       : own && status === 402 ? "Your provider says your account is out of credits. Add credits there and try again."
       : status === 429 ? "Your CoTrader is busy right now. Try again in a minute."
       : "Your CoTrader can't be reached right now. Try again in a moment.";
-    return NextResponse.json({ error, ...(own && (status === 401 || status === 403) ? { setup: "reconnect" } : {}), ...left }, { status: 503, headers: NO_STORE });
+    return NextResponse.json({ error, ...(own && (status === 401 || status === 403) ? { setup: "reconnect" } : own && status === 404 ? { setup: "model" } : {}), ...left }, { status: 503, headers: NO_STORE });
   }
 }
