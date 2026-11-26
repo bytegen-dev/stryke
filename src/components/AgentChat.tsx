@@ -391,7 +391,6 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLev
 
   const begin = (kind: "move" | Edge, e: React.PointerEvent<HTMLElement>) => {
     if (!wide || e.button !== 0) return;
-    if (kind === "move" && pinned) return;
     if (kind === "move" && (e.target as HTMLElement).closest("button")) return;
     gesture.current = { kind, px: e.clientX, py: e.clientY, start: rect, last: rect };
     try {
@@ -429,20 +428,12 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLev
     >
       {wide && (
         <div className="flex h-5 shrink-0 items-center justify-center">
-          {pinned ? (
-            <Tip text="Unpin to drag the widget">
-              <span className="grid h-5 w-12 cursor-not-allowed place-items-center text-muted-foreground/40" aria-label="Dragging is off while the chat is pinned">
-                <GripHorizontal className="size-4" aria-hidden />
-              </span>
-            </Tip>
-          ) : (
-            <div role="presentation" aria-label="Drag to move the chat" onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className="grid h-5 w-12 cursor-grab touch-none place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing">
-              <GripHorizontal className="size-4" aria-hidden />
-            </div>
-          )}
+          <div role="presentation" aria-label="Drag to move the chat" onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className="grid h-5 w-12 cursor-grab touch-none place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing">
+            <GripHorizontal className="size-4" aria-hidden />
+          </div>
         </div>
       )}
-      <div onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex items-center gap-2 border-b border-border px-4 pb-3", wide ? "pt-0" : "pt-3", wide && !pinned && "cursor-grab touch-none active:cursor-grabbing")}>
+      <div onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex items-center gap-2 border-b border-border px-4 pb-3", wide ? "pt-0" : "pt-3", wide && "cursor-grab touch-none active:cursor-grabbing")}>
         {agents.length > 1 && !pinned ? (
           // With several CoTraders the name in the header is the way to change which one is talking (not in a pinned window: that one is its CoTrader's).
           <Popover open={switching} onOpenChange={setSwitching}>
@@ -538,6 +529,8 @@ export function AgentChat() {
   const [left, setLeft] = useState<number | null>(null);
   // Each CoTrader keeps its own conversation while the app is open.
   const [talks, setTalks] = useState<Record<string, Turn[]>>({});
+  // The CoTraders whose saved conversation has been asked for.
+  const restored = useRef<Set<string>>(new Set());
   // What is typed and not sent, for each CoTrader: it stays when the chat is closed and comes back with it.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   // The CoTrader whose chat is being closed with something typed in it (the question is waiting), if any.
@@ -570,7 +563,9 @@ export function AgentChat() {
 
   // The chat opens with the default CoTrader until another is picked in the panel.
   const active = agents.find((a) => a.id === activeId) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
-  const name = active?.name ?? "CoTrader";
+  // The floating button is always the default CoTrader's, whichever chat was used last.
+  const fab = agents.find((a) => a.isDefault) ?? agents[0] ?? null;
+  const name = fab?.name ?? "CoTrader";
   // Pinned chats of CoTraders that are still there (one that was deleted or put to sleep drops out).
   const livePinned = pinned.filter((id) => agents.some((a) => a.id === id));
   const isPinned = (id: string) => livePinned.includes(id);
@@ -638,6 +633,17 @@ export function AgentChat() {
           if (j?.agents) {
             // A sleeping CoTrader does not answer, so it is not offered here at all.
             setAgents(j.agents.filter((a) => !a.asleep));
+            // What was said before is brought back, once for each CoTrader (never over what has been said since this page opened).
+            for (const a of j.agents) {
+              if (restored.current.has(a.id)) continue;
+              restored.current.add(a.id);
+              void fetch(`/api/agent/${a.id}/messages`, { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((m: { messages?: Turn[] } | null) => {
+                  if (m?.messages?.length) setTalks((all) => ((all[a.id]?.length ?? 0) > 0 ? all : { ...all, [a.id]: m.messages! }));
+                })
+                .catch(() => {});
+            }
             setActiveId(null); // back to the default: it may have just been changed
           }
           // On their own model account there is no daily count to show.
@@ -787,13 +793,13 @@ export function AgentChat() {
     if (!el) return;
     el.style.width = "";
     el.style.width = `${Math.ceil(el.scrollWidth)}px`;
-  }, [name, open, active]);
+  }, [name, open, fab]);
 
   // Nothing floats over the page until the person has created a CoTrader.
-  if (!active) return null;
+  if (!active || !fab) return null;
   // On a CoTrader's own chat screen the button would only point at itself.
-  // Nor when the chat it opens is already on the screen, pinned.
-  const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(active.id));
+  // Nor when the default CoTrader's chat is already on the screen, pinned. (Other chats on the screen do not hide it: it opens the default one.)
+  const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(fab.id));
 
   const windowFor = (id: string, order: number) => {
     const agent = agents.find((a) => a.id === id);
@@ -833,7 +839,11 @@ export function AgentChat() {
           if (pathname === "/agents") window.dispatchEvent(new Event(CONNECTION_EVENT));
           else router.push("/agents?setup=chat");
         }}
-        onClear={() => setTalks((all) => ({ ...all, [id]: [] }))}
+        onClear={() => {
+          setTalks((all) => ({ ...all, [id]: [] }));
+          // The saved conversation goes too, or it would come back on the next reload.
+          void fetch(`/api/agent/${id}/messages`, { method: "DELETE" }).catch(() => {});
+        }}
         onExpand={() => {
           // The page opens first, in a new tab; only once it has, the chat here goes. If the browser refuses, the chat stays and says why.
           const opened = window.open(`/chat/${id}`, `replay-chat-${id}`);
@@ -865,7 +875,7 @@ export function AgentChat() {
           >
             <X className="size-3.5" aria-hidden />
           </button>
-          <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); openFor(active.id); }} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+          <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); openFor(fab.id); }} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
             {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
             {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
                 clipped to the button's cut corners. */}
@@ -877,7 +887,7 @@ export function AgentChat() {
                 when it opens. */}
             <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%_-_var(--tr))_0,100%_var(--tr),100%_100%,var(--bl)_100%,0_calc(100%_-_var(--bl)))] motion-reduce:transition-none", scrolled ? "size-[54px] [--tr:11px] [--tri:10.4px] [--bl:11px] [--bli:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-hover:[--tri:0px] group-hover:[--bl:8.66px] group-hover:[--bli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px] group-focus-visible:[--tri:0px] group-focus-visible:[--bl:8.66px] group-focus-visible:[--bli:8.07px]" : "size-[46px] [--tr:0px] [--tri:0px] [--bl:8.66px] [--bli:8.07px]")}>
               <span className="block size-full [clip-path:polygon(0_0,calc(100%_-_var(--tri))_0,100%_var(--tri),100%_100%,var(--bli)_100%,0_calc(100%_-_var(--bli)))]">
-                <AgentLogo logo={active.logo} size={52} fill className="border-0" />
+                <AgentLogo logo={fab.logo} size={52} fill className="border-0" />
               </span>
             </span>
             <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>Chat with {name}</span>

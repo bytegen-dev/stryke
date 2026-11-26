@@ -27,7 +27,7 @@ function Back() {
 /** A box tall enough to chat in, whatever the screen: it fills what is left under the screen's title and stops short of the bottom, so the box (and the input inside it) is whole on the first screen. */
 const BOX = "flex h-[calc(100dvh-17rem)] min-h-[26rem] flex-col border border-border bg-card sm:h-[calc(100dvh-16rem)]";
 
-/** One CoTrader's chat as a screen of its own, inside the app (the sidebar and header stay). It starts a conversation of its own: the dialog's is not carried over. */
+/** One CoTrader's chat as a screen of its own, inside the app (the sidebar and header stay). It shows the saved conversation with that CoTrader. */
 export function AgentChatWindow({ id }: { id: string }) {
   const router = useRouter();
   const [state, setState] = useState<{ agents: Agent[] } | "loading" | "failed">("loading");
@@ -40,6 +40,18 @@ export function AgentChatWindow({ id }: { id: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [left, setLeft] = useState<number | null>(null);
   const [text, setText] = useState("");
+
+  // The conversation had so far, brought back once.
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/agent/${id}/messages`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m: { messages?: Turn[] } | null) => alive && m?.messages?.length && setTurns((t) => (t.length > 0 ? t : m.messages!)))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [id]);
 
   useEffect(() => {
     let alive = true;

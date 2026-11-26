@@ -14,6 +14,18 @@ function quoteOf(raw: unknown): string {
   return text ? `(Replying to ${q.from === "assistant" ? "your earlier answer" : "my earlier message"}: "${text}")\n` : "";
 }
 
+/** The message the person has just sent, as it is saved: the last one in what the page sent, cut to length, with the short quote when it replies to an earlier one. Null when there is none. */
+export function lastUserTurn(raw: unknown): { content: string; replyTo?: { from: "user" | "assistant"; text: string } } | null {
+  if (!Array.isArray(raw)) return null;
+  const r = raw[raw.length - 1] as { role?: unknown; content?: unknown; replyTo?: unknown } | undefined;
+  if (r?.role !== "user" || typeof r.content !== "string" || !r.content.trim()) return null;
+  const q = r.replyTo as { from?: unknown; text?: unknown } | null | undefined;
+  const text = q && typeof q.text === "string" ? q.text.replace(/\s+/g, " ").trim().slice(0, MAX_QUOTE) : "";
+  const from: "user" | "assistant" | null = q?.from === "user" ? "user" : q?.from === "assistant" ? "assistant" : null;
+  const replyTo = text && from ? { from, text } : undefined;
+  return { content: r.content.trim().slice(0, MAX_CHARS), ...(replyTo ? { replyTo } : {}) };
+}
+
 /** Cleans what the page sent into turns the model accepts: text only, alternating, starting and ending with the person. Returns null when there is nothing to answer. */
 export function cleanHistory(raw: unknown): ChatMessage[] | null {
   if (!Array.isArray(raw)) return null;
