@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, BellRing, BookOpen, Coins, Eye, EyeOff, KeyRound, LayoutDashboard, type LucideIcon, Palette, Plug, Scissors, ScanSearch, Search, Settings, ShieldAlert, Target, UserRound, Wallet, Webhook, CircleHelp, TrendingDown, ArrowLeftRight } from "lucide-react";
+import { ArrowDownRight, BellRing, BookOpen, Coins, Eye, EyeOff, KeyRound, LayoutDashboard, type LucideIcon, Palette, Plug, Scissors, ScanSearch, Search, Settings, ShieldAlert, Target, UserRound, Wallet, Webhook, CircleHelp, TrendingDown, ArrowLeftRight, Bot, MessagesSquare } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
   overview: LayoutDashboard, swap: ArrowLeftRight, watch: Eye, alerts: BellRing, scan: ScanSearch, plug: Plug, user: UserRound, settings: Settings, palette: Palette, coins: Coins, eyeoff: EyeOff, bell: BellRing,
-  wallet: Wallet, help: CircleHelp, down: ArrowDownRight, target: Target, shield: ShieldAlert, scissors: Scissors, key: KeyRound, webhook: Webhook, book: BookOpen, trend: TrendingDown,
+  wallet: Wallet, bot: Bot, chat: MessagesSquare, help: CircleHelp, down: ArrowDownRight, target: Target, shield: ShieldAlert, scissors: Scissors, key: KeyRound, webhook: Webhook, book: BookOpen, trend: TrendingDown,
 };
 
 /** One thing the search can open: an entry of the app, something of the person's, or a token. */
@@ -29,7 +29,7 @@ interface Row {
   icon?: string;
   href?: string;
   external?: boolean;
-  action?: "welcome";
+  action?: "welcome" | "agent";
   token?: TokenHit;
 }
 
@@ -102,6 +102,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
   function choose(r: Row) {
     onOpenChange(false);
     if (r.action === "welcome") window.dispatchEvent(new Event("replay:welcome"));
+    if (r.action === "agent") window.dispatchEvent(new Event("replay:agent"));
     else if (r.external && r.href) window.open(r.href, "_blank", "noopener,noreferrer");
     else if (r.href) router.push(r.href);
   }

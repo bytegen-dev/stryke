@@ -1,9 +1,10 @@
 "use client";
 
-import { Wallet, BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
+import { Wallet, BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { AgentChat } from "@/components/AgentChat";
 import { BrandMark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
@@ -24,6 +25,7 @@ const PAGES: { href: string; label: string; Icon: IconComponent; motion: string 
   { href: "/wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
+  { href: "/agent", label: "Agent", Icon: Bot, motion: "ico-bob" },
   { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
   { href: "/connections", label: "Connections", Icon: Plug, motion: "ico-plug" },
   { href: "/account", label: "Account", Icon: UserRound, motion: "ico-bob" },
@@ -38,7 +40,6 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
 ];
 
 const SOON: { label: string; Icon: LucideIcon }[] = [
-  { label: "Ask it", Icon: MessagesSquare },
   { label: "Telegram", Icon: Send },
   { label: "Auto mode", Icon: Bot },
 ];
@@ -221,6 +222,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
         </div>
       </div>
 
+      <AgentChat />
       <ToastHost />
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} initialQuery={searchQuery} />
       <WelcomeDialog open={welcome} onClose={closeWelcome} onAutoOpen={openWelcome} />

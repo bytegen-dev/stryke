@@ -18,7 +18,7 @@ export interface Entry {
   href?: string;
   external?: boolean;
   /** Something other than going to an address: "welcome" shows the intro. */
-  action?: "welcome";
+  action?: "welcome" | "agent";
   /** Which icon to draw (the search page maps these). */
   icon: string;
 }
@@ -30,6 +30,7 @@ export const ENTRIES: Entry[] = [
   page("wallets", "Wallets", "Your wallets and the rules you set for each", "/wallets", "wallet", "watch watched wallets tracked rules"),
   page("trades", "Trades", "What your wallets hold now, and every buy and sell", "/trades", "swap", "positions history buys sells orders"),
   page("alerts", "Alerts", "Everything your rules have told you", "/alerts", "alerts", "notifications history"),
+  page("agent", "Agent", "Name your CoTrader and choose how it speaks", "/agent", "bot", "cotrader personality chat assistant ask character tone"),
   page("calls", "Call scorecard", "How the tokens called in a Telegram chat turned out", "/calls", "scan", "telegram chat calls callers score export"),
   page("connections", "Connections", "Agents and services, API keys and webhooks", "/connections", "plug", "integrations"),
   page("account", "Account", "How you signed in, your plan and your wallet", "/account", "user", "profile sign out logout plan"),
@@ -46,6 +47,7 @@ export const ENTRIES: Entry[] = [
   { id: "add-wallet", group: "Do", title: "Add a wallet", text: "The wallet you trade with, or one you wish to track", href: "/wallets?add=1", icon: "wallet", keywords: "watch track connect new address" },
   { id: "upload-chat", group: "Do", title: "Upload a Telegram chat", text: "Score the calls made in a chat export", href: "/calls", icon: "scan", keywords: "scorecard result.json export" },
   { id: "turn-on", group: "Do", title: "Turn on notifications", text: "So an alert reaches you when the app is closed", href: "/settings", icon: "bell", keywords: "push enable" },
+  { id: "chat", group: "Do", title: "Chat with your CoTrader", text: "Ask about your wallets, positions, trades and alerts", action: "agent", icon: "chat", keywords: "ask question assistant agent talk" },
   { id: "intro", group: "Do", title: "Show the intro", text: "The short tour of what the CoTrader does", action: "welcome", icon: "help", keywords: "tour welcome help what is here onboarding" },
   { id: "sign-out", group: "Do", title: "Sign out", text: "End this session", href: "/account", icon: "user", keywords: "log out logout" },
 

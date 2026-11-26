@@ -95,6 +95,21 @@ export const SCHEMA: string[] = [
     created_at  timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS push_subscriptions_account_idx ON push_subscriptions (account_id)`,
+  // How the person has set up their CoTrader (its name, tone and a note on how they like to be spoken to), and how many messages they have sent it today.
+  `CREATE TABLE IF NOT EXISTS agent_profiles (
+    account_id  text PRIMARY KEY REFERENCES accounts (id),
+    name        text NOT NULL,
+    tone        text NOT NULL,
+    personality text NOT NULL DEFAULT '',
+    updated_at  timestamptz NOT NULL DEFAULT now()
+  )`,
+  `ALTER TABLE agent_profiles ADD COLUMN IF NOT EXISTS logo text NOT NULL DEFAULT ''`,
+  `CREATE TABLE IF NOT EXISTS agent_usage (
+    account_id  text NOT NULL REFERENCES accounts (id),
+    day         text NOT NULL,
+    messages    integer NOT NULL DEFAULT 0,
+    PRIMARY KEY (account_id, day)
+  )`,
   // Sign-in messages carry a nonce that works once: it is recorded here when used, until it would have expired anyway.
   `CREATE TABLE IF NOT EXISTS auth_nonces (
     nonce       text PRIMARY KEY,

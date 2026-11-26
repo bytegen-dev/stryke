@@ -1,0 +1,227 @@
+"use client";
+
+import { Eraser, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AgentLogo } from "@/components/AgentLogo";
+import { MarkLoader } from "@/components/MarkLoader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+/** The event that opens the chat from anywhere (the Agent screen, search). */
+export const AGENT_EVENT = "replay:agent";
+/** Sent when the profile is saved, so the button and the panel pick up the new name and picture. */
+export const AGENT_PROFILE_EVENT = "replay:agent-profile";
+
+interface Turn {
+  role: "user" | "assistant";
+  content: string;
+  /** What it looked at to answer, for a small line under the answer. */
+  looked?: string[];
+  failed?: boolean;
+}
+
+const POS_KEY = "replay:agent-pos";
+const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts" };
+const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
+
+/** The panel's size on a wide screen, to keep it inside the window when it is dragged. */
+const PANEL_W = 384;
+const EDGE = 8;
+
+function readPos(): { x: number; y: number } | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(POS_KEY) ?? "null") as { x?: unknown; y?: unknown } | null;
+    return raw && typeof raw.x === "number" && typeof raw.y === "number" ? { x: raw.x, y: raw.y } : null;
+  } catch {
+    return null;
+  }
+}
+
+const clamp = (p: { x: number; y: number }) => ({ x: Math.min(Math.max(EDGE, p.x), Math.max(EDGE, window.innerWidth - PANEL_W - EDGE)), y: Math.min(Math.max(EDGE, p.y), Math.max(EDGE, window.innerHeight - 120)) });
+
+/**
+ * The chat with the person's CoTrader: a button in the corner that opens a panel they can drag anywhere on a wide screen (on a phone it is a sheet over the page). It
+ * stays open and keeps the conversation while they move between screens. Everything it knows comes from the server, which lets it only read.
+ */
+export function AgentChat() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("CoTrader");
+  const [logo, setLogo] = useState("");
+  const [left, setLeft] = useState<number | null>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [wide, setWide] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const loaded = useRef(false);
+
+  const show = useCallback(() => setOpen(true), []);
+  useEffect(() => {
+    window.addEventListener(AGENT_EVENT, show);
+    return () => window.removeEventListener(AGENT_EVENT, show);
+  }, [show]);
+
+  // Wide screens can drag the panel; a phone gets the sheet. The saved place is read once the browser is there.
+  useEffect(() => {
+    const q = window.matchMedia("(min-width: 768px)");
+    const sync = () => setWide(q.matches);
+    const id = setTimeout(() => {
+      sync();
+      const saved = readPos();
+      if (saved) setPos(clamp(saved));
+    }, 0);
+    q.addEventListener("change", sync);
+    const onResize = () => setPos((p) => (p ? clamp(p) : p));
+    window.addEventListener("resize", onResize);
+    return () => {
+      clearTimeout(id);
+      q.removeEventListener("change", sync);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  // What it is called, its picture and how many messages are left: asked when the app opens, and again when the Agent screen saves a change.
+  useEffect(() => {
+    const load = () =>
+      fetch("/api/agent", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { profile?: { name?: string; logo?: string }; left?: number } | null) => {
+          if (j?.profile?.name) setName(j.profile.name);
+          if (j?.profile) setLogo(j.profile.logo ?? "");
+          if (typeof j?.left === "number") setLeft(j.left);
+        })
+        .catch(() => {});
+    if (!loaded.current) {
+      loaded.current = true;
+      void load();
+    }
+    window.addEventListener(AGENT_PROFILE_EVENT, load);
+    return () => window.removeEventListener(AGENT_PROFILE_EVENT, load);
+  }, []);
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [turns, busy, open]);
+
+  async function send(message: string) {
+    const content = message.trim();
+    if (!content || busy) return;
+    const next: Turn[] = [...turns, { role: "user", content }];
+    setTurns(next);
+    setText("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: next.filter((t) => !t.failed).map(({ role, content: c }) => ({ role, content: c })) }) });
+      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string };
+      if (typeof j.left === "number") setLeft(j.left);
+      if (res.ok && j.reply) setTurns([...next, { role: "assistant", content: j.reply, looked: j.looked }]);
+      else setTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
+    } catch {
+      setTurns([...next, { role: "assistant", content: "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startDrag(e: React.PointerEvent<HTMLDivElement>) {
+    if (!wide || (e.target as HTMLElement).closest("button")) return;
+    const box = e.currentTarget.parentElement!.getBoundingClientRect();
+    drag.current = { dx: e.clientX - box.left, dy: e.clientY - box.top };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function moveDrag(e: React.PointerEvent<HTMLDivElement>) {
+    if (drag.current) setPos(clamp({ x: e.clientX - drag.current.dx, y: e.clientY - drag.current.dy }));
+  }
+  function endDrag() {
+    if (!drag.current) return;
+    drag.current = null;
+    try {
+      if (pos) localStorage.setItem(POS_KEY, JSON.stringify(pos));
+    } catch {
+      /* the place just is not remembered */
+    }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="cut-btn cut-btn-solid fixed bottom-4 right-4 z-40 inline-flex h-12 items-center gap-2 px-5 text-sm font-bold md:bottom-6 md:right-6">
+        <AgentLogo logo={logo} className="size-6" /> Ask {name}
+      </button>
+    );
+  }
+
+  const placed = wide && pos ? { left: pos.x, top: pos.y } : undefined;
+  return (
+    <div
+      role="dialog"
+      aria-label={`Chat with ${name}`}
+      style={placed}
+      className={cn("fixed z-40 flex flex-col border border-primary/50 bg-card", placed ? "h-[min(34rem,calc(100dvh-4rem))] w-96" : "inset-x-4 bottom-4 top-20 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(34rem,calc(100dvh-6rem))] md:w-96")}
+    >
+      <div onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} className={cn("flex items-center gap-2 border-b border-border px-4 py-3", wide && "cursor-grab touch-none active:cursor-grabbing")}>
+        <AgentLogo logo={logo} className="size-8" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-bold">{name}</h2>
+          {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
+        </div>
+        {turns.length > 0 && (
+          <button type="button" onClick={() => setTurns([])} aria-label="Clear the conversation" title="Clear the conversation" className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+            <Eraser className="size-4" aria-hidden />
+          </button>
+        )}
+        <button type="button" onClick={() => setOpen(false)} aria-label="Close the chat" className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+          <X className="size-4" aria-hidden />
+        </button>
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {turns.length === 0 ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm leading-relaxed text-muted-foreground">Ask about your wallets, positions, trades or alerts. {name} looks at what the app has read and answers in plain words.</p>
+            <div className="flex flex-col items-start gap-2">
+              {ASKS.map((a) => (
+                <button key={a} type="button" onClick={() => void send(a)} className="border border-border bg-secondary px-3 py-2 text-left text-sm transition-colors hover:border-primary/50">
+                  {a}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          turns.map((t, i) => (
+            <div key={i} className={cn("flex max-w-[88%] flex-col gap-1", t.role === "user" ? "self-end" : "self-start")}>
+              <p className={cn("whitespace-pre-wrap break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "border-primary/30 bg-primary/15" : t.failed ? "border-destructive/50 bg-destructive/10" : "border-border bg-secondary")}>{t.content}</p>
+              {t.looked && t.looked.length > 0 && <p className="px-1 text-xs text-muted-foreground">Looked at your {[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}</p>}
+            </div>
+          ))
+        )}
+        {busy && (
+          <p className="flex items-center gap-2 self-start text-xs text-muted-foreground" role="status">
+            <MarkLoader className="size-4" /> {name} is looking
+          </p>
+        )}
+        <div ref={end} />
+      </div>
+
+      <form
+        className="border-t border-border p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(text);
+        }}
+      >
+        {/* The box and the button meet with no gap, as in Replay's forms. */}
+        <div className="flex">
+          <div className="cut-bl h-11 min-w-0 flex-1">
+            <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask a question" aria-label="Your message" maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0" />
+          </div>
+          <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-tr cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
+            Send
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
