@@ -24,7 +24,7 @@ export async function PUT(request: Request) {
   if (!baseUrl) return fail("Use the https address of your provider, for example https://openrouter.ai/api/v1.", 400);
   if (!(await resolvesPublic(new URL(baseUrl).hostname))) return fail("That address can't be reached. Check it and try again.", 400);
   const model = typeof body.model === "string" ? body.model.trim().slice(0, 120) : "";
-  if (!model || /\s/.test(model)) return fail("Enter the model's name, for example nousresearch/hermes-3-llama-3.1-405b.", 400);
+  if (!model || /\s/.test(model)) return fail("Enter the model's name, for example nvidia/nemotron-3-ultra-550b-a55b:free.", 400);
 
   const { agent } = getStores();
   const existing = await agent.getProvider(account.id);

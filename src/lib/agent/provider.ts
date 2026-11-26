@@ -2,17 +2,18 @@ import type { Complete, Message, ModelRequest, ModelTurn, ToolCall } from "./cha
 
 /**
  * Where the CoTrader's words come from. Any service that speaks the common chat-completions format with tools will do, so the model can be changed without touching
- * the app. The default is a free Hermes model on OpenRouter: it needs an OpenRouter key (free to make) and costs nothing per message.
+ * the app. The default is a free model on OpenRouter (an NVIDIA Nemotron: the free Hermes one there was withdrawn, and the Hermes that is left does not take tools): it
+ * needs an OpenRouter key (free to make) and costs nothing per message. Free models come and go, so a person can name another one in Chat connection.
  *
  *   AGENT_API_KEY    the provider's key; OPENROUTER_API_KEY is read too. Without one the chat says it is not available.
  *   AGENT_BASE_URL   default https://openrouter.ai/api/v1. The Nous Portal is https://inference-api.nousresearch.com/v1.
- *   AGENT_MODEL      default nousresearch/hermes-3-llama-3.1-405b:free.
+ *   AGENT_MODEL      default nvidia/nemotron-3-ultra-550b-a55b:free.
  */
 
 export const DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
 /** OpenRouter, where "Connect OpenRouter" sends the chat of a person who connects their own account there. */
 export const OPENROUTER_URL = DEFAULT_BASE_URL;
-export const DEFAULT_MODEL = "nousresearch/hermes-3-llama-3.1-405b:free";
+export const DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
 
 export interface ProviderConfig {
   apiKey: string;
@@ -30,9 +31,12 @@ export function providerFromEnv(env: Record<string, string | undefined> = proces
 /** The provider answered with an error, or could not be reached. `status` is its HTTP status, or 0. */
 export class ProviderError extends Error {
   status: number;
-  constructor(status: number) {
+  /** The start of what the provider said was wrong (its own words, never what was sent), for the server's log. */
+  detail: string;
+  constructor(status: number, detail = "") {
     super(`the model provider answered ${status}`);
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -104,7 +108,7 @@ export function openAiCompatible(config: ProviderConfig, fetcher: typeof fetch =
     } catch {
       throw new ProviderError(0);
     }
-    if (!res.ok) throw new ProviderError(res.status);
+    if (!res.ok) throw new ProviderError(res.status, (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300));
     return fromWire(await res.json().catch(() => null));
   };
 }

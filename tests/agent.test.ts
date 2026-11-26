@@ -135,11 +135,11 @@ test("a model that keeps asking for tools is stopped, and a refusal is answered 
   assert.ok((await chat(empty, DEFAULT_PROFILE, [{ role: "user", content: "x" }], ctx())).reply.length > 0);
 });
 
-test("the provider is read from the environment: a key is needed, and the free Hermes model on OpenRouter is the default", () => {
+test("the provider is read from the environment: a key is needed, and a free model on OpenRouter is the default", () => {
   assert.equal(providerFromEnv({}), null);
   assert.equal(providerFromEnv({ AGENT_API_KEY: "  " }), null);
   assert.deepEqual(providerFromEnv({ OPENROUTER_API_KEY: "k" }), { apiKey: "k", baseUrl: DEFAULT_BASE_URL, model: DEFAULT_MODEL });
-  assert.match(DEFAULT_MODEL, /hermes.*:free$/);
+  assert.match(DEFAULT_MODEL, /:free$/);
   assert.deepEqual(providerFromEnv({ AGENT_API_KEY: "a", OPENROUTER_API_KEY: "b", AGENT_BASE_URL: "https://x.test/v1/", AGENT_MODEL: "m" }), { apiKey: "a", baseUrl: "https://x.test/v1", model: "m" });
 });
 

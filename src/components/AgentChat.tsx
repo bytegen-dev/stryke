@@ -29,7 +29,7 @@ export interface Turn {
   looked?: string[];
   failed?: boolean;
   /** A failed answer that connecting an account fixes: the link under it says which. */
-  setup?: "connect" | "reconnect";
+  setup?: "connect" | "reconnect" | "model";
 }
 
 const NONE: Turn[] = [];
@@ -88,7 +88,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked }]);
         onReply?.(j.reply);
       }
-      else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" ? j.setup : undefined }]);
+      else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" || j.setup === "model" ? j.setup : undefined }]);
     } catch {
       onTurns([...next, { role: "assistant", content: "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
     } finally {
@@ -116,7 +116,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
               <p className={cn("whitespace-pre-wrap break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "border-primary/30 bg-primary/15" : t.failed ? "border-destructive/50 bg-destructive/10" : "border-border bg-secondary")}>{t.content}</p>
               {t.setup && onSetup && (
                 <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
-                  {t.setup === "connect" ? "Connect OpenRouter" : "Reconnect your account"}
+                  {t.setup === "connect" ? "Connect OpenRouter" : t.setup === "model" ? "Choose another model" : "Reconnect your account"}
                 </button>
               )}
               {t.looked && t.looked.length > 0 && <p className="px-1 text-xs text-muted-foreground">Looked at your {[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}</p>}
