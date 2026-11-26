@@ -2,6 +2,9 @@
 export const DOCS = "https://replay.bytegen.dev/docs";
 export const docsUrl = (path = "") => `${DOCS}${path}`;
 
+/** Replay's recap for a wallet: it opens straight into that wallet's scan, what it made and what every sell left on the table. */
+export const recapUrl = (wallet: string) => `https://replay.bytegen.dev/recap?wallet=${encodeURIComponent(wallet)}`;
+
 export const DOC_PAGES = {
   overview: docsUrl("/cotrader"),
   safety: docsUrl("/cotrader/safety"),

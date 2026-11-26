@@ -31,3 +31,28 @@ test("the market cap at a price scales today's cap by the price", () => {
   assert.equal(marketCapAt(0.25, undefined), null);
   assert.equal(marketCapAt(0.25, { priceUsd: null, marketCap: 500_000 }), null);
 });
+
+import { briefsFromAssets } from "../src/lib/tokens/metadata.ts";
+
+test("a token with no pool gets its name, ticker and picture from its own metadata", () => {
+  const briefs = briefsFromAssets([
+    { id: A, content: { metadata: { name: "  Dead  coin ", symbol: "DEAD" }, links: { image: "https://example.com/a.png" } } },
+    { id: B, content: { metadata: { name: "", symbol: "" } } },
+    null,
+  ]);
+  assert.deepEqual(Object.keys(briefs), [A]);
+  assert.equal(briefs[A].name, "Dead coin");
+  assert.equal(briefs[A].symbol, "DEAD");
+  assert.equal(briefs[A].logo, "https://example.com/a.png");
+  assert.equal(briefs[A].priceUsd, null);
+});
+
+import { quotesFromPairs } from "../src/lib/tokens/quotes.ts";
+
+test("a quote is the deepest pool's price, and a pool with no real liquidity is not a price", () => {
+  const live: DexPair = { ...pair(A, "AAA", "0.5", 500_000), liquidity: { usd: 5000 } };
+  const dead: DexPair = { ...pair(B, "BBB", "0.001", 100), liquidity: { usd: 3 } };
+  const q = quotesFromPairs([live, dead], [A, B]);
+  assert.equal(q.get(A), 0.5);
+  assert.equal(q.has(B), false);
+});

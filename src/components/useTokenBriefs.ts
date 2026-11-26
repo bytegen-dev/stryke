@@ -13,7 +13,6 @@ export function useTokenBriefs(mints: string[]): Record<string, TokenBrief> {
     const todo = key.split(",").filter((m) => m && !asked.current.has(m));
     if (todo.length === 0) return;
     todo.forEach((m) => asked.current.add(m));
-    let alive = true;
     void (async () => {
       for (let i = 0; i < todo.length; i += BATCH_MAX) {
         const chunk = todo.slice(i, i + BATCH_MAX);
@@ -24,15 +23,12 @@ export function useTokenBriefs(mints: string[]): Record<string, TokenBrief> {
             continue;
           }
           const j = (await res.json()) as { tokens: Record<string, TokenBrief> };
-          if (alive) setBriefs((prev) => ({ ...prev, ...j.tokens }));
+          setBriefs((prev) => ({ ...prev, ...j.tokens })); // kept even if the effect has re-run since (strict mode runs it twice on mount)
         } catch {
           chunk.forEach((m) => asked.current.delete(m));
         }
       }
     })();
-    return () => {
-      alive = false;
-    };
   }, [key]);
 
   return briefs;

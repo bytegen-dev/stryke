@@ -27,7 +27,7 @@ const page = (id: string, title: string, text: string, href: string, icon: strin
 
 export const ENTRIES: Entry[] = [
   page("overview", "Overview", "Where your watched wallets stand right now", "/dashboard", "overview", "home dashboard balance today"),
-  page("watch", "Watch", "Your wallets and the rules you set for each", "/watch", "watch", "wallets tracked rules"),
+  page("wallets", "Wallets", "Your wallets and the rules you set for each", "/wallets", "wallet", "watch watched wallets tracked rules"),
   page("trades", "Trades", "What your wallets hold now, and every buy and sell", "/trades", "swap", "positions history buys sells orders"),
   page("alerts", "Alerts", "Everything your rules have told you", "/alerts", "alerts", "notifications history"),
   page("calls", "Call scorecard", "How the tokens called in a Telegram chat turned out", "/calls", "scan", "telegram chat calls callers score export"),
@@ -43,17 +43,17 @@ export const ENTRIES: Entry[] = [
   { id: "popups", group: "Settings", title: "Pop-ups and sound", text: "Messages in the corner of the screen, and the sound with them", href: "/settings", icon: "bell", keywords: "toast in-app alerts volume mute audio chime" },
   { id: "notifications", group: "Settings", title: "Notifications", text: "Get an alert on this device, even when the app is closed", href: "/settings", icon: "bell", keywords: "push alerts phone test" },
 
-  { id: "add-wallet", group: "Do", title: "Add a wallet", text: "The wallet you trade with, or one you wish to track", href: "/watch?add=1", icon: "wallet", keywords: "watch track connect new address" },
+  { id: "add-wallet", group: "Do", title: "Add a wallet", text: "The wallet you trade with, or one you wish to track", href: "/wallets?add=1", icon: "wallet", keywords: "watch track connect new address" },
   { id: "upload-chat", group: "Do", title: "Upload a Telegram chat", text: "Score the calls made in a chat export", href: "/calls", icon: "scan", keywords: "scorecard result.json export" },
   { id: "turn-on", group: "Do", title: "Turn on notifications", text: "So an alert reaches you when the app is closed", href: "/settings", icon: "bell", keywords: "push enable" },
   { id: "intro", group: "Do", title: "Show the intro", text: "The short tour of what the CoTrader does", action: "welcome", icon: "help", keywords: "tour welcome help what is here onboarding" },
   { id: "sign-out", group: "Do", title: "Sign out", text: "End this session", href: "/account", icon: "user", keywords: "log out logout" },
 
-  { id: "stop", group: "Rules", title: "Stop alert", text: "Tell me when a token is down this much from what I put in", href: "/watch", icon: "down", keywords: "loss rule percent" },
-  { id: "giveback", group: "Rules", title: "Give-back alert", text: "Tell me when a token falls this far from its best profit", href: "/watch", icon: "down", keywords: "drawdown rule peak" },
-  { id: "target", group: "Rules", title: "Daily profit target", text: "Tell me when today's result reaches this", href: "/watch", icon: "target", keywords: "goal rule" },
-  { id: "loss-limit", group: "Rules", title: "Daily loss limit", text: "Tell me when today's loss reaches this", href: "/watch", icon: "shield", keywords: "max loss rule" },
-  { id: "trim", group: "Rules", title: "Trim plan", text: "Take profit in steps, at gains you choose", href: "/watch", icon: "scissors", keywords: "take profit sell levels rule" },
+  { id: "stop", group: "Rules", title: "Stop alert", text: "Tell me when a token is down this much from what I put in", href: "/wallets", icon: "down", keywords: "loss rule percent" },
+  { id: "giveback", group: "Rules", title: "Give-back alert", text: "Tell me when a token falls this far from its best profit", href: "/wallets", icon: "down", keywords: "drawdown rule peak" },
+  { id: "target", group: "Rules", title: "Daily profit target", text: "Tell me when today's result reaches this", href: "/wallets", icon: "target", keywords: "goal rule" },
+  { id: "loss-limit", group: "Rules", title: "Daily loss limit", text: "Tell me when today's loss reaches this", href: "/wallets", icon: "shield", keywords: "max loss rule" },
+  { id: "trim", group: "Rules", title: "Trim plan", text: "Take profit in steps, at gains you choose", href: "/wallets", icon: "scissors", keywords: "take profit sell levels rule" },
 
   { id: "merrymen", group: "Connections", title: "Merrymen", text: "Auto mode: an agent trades for you inside limits you sign (coming soon)", href: "/connections", icon: "plug", keywords: "agent auto trading" },
   { id: "claude", group: "Connections", title: "Claude", text: "Ask Claude about your wallets and alerts (coming soon)", href: "/connections", icon: "plug", keywords: "ai agent anthropic" },

@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // The local development database is loaded only when it is used (never in production), so it is not bundled with the app.
   serverExternalPackages: ["@electric-sql/pglite"],
+  async redirects() {
+    // The Watch screen is now Wallets: old links, bookmarks and notifications from before the rename still arrive.
+    return [{ source: "/watch", destination: "/wallets", permanent: true }];
+  },
   async headers() {
     return [
       // The service worker is always fetched fresh, so a new version takes over at once.

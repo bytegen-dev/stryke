@@ -114,7 +114,7 @@ export function AlertsPanel() {
             empty={
               data.watches.length === 0 ? (
                 <>
-                  <Link href="/watch?add=1" className="font-bold text-primary underline-offset-4 hover:underline">Add a wallet</Link> and set your rules. Alerts show here when one is met.
+                  <Link href="/wallets?add=1" className="font-bold text-primary underline-offset-4 hover:underline">Add a wallet</Link> and set your rules. Alerts show here when one is met.
                 </>
               ) : (
                 "When one of your rules is met, or a watched wallet opens a new position, it shows here."

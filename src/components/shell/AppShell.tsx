@@ -1,12 +1,12 @@
 "use client";
 
-import { BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
+import { Wallet, BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
-import { AnimatedEye, Kbd, type IconComponent } from "@/components/kit/kit";
+import { Kbd, type IconComponent } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { ShellSkeleton } from "@/components/skeletons";
 import { SignInScreen } from "@/components/SignInScreen";
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
 const PAGES: { href: string; label: string; Icon: IconComponent; motion: string }[] = [
   { href: "/dashboard", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
-  { href: "/watch", label: "Watch", Icon: AnimatedEye, motion: "eye-idle" },
+  { href: "/wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },

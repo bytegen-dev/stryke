@@ -193,7 +193,7 @@ export function TokenPanel({ mint }: { mint: string }) {
 
       {t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} /> : <PriceChart mint={mint} symbol={t.symbol} />}
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Layers} label="Market cap" value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? `${fmtCompactUsd(t.fdv)} fully diluted` : undefined} />
         <StatTile icon={Wallet} label="Liquidity" value={fmtCompactUsd(t.liquidityUsd)} hint={`${t.pools} pool${t.pools === 1 ? "" : "s"}`} />
         <StatTile icon={TrendingUp} label="24h volume" value={fmtCompactUsd(t.volume24h)} />

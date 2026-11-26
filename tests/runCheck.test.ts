@@ -129,3 +129,19 @@ test("the time zone the page sends is remembered for the checks that run without
   await runCheck(current, w.deps(NOW + 100), { minGapSeconds: 0 }); // a scheduler run: no offset given
   assert.equal((await watches.get(account.id, watch.id))?.utcOffsetMinutes, 120);
 });
+
+test("two accounts watching the same wallet end up with the same figures: syncing one syncs the other's copy", async () => {
+  const w = world();
+  const { watches } = getStores();
+  const a = await watches.add((await getStores().accounts.upsertByWallet(`twin-a-${Math.random()}`)).id, W, {}, "SOL");
+  const b = await watches.add((await getStores().accounts.upsertByWallet(`twin-b-${Math.random()}`)).id, W, {}, "SOL");
+  if (!a.ok || !b.ok) throw new Error("could not add the watches");
+  const r = await runCheck(a.watch, w.deps(), { minGapSeconds: 0 });
+  assert.equal(r.error, undefined);
+  const copy = await watches.get(b.watch.accountId, b.watch.id);
+  assert.ok(copy?.state, "the other account's copy was synced too");
+  assert.equal(copy!.state!.checkedAt, NOW);
+  const mine = await watches.get(a.watch.accountId, a.watch.id);
+  assert.deepEqual(copy!.view, mine!.view);
+  assert.equal(copy!.state!.solBalance ?? null, mine!.state!.solBalance ?? null);
+});

@@ -1,3 +1,4 @@
+import { pnlRanges, type PnlRange } from "./pnl.ts";
 import type { Rules } from "../cotrader/rules.ts";
 import type { PositionView, Watch } from "./types.ts";
 
@@ -11,6 +12,8 @@ export interface PublicWatch {
   rules: Rules;
   view: PositionView[];
   resultToday: number;
+  /** What it made over the last 24 hours, 7 days and 30 days, in its unit (see pnl.ts). */
+  pnl: Record<PnlRange, number>;
   /** When it was last checked (seconds since 1970), or null if never. */
   checkedAt: number | null;
   /** When the wallet last traded or received something (seconds since 1970), or null if nothing has been read. */
@@ -26,4 +29,8 @@ const lastActivity = (w: Watch): number | null => {
   return times.length ? Math.max(...times) : null;
 };
 
-export const toPublic = (w: Watch): PublicWatch => ({ id: w.id, wallet: w.wallet, name: w.name, unit: w.unit, rules: w.rules, view: w.view, resultToday: w.resultToday, checkedAt: w.state?.checkedAt ?? null, lastActivityAt: lastActivity(w), solBalance: w.state?.solBalance ?? null, usdcBalance: w.state?.usdcBalance ?? null });
+/**
+ * What a screen is told about a watch. Everything in it is a function of what was stored at the last sync, the P&L windows included: they end at the time of that sync, not
+ * at the time of the request (there is no time argument, so `list.map(toPublic)` cannot pass an index in its place), so every screen shows the same figures for a wallet until the next sync, and a figure never moves just because time passed.
+ */
+export const toPublic = (w: Watch): PublicWatch => ({ id: w.id, wallet: w.wallet, name: w.name, unit: w.unit, rules: w.rules, view: w.view, resultToday: w.resultToday, pnl: pnlRanges(w.state?.trades ?? [], w.state?.receives ?? [], w.view, w.state?.checkedAt ?? Math.floor(Date.now() / 1000)), checkedAt: w.state?.checkedAt ?? null, lastActivityAt: lastActivity(w), solBalance: w.state?.solBalance ?? null, usdcBalance: w.state?.usdcBalance ?? null });

@@ -205,3 +205,24 @@ test("a small real buy is watched even in a small wallet, while a free airdrop o
   const out = await checkWallet(newWatch({}), deps(c, m));
   assert.deepEqual(out.view.map((v) => v.mint), [SMALL]);
 });
+
+test("quotes price every position at once, and the slow candles are only asked about when the quotes fail", async () => {
+  const c = chain([BUY]);
+  const m = market({ [COIN]: 0.2 });
+  const base = { ...deps(c, m), quotes: async (mints: string[]) => new Map(mints.map((x) => [x, x === SOL_MINT ? 100 : 0.2] as [string, number])) };
+  const first = await checkWallet(newWatch(), base, { minBoughtSol: 0.001 });
+  assert.equal(first.view[0].value, 2); // 1000 tokens at 0.2 dollars, 100 dollars a SOL
+  assert.deepEqual(m.calls, [], "no candle lookup when the quotes answered");
+
+  const failing = { ...deps(chain([BUY]), market({ [COIN]: 0.2 })), quotes: async () => { throw new Error("down"); } };
+  const second = await checkWallet(newWatch(), failing, { minBoughtSol: 0.001 });
+  assert.equal(second.view[0].value, 2); // priced from candles instead
+});
+
+test("a token the quotes do not know has no price, and its candles are not asked for", async () => {
+  const m = market({ [COIN]: 0.2 });
+  const d = { ...deps(chain([BUY]), m), quotes: async (mints: string[]) => new Map(mints.filter((x) => x === SOL_MINT).map((x) => [x, 100] as [string, number])) };
+  const out = await checkWallet(newWatch(), d, { minBoughtSol: 0.001 });
+  assert.equal(out.view[0].value, null);
+  assert.ok(!m.calls.includes(COIN));
+});

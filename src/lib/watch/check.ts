@@ -27,6 +27,8 @@ export interface CheckDeps {
   balance?: (wallet: string) => Promise<number | null>;
   /** The wallet's USDC balance in dollars, or null when it could not be read. Optional like `balance`. */
   usdc?: (wallet: string) => Promise<number | null>;
+  /** Current dollar prices of many tokens at once (SOL included), for the ones it knows. Quick, so it is used first; `prices` is only asked about a token it does not know. */
+  quotes?: (mints: string[]) => Promise<Map<string, number>>;
   /** Seconds since 1970. */
   now: () => number;
 }
@@ -42,6 +44,8 @@ export interface CheckOptions {
   maxPriced?: number;
   /** The most trades kept for a wallet. Default 3000. */
   maxTrades?: number;
+  /** How long, in milliseconds, a check may spend pricing positions. Past it, the rest keep the value they had at the last check. Default 30000. */
+  budgetMs?: number;
 }
 
 export interface CheckOutcome {
@@ -76,6 +80,7 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   const minBought = opts.minBoughtSol ?? 0.002;
   const maxPriced = opts.maxPriced ?? 15;
   const maxTrades = opts.maxTrades ?? 3000;
+  const pricingUntil = Date.now() + (opts.budgetMs ?? 30_000);
   const offset = opts.utcOffsetMinutes ?? 0;
   const baseline = watch.state === null;
 
@@ -87,8 +92,10 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   const needsSolHistory = parsed.trades.some((t) => t.usd !== undefined);
   const fresh = parsed.trades;
   const soldFrom = needsSolHistory ? Math.min(...fresh.filter((t) => t.usd !== undefined).map((t) => t.time)) : now;
-  const solSeries = await deps.prices(SOL_MINT, Math.min(soldFrom, now - 6 * 3600), now);
-  const solNow = latest(solSeries, now);
+  // The SOL price history is only needed to turn stablecoin trades into SOL; for the price now, the quick quote is enough.
+  const solQuote = deps.quotes ? ((await deps.quotes([SOL_MINT]).catch(() => new Map<string, number>())).get(SOL_MINT) ?? null) : null;
+  const solSeries = needsSolHistory || solQuote === null ? await deps.prices(SOL_MINT, Math.min(soldFrom, now - 6 * 3600), now) : null;
+  const solNow = solQuote ?? latest(solSeries, now);
   const dropped: Dropped = { ...parsed.dropped };
   const newTrades: Trade[] = needsSolHistory ? await inSol(fresh, async (t) => (solSeries ? priceAt(solSeries.candles, t) : null), dropped) : fresh;
 
@@ -97,16 +104,37 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   const receives: Receive[] = merge(watch.state?.receives ?? [], parsed.receives).sort((a, b) => b.time - a.time).slice(0, maxTrades);
   const { positions, realized } = openPositions(trades, receives);
 
-  // 4. Their value now, in SOL: the largest costs first, as many as the budget allows.
+  // 4. Their value now, in SOL. One quick quote for every position first; a token it does not know is priced from its candles, the largest costs first, as many as the budget allows.
+  //    If the quotes could not be had at all, every position is priced from its candles. If they could, a token they do not know has no live pool and so no price: its candles
+  //    would be no better and take seconds each, so they are not asked for.
+  let quoted = new Map<string, number>();
+  let quotesOk = false;
+  if (deps.quotes && solNow !== null) {
+    try {
+      quoted = await deps.quotes(positions.map((p) => p.mint));
+      quotesOk = true;
+    } catch {
+      /* fall back below */
+    }
+  }
   const view: PositionView[] = [];
   const values = new Map<string, number>();
   let priced = 0;
   for (const p of positions) {
     let value: number | null = null;
-    if (solNow !== null && priced < maxPriced) {
+    const quote = quoted.get(p.mint);
+    if (solNow !== null && quote !== undefined) {
+      value = (p.tokens * quote) / solNow;
+    } else if (quotesOk) {
+      // No live pool: no price.
+    } else if (solNow !== null && priced < maxPriced && Date.now() < pricingUntil) {
       priced++;
       const usd = latest(await deps.prices(p.mint, now - 6 * 3600, now), now);
       if (usd !== null) value = (p.tokens * usd) / solNow;
+    } else if (solNow !== null && Date.now() >= pricingUntil) {
+      // Out of time: this position is not priced again now, so it keeps what it was worth at the last check (scaled to the tokens held), not "No price".
+      const before = watch.view.find((v) => v.mint === p.mint);
+      if (before && before.value !== null && before.tokens > 0) value = (before.value * p.tokens) / before.tokens;
     }
     // Dust and worthless airdrops are not watched: they would only be noise.
     if (Math.max(p.cost, value ?? 0) < (p.free ? minPosition : minBought)) continue;
