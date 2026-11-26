@@ -45,10 +45,11 @@ export interface ChatResult {
   looked: string[];
 }
 
-export async function chat(complete: Complete, profile: AgentProfile, history: ChatMessage[], ctx: ToolContext): Promise<ChatResult> {
+/** `userName` is how the person asked to be called ("" when they have not chosen one). */
+export async function chat(complete: Complete, profile: AgentProfile, history: ChatMessage[], ctx: ToolContext, userName = ""): Promise<ChatResult> {
   const messages: Message[] = history.map((m) => ({ role: m.role, content: m.content }));
   const looked: string[] = [];
-  const system = systemPrompt(profile);
+  const system = systemPrompt(profile, userName);
   for (let step = 0; step < MAX_STEPS; step++) {
     const turn = await complete({ system, messages, tools: TOOLS });
     if (turn.refused) return { reply: "I can't help with that one. Ask me about your wallets, positions, trades or alerts.", looked };

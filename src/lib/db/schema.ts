@@ -23,6 +23,9 @@ export const SCHEMA: string[] = [
     balance     integer NOT NULL DEFAULT 0 CHECK (balance >= 0),
     created_at  timestamptz NOT NULL DEFAULT now()
   )`,
+  // How the person is known: the name they chose to be called (the CoTraders use it) and their picture. Empty means none chosen: the wallet's short address and its generated picture.
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS display_name text NOT NULL DEFAULT ''`,
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS avatar text NOT NULL DEFAULT ''`,
   `CREATE TABLE IF NOT EXISTS credit_entries (
     id          bigserial PRIMARY KEY,
     account_id  text NOT NULL REFERENCES accounts (id),

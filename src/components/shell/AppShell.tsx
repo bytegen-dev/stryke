@@ -1,6 +1,7 @@
 "use client";
 
-import { Wallet, BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
+import { UserAvatar } from "@/components/UserAvatar";
+import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
@@ -8,7 +9,6 @@ import { AgentChat } from "@/components/AgentChat";
 import { BrandMark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
-import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { ShellSkeleton } from "@/components/skeletons";
 import { SignInScreen } from "@/components/SignInScreen";
 import { SearchDialog } from "@/components/SearchDialog";
@@ -45,6 +45,7 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
 const SOON: { label: string; Icon: LucideIcon }[] = [
   { label: "Telegram", Icon: Send },
   { label: "Auto mode", Icon: Bot },
+  { label: "Rooms", Icon: DoorOpen },
 ];
 
 /** The sidebar's foot: who is signed in, linking to the account screen. */
@@ -53,9 +54,9 @@ function SidebarAccount({ onNavigate }: { onNavigate: () => void }) {
   if (!me) return <div className="h-14" aria-hidden />;
   return (
     <Link href="/account" onClick={onNavigate} className="flex items-center gap-3 border border-border bg-background/40 px-3 py-2.5 transition-colors hover:border-primary/50" title={me.account.wallet}>
-      <WalletAvatar address={me.account.wallet} size={32} />
+      <UserAvatar wallet={me.account.wallet} avatar={me.account.avatar} size={32} />
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-bold">{shortMint(me.account.wallet)}</span>
+        <span className="truncate text-sm font-bold">{me.account.displayName || shortMint(me.account.wallet)}</span>
         <span className="text-xs capitalize text-muted-foreground">{me.account.plan} plan</span>
       </span>
     </Link>
