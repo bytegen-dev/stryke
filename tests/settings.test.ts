@@ -2,19 +2,29 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HIDDEN, showMoney, type Rates } from "../src/lib/displayMoney.ts";
 import { currencyByCode, filterCurrencies, flagFor } from "../src/lib/currencies.ts";
-import { DEFAULT_SETTINGS, parseSettings, resolveTheme } from "../src/lib/settings.ts";
+import { DEFAULT_SETTINGS, FADE_MAX, FADE_MIN, parseSettings, resolveTheme } from "../src/lib/settings.ts";
 
 const rates: Rates = { solUsd: 200, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150, KRW: 1400 } };
 
 test("stored settings are read back, and anything unknown falls back to the defaults", () => {
   assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(parseSettings("not json"), DEFAULT_SETTINGS);
-  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false });
+  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, fadePinned: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, fadePinned: true, fadeOpacity: 70 });
+  assert.equal(parseSettings(JSON.stringify({ chatButton: false })).fadePinned, false);
   assert.equal(parseSettings(JSON.stringify({ currency: "SOL" })).chatButton, true);
   assert.deepEqual(parseSettings(JSON.stringify({ theme: "neon", currency: "XXX", hideBalances: "yes" })), DEFAULT_SETTINGS);
   assert.equal(parseSettings(JSON.stringify({ currency: "SOL" })).currency, "SOL");
   assert.equal(parseSettings(JSON.stringify({ second: "NONE" })).second, "NONE");
   assert.equal(parseSettings(JSON.stringify({ second: "XXX" })).second, DEFAULT_SETTINGS.second);
+});
+
+test("the fade level is kept between its lowest and highest, never zero", () => {
+  assert.equal(parseSettings(JSON.stringify({ fadeOpacity: 0 })).fadeOpacity, FADE_MIN);
+  assert.equal(parseSettings(JSON.stringify({ fadeOpacity: -40 })).fadeOpacity, FADE_MIN);
+  assert.equal(parseSettings(JSON.stringify({ fadeOpacity: 100 })).fadeOpacity, FADE_MAX);
+  assert.equal(parseSettings(JSON.stringify({ fadeOpacity: 55 })).fadeOpacity, 55);
+  assert.equal(parseSettings(JSON.stringify({ fadeOpacity: "low" })).fadeOpacity, DEFAULT_SETTINGS.fadeOpacity);
+  assert.ok(FADE_MIN > 0);
 });
 
 test("the system theme follows the device, the others are taken as they are", () => {
