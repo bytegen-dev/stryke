@@ -43,7 +43,8 @@ test("a wallet's signature checks out against its address, and nothing else's do
 test("a challenge names the site, the wallet and a nonce, and checks back as one this server issued", () => {
   const w = wallet();
   const c = createChallenge({ address: w.address, domain: DOMAIN, secret: SECRET, now: NOW });
-  assert.match(c.message, new RegExp(`^${DOMAIN.replace(/\./g, "\\.")} wants you to sign in with your Solana account:\\n${w.address}\\n`));
+  assert.match(c.message, new RegExp(`^Sign in to ${DOMAIN.replace(/\./g, "\\.")}\\n${w.address}\\n`));
+  assert.ok(!c.message.includes("wants you to sign in"), "must not open like a Sign-In With Solana message, or Phantom checks it against that standard");
   assert.match(c.message, /sends no transaction and costs nothing/);
   assert.equal(c.expiresAt, NOW + 300);
   const checked = checkChallenge(c.message, { domain: DOMAIN, secret: SECRET, now: NOW + 10 });
