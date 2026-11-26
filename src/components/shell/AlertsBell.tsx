@@ -31,7 +31,7 @@ export function AlertsBell({ alerts, unseen, now, onSeen }: { alerts: StoredAler
           {unseen > 0 && <span aria-hidden className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center border border-primary bg-primary px-1 text-[10px] font-bold leading-none tabular-nums text-primary-foreground">{badgeText(unseen)}</span>}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={8} className="w-[min(24rem,calc(100vw-1.5rem))] gap-0 rounded-none border border-border bg-card p-0 shadow-none ring-0">
+      <PopoverContent align="end" sideOffset={8} collisionPadding={12} className="w-[min(24rem,calc(100vw-1.5rem))] gap-0 rounded-none border border-border bg-card p-0 shadow-none ring-0">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
           <h2 className="text-sm font-bold">Alerts</h2>
           <span className="text-xs text-muted-foreground">{unseen > 0 ? `${unseen} new` : "Nothing new"}</span>

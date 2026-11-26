@@ -16,6 +16,7 @@ import { ToastHost } from "@/components/ToastHost";
 import { WelcomeDialog } from "@/components/shell/WelcomeDialog";
 import { AlertsBell, badgeText } from "@/components/shell/AlertsBell";
 import { useMe } from "@/components/useMe";
+import { useScrollLock } from "@/components/useScrollLock";
 import { useUnseenAlerts } from "@/components/useUnseenAlerts";
 import { shortMint } from "@/lib/format.ts";
 import { REPO_URL } from "@/lib/links.ts";
@@ -150,6 +151,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0 }: { onNavigate:
 /** `hasSession` is whether the browser sent a session cookie. It only decides what is drawn while the app asks who is signed in: the dashboard's shape if there is one, the sign-in screen at once if there is not, so a visitor never sees the dashboard flash. */
 export function AppShell({ children, hasSession = true }: { children: React.ReactNode; hasSession?: boolean }) {
   const [drawer, setDrawer] = useState(false);
+  // While the menu is open over the page, the page does not scroll behind it.
+  useScrollLock(drawer);
   const [welcome, setWelcome] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -209,15 +212,17 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
             <span className="font-heading text-xl font-bold tracking-tight">Replay</span>
           </Link>
           <div className="-mr-2 ml-auto flex items-center">
-            <AlertsBell alerts={feed.alerts} unseen={feed.unseen.length} now={feed.now} onSeen={feed.markSeen} />
             <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label="Search" className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <Search className="size-5" aria-hidden />
             </button>
-            {LINKS.map(({ href, label, Icon }) => (
+            {/* Only the docs on a phone: GitHub and X are in the menu. */}
+            {LINKS.filter((l) => l.label === "Docs").map(({ href, label, Icon }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
                 <Icon className="size-5" />
               </a>
             ))}
+            {/* The bell is the last icon: the one nearest the edge, where a thumb reaches. */}
+            <AlertsBell alerts={feed.alerts} unseen={feed.unseen.length} now={feed.now} onSeen={feed.markSeen} />
           </div>
         </header>
 
@@ -226,7 +231,8 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
 
       {/* The drawer is always there and slides in and out (and the dimming fades), so it moves instead of appearing. While shut it cannot be reached by keyboard or screen reader. */}
       <div className={cn("fixed inset-0 z-50 md:hidden", drawer ? "pointer-events-auto" : "pointer-events-none")} inert={!drawer} aria-hidden={!drawer}>
-        <button type="button" aria-label="Close menu" onClick={closeDrawer} className={cn("absolute inset-0 bg-black/70 transition-opacity duration-300", drawer ? "opacity-100" : "opacity-0")} />
+        {/* The dimmed backdrop is not pressed in like a button: it fills the screen, and shrinking it shows the page's edges behind it. */}
+        <button type="button" aria-label="Close menu" onClick={closeDrawer} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", drawer ? "opacity-100" : "opacity-0")} />
         <div className={cn("relative h-full w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-r border-border bg-card pt-[env(safe-area-inset-top)] [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", drawer ? "translate-x-0" : "-translate-x-full")}>
           <button type="button" onClick={closeDrawer} aria-label="Close menu" className="absolute right-2 top-3 grid size-9 place-items-center text-muted-foreground">
             <X className="size-5" aria-hidden />

@@ -2,6 +2,7 @@
 
 import { Check, ChevronDown, Eraser, Maximize2, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
+import { useScrollLock } from "@/components/useScrollLock";
 import { pushToast } from "@/lib/toasts.ts";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -148,6 +149,8 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
  */
 export function AgentChat() {
   const [open, setOpen] = useState(false);
+  // The dialog dims and blurs the page; the page does not scroll behind it.
+  useScrollLock(open);
   const [agents, setAgents] = useState<Mine[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -381,7 +384,7 @@ export function AgentChat() {
   return (
     <>
       {/* Behind the panel, the page is dimmed and blurred like behind any dialog; a click on it asks to close. */}
-      <div aria-hidden onClick={requestClose} className={cn("fixed inset-0 z-[80] bg-background/80 backdrop-blur-sm transition-opacity duration-200 animate-in fade-in-0", closing && "opacity-0")} />
+      <div aria-hidden onClick={requestClose} className={cn("fixed inset-0 z-[80] touch-none bg-background/80 backdrop-blur-sm transition-opacity duration-200 animate-in fade-in-0", closing && "opacity-0")} />
       <div
         ref={panelRef}
         role="dialog"
