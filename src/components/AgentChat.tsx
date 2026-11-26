@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
 
 /** The event that opens the chat from anywhere (the Agent screen, search). */
 export const AGENT_EVENT = "replay:agent";
+/** Asks the Chat connection card on the Agents screen to open and light up (from "Set up chat" there, and from the link under a chat that could not answer). */
+export const CONNECTION_EVENT = "replay:agent-connection";
 /** Sent when the profile is saved, so the button and the panel pick up the new name and picture. */
 export const AGENT_PROFILE_EVENT = "replay:agent-profile";
 
@@ -26,6 +28,8 @@ export interface Turn {
   /** What it looked at to answer, for a small line under the answer. */
   looked?: string[];
   failed?: boolean;
+  /** A failed answer that connecting an account fixes: the link under it says which. */
+  setup?: "connect" | "reconnect";
 }
 
 const NONE: Turn[] = [];
@@ -61,7 +65,7 @@ const clamp = (p: { x: number; y: number }) => ({ x: Math.min(Math.max(EDGE, p.x
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
  * same. The turns live with whoever holds this, so the panel can keep one conversation for each CoTrader.
  */
-export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void }) {
+export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void }) {
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
@@ -78,13 +82,13 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setBusy(true);
     try {
       const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, messages: next.filter((t) => !t.failed).map(({ role, content: c }) => ({ role, content: c })) }) });
-      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string };
+      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string; setup?: string };
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
         onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked }]);
         onReply?.(j.reply);
       }
-      else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
+      else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" ? j.setup : undefined }]);
     } catch {
       onTurns([...next, { role: "assistant", content: "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
     } finally {
@@ -110,6 +114,11 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
           turns.map((t, i) => (
             <div key={i} className={cn("flex max-w-[88%] flex-col gap-1", t.role === "user" ? "self-end" : "self-start")}>
               <p className={cn("whitespace-pre-wrap break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "border-primary/30 bg-primary/15" : t.failed ? "border-destructive/50 bg-destructive/10" : "border-border bg-secondary")}>{t.content}</p>
+              {t.setup && onSetup && (
+                <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
+                  {t.setup === "connect" ? "Connect OpenRouter" : "Reconnect your account"}
+                </button>
+              )}
               {t.looked && t.looked.length > 0 && <p className="px-1 text-xs text-muted-foreground">Looked at your {[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}</p>}
             </div>
           ))
@@ -166,6 +175,7 @@ export function AgentChat() {
   const [switching, setSwitching] = useState(false);
   const [closing, setClosing] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
   const openRef = useRef(false);
   // Where the chat grew from: the button that was clicked, or the corner where it sits.
   const origin = useRef<DOMRect | null>(null);
@@ -345,6 +355,15 @@ export function AgentChat() {
     }
   }
 
+  // The button's width is whole pixels (the words are measured and rounded up, and every margin is in pixels), so the picture's edges fall on pixel rows and columns and its
+  // 1px border is drawn at full strength. A fraction of a pixel anywhere puts it between two columns of pixels, and it looks dull.
+  useLayoutEffect(() => {
+    const el = label.current;
+    if (!el) return;
+    el.style.width = "";
+    el.style.width = `${Math.ceil(el.scrollWidth)}px`;
+  }, [name, open, active]);
+
   // Nothing floats over the page until the person has created a CoTrader.
   if (!active) return null;
   // On a CoTrader's own chat screen the button would only point at itself.
@@ -366,15 +385,22 @@ export function AgentChat() {
         >
           <X className="size-3.5" aria-hidden />
         </button>
-        <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); setOpen(true); }} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-1 focus-visible:p-1" : "p-1")}>
+        <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); setOpen(true); }} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+          {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
           {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
               clipped to the button's cut corners. */}
           <span aria-hidden className={cn("fab-fx pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 [clip-path:polygon(0_0,calc(100%-var(--cut-in))_0,100%_var(--cut-in),100%_100%,var(--cut-in)_100%,0_calc(100%-var(--cut-in)))]", scrolled ? "opacity-0" : "opacity-100 group-hover:opacity-0 group-focus-visible:opacity-0")} />
-          {/* The picture fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin when it opens. The layers that draw the button's cut corners sit behind the content, so the picture is cut to match: its bottom-left corner always, and its top-right too while the button is folded to just the picture (--tr), because only then does that corner sit at the button's own. */}
-          <span className={cn("relative block shrink-0 transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%-var(--tr))_0,100%_var(--tr),100%_100%,10.4px_100%,0_calc(100%-10.4px))] motion-reduce:transition-none", scrolled ? "size-[54px] [--tr:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px]" : "size-[46px] [--tr:0px]")}>
-            <AgentLogo logo={active.logo} size={54} fill className="border-0" />
+          {/* The picture sits in a 1px frame in the border colour, cut at its bottom-left corner (and its top-right while the button is folded to just the picture). The frame
+              and the picture are cut on parallel diagonals, the picture's a little inside the frame's, so the frame shows as a border along the diagonal as well as the straight
+              sides, where a border on the image itself would stop at the cut. While the button is open, the picture's cut is 8.66px, not the button's 11px: the picture's corner is 4px in from the button's on both axes, which
+              would leave the two slants 4 x 1.41 = 5.66px apart; trimming the cut brings them to 4px, the same as the top, left and bottom. It fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin
+              when it opens. The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its edges between two rows of pixels and its border was drawn at half strength. */}
+          <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%_-_var(--tr))_0,100%_var(--tr),100%_100%,var(--bl)_100%,0_calc(100%_-_var(--bl)))] motion-reduce:transition-none", scrolled ? "size-[54px] [--tr:11px] [--tri:10.4px] [--bl:11px] [--bli:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-hover:[--tri:0px] group-hover:[--bl:8.66px] group-hover:[--bli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px] group-focus-visible:[--tri:0px] group-focus-visible:[--bl:8.66px] group-focus-visible:[--bli:8.07px]" : "size-[46px] [--tr:0px] [--tri:0px] [--bl:8.66px] [--bli:8.07px]")}>
+            <span className="block size-full [clip-path:polygon(0_0,calc(100%_-_var(--tri))_0,100%_var(--tri),100%_100%,var(--bli)_100%,0_calc(100%_-_var(--bli)))]">
+              <AgentLogo logo={active.logo} size={52} fill className="border-0" />
+            </span>
           </span>
-          <span className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-3 group-hover:mr-5 group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-3 group-focus-visible:mr-5 group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-3 mr-5 max-w-[19rem] opacity-100")}>Chat with {name}</span>
+          <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>Chat with {name}</span>
         </button>
       </div>
     );
@@ -455,7 +481,12 @@ export function AgentChat() {
         </button>
       </div>
 
-      <ChatThread key={active.id} agentId={active.id} name={name} turns={turns} onTurns={(t) => setTalks((all) => ({ ...all, [active.id]: t }))} text={draft} onText={(t) => setDrafts((all) => ({ ...all, [active.id]: t }))} left={left} onLeft={setLeft} onReply={(r) => announce(active, r)} />
+      <ChatThread key={active.id} agentId={active.id} name={name} turns={turns} onTurns={(t) => setTalks((all) => ({ ...all, [active.id]: t }))} text={draft} onText={(t) => setDrafts((all) => ({ ...all, [active.id]: t }))} left={left} onLeft={setLeft} onReply={(r) => announce(active, r)} onSetup={() => {
+            close();
+            // Already on the Agents screen: just ask the card. Anywhere else: go there, and it opens on arrival.
+            if (pathname === "/agents") window.dispatchEvent(new Event(CONNECTION_EVENT));
+            else router.push("/agents?setup=chat");
+          }} />
       </div>
 
       <Modal open={asking} onClose={() => setAsking(false)} title="Close the chat?">

@@ -2,7 +2,7 @@
 
 import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AGENT_EVENT, AGENT_PROFILE_EVENT } from "@/components/AgentChat";
+import { AGENT_EVENT, AGENT_PROFILE_EVENT, CONNECTION_EVENT } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
 import { Hint } from "@/components/Hint";
 import { BotIcon } from "@/components/kit/BotIcon";
@@ -57,9 +57,6 @@ async function shrink(file: File): Promise<string | null> {
   }
   return null;
 }
-
-/** Asks the Chat connection card to open and light up (from the note near the title that says chat is not set up). */
-const CONNECTION_EVENT = "replay:agent-connection";
 
 const openChat = (id: string) => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id } }));
 
@@ -220,7 +217,7 @@ export function AgentDialogs({ editing, deleting, onEditing, onDeleting, onSaved
 
   return (
     <>
-      <Modal open={editing !== null} onClose={() => onEditing(null)} title={editing?.agent ? "Edit your CoTrader" : "Create a CoTrader"} className="sm:max-w-xl">
+      <Modal open={editing !== null} onClose={() => onEditing(null)} title={editing?.agent ? "Edit your CoTrader™" : "Create a CoTrader™"} className="sm:max-w-xl">
         {editing && <AgentForm key={editing.agent?.id ?? "new"} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
       </Modal>
 
@@ -408,7 +405,17 @@ function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider
       off = setTimeout(() => setLit(false), 3600);
     };
     window.addEventListener(CONNECTION_EVENT, show);
+    // Sent here from the chat ("Connect OpenRouter"): do the same, then drop the mark from the address so a reload does not do it again.
+    let first: ReturnType<typeof setTimeout> | undefined;
+    if (new URLSearchParams(window.location.search).get("setup") === "chat") {
+      // The mark is dropped only when it is acted on, so an effect that is run twice in development still finds it the second time.
+      first = setTimeout(() => {
+        window.history.replaceState(null, "", window.location.pathname);
+        show();
+      }, 0);
+    }
     return () => {
+      clearTimeout(first);
       window.removeEventListener(CONNECTION_EVENT, show);
       clearTimeout(off);
     };
