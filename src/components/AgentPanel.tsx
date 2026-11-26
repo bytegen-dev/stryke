@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
 import { Hint } from "@/components/Hint";
+import { BotIcon } from "@/components/kit/BotIcon";
 import { EmptyState, Pill, Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { Zzz } from "@/components/kit/Zzz";
@@ -122,8 +123,8 @@ export function AgentPanel() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      {/* Chat is off until there is a model behind it: said once, up by the title, with the way to fix it when there is one. */}
-      {!loaded.available && (
+      {/* Chat is off until there is a model behind it: said once, up by the title, with the way to fix it when there is one. Nothing is said before the person has a CoTrader to chat with. */}
+      {!loaded.available && loaded.agents.length > 0 && (
         <div className="-mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <Hint text={loaded.canConnect ? "Chat isn't turned on yet. Connect your own account to start chatting with your CoTraders." : "Chat isn't available right now."} className="inline-flex items-center gap-1.5 no-underline">
             <Info className="size-4 text-muted-foreground" aria-hidden />
@@ -138,7 +139,7 @@ export function AgentPanel() {
       )}
       <Section title="Your CoTraders" icon={Bot} action={loaded.agents.length > 0 && !full ? <button type="button" onClick={() => setEditing({ agent: null })} className="inline-flex h-8 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"><Plus className="size-4" aria-hidden /> Create another</button> : undefined}>
         {loaded.agents.length === 0 ? (
-          <EmptyState icon={Bot} title="No CoTraders yet" action={create}>Give it a name, a picture and a way of speaking. It reads your wallets, positions, trades and alerts and answers in plain words.</EmptyState>
+          <EmptyState icon={BotIcon} title="No CoTraders yet" action={create}>Give it a name and personality. It reads your wallets, positions, trades and alerts and answers in plain words.</EmptyState>
         ) : (
           <ul>
             {loaded.agents.map((a) => (

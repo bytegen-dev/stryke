@@ -2218,3 +2218,32 @@ html {
     opacity: 1;
   }
 }
+
+/* The bot's idle life (BotIcon): a slow float, and a blink every few seconds. */
+.bot-idle {
+  animation: bot-float 3.2s ease-in-out infinite;
+}
+.bot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bot-blink 4.5s ease-in-out infinite;
+}
+@keyframes bot-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes bot-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
