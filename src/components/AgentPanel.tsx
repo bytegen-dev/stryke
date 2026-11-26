@@ -7,7 +7,6 @@ import { AgentLogo, newSeed } from "@/components/AgentLogo";
 import { Section, SettingRow } from "@/components/kit/kit";
 import { MarkLoader } from "@/components/MarkLoader";
 import { AgentSkeleton } from "@/components/skeletons";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, TONES, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
@@ -23,6 +22,8 @@ interface Loaded {
   left: number;
   limit: number;
   available: boolean;
+  /** True once the person has created their CoTrader. */
+  registered: boolean;
 }
 
 const SIZE = 128;
@@ -73,7 +74,7 @@ export function AgentPanel() {
 
   if (!loaded) return error ? <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p> : <AgentSkeleton />;
 
-  const changed = draft.name.trim() !== loaded.profile.name || draft.tone !== loaded.profile.tone || draft.personality.trim() !== loaded.profile.personality || draft.logo !== loaded.profile.logo;
+  const changed = !loaded.registered || draft.name.trim() !== loaded.profile.name || draft.tone !== loaded.profile.tone || draft.personality.trim() !== loaded.profile.personality || draft.logo !== loaded.profile.logo;
 
   async function pick(f: File | undefined) {
     if (!f) return;
@@ -91,7 +92,7 @@ export function AgentPanel() {
       const res = await fetch("/api/agent", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
       const j = (await res.json().catch(() => ({}))) as { profile?: AgentProfile; error?: string };
       if (!res.ok || !j.profile) throw new Error(j.error ?? "It couldn't be saved. Try again.");
-      setLoaded((l) => (l ? { ...l, profile: j.profile! } : l));
+      setLoaded((l) => (l ? { ...l, profile: j.profile!, registered: true } : l));
       setDraft(j.profile);
       setSaved(true);
       window.dispatchEvent(new Event(AGENT_PROFILE_EVENT));
@@ -104,7 +105,7 @@ export function AgentPanel() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Section title="Your CoTrader" icon={Bot}>
+      <Section title={loaded.registered ? "Your CoTrader" : "Create your CoTrader"} icon={Bot}>
         <div className="flex flex-col gap-5 px-4 py-5">
           <div className="flex items-center gap-4">
             <AgentLogo logo={draft.logo} size={72} />
@@ -159,20 +160,24 @@ export function AgentPanel() {
           <div className="flex items-center gap-4">
             <button type="button" onClick={() => void save()} disabled={!changed || saving} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
               {saving && <MarkLoader className="size-4" />}
-              Save
+              {loaded.registered ? "Save" : "Create your CoTrader"}
             </button>
             {saved && !changed && <span role="status" className="text-sm text-primary">Saved</span>}
           </div>
         </div>
       </Section>
 
-      <Section title="Chat" icon={MessagesSquare}>
-        <SettingRow title={`Chat with ${loaded.profile.name}`} text={loaded.available ? `Ask about your wallets, positions, trades and alerts. ${loaded.left} of ${loaded.limit} messages left today.` : "Chat isn't available right now."}>
-          <Button type="button" disabled={!loaded.available} onClick={() => window.dispatchEvent(new Event(AGENT_EVENT))} className="cut-btn h-11 rounded-none px-6 text-sm font-bold">
-            Open chat
-          </Button>
-        </SettingRow>
-      </Section>
+      {loaded.registered && (
+        <Section title="Chat" icon={MessagesSquare}>
+          <SettingRow title={`Chat with ${loaded.profile.name}`} text={loaded.available ? `Ask about your wallets, positions, trades and alerts. ${loaded.left} of ${loaded.limit} messages left today.` : "Chat isn't available right now."}>
+            {loaded.available && (
+              <button type="button" onClick={() => window.dispatchEvent(new Event(AGENT_EVENT))} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center px-6 text-sm font-bold">
+                Open chat
+              </button>
+            )}
+          </SettingRow>
+        </Section>
+      )}
     </div>
   );
 }

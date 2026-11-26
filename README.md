@@ -14,7 +14,7 @@ It is the app side of [Replay](https://replay.bytegen.dev), which looks back at 
 | Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. |
 | Trades | `/trades` | Open positions and trade history as tables, with token names, entry price and market cap, and links to trade sites. |
 | Alerts | `/alerts` | Every alert the rules have raised. |
-| Agent | `/agent` | Give the CoTrader a name and a picture (a generated avatar, or your own), choose how it speaks, and chat with it. It can look at your wallets, positions, trades and alerts. |
+| Agents | `/agents` | Create the CoTrader: give the CoTrader a name and a picture (a generated avatar, or your own), choose how it speaks, and chat with it. It can look at your wallets, positions, trades and alerts. |
 | Call scorecard | `/calls` | Upload a Telegram chat export and see how each token called in it turned out, and who calls well. |
 | Token | `/token/<mint>` | Chart (DexScreener), details, and links to Axiom, GMGN and Pump.fun. |
 | Settings | `/settings` | Theme, main and second currency, hide balances, pop-ups and sound, notifications. |
@@ -61,7 +61,7 @@ In the app, as pop-ups with a sound (both can be turned off), and as web push no
 
 ### The chat
 
-The Agent screen sets the CoTrader's name, tone and a note on how you like to be spoken to, and a chat panel (a button in the corner, draggable on a wide screen) asks it questions. The model gets four read-only tools (wallets, positions, trades, alerts) over what the app has already stored for the signed-in account, and nothing that trades or changes anything. Each account gets 40 messages a day.
+The Agents screen creates the CoTrader and sets the CoTrader's name, tone and a note on how you like to be spoken to, and a chat panel (a button in the corner once the CoTrader is created, draggable on a wide screen) asks it questions. The model gets four read-only tools (wallets, positions, trades, alerts) over what the app has already stored for the signed-in account, and nothing that trades or changes anything. Each account gets 40 messages a day.
 
 The model sits behind any chat-completions service that supports tools. The default is a free Hermes model on OpenRouter, so it costs nothing per message; it needs `AGENT_API_KEY` (or `OPENROUTER_API_KEY`), and without one the chat says it is not available. `AGENT_BASE_URL` and `AGENT_MODEL` switch it to another provider, for example the Nous Portal. A free model is shared with many people and is sometimes busy or slow.
 

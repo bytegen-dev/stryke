@@ -1,6 +1,7 @@
 "use client";
 
 import { Eraser, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentLogo } from "@/components/AgentLogo";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -48,6 +49,8 @@ export function AgentChat() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("CoTrader");
   const [logo, setLogo] = useState("");
+  const [registered, setRegistered] = useState(false);
+  const router = useRouter();
   const [left, setLeft] = useState<number | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
@@ -58,7 +61,8 @@ export function AgentChat() {
   const end = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
 
-  const show = useCallback(() => setOpen(true), []);
+  // Asking to chat before the CoTrader exists leads to where it is created.
+  const show = useCallback(() => (registered ? setOpen(true) : router.push("/agents")), [registered, router]);
   useEffect(() => {
     window.addEventListener(AGENT_EVENT, show);
     return () => window.removeEventListener(AGENT_EVENT, show);
@@ -88,7 +92,8 @@ export function AgentChat() {
     const load = () =>
       fetch("/api/agent", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((j: { profile?: { name?: string; logo?: string }; left?: number } | null) => {
+        .then((j: { profile?: { name?: string; logo?: string }; registered?: boolean; left?: number } | null) => {
+          setRegistered(j?.registered === true);
           if (j?.profile?.name) setName(j.profile.name);
           if (j?.profile) setLogo(j.profile.logo ?? "");
           if (typeof j?.left === "number") setLeft(j.left);
@@ -145,14 +150,13 @@ export function AgentChat() {
     }
   }
 
+  // Nothing floats over the page until the person has created their CoTrader.
+  if (!registered) return null;
   if (!open) {
     return (
-      // The cut-corner button sets its own position, so the fixed place is the wrapper's.
-      <div className="fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
-        <button type="button" onClick={() => setOpen(true)} className="cut-btn inline-flex h-12 items-center gap-2.5 pl-2 pr-5 text-sm font-bold">
-          <AgentLogo logo={logo} size={32} /> Ask {name}
-        </button>
-      </div>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Chat with ${name}`} title={`Chat with ${name}`} className="fixed bottom-4 right-4 z-40 grid size-14 place-items-center border border-primary/50 bg-card transition-colors hover:border-primary md:bottom-6 md:right-6">
+        <AgentLogo logo={logo} size={40} />
+      </button>
     );
   }
 

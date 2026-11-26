@@ -30,7 +30,7 @@ export const ENTRIES: Entry[] = [
   page("wallets", "Wallets", "Your wallets and the rules you set for each", "/wallets", "wallet", "watch watched wallets tracked rules"),
   page("trades", "Trades", "What your wallets hold now, and every buy and sell", "/trades", "swap", "positions history buys sells orders"),
   page("alerts", "Alerts", "Everything your rules have told you", "/alerts", "alerts", "notifications history"),
-  page("agent", "Agent", "Name your CoTrader and choose how it speaks", "/agent", "bot", "cotrader personality chat assistant ask character tone"),
+  page("agents", "Agents", "Create your CoTrader, name it and choose how it speaks", "/agents", "bot", "cotrader personality chat assistant ask character tone"),
   page("calls", "Call scorecard", "How the tokens called in a Telegram chat turned out", "/calls", "scan", "telegram chat calls callers score export"),
   page("connections", "Connections", "Agents and services, API keys and webhooks", "/connections", "plug", "integrations"),
   page("account", "Account", "How you signed in, your plan and your wallet", "/account", "user", "profile sign out logout plan"),

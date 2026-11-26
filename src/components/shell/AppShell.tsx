@@ -25,7 +25,7 @@ const PAGES: { href: string; label: string; Icon: IconComponent; motion: string 
   { href: "/wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
-  { href: "/agent", label: "Agent", Icon: Bot, motion: "ico-bob" },
+  { href: "/agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
   { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
   { href: "/connections", label: "Connections", Icon: Plug, motion: "ico-plug" },
   { href: "/account", label: "Account", Icon: UserRound, motion: "ico-bob" },

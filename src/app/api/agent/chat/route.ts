@@ -23,6 +23,7 @@ export async function POST(request: Request) {
   if (!provider) return NextResponse.json({ error: "Your CoTrader can't chat right now." }, { status: 503, headers: NO_STORE });
 
   const { agent, watches } = getStores();
+  if (!(await agent.has(account.id))) return NextResponse.json({ error: "Create your CoTrader first, on the Agents screen." }, { status: 403, headers: NO_STORE });
   const taken = await agent.take(account.id, dayOf(Math.floor(Date.now() / 1000)), DAILY_MESSAGES);
   if (!taken.ok) return NextResponse.json({ error: "You've used today's messages. They come back tomorrow.", left: 0 }, { status: 429, headers: NO_STORE });
 

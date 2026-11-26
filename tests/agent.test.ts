@@ -181,9 +181,12 @@ function suite(label: string, make: () => Promise<{ store: AgentStore; account: 
     const { store, account } = await make();
     const a = await account();
     const b = await account();
+    assert.equal(await store.has(a), false);
     assert.deepEqual(await store.get(a), defaultProfile(a));
     const saved = await store.save(a, { name: "  Ada ", tone: "encouraging", personality: "brief", logo: "data:image/webp;base64,UklGRg==" });
     assert.deepEqual(saved, { name: "Ada", tone: "encouraging", personality: "brief", logo: "data:image/webp;base64,UklGRg==" });
+    assert.equal(await store.has(a), true);
+    assert.equal(await store.has(b), false);
     assert.deepEqual(await store.get(a), saved);
     assert.deepEqual(await store.get(b), defaultProfile(b));
     assert.equal((await store.save(a, { name: "Bo", tone: "calm", personality: "", logo: "" })).name, "Bo");

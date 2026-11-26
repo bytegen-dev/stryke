@@ -14,6 +14,8 @@ export interface AgentStore {
   /** The account's profile, or the default one when it has never saved one. */
   get(accountId: string): Promise<AgentProfile>;
   save(accountId: string, profile: AgentProfile): Promise<AgentProfile>;
+  /** Whether the person has created their CoTrader (saved a profile at least once). */
+  has(accountId: string): Promise<boolean>;
   /** Counts one message for the day and says whether it is allowed. Past the limit it counts nothing and says no. */
   take(accountId: string, day: string, limit: number): Promise<{ ok: boolean; left: number }>;
   /** How many messages are left today. */
@@ -35,6 +37,9 @@ export function createMemoryAgentStore(): AgentStore {
       const p = cleanProfile(profile);
       profiles.set(accountId, p);
       return { ...p };
+    },
+    async has(accountId) {
+      return profiles.has(accountId);
     },
     async take(accountId, day, limit) {
       const n = used.get(key(accountId, day)) ?? 0;
@@ -66,6 +71,9 @@ export function createSqlAgentStore(query: Query): AgentStore {
         [accountId, p.name, p.tone, p.personality, p.logo],
       );
       return p;
+    },
+    async has(accountId) {
+      return (await run("SELECT 1 FROM agent_profiles WHERE account_id = $1", [accountId])).length > 0;
     },
     async take(accountId, day, limit) {
       // One statement counts the message only while the day is under the limit, so two at once cannot both pass the last place.
