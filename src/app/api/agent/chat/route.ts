@@ -3,6 +3,7 @@ import { chat } from "@/lib/agent/chat.ts";
 import { resolvesPublic } from "@/lib/agent/endpoint.ts";
 import { cleanHistory, lastUserTurn } from "@/lib/agent/history.ts";
 import { tokenNames } from "@/lib/agent/names.ts";
+import { configEnv } from "@/lib/server/appSettings.ts";
 import { openAiCompatible, ProviderError, providerFromEnv, type ProviderConfig } from "@/lib/agent/provider.ts";
 import { open, secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   if (me.asleep) return NextResponse.json({ error: `${me.name} is in sleep mode. Turn it off on the Agents screen to chat.` }, { status: 409, headers: NO_STORE });
 
   // Their own account if they have connected one, else the shared one.
-  let provider: ProviderConfig | null = providerFromEnv();
+  let provider: ProviderConfig | null = providerFromEnv(await configEnv());
   const own = await agent.getProvider(account.id);
   if (own) {
     const secret = secretFromEnv();
