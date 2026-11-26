@@ -2394,3 +2394,96 @@ html {
     background-position: 20px 50%;
   }
 }
+
+/* The cycling icon of the empty Overview (CyclingIcon): ten seconds, in three parts. The eye is on for the first five (0-50%), the wallet for the next three (50-80%) and
+   the question mark for the last two (80-100%). Each melts into the next in under half a second: the one leaving shrinks to a point and fades while the next grows out of
+   one. In its own part each one moves: the eye looks and blinks (its own animation), the wallet tips over, the question mark bobs. */
+.cycle-eye,
+.cycle-wallet,
+.cycle-question {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cycle-eye {
+  animation: cycle-eye 10s ease-in-out infinite;
+}
+.cycle-wallet {
+  opacity: 0;
+  animation: cycle-wallet 10s ease-in-out infinite;
+}
+.cycle-question {
+  opacity: 0;
+  animation: cycle-question 10s ease-in-out infinite;
+}
+@keyframes cycle-eye {
+  0%,
+  46% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50%,
+  96% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes cycle-wallet {
+  0%,
+  46% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+  56% {
+    transform: scale(1.08) rotate(-12deg);
+  }
+  62% {
+    transform: scale(1) rotate(6deg);
+  }
+  68% {
+    transform: rotate(-3deg);
+  }
+  74%,
+  76% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0);
+  }
+}
+@keyframes cycle-question {
+  0%,
+  76% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  84% {
+    transform: translateY(-2.5px) rotate(-8deg);
+  }
+  88% {
+    transform: translateY(0) rotate(8deg);
+  }
+  92%,
+  96% {
+    opacity: 1;
+    transform: translateY(-1.5px) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
