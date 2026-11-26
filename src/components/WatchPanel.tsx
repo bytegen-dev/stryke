@@ -18,7 +18,7 @@ import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { shortMint } from "@/lib/format.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { ArrowDownRight, ArrowLeftRight, Power, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { ArrowDownRight, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
 import { solAndUsdc, walletSol } from "@/lib/displayMoney.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
@@ -396,9 +396,16 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
           <button type="button" onClick={onCheck} disabled={checking} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground hover:text-primary disabled:opacity-60">
             {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4" aria-hidden />} {checking && !first ? "Syncing" : "Sync"}
           </button>
-          <button type="button" onClick={() => setConfirming(true)} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-destructive transition-opacity hover:opacity-80">
-            <Power className="size-4" aria-hidden /> Stop watching
-          </button>
+          <TooltipProvider delayDuration={100}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" onClick={() => setConfirming(true)} aria-label="Stop watching this wallet" className="grid size-8 shrink-0 place-items-center border border-destructive/40 text-destructive transition-colors hover:border-destructive hover:bg-destructive/10">
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">Stop watching</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           </div>
         )}
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">

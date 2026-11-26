@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Gift, Plus } from "lucide-react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
+import { ScrollRow } from "@/components/kit/ScrollRow";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { useMoney, useSolUsd } from "@/components/SettingsProvider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,15 +27,15 @@ import type { PositionView } from "@/lib/watch/types.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 
 /** How many trades or positions a list shows at a time. */
-const PAGE = 10;
+const PAGE = 50;
 
 /** The foot of a table: how many rows are shown, and, while there are more, the whole bar is the button for the next ten. It sits flush under the table. */
 function LoadMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
   if (total <= PAGE) return null;
-  const bar = "-mt-2 flex h-12 w-full items-center justify-between border border-t-0 border-border px-4 text-sm";
+  const bar = "cut-bl -mt-2 flex h-12 w-full items-center justify-between border border-t-0 px-4 text-sm [--c:9px] [--edge:var(--border)]";
   if (shown >= total) return <p className={cn(bar, "text-muted-foreground")}>All {total} shown</p>;
   return (
-    <button type="button" onClick={onMore} className={cn(bar, "no-press group text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground")}>
+    <button type="button" onClick={onMore} className={cn(bar, "no-press group text-muted-foreground transition-colors hover:text-foreground hover:[--fill:var(--secondary)]")}>
       <span className="tabular-nums">
         {shown} of {total}
       </span>
@@ -62,7 +63,7 @@ export function TradesPanel() {
   const [error, setError] = useState(false);
   const [which, setWhich] = useState<string>("all");
   const [tab, setTab] = useState<"positions" | "history">("positions");
-  /** How many rows of each list are shown. Ten to start, ten more each time "Load more" is pressed; picking another wallet starts over. */
+  /** How many rows of each list are shown. Fifty to start, fifty more each time "Load more" is pressed; picking another wallet starts over. */
   const [count, setCount] = useState({ positions: PAGE, history: PAGE });
   const pick = (id: string) => {
     setWhich(id);
@@ -142,7 +143,7 @@ export function TradesPanel() {
   return (
     <div className="flex flex-col gap-6">
       {wallets.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Wallet">
+        <ScrollRow label="Wallet">
           <button type="button" onClick={() => pick("all")} aria-pressed={which === "all"} className={chip(which === "all")}>
             All wallets
           </button>
@@ -151,7 +152,7 @@ export function TradesPanel() {
               <WalletAvatar address={w.wallet} size={18} /> {walletLabel(w)}
             </button>
           ))}
-        </div>
+        </ScrollRow>
       )}
 
       <section className="cut-card flex flex-col gap-2 p-3 sm:p-6">
