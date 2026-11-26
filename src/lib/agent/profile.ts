@@ -11,7 +11,7 @@ export interface AgentProfile {
   tone: Tone;
   /** A free note on how the person likes to be spoken to. Empty when there is none. */
   personality: string;
-  /** The picture the person chose, as a small image in a data URL. Empty means the standard CoTrader mark. */
+  /** Its picture: `seed:<letters and digits>` for a generated avatar (the same seed always draws the same one), or a small uploaded image as a data URL. */
   logo: string;
 }
 
@@ -23,6 +23,10 @@ export const MAX_PERSONALITY = 600;
 export const MAX_LOGO = 60_000;
 
 const LOGO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const SEED = /^seed:[A-Za-z0-9]{1,24}$/;
+
+/** A new account's own avatar, drawn from its id so it looks different from everyone else's until they change it. */
+export const defaultProfile = (accountId: string): AgentProfile => ({ ...DEFAULT_PROFILE, logo: `seed:${accountId.replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || "cotrader"}` });
 
 const clean = (s: string) => s.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").trim();
 
@@ -32,7 +36,7 @@ export function cleanProfile(input: unknown): AgentProfile {
   const name = typeof r.name === "string" ? clean(r.name).replace(/\s+/g, " ").slice(0, MAX_NAME).trim() : "";
   const tone = TONES.find((t) => t === r.tone) ?? DEFAULT_PROFILE.tone;
   const personality = typeof r.personality === "string" ? clean(r.personality).slice(0, MAX_PERSONALITY).trim() : "";
-  const logo = typeof r.logo === "string" && r.logo.length <= MAX_LOGO && LOGO.test(r.logo) ? r.logo : "";
+  const logo = typeof r.logo === "string" && r.logo.length <= MAX_LOGO && (LOGO.test(r.logo) || SEED.test(r.logo)) ? r.logo : "";
   return { name: name || DEFAULT_PROFILE.name, tone, personality, logo };
 }
 

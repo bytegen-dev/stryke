@@ -1,9 +1,9 @@
 "use client";
 
-import { Bot, MessagesSquare } from "lucide-react";
+import { Bot, MessagesSquare, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT } from "@/components/AgentChat";
-import { AgentLogo } from "@/components/AgentLogo";
+import { AgentLogo, newSeed } from "@/components/AgentLogo";
 import { Section, SettingRow } from "@/components/kit/kit";
 import { MarkLoader } from "@/components/MarkLoader";
 import { AgentSkeleton } from "@/components/skeletons";
@@ -104,21 +104,19 @@ export function AgentPanel() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Section title="Its character" icon={Bot}>
+      <Section title="Your CoTrader" icon={Bot}>
         <div className="flex flex-col gap-5 px-4 py-5">
           <div className="flex items-center gap-4">
-            <AgentLogo logo={draft.logo} className="size-16" />
+            <AgentLogo logo={draft.logo} size={72} />
             <div className="flex flex-col items-start gap-1.5">
               <span className="text-sm font-bold">Picture</span>
-              <div className="flex items-center gap-4">
-                <button type="button" onClick={() => file.current?.click()} className="cut-btn inline-flex h-9 items-center px-4 text-sm font-bold">
-                  Choose a picture
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <button type="button" onClick={() => setDraft({ ...draft, logo: newSeed() })} className="cut-btn inline-flex h-9 items-center gap-2 px-4 text-sm font-bold">
+                  <Shuffle className="size-4" aria-hidden /> Randomize
                 </button>
-                {draft.logo && (
-                  <button type="button" onClick={() => setDraft({ ...draft, logo: "" })} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-                    Use the standard one
-                  </button>
-                )}
+                <button type="button" onClick={() => file.current?.click()} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                  Use your own picture
+                </button>
               </div>
               <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Picture file" />
             </div>
@@ -168,7 +166,7 @@ export function AgentPanel() {
         </div>
       </Section>
 
-      <Section title="Talk to it" icon={MessagesSquare}>
+      <Section title="Chat" icon={MessagesSquare}>
         <SettingRow title={`Chat with ${loaded.profile.name}`} text={loaded.available ? `Ask about your wallets, positions, trades and alerts. ${loaded.left} of ${loaded.limit} messages left today.` : "Chat isn't available right now."}>
           <Button type="button" disabled={!loaded.available} onClick={() => window.dispatchEvent(new Event(AGENT_EVENT))} className="cut-btn h-11 rounded-none px-6 text-sm font-bold">
             Open chat

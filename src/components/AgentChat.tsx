@@ -147,9 +147,12 @@ export function AgentChat() {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="cut-btn cut-btn-solid fixed bottom-4 right-4 z-40 inline-flex h-12 items-center gap-2 px-5 text-sm font-bold md:bottom-6 md:right-6">
-        <AgentLogo logo={logo} className="size-6" /> Ask {name}
-      </button>
+      // The cut-corner button sets its own position, so the fixed place is the wrapper's.
+      <div className="fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
+        <button type="button" onClick={() => setOpen(true)} className="cut-btn inline-flex h-12 items-center gap-2.5 pl-2 pr-5 text-sm font-bold">
+          <AgentLogo logo={logo} size={32} /> Ask {name}
+        </button>
+      </div>
     );
   }
 
@@ -162,7 +165,7 @@ export function AgentChat() {
       className={cn("fixed z-40 flex flex-col border border-primary/50 bg-card", placed ? "h-[min(34rem,calc(100dvh-4rem))] w-96" : "inset-x-4 bottom-4 top-20 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(34rem,calc(100dvh-6rem))] md:w-96")}
     >
       <div onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} className={cn("flex items-center gap-2 border-b border-border px-4 py-3", wide && "cursor-grab touch-none active:cursor-grabbing")}>
-        <AgentLogo logo={logo} className="size-8" />
+        <AgentLogo logo={logo} size={32} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-bold">{name}</h2>
           {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}

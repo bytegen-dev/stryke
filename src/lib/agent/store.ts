@@ -1,6 +1,6 @@
 import type { Query } from "../db/query.ts";
 import { ensureSchema } from "../db/schema.ts";
-import { cleanProfile, DEFAULT_PROFILE, type AgentProfile } from "./profile.ts";
+import { cleanProfile, defaultProfile, type AgentProfile } from "./profile.ts";
 
 /**
  * The CoTrader's profile for each account, and how many messages the account has sent today. There is a version in memory (local runs without a database) and one on
@@ -29,7 +29,7 @@ export function createMemoryAgentStore(): AgentStore {
   const key = (a: string, d: string) => `${a}|${d}`;
   return {
     async get(accountId) {
-      return { ...(profiles.get(accountId) ?? DEFAULT_PROFILE) };
+      return { ...(profiles.get(accountId) ?? defaultProfile(accountId)) };
     },
     async save(accountId, profile) {
       const p = cleanProfile(profile);
@@ -56,7 +56,7 @@ export function createSqlAgentStore(query: Query): AgentStore {
   return {
     async get(accountId) {
       const rows = await run<{ name: string; tone: string; personality: string; logo: string }>("SELECT name, tone, personality, logo FROM agent_profiles WHERE account_id = $1", [accountId]);
-      return rows[0] ? cleanProfile(rows[0]) : { ...DEFAULT_PROFILE };
+      return rows[0] ? cleanProfile(rows[0]) : defaultProfile(accountId);
     },
     async save(accountId, profile) {
       const p = cleanProfile(profile);
