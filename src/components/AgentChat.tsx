@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 
 /** The event that opens the chat from anywhere (the Agent screen, search). */
 export const AGENT_EVENT = "replay:agent";
+/** Asks the Chat connection card on the Agents screen to open and light up (from "Set up chat" there, and from the link under a chat that could not answer). */
+export const CONNECTION_EVENT = "replay:agent-connection";
 /** Sent when the profile is saved, so the button and the panel pick up the new name and picture. */
 export const AGENT_PROFILE_EVENT = "replay:agent-profile";
 
@@ -25,6 +27,8 @@ export interface Turn {
   /** What it looked at to answer, for a small line under the answer. */
   looked?: string[];
   failed?: boolean;
+  /** A failed answer that connecting an account fixes: the link under it says which. */
+  setup?: "connect" | "reconnect";
 }
 
 const NONE: Turn[] = [];
@@ -60,7 +64,7 @@ const clamp = (p: { x: number; y: number }) => ({ x: Math.min(Math.max(EDGE, p.x
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
  * same. The turns live with whoever holds this, so the panel can keep one conversation for each CoTrader.
  */
-export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void }) {
+export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void }) {
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
@@ -77,13 +81,13 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setBusy(true);
     try {
       const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, messages: next.filter((t) => !t.failed).map(({ role, content: c }) => ({ role, content: c })) }) });
-      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string };
+      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string; setup?: string };
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
         onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked }]);
         onReply?.(j.reply);
       }
-      else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
+      else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" ? j.setup : undefined }]);
     } catch {
       onTurns([...next, { role: "assistant", content: "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
     } finally {
@@ -109,6 +113,11 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
           turns.map((t, i) => (
             <div key={i} className={cn("flex max-w-[88%] flex-col gap-1", t.role === "user" ? "self-end" : "self-start")}>
               <p className={cn("whitespace-pre-wrap break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "border-primary/30 bg-primary/15" : t.failed ? "border-destructive/50 bg-destructive/10" : "border-border bg-secondary")}>{t.content}</p>
+              {t.setup && onSetup && (
+                <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
+                  {t.setup === "connect" ? "Connect OpenRouter" : "Reconnect your account"}
+                </button>
+              )}
               {t.looked && t.looked.length > 0 && <p className="px-1 text-xs text-muted-foreground">Looked at your {[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}</p>}
             </div>
           ))
@@ -452,7 +461,12 @@ export function AgentChat() {
         </button>
       </div>
 
-      <ChatThread key={active.id} agentId={active.id} name={name} turns={turns} onTurns={(t) => setTalks((all) => ({ ...all, [active.id]: t }))} text={draft} onText={(t) => setDrafts((all) => ({ ...all, [active.id]: t }))} left={left} onLeft={setLeft} onReply={(r) => announce(active, r)} />
+      <ChatThread key={active.id} agentId={active.id} name={name} turns={turns} onTurns={(t) => setTalks((all) => ({ ...all, [active.id]: t }))} text={draft} onText={(t) => setDrafts((all) => ({ ...all, [active.id]: t }))} left={left} onLeft={setLeft} onReply={(r) => announce(active, r)} onSetup={() => {
+            close();
+            // Already on the Agents screen: just ask the card. Anywhere else: go there, and it opens on arrival.
+            if (pathname === "/agents") window.dispatchEvent(new Event(CONNECTION_EVENT));
+            else router.push("/agents?setup=chat");
+          }} />
       </div>
 
       <Modal open={asking} onClose={() => setAsking(false)} title="Close the chat?">
