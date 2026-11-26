@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Gift, Plus } from "lucide-react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
@@ -108,6 +108,38 @@ export function TradesPanel() {
   const visible = useMemo(() => [...positions.slice(0, count.positions).map((p) => p.mint), ...history.slice(0, count.history).map((h) => h.mint)], [positions, history, count]);
   const briefs = useTokenBriefs(visible);
 
+  // The line under the open tab is one bar that slides to the tab that is chosen, and follows it if the tabs change size (their counts do).
+  // `ready` is true once the tabs are on the page (they are not while it loads, or when there are no wallets).
+  const ready = me !== undefined && me !== null && wallets !== null && wallets.length > 0;
+  const tabs = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+  useLayoutEffect(() => {
+    const place = (animate: boolean) => {
+      const list = tabs.current;
+      const line = bar.current;
+      const open = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!list || !line || !open) return;
+      line.style.transition = animate ? "" : "none";
+      line.style.width = `${open.offsetWidth}px`;
+      line.style.transform = `translateX(${open.offsetLeft}px)`;
+      line.style.opacity = "1";
+    };
+    // The first time it just appears under the open tab; after that, choosing a tab slides it.
+    place(placed.current);
+    placed.current = true;
+    const list = tabs.current;
+    if (!list) return;
+    // The observer reports once as soon as it starts looking; that is not a change, and must not cut the slide short.
+    let first = true;
+    const watch = new ResizeObserver(() => {
+      if (first) first = false;
+      else place(false);
+    });
+    list.querySelectorAll('[role="tab"]').forEach((t) => watch.observe(t));
+    return () => watch.disconnect();
+  }, [tab, positions.length, history.length, ready]);
+
   if (me === undefined) return <TradesSkeleton />;
   if (me === null) {
     return (
@@ -137,7 +169,8 @@ export function TradesPanel() {
     );
   }
 
-  const tabClass = (active: boolean) => cn("relative -mb-px inline-flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-bold transition-colors", active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground");
+  const tabClass = (active: boolean) => cn("relative -mb-px inline-flex h-11 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-bold transition-colors", active ? "text-foreground" : "text-muted-foreground hover:text-foreground");
+
   const chip = (active: boolean) => cn("inline-flex h-9 items-center gap-2 border px-3 text-sm font-bold transition-colors", active ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground");
 
   return (
@@ -156,7 +189,8 @@ export function TradesPanel() {
       )}
 
       <section className="cut-card flex flex-col gap-2 p-3 sm:p-6">
-        <div role="tablist" aria-label="Trades" className="flex items-center gap-6 border-b border-border">
+        <div ref={tabs} role="tablist" aria-label="Trades" className="relative flex items-center gap-6 border-b border-border">
+          <span ref={bar} aria-hidden className="pointer-events-none absolute -bottom-px left-0 h-0.5 bg-primary opacity-0 transition-[transform,width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]" />
           <button type="button" role="tab" aria-selected={tab === "positions"} onClick={() => setTab("positions")} className={tabClass(tab === "positions")}>
             Open positions <Pill>{positions.length}</Pill>
           </button>
