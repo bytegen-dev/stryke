@@ -31,6 +31,31 @@ function setOpenChats(ids: readonly string[]) {
   openListeners.forEach((l) => l());
 }
 const NO_CHATS: readonly string[] = [];
+
+// What each CoTrader has been said in this visit, so the search can find a message. (Conversations are kept only while the app is open.)
+export interface ChatLog {
+  agentId: string;
+  name: string;
+  turns: readonly Turn[];
+}
+let chatLog: readonly ChatLog[] = [];
+const logListeners = new Set<() => void>();
+function setChatLog(log: readonly ChatLog[]) {
+  chatLog = log;
+  logListeners.forEach((l) => l());
+}
+const NO_LOG: readonly ChatLog[] = [];
+/** The conversations had so far, one for each CoTrader that has been talked to. */
+export function useChatLog(): readonly ChatLog[] {
+  return useSyncExternalStore(
+    (l) => {
+      logListeners.add(l);
+      return () => logListeners.delete(l);
+    },
+    () => chatLog,
+    () => NO_LOG,
+  );
+}
 /** The ids of the CoTraders whose chat is on the screen. */
 export function useOpenChats(): readonly string[] {
   return useSyncExternalStore(
@@ -631,6 +656,11 @@ export function AgentChat() {
     setOpenChats([...shown].sort());
   });
   useEffect(() => () => setOpenChats(NO_CHATS), []);
+  // The conversations are shared with the search, which finds a message in them.
+  useEffect(() => {
+    setChatLog(agents.filter((a) => (talks[a.id]?.length ?? 0) > 0).map((a) => ({ agentId: a.id, name: a.name, turns: talks[a.id] })));
+  }, [agents, talks]);
+  useEffect(() => () => setChatLog(NO_LOG), []);
 
   /** An answer that comes while its chat is not on the screen is announced, and tapping the message brings the chat back. */
   const announce = (a: Mine, reply: string) => {
