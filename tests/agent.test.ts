@@ -8,7 +8,7 @@ import { DEFAULT_BASE_URL, DEFAULT_MODEL, fromWire, openAiCompatible, ProviderEr
 import { handOverDefault } from "../src/lib/agent/sleep.ts";
 import { cleanBaseUrl, isPrivateAddress } from "../src/lib/agent/endpoint.ts";
 import { open, seal, secretFromEnv } from "../src/lib/agent/secret.ts";
-import { parseInline, parseMarkdown } from "../src/lib/agent/markdown.ts";
+import { blocksLength, parseInline, parseMarkdown, plainDocument, plainText, truncateBlocks } from "../src/lib/agent/markdown.ts";
 import { createMemoryAgentStore, createSqlAgentStore, dayOf, MAX_AGENTS, type AgentStore } from "../src/lib/agent/store.ts";
 import { runTool, TOOLS, type ToolContext } from "../src/lib/agent/tools.ts";
 import type { Watch } from "../src/lib/watch/types.ts";
@@ -365,4 +365,41 @@ test("an answer's formatting is read: bold, italic, code, headings and lists, an
   assert.deepEqual(parseMarkdown(""), []);
   // HTML is only text: it is drawn as characters by the page, never as markup.
   assert.equal(plain(parseInline("<img src=x onerror=alert(1)>")), "<img src=x onerror=alert(1)>");
+});
+
+test("an answer can be cut to its first n characters without breaking its formatting", () => {
+  const blocks = parseMarkdown("**wallet one**\nsol: 17.94\n\n- first *item*\n- second item");
+  const total = blocksLength(blocks);
+  assert.equal(total, "wallet one\nsol: 17.94".length + "first item".length + "second item".length);
+  assert.deepEqual(truncateBlocks(blocks, total), blocks);
+  assert.deepEqual(truncateBlocks(blocks, 0), []);
+  assert.deepEqual(truncateBlocks(blocks, 4)[0], { t: "p", c: [{ t: "b", c: [{ t: "text", v: "wall" }] }] });
+  // Half way through the first list item, the second has not started.
+  const cut = truncateBlocks(blocks, "wallet one\nsol: 17.94".length + 3);
+  assert.equal(cut.length, 2);
+  assert.equal((cut[1] as { items: unknown[] }).items.length, 1);
+  // Counting is by characters shown, so it goes up one at a time and never past the total.
+  for (let n = 0; n <= total + 3; n++) assert.equal(blocksLength(truncateBlocks(blocks, n)), Math.min(n, total));
+});
+
+test("a reply to an earlier message carries a short quote of it, and only a person's own turn can", () => {
+  const turns = cleanHistory([
+    { role: "user", content: "how are my wallets doing" },
+    { role: "assistant", content: "the first wallet is down" },
+    { role: "user", content: "why?", replyTo: { from: "assistant", text: "  the first   wallet is down  " } },
+  ])!;
+  assert.equal(turns[2].content, '(Replying to your earlier answer: "the first wallet is down")\nwhy?');
+  const mine = cleanHistory([{ role: "user", content: "and this one?", replyTo: { from: "user", text: "how are my wallets doing" } }])!;
+  assert.equal(mine[0].content, '(Replying to my earlier message: "how are my wallets doing")\nand this one?');
+  // The quote is cut short, and a malformed or an assistant-side one is ignored.
+  assert.ok(cleanHistory([{ role: "user", content: "x", replyTo: { from: "user", text: "y".repeat(5000) } }])![0].content.length < 400);
+  assert.equal(cleanHistory([{ role: "user", content: "x", replyTo: { from: "someone", text: "y" } }])![0].content, "x");
+  assert.equal(cleanHistory([{ role: "user", content: "x", replyTo: "y" }])![0].content, "x");
+  assert.equal(cleanHistory([{ role: "user", content: "x", replyTo: { from: "user", text: "   " } }])![0].content, "x");
+  assert.equal(plainText(parseMarkdown("**one**\ntwo\n\n- a\n- b")), "one two a; b");
+});
+
+test("an answer can be copied as text: lines kept, lists as lines, formatting marks gone", () => {
+  assert.equal(plainDocument(parseMarkdown("**wallet one**\nsol: 17.94\n\n- first *item*\n- second\n\n1. a\n2. b")), "wallet one\nsol: 17.94\n\n- first item\n- second\n\n1. a\n2. b");
+  assert.equal(plainDocument(parseMarkdown("")), "");
 });

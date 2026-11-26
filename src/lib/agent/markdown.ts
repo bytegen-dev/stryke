@@ -67,3 +67,57 @@ export function parseMarkdown(text: string): Block[] {
   flush();
   return blocks;
 }
+
+/** How many characters of text an answer has, not counting its markup (what a typing effect counts). */
+export function blocksLength(blocks: Block[]): number {
+  const inline = (nodes: Inline[]): number => nodes.reduce((sum, n) => sum + (n.t === "text" || n.t === "code" ? n.v.length : inline(n.c)), 0);
+  return blocks.reduce((sum, b) => sum + (b.t === "ul" || b.t === "ol" ? b.items.reduce((s, item) => s + inline(item), 0) : inline(b.c)), 0);
+}
+
+/** The first `n` characters of an answer, still in its formatting: a bold phrase that is half typed is half of a bold phrase, so no stray ** shows while it is typed. */
+export function truncateBlocks(blocks: Block[], n: number): Block[] {
+  let rest = Math.max(0, n);
+  const inline = (nodes: Inline[]): Inline[] => {
+    const out: Inline[] = [];
+    for (const node of nodes) {
+      if (rest <= 0) break;
+      if (node.t === "text" || node.t === "code") {
+        const v = node.v.slice(0, rest);
+        rest -= v.length;
+        out.push({ ...node, v });
+      } else out.push({ t: node.t, c: inline(node.c) });
+    }
+    return out;
+  };
+  const out: Block[] = [];
+  for (const b of blocks) {
+    if (rest <= 0) break;
+    if (b.t === "ul" || b.t === "ol") {
+      const items: Inline[][] = [];
+      for (const item of b.items) {
+        if (rest <= 0) break;
+        items.push(inline(item));
+      }
+      out.push({ t: b.t, items });
+    } else out.push({ t: b.t, c: inline(b.c) });
+  }
+  return out;
+}
+
+/** An answer as plain text, for quoting a part of it: its formatting dropped, its lines and items joined with single spaces. */
+export function plainText(blocks: Block[]): string {
+  const inline = (nodes: Inline[]): string => nodes.map((n) => (n.t === "text" || n.t === "code" ? n.v : inline(n.c))).join("");
+  return blocks
+    .map((b) => (b.t === "ul" || b.t === "ol" ? b.items.map(inline).join("; ") : inline(b.c)))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** An answer as text to paste somewhere: its formatting dropped but its lines kept, lists as "- " and "1. " lines, blocks apart by a blank line. */
+export function plainDocument(blocks: Block[]): string {
+  const inline = (nodes: Inline[]): string => nodes.map((n) => (n.t === "text" || n.t === "code" ? n.v : inline(n.c))).join("");
+  return blocks
+    .map((b) => (b.t === "ul" ? b.items.map((item) => `- ${inline(item)}`).join("\n") : b.t === "ol" ? b.items.map((item, i) => `${i + 1}. ${inline(item)}`).join("\n") : inline(b.c)))
+    .join("\n\n");
+}

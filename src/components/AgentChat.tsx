@@ -1,13 +1,14 @@
 "use client";
 
-import { Check, ChevronDown, Eraser, Maximize2, X } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, Copy, Eraser, Maximize2, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useScrollLock } from "@/components/useScrollLock";
 import { pushToast } from "@/lib/toasts.ts";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AgentLogo } from "@/components/AgentLogo";
-import { AgentMarkdown } from "@/components/AgentMarkdown";
+import { TypedAnswer } from "@/components/TypedAnswer";
+import { parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Button } from "@/components/ui/button";
@@ -29,10 +30,26 @@ export interface Turn {
   /** What it looked at to answer, for a small line under the answer. */
   looked?: string[];
   failed?: boolean;
+  /** When the answer arrived (ms), so it can be typed in from the right place. */
+  at?: number;
   /** A failed answer that connecting an account fixes: the link under it says which. */
   setup?: "connect" | "reconnect" | "model";
+  /** The earlier message this one replies to (a short quote of it), so the CoTrader knows which one the person means. */
+  replyTo?: Quote;
 }
 
+/** A short quote of an earlier message: who said it, and the start of it in plain text. */
+export interface Quote {
+  from: "user" | "assistant";
+  text: string;
+}
+
+/** How far from the bottom the conversation can be scrolled and still count as being at the end, and how far before the "Latest" button shows. */
+const AT_END = 80;
+const SHOW_LATEST = 160;
+
+/** The time now, in milliseconds (the page asks through this when an answer arrives). */
+const clock = () => Date.now();
 const NONE: Turn[] = [];
 const POS_KEY = "replay:agent-pos";
 
@@ -68,25 +85,71 @@ const clamp = (p: { x: number; y: number }) => ({ x: Math.min(Math.max(EDGE, p.x
  */
 export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [replyTo, setReplyTo] = useState<Quote | null>(null);
+  const [away, setAway] = useState(false);
+  // The message just copied (its place in the conversation), for the check mark that says so.
+  const [copied, setCopied] = useState<number | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  // Whether the conversation is at its end: new words keep it in view then, and leave the person alone when they have scrolled up to read.
+  const atEnd = useRef(true);
+
+  const toEnd = (smooth = false) => {
+    atEnd.current = true;
+    setAway(false);
+    end.current?.scrollIntoView({ block: "end", behavior: smooth ? "smooth" : "auto" });
+  };
+  const follow = () => {
+    if (atEnd.current) end.current?.scrollIntoView({ block: "end" });
+  };
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
+    if (atEnd.current) end.current?.scrollIntoView({ block: "end" });
   }, [turns, busy]);
+
+  /** Copies one message as text to paste: an answer without its formatting marks, what the person typed as typed. */
+  async function copy(i: number, t: Turn) {
+    const text = t.role === "assistant" ? plainDocument(parseMarkdown(t.content)) : t.content;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Where the clipboard is not open to the page, an old way that works from a press.
+      const box = document.createElement("textarea");
+      box.value = text;
+      box.style.position = "fixed";
+      box.style.opacity = "0";
+      document.body.appendChild(box);
+      box.select();
+      document.execCommand("copy");
+      box.remove();
+    }
+    setCopied(i);
+    setTimeout(() => setCopied((c) => (c === i ? null : c)), 1500);
+  }
+
+  /** Starts a reply to one earlier message: a short plain-text quote of it goes above the box, and goes with the next message. */
+  function startReply(t: Turn) {
+    const text = (t.role === "assistant" ? plainText(parseMarkdown(t.content)) : t.content).replace(/\s+/g, " ").trim().slice(0, 300);
+    setReplyTo({ from: t.role, text });
+    input.current?.focus();
+  }
 
   async function send(message: string) {
     const content = message.trim();
     if (!content || busy) return;
-    const next: Turn[] = [...turns, { role: "user", content }];
+    const quote = replyTo ?? undefined;
+    const next: Turn[] = [...turns, { role: "user", content, ...(quote ? { replyTo: quote } : {}) }];
+    atEnd.current = true;
     onTurns(next);
     onText("");
+    setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, messages: next.filter((t) => !t.failed).map(({ role, content: c }) => ({ role, content: c })) }) });
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
       const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string; setup?: string };
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
-        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked }]);
+        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, at: clock() }]);
         onReply?.(j.reply);
       }
       else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" || j.setup === "model" ? j.setup : undefined }]);
@@ -99,7 +162,16 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+          atEnd.current = gap < AT_END;
+          setAway(gap > SHOW_LATEST);
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {turns.length === 0 ? (
           <div className="flex flex-col gap-3">
             <p className="text-sm leading-relaxed text-muted-foreground">Ask about your wallets, positions, trades or alerts. {name} looks at what the app has read and answers in plain words.</p>
@@ -113,17 +185,29 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
           </div>
         ) : (
           turns.map((t, i) => (
-            <div key={i} className={cn("flex max-w-[88%] flex-col gap-1", t.role === "user" ? "self-end" : "self-start")}>
+            <div key={i} className={cn("group/msg flex max-w-[88%] flex-col gap-1", t.role === "user" ? "self-end" : "self-start")}>
               {/* What the person typed is shown as typed; an answer has its formatting drawn (bold, lists and so on), and an error is plain. */}
               <div className={cn("break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "whitespace-pre-wrap border-primary/30 bg-primary/15" : t.failed ? "whitespace-pre-wrap border-destructive/50 bg-destructive/10" : "border-border bg-secondary")}>
-                {t.role === "assistant" && !t.failed ? <AgentMarkdown text={t.content} /> : t.content}
+                {t.replyTo && <div className="mb-1.5 line-clamp-2 border-l-2 border-primary/60 pl-2 text-xs text-muted-foreground">{t.replyTo.text}</div>}
+                {t.role === "assistant" && !t.failed ? <TypedAnswer text={t.content} at={t.at ?? 0} onGrow={follow} /> : t.content}
               </div>
               {t.setup && onSetup && (
                 <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
                   {t.setup === "connect" ? "Connect OpenRouter" : t.setup === "model" ? "Choose another model" : "Reconnect your account"}
                 </button>
               )}
-              {t.looked && t.looked.length > 0 && <p className="px-1 text-xs text-muted-foreground">Looked at your {[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}</p>}
+              {/* Under each message, a row that shows while the message is pointed at (or has focus; on a touch screen, which has no pointing, always): what it looked at to answer, and the way to reply to it or copy it. The row keeps its place when it is not shown, so nothing moves. */}
+              {!t.failed && (
+                <div className={cn("flex items-center gap-3 px-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/msg:opacity-100 [@media(hover:none)]:opacity-100", t.role === "user" && "justify-end")}>
+                  {t.looked && t.looked.length > 0 && <p className="text-xs text-muted-foreground">Looked at your {[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}</p>}
+                  <button type="button" onClick={() => startReply(t)} aria-label={`Reply to this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                    <Reply className="size-3.5" aria-hidden /> Reply
+                  </button>
+                  <button type="button" onClick={() => void copy(i, t)} aria-label={`Copy this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                    {copied === i ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied === i ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              )}
             </div>
           ))
         )}
@@ -134,6 +218,17 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         )}
         <div ref={end} />
       </div>
+      {/* Shown when the person has scrolled up from the end: one press takes them back to the newest message. */}
+      <button
+        type="button"
+        onClick={() => toEnd(true)}
+        tabIndex={away ? 0 : -1}
+        aria-hidden={!away}
+        className={cn("absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 border border-primary/60 bg-card px-3 text-xs font-bold text-primary transition-[opacity,translate] duration-200", away ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0")}
+      >
+        <ArrowDown className="size-3.5" aria-hidden /> Latest message
+      </button>
+      </div>
 
       <form
         className="border-t border-border p-3"
@@ -142,10 +237,21 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
           void send(text);
         }}
       >
+        {replyTo && (
+          <div className="mb-2 flex items-start gap-2 border-l-2 border-primary/60 bg-secondary px-3 py-2 text-xs">
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">Replying to {replyTo.from === "assistant" ? `${name}'s answer` : "your message"}</p>
+              <p className="line-clamp-2 text-muted-foreground">{replyTo.text}</p>
+            </div>
+            <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel the reply" className="grid size-6 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        )}
         {/* The box and the button meet with no gap, as in Replay's forms. */}
         <div className="flex">
           <div className="cut-bl h-11 min-w-0 flex-1">
-            <Input value={text} onChange={(e) => onText(e.target.value)} placeholder="Ask a question" aria-label="Your message" maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0" />
+            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder="Ask a question" aria-label="Your message" maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0" />
           </div>
           <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-tr cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
             Send

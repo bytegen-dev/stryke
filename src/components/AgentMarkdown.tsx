@@ -15,7 +15,7 @@ function block(b: Block, i: number): React.ReactNode {
   if (b.t === "h") return <p key={i} className="break-words font-bold text-foreground">{inline(b.c)}</p>;
   const Tag = b.t === "ul" ? "ul" : "ol";
   return (
-    <Tag key={i} className={b.t === "ul" ? "list-disc space-y-1 pl-5" : "list-decimal space-y-1 pl-5"}>
+    <Tag key={i} className={b.t === "ul" ? "list-disc space-y-1 pl-6" : "list-decimal space-y-1 pl-8"}>
       {b.items.map((item, j) => (
         <li key={j} className="break-words">{inline(item)}</li>
       ))}
@@ -23,7 +23,12 @@ function block(b: Block, i: number): React.ReactNode {
   );
 }
 
-/** A CoTrader's answer with its formatting drawn: bold, italic, code, headings and lists, as elements (never as HTML from the model). */
+/** Blocks of an answer drawn as elements (never as HTML from the model). */
+export function MarkdownBlocks({ blocks }: { blocks: Block[] }) {
+  return <div className="flex flex-col gap-2">{blocks.map(block)}</div>;
+}
+
+/** A CoTrader's answer with its formatting drawn: bold, italic, code, headings and lists. */
 export function AgentMarkdown({ text }: { text: string }) {
-  return <div className="flex flex-col gap-2">{parseMarkdown(text).map(block)}</div>;
+  return <MarkdownBlocks blocks={parseMarkdown(text)} />;
 }
