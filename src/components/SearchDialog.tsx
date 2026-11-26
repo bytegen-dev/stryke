@@ -4,10 +4,14 @@ import { ArrowDownRight, BellRing, BookOpen, Coins, Eye, EyeOff, KeyRound, Layou
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AGENT_EVENT, useChatLog } from "@/components/AgentChat";
 import { Kbd, Pill } from "@/components/kit/kit";
 import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWatchData } from "@/components/useWatchData";
+import { TONE_TEXT } from "@/components/AgentPanel";
+import type { Agent } from "@/lib/agent/profile.ts";
+import { parseMarkdown, plainText } from "@/lib/agent/markdown.ts";
 import { shortMint } from "@/lib/format.ts";
 import { ENTRIES, searchEntries, type Entry, type Group } from "@/lib/searchIndex.ts";
 import { fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
@@ -30,11 +34,13 @@ interface Row {
   href?: string;
   external?: boolean;
   action?: "welcome" | "agent";
+  /** For a CoTrader or one of its messages: whose chat opens. */
+  agentId?: string;
   token?: TokenHit;
 }
 
 /** The order the groups appear in. The person's own things and tokens come first; the app's own entries follow. */
-const ORDER = ["Your tokens", "Your wallets", "Tokens", "Go to", "Do", "Settings", "Rules", "Connections", "Docs", "Alerts"];
+const ORDER = ["CoTraders", "Messages", "Your tokens", "Your wallets", "Tokens", "Go to", "Do", "Settings", "Rules", "Connections", "Docs", "Alerts"];
 /** With nothing typed, only these are shown: the rest would be a wall. */
 const BROWSE: Group[] = ["Go to", "Do", "Docs"];
 
@@ -48,6 +54,8 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
+  const log = useChatLog();
+  const [agents, setAgents] = useState<Agent[]>([]);
   const [tokens, setTokens] = useState<{ q: string; hits: TokenHit[]; failed: boolean } | null>(null);
 
   // Each time it opens, the box starts with what the link gave it (usually nothing).
@@ -56,6 +64,19 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
     const id = setTimeout(() => setQ(initialQuery), 0);
     return () => clearTimeout(id);
   }, [open, initialQuery]);
+
+  // The person's CoTraders, read each time the window opens.
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    fetch("/api/agent", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { agents?: Agent[] } | null) => alive && setAgents(j?.agents ?? []))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [open]);
 
   const text = q.trim();
   // Tokens: asked for when two or more characters are typed, once typing pauses.
@@ -82,8 +103,16 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
     const mine: Row[] = [];
     if (text) {
       for (const w of data?.watches ?? []) {
-        mine.push({ key: `w:${w.wallet}`, group: "Your wallets", title: shortMint(w.wallet), text: `Watched wallet, ${w.view.length} open position${w.view.length === 1 ? "" : "s"}`, keywords: w.wallet, icon: "wallet", href: "/wallets" });
+        mine.push({ key: `w:${w.wallet}`, group: "Your wallets", title: w.name || shortMint(w.wallet), text: `${w.name ? `${shortMint(w.wallet)} · ` : ""}Watched wallet, ${w.view.length} open position${w.view.length === 1 ? "" : "s"}`, keywords: `${w.wallet} ${w.name}`, icon: "wallet", href: "/wallets" });
         for (const p of w.view) mine.push({ key: `c:${p.mint}`, group: "Your tokens", title: shortMint(p.mint), text: p.free ? "You hold this, received free" : "You hold this", keywords: p.mint, icon: "coins", href: `/token/${p.mint}` });
+      }
+      for (const a of agents) mine.push({ key: `g:${a.id}`, group: "CoTraders", title: a.name, text: `${a.isDefault ? "Default CoTrader. " : ""}${TONE_TEXT[a.tone].label}${a.asleep ? ", in sleep mode" : ""}`, keywords: a.personality, icon: "bot", action: "agent", agentId: a.id });
+      for (const c of log) {
+        c.turns.forEach((t, i) => {
+          if (t.failed || !t.content.trim()) return;
+          const line = (t.role === "assistant" ? plainText(parseMarkdown(t.content)) : t.content).replace(/\s+/g, " ").trim();
+          mine.push({ key: `m:${c.agentId}:${i}`, group: "Messages", title: line.length > 90 ? `${line.slice(0, 90)}…` : line, text: `${t.role === "user" ? "You to" : "From"} ${c.name}`, keywords: line, icon: "chat", action: "agent", agentId: c.agentId });
+        });
       }
       for (const a of data?.alerts ?? []) mine.push({ key: `a:${a.id}`, group: "Alerts", title: a.title, text: a.body, icon: "alerts", href: "/alerts" });
     }
@@ -94,7 +123,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
     const seen = new Set<string>();
     const all = [...direct, ...fromServer, ...matched].filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true)));
     return ORDER.flatMap((g) => all.filter((r) => r.group === g));
-  }, [text, data, tokens]);
+  }, [text, data, tokens, agents, log]);
 
   const at = Math.min(active, Math.max(0, rows.length - 1));
   const searching = text.length >= 2 && (!tokens || tokens.q !== text);
@@ -102,7 +131,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
   function choose(r: Row) {
     onOpenChange(false);
     if (r.action === "welcome") window.dispatchEvent(new Event("replay:welcome"));
-    if (r.action === "agent") window.dispatchEvent(new Event("replay:agent"));
+    if (r.action === "agent") window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: r.agentId } }));
     else if (r.external && r.href) window.open(r.href, "_blank", "noopener,noreferrer");
     else if (r.href) router.push(r.href);
   }

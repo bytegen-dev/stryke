@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ensureSchema } from "../db/schema.ts";
 import { isDuplicate, type Query } from "../db/query.ts";
+import { NO_PROFILE, type UserProfile } from "./profile.ts";
 
 /**
  * Accounts and the one-time sign-in nonces. An account belongs to a wallet: the first time a wallet signs in its account is made, and every time after that the
@@ -39,6 +40,10 @@ export interface AccountStore {
    * Records that a sign-in nonce was used, until `expiresAt` (seconds). True the first time, false if it was already used: a signed message works once.
    */
   consumeNonce(nonce: string, expiresAt: number): Promise<boolean>;
+  /** How the person is known (the name and picture they chose), or none chosen. */
+  getProfile(accountId: string): Promise<UserProfile>;
+  /** Saves how the person is known. */
+  setProfile(accountId: string, profile: UserProfile): Promise<void>;
   /** How the account's login signed in (email, google, ...), or null when it signs in with a wallet extension. For display and wording only. */
   loginOf(accountId: string): Promise<IdentityProvider | null>;
 }
@@ -50,7 +55,14 @@ export function createMemoryAccountStore(now: () => number = () => Math.floor(Da
   const didToAccount = new Map<string, string>();
   const accountToDid = new Map<string, string>();
   const providerOfAccount = new Map<string, IdentityProvider>();
+  const profiles = new Map<string, UserProfile>();
   const store: AccountStore = {
+    async getProfile(accountId) {
+      return { ...(profiles.get(accountId) ?? NO_PROFILE) };
+    },
+    async setProfile(accountId, profile) {
+      profiles.set(accountId, { ...profile });
+    },
     async upsertByWallet(wallet) {
       const had = byWallet.get(wallet);
       if (had) return { ...had };
@@ -97,6 +109,15 @@ const toAccount = (r: Record<string, unknown>): Account => ({ id: String(r.id), 
 
 export function createSqlAccountStore(query: Query): AccountStore {
   const store: AccountStore = {
+    async getProfile(accountId) {
+      await ensureSchema(query);
+      const rows = await query(`SELECT display_name, avatar FROM accounts WHERE id = $1`, [accountId]);
+      return rows.length ? { displayName: String(rows[0].display_name), avatar: String(rows[0].avatar) } : { ...NO_PROFILE };
+    },
+    async setProfile(accountId, profile) {
+      await ensureSchema(query);
+      await query(`UPDATE accounts SET display_name = $2, avatar = $3 WHERE id = $1`, [accountId, profile.displayName, profile.avatar]);
+    },
     async upsertByWallet(wallet) {
       await ensureSchema(query);
       // A no-op update, so the row comes back whether it was just made or already there.

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const history = cleanHistory(body?.messages);
   if (!history) return NextResponse.json({ error: "Write a message first." }, { status: 400, headers: NO_STORE });
 
-  const { agent, watches } = getStores();
+  const { agent, watches, accounts } = getStores();
   const me = typeof body?.agentId === "string" ? await agent.get(account.id, body.agentId) : null;
   if (!me) return NextResponse.json({ error: "That CoTrader wasn't found. Open the Agents screen to make one." }, { status: 404, headers: NO_STORE });
 
@@ -48,8 +48,8 @@ export async function POST(request: Request) {
   const left = taken ? { left: taken.left } : {};
 
   try {
-    const [list, alerts] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25)]);
-    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames });
+    const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
+    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames }, who.displayName);
     return NextResponse.json({ reply: result.reply, looked: result.looked, ...left }, { headers: NO_STORE });
   } catch (e) {
     const status = e instanceof ProviderError ? e.status : 0;

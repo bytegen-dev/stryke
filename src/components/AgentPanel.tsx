@@ -16,11 +16,12 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { OPENROUTER_URL, DEFAULT_MODEL } from "@/lib/agent/provider.ts";
+import { shrink } from "@/lib/shrinkImage.ts";
 import { pushToast } from "@/lib/toasts.ts";
-import { DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
+import { DEFAULT_PROFILE, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 
-const TONE_TEXT: Record<Tone, { label: string; text: string }> = {
+export const TONE_TEXT: Record<Tone, { label: string; text: string }> = {
   calm: { label: "Calm", text: "Steady, especially when a position is down." },
   direct: { label: "Direct", text: "Short, with the answer first." },
   encouraging: { label: "Encouraging", text: "Warm, but never hides a loss." },
@@ -38,27 +39,6 @@ interface Loaded {
   canConnect: boolean;
 }
 
-const SIZE = 128;
-
-/** A picture the person chose, cut to a centred square and shrunk to 128 pixels, as a data URL small enough to keep. Null when it cannot be read as an image. */
-async function shrink(file: File): Promise<string | null> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const side = Math.min(bitmap.width, bitmap.height);
-    const canvas = document.createElement("canvas");
-    canvas.width = SIZE;
-    canvas.height = SIZE;
-    canvas.getContext("2d")?.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
-    bitmap.close();
-    for (const type of ["image/webp", "image/png"]) {
-      const url = canvas.toDataURL(type, 0.85);
-      if (url.startsWith(`data:${type}`) && url.length <= MAX_LOGO) return url;
-    }
-  } catch {
-    /* not an image */
-  }
-  return null;
-}
 
 const openChat = (id: string) => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id } }));
 

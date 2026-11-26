@@ -464,3 +464,17 @@ test("windows: a remembered window follows a screen that changes size, and the p
   assert.deepEqual(parsePinned(["1", "2", "3", "4", "5", "6"]), ["2", "3", "4", "5", "6"]);
   assert.deepEqual(parseRects({ a: { x: 1, y: 2, w: 3, h: 4, vw: 100, vh: 50 }, b: { x: 1, y: 2, w: 3, h: 4 } }), { a: { x: 1, y: 2, w: 3, h: 4, vw: 100, vh: 50 }, b: { x: 1, y: 2, w: 3, h: 4 } });
 });
+
+test("the person's display name: cleaned, kept per account, and told to the CoTrader", async () => {
+  const { cleanUserProfile } = await import("../src/lib/accounts/profile.ts");
+  assert.deepEqual(cleanUserProfile({ displayName: '  Ada  "the" \n Trader  ', avatar: "seed:abc123" }), { displayName: "Ada the Trader", avatar: "seed:abc123" });
+  assert.deepEqual(cleanUserProfile({ displayName: "x".repeat(80), avatar: "http://evil.example/a.png" }), { displayName: "x".repeat(MAX_NAME), avatar: "" });
+  assert.deepEqual(cleanUserProfile(null), { displayName: "", avatar: "" });
+  const store = createMemoryAccountStore();
+  const a = await store.upsertByWallet("w1");
+  assert.deepEqual(await store.getProfile(a.id), { displayName: "", avatar: "" });
+  await store.setProfile(a.id, { displayName: "Ada", avatar: "seed:z" });
+  assert.equal((await store.getProfile(a.id)).displayName, "Ada");
+  assert.match(systemPrompt(DEFAULT_PROFILE, "Ada"), /called "Ada"/);
+  assert.doesNotMatch(systemPrompt(DEFAULT_PROFILE), /chosen to be called/);
+});
