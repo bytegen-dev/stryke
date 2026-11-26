@@ -1,9 +1,10 @@
 "use client";
 
-import { Bot, MessagesSquare, Shuffle } from "lucide-react";
+import { Bot, Info, MessagesSquare, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT } from "@/components/AgentChat";
 import { AgentLogo, newSeed } from "@/components/AgentLogo";
+import { Hint } from "@/components/Hint";
 import { Section, SettingRow } from "@/components/kit/kit";
 import { MarkLoader } from "@/components/MarkLoader";
 import { AgentSkeleton } from "@/components/skeletons";
@@ -143,9 +144,15 @@ export function AgentPanel() {
             </div>
           </div>
 
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-bold">A note on how you like to be spoken to</span>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="agent-notes" className="text-sm font-bold">Notes (optional)</label>
+              <Hint text="Anything about how you like to be spoken to. It changes its style only, never what it can do." className="inline-flex items-center no-underline">
+                <Info className="size-3.5 text-muted-foreground" aria-label="More about notes" />
+              </Hint>
+            </div>
             <textarea
+              id="agent-notes"
               value={draft.personality}
               onChange={(e) => setDraft({ ...draft, personality: e.target.value })}
               maxLength={MAX_PERSONALITY}
@@ -154,7 +161,7 @@ export function AgentPanel() {
               className="w-full resize-y rounded-none border border-input bg-background/40 px-3 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring"
             />
             <span className="self-end text-xs tabular-nums text-muted-foreground">{draft.personality.length} / {MAX_PERSONALITY}</span>
-          </label>
+          </div>
 
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
           <div className="flex items-center gap-4">
