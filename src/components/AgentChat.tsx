@@ -50,6 +50,7 @@ export function AgentChat() {
   const [name, setName] = useState("CoTrader");
   const [logo, setLogo] = useState("");
   const [registered, setRegistered] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
   const [left, setLeft] = useState<number | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -60,6 +61,17 @@ export function AgentChat() {
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
+
+  // The button carries its words at the top of a page and folds down to the picture once the page is scrolled. The capture flag hears a scrolling box inside the page too.
+  useEffect(() => {
+    const onScroll = (e: Event) => {
+      const t = e.target;
+      const top = t instanceof HTMLElement ? t.scrollTop : window.scrollY;
+      setScrolled(top > 40);
+    };
+    window.addEventListener("scroll", onScroll, true);
+    return () => window.removeEventListener("scroll", onScroll, true);
+  }, []);
 
   // Asking to chat before the CoTrader exists leads to where it is created.
   const show = useCallback(() => (registered ? setOpen(true) : router.push("/agents")), [registered, router]);
@@ -154,8 +166,9 @@ export function AgentChat() {
   if (!registered) return null;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-label={`Chat with ${name}`} title={`Chat with ${name}`} className="fixed bottom-4 right-4 z-40 grid size-14 place-items-center border border-primary/50 bg-card transition-colors hover:border-primary md:bottom-6 md:right-6">
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Chat with ${name}`} className="fixed bottom-4 right-4 z-40 flex h-14 items-center border border-primary/50 bg-card p-[7px] transition-colors hover:border-primary md:bottom-6 md:right-6">
         <AgentLogo logo={logo} size={40} />
+        <span className={cn("overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0" : "ml-3 mr-2 max-w-[19rem] opacity-100")}>Chat with {name}</span>
       </button>
     );
   }
