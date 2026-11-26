@@ -151,6 +151,11 @@ export function AgentPanel() {
                   <p className="truncate text-xs text-muted-foreground" title={`${TONE_TEXT[a.tone].label}. ${TONE_TEXT[a.tone].text}`}>{TONE_TEXT[a.tone].label}. {TONE_TEXT[a.tone].text}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
+                  {loaded.available && !a.asleep && (
+                    <button type="button" onClick={() => openChat(a.id)} className="cut-btn inline-flex h-10 items-center gap-2 px-5 text-sm font-bold">
+                      <MessagesSquare className="size-4" aria-hidden /> Chat
+                    </button>
+                  )}
                   <Popover open={menu === a.id} onOpenChange={(o) => setMenu(o ? a.id : null)}>
                     <PopoverTrigger asChild>
                       <button type="button" aria-label={`Options for ${a.name}`} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
@@ -171,11 +176,6 @@ export function AgentPanel() {
                         ))}
                     </PopoverContent>
                   </Popover>
-                  {loaded.available && !a.asleep && (
-                    <button type="button" onClick={() => openChat(a.id)} className="cut-btn inline-flex h-10 items-center gap-2 px-5 text-sm font-bold">
-                      <MessagesSquare className="size-4" aria-hidden /> Chat
-                    </button>
-                  )}
                 </div>
               </li>
             ))}
