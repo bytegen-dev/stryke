@@ -14,9 +14,14 @@ export type Purpose = "signin" | "watch";
 const tag = (secret: string, purpose: Purpose, domain: string, address: string, random: string, expiresAt: number) =>
   createHmac("sha256", secret).update(`${purpose}|${domain}|${address}|${random}|${expiresAt}`).digest("base64url").slice(0, 22);
 
-const LINES: Record<Purpose, { header: string; body: string }> = {
-  signin: { header: "wants you to sign in with your Solana account:", body: "Sign in to Replay CoTrader. This only proves the wallet is yours: it sends no transaction and costs nothing." },
-  watch: { header: "wants you to prove you control this Solana account:", body: "Prove this wallet is yours so Replay CoTrader can watch it. It sends no transaction and costs nothing." },
+/**
+ * The first line is "<prefix> <site>". It deliberately does not read "<site> wants you to sign in with your Solana account:", which is the opening of the Sign-In With
+ * Solana standard: wallets such as Phantom see that opening, check the whole message against the standard (its URI, Version, Chain ID and Expiration Time lines, and an
+ * alphanumeric nonce), and refuse to show a message that is not exactly in it ("cannot be shown due to invalid formatting"). Ours is plain, readable text instead.
+ */
+const LINES: Record<Purpose, { prefix: string; body: string }> = {
+  signin: { prefix: "Sign in to", body: "Sign in to Replay CoTrader. This only proves the wallet is yours: it sends no transaction and costs nothing." },
+  watch: { prefix: "Prove wallet ownership to", body: "Prove this wallet is yours so Replay CoTrader can watch it. It sends no transaction and costs nothing." },
 };
 
 export interface Challenge {
@@ -33,7 +38,7 @@ export function createChallenge(o: { address: string; domain: string; secret: st
   const nonce = `${random}.${tag(o.secret, purpose, o.domain, o.address, random, expiresAt)}`;
   const iso = (t: number) => new Date(t * 1000).toISOString();
   const message = [
-    `${o.domain} ${LINES[purpose].header}`,
+    `${LINES[purpose].prefix} ${o.domain}`,
     o.address,
     "",
     LINES[purpose].body,
@@ -50,8 +55,8 @@ export type Checked = { ok: true; address: string; nonce: string; expiresAt: num
 /** Reads a signed-in message back and checks it is one this server issued for this site and has not expired. The signature itself is checked separately. */
 export function checkChallenge(message: string, o: { domain: string; secret: string; now: number; purpose?: Purpose }): Checked {
   const purpose = o.purpose ?? "signin";
-  const header = LINES[purpose].header.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(String.raw`^(\S+) ${header}\n([1-9A-HJ-NP-Za-km-z]{32,44})\n\n[^\n]*\n\nNonce: ([\w-]+)\.([\w-]{22})\nIssued At: [^\n]+\nExpires At: (\S+)$`);
+  const prefix = LINES[purpose].prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(String.raw`^${prefix} (\S+)\n([1-9A-HJ-NP-Za-km-z]{32,44})\n\n[^\n]*\n\nNonce: ([\w-]+)\.([\w-]{22})\nIssued At: [^\n]+\nExpires At: (\S+)$`);
   const m = pattern.exec(message);
   if (!m) return { ok: false, reason: "malformed" };
   const [, domain, address, random, given, expiresIso] = m;
