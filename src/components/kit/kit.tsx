@@ -71,18 +71,18 @@ export function EmptyState({ icon: Icon, title, children, action }: { icon: Icon
 }
 
 /** An on or off switch. Square, like everything here: the mint block slides to the right when it is on. The track pads the knob evenly on all four sides (3px). */
-export function Toggle({ on, onChange, label, className }: { on: boolean; onChange: (on: boolean) => void; label: string; className?: string }) {
+export function Toggle({ on, onChange, label, className, disabled = false }: { on: boolean; onChange: (on: boolean) => void; label: string; className?: string; /** Greyed out and not pressable, because another setting it depends on is off. */ disabled?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={cn("flex h-7 w-12 shrink-0 items-center border p-[3px] transition-colors duration-200", on ? "border-primary bg-primary/20" : "border-input bg-background/60", className)}>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} className={cn("flex h-7 w-12 shrink-0 items-center border p-[3px] transition-colors duration-200", on ? "border-primary bg-primary/20" : "border-input bg-background/60", disabled && "pointer-events-none opacity-40", className)}>
       <span className={cn("size-5 transition-all duration-200", on ? "translate-x-5 bg-primary" : "translate-x-0 bg-muted-foreground")} />
     </button>
   );
 }
 
 /** One setting as a line: what it is and what it does on the left, the control on the right. */
-export function SettingRow({ title, text, children }: { title: string; text?: ReactNode; children: ReactNode }) {
+export function SettingRow({ title, text, children, dim = false }: { title: string; text?: ReactNode; children: ReactNode; /** Fades the whole row: the setting does nothing while another one is off. */ dim?: boolean }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-border/60 px-4 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <div className={cn("flex flex-col gap-3 border-b border-border/60 px-4 py-4 transition-opacity last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6", dim && "opacity-60")}>
       <div className="flex min-w-0 flex-col gap-0.5">
         <h3 className="text-sm font-bold">{title}</h3>
         {text && <div className="text-xs leading-relaxed text-muted-foreground">{text}</div>}

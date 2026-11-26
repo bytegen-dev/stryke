@@ -305,7 +305,7 @@ function PositionsTable({ rows, briefs, solUsd, now, fmt, several }: TableProps<
                 </TableCell>
                 <TableCell className="text-right whitespace-nowrap tabular-nums">{brief ? fmtCompactUsd(brief.liquidityUsd) : <Dash />}</TableCell>
                 <TableCell className="text-right whitespace-nowrap">
-                  {p.value === null ? <span className="text-muted-foreground">No price</span> : <span className="block font-bold tabular-nums">{fmt(p.value)}</span>}
+                  {p.value === null ? <span className="text-muted-foreground">Dead</span> : <span className="block font-bold tabular-nums">{fmt(p.value)}</span>}
                   {!p.free && <span className="block text-xs text-muted-foreground tabular-nums">cost {fmt(p.cost)}</span>}
                 </TableCell>
                 <TableCell className="text-right whitespace-nowrap">{p.free ? <Pill>Free</Pill> : p.gainPct !== null ? <GainPill pct={p.gainPct} /> : <Dash />}</TableCell>
@@ -392,7 +392,7 @@ function PositionCards({ rows, briefs, solUsd, now, fmt, several }: TableProps<P
                 <TokenCell mint={p.mint} brief={brief} />
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
-                {p.value === null ? <span className="text-sm text-muted-foreground">No price</span> : <span className="font-bold tabular-nums">{fmt(p.value)}</span>}
+                {p.value === null ? <span className="text-sm text-muted-foreground">Dead</span> : <span className="font-bold tabular-nums">{fmt(p.value)}</span>}
                 {p.free ? <Pill>Free</Pill> : p.gainPct !== null && <GainPill pct={p.gainPct} />}
               </div>
             </div>
@@ -430,7 +430,7 @@ function HistoryCards({ rows, briefs, solUsd, now, fmt, several }: TableProps<Hi
               </div>
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              {price === null ? "No price" : `${fmtPrice(price)}${mcap === null ? "" : ` \u00b7 ${fmtCompactUsd(mcap)} mcap`}`} &middot; {compact(h.tokens)} {brief?.symbol ?? ""} &middot; {ago(h.time, now)}
+              {price === null ? "Received free" : `${fmtPrice(price)}${mcap === null ? "" : ` \u00b7 ${fmtCompactUsd(mcap)} mcap`}`} &middot; {compact(h.tokens)} {brief?.symbol ?? ""} &middot; {ago(h.time, now)}
               {several && <> &middot; {h.walletName}</>}
             </p>
           </li>

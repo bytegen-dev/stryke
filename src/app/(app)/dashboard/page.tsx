@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Overview" };
 export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Overview">Where your watched wallets stand right now.</PageHeader>
+      <PageHeader title="Overview">Where your wallets stand right now.</PageHeader>
       <OverviewPanel />
     </div>
   );

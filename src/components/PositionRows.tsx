@@ -47,7 +47,7 @@ export function PositionRows({
             <div className="flex flex-col items-end gap-1">
               <span className="font-bold tabular-nums">
                 {p.value === null ? (
-                  <span className="text-muted-foreground">No price</span>
+                  <span className="text-muted-foreground">Dead</span>
                 ) : (
                   fmt(p.value)
                 )}
