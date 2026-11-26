@@ -137,7 +137,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch }: { onNavigate: () => void;
 }
 
 /** The frame around every screen in the app: the sidebar on a wide screen, a top bar with a drawer on a narrow one, and the first-run dialog. */
-export function AppShell({ children }: { children: React.ReactNode }) {
+/** `hasSession` is whether the browser sent a session cookie. It only decides what is drawn while the app asks who is signed in: the dashboard's shape if there is one, the sign-in screen at once if there is not, so a visitor never sees the dashboard flash. */
+export function AppShell({ children, hasSession = true }: { children: React.ReactNode; hasSession?: boolean }) {
   const [drawer, setDrawer] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -179,9 +180,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Nothing inside the app is for a visitor: they get the sign-in screen at whatever address they opened.
   if (me === null) return <SignInScreen />;
-  if (me === undefined) {
-    return <ShellSkeleton />;
-  }
+  if (me === undefined) return hasSession ? <ShellSkeleton /> : <SignInScreen />;
 
   return (
     <div className="flex min-h-dvh w-full flex-1 md:flex-row">
