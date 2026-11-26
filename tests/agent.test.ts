@@ -3,11 +3,12 @@ import { after, test } from "node:test";
 import { createMemoryAccountStore, createSqlAccountStore } from "../src/lib/accounts/store.ts";
 import { chat, MAX_STEPS, type Complete, type ModelRequest, type ModelTurn } from "../src/lib/agent/chat.ts";
 import { cleanHistory } from "../src/lib/agent/history.ts";
-import { cleanProfile, DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, systemPrompt } from "../src/lib/agent/profile.ts";
+import { cleanProfile, DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, nameTaken, nextName, systemPrompt } from "../src/lib/agent/profile.ts";
 import { DEFAULT_BASE_URL, DEFAULT_MODEL, fromWire, openAiCompatible, ProviderError, providerFromEnv, readInlineCalls, toWire } from "../src/lib/agent/provider.ts";
 import { handOverDefault } from "../src/lib/agent/sleep.ts";
 import { cleanBaseUrl, isPrivateAddress } from "../src/lib/agent/endpoint.ts";
 import { open, seal, secretFromEnv } from "../src/lib/agent/secret.ts";
+import { adapt, defaultRect, EDGE, fit, MAX_W, MIN_H, MIN_W, parsePinned, parseRects, resize } from "../src/lib/agent/windows.ts";
 import { blocksLength, parseInline, parseMarkdown, plainDocument, plainText, truncateBlocks } from "../src/lib/agent/markdown.ts";
 import { createMemoryAgentStore, createSqlAgentStore, dayOf, MAX_AGENTS, type AgentStore } from "../src/lib/agent/store.ts";
 import { runTool, TOOLS, type ToolContext } from "../src/lib/agent/tools.ts";
@@ -402,4 +403,64 @@ test("a reply to an earlier message carries a short quote of it, and only a pers
 test("an answer can be copied as text: lines kept, lists as lines, formatting marks gone", () => {
   assert.equal(plainDocument(parseMarkdown("**wallet one**\nsol: 17.94\n\n- first *item*\n- second\n\n1. a\n2. b")), "wallet one\nsol: 17.94\n\n- first item\n- second\n\n1. a\n2. b");
   assert.equal(plainDocument(parseMarkdown("")), "");
+});
+
+test("a chat window is kept between its smallest and largest size and on the screen, and resizing moves only the sides dragged", () => {
+  const v = { w: 1440, h: 900 };
+  const start = { x: 400, y: 200, w: 400, h: 500 };
+  assert.deepEqual(fit({ x: -50, y: -50, w: 100, h: 100 }, v), { x: EDGE, y: EDGE, w: MIN_W, h: MIN_H });
+  assert.deepEqual(fit({ x: 5000, y: 5000, w: 5000, h: 5000 }, v), { x: v.w - MAX_W - EDGE, y: v.h - (v.h - 2 * EDGE) - EDGE, w: MAX_W, h: v.h - 2 * EDGE });
+  // A small screen: the window shrinks to what fits, but never below the smallest.
+  assert.equal(fit({ x: 0, y: 0, w: 700, h: 700 }, { w: 800, h: 500 }).h, 500 - 2 * EDGE);
+  assert.equal(fit({ x: 0, y: 0, w: 700, h: 700 }, { w: 800, h: 300 }).h, MIN_H);
+  // Dragging the right side out grows the width and keeps the left side where it was; the bottom edge does the same for the height.
+  assert.deepEqual(resize("e", start, 100, 0, v), { ...start, w: 500 });
+  assert.deepEqual(resize("s", start, 0, 80, v), { ...start, h: 580 });
+  // The left and top sides move the window as they grow it, so the opposite sides stay.
+  const w = resize("w", start, -60, 0, v);
+  assert.deepEqual([w.x, w.w, w.x + w.w], [340, 460, 800]);
+  const n = resize("n", start, 0, -50, v);
+  assert.deepEqual([n.y, n.h, n.y + n.h], [150, 550, 700]);
+  // A corner does both, and the limits hold however far it is dragged.
+  const c = resize("se", start, 5000, 5000, v);
+  assert.deepEqual([c.w, c.h], [MAX_W, v.h - 2 * EDGE]);
+  const small = resize("nw", start, 5000, 5000, v);
+  assert.deepEqual([small.w, small.h], [MIN_W, MIN_H]);
+  assert.equal(small.x + small.w, 800);
+  assert.equal(small.y + small.h, 700);
+  // New windows cascade up and left from the bottom right corner.
+  const a = defaultRect(0, v);
+  const b = defaultRect(1, v);
+  assert.deepEqual([a.x - b.x, a.y - b.y], [28, 28]);
+  assert.equal(a.x + a.w, v.w - 24);
+  // What is stored is read back only where it is numbers.
+  assert.deepEqual(parseRects({ a: { x: 1, y: 2, w: 3, h: 4 }, b: { x: "1", y: 2, w: 3, h: 4 }, c: null, d: 5 }), { a: { x: 1, y: 2, w: 3, h: 4 } });
+  assert.deepEqual(parseRects(null), {});
+});
+
+test("names: a new CoTrader's name skips the taken ones, and a duplicate is spotted", () => {
+  const a = (id: string, name: string) => ({ id, name });
+  assert.equal(nextName([]), "CoTrader");
+  assert.equal(nextName([a("1", "CoTrader")]), "CoTrader 2");
+  assert.equal(nextName([a("1", "CoTrader"), a("2", "cotrader 2")]), "CoTrader 3");
+  assert.equal(nameTaken([a("1", "Budz")], "  budz "), true);
+  assert.equal(nameTaken([a("1", "Budz")], "Budz", "1"), false);
+});
+
+test("windows: a remembered window follows a screen that changes size, and the pins are read safely", () => {
+  const saved = { x: 872, y: 232, w: 384, h: 544, vw: 1280, vh: 800 };
+  assert.deepEqual(adapt(saved, { w: 1280, h: 800 }), { x: 872, y: 232, w: 384, h: 544 });
+  // A narrower screen: a window in the right half keeps its distance from the right edge.
+  assert.deepEqual(adapt(saved, { w: 1000, h: 800 }), { x: 592, y: 232, w: 384, h: 544 });
+  // A screen that grows back brings it back to where it was put.
+  assert.equal(adapt(saved, { w: 1280, h: 800 }).x, 872);
+  // A window in the left half keeps its distance from the left edge.
+  assert.equal(adapt({ x: 40, y: 40, w: 384, h: 544, vw: 1280, vh: 800 }, { w: 1000, h: 700 }).x, 40);
+  // Too small a screen still holds the window wholly inside.
+  const small = adapt(saved, { w: 800, h: 500 });
+  assert.ok(small.x >= EDGE && small.y >= EDGE && small.x + small.w <= 800 - EDGE && small.y + small.h <= 500 - EDGE);
+  assert.deepEqual(parsePinned(["a", "b", "a", 3, null]), ["a", "b"]);
+  assert.deepEqual(parsePinned("nope"), []);
+  assert.deepEqual(parsePinned(["1", "2", "3", "4", "5", "6"]), ["2", "3", "4", "5", "6"]);
+  assert.deepEqual(parseRects({ a: { x: 1, y: 2, w: 3, h: 4, vw: 100, vh: 50 }, b: { x: 1, y: 2, w: 3, h: 4 } }), { a: { x: 1, y: 2, w: 3, h: 4, vw: 100, vh: 50 }, b: { x: 1, y: 2, w: 3, h: 4 } });
 });

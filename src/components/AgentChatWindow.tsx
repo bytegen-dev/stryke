@@ -180,7 +180,7 @@ export function AgentChatWindow({ id }: { id: string }) {
           <ChatThread agentId={agent.id} name={agent.name} turns={turns} onTurns={setTurns} text={text} onText={setText} left={left} onLeft={setLeft} onSetup={() => router.push("/agents?setup=chat")} />
         )}
       </section>
-      <AgentDialogs editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={() => { setEditing(null); refresh(); }} onDeleted={() => { window.dispatchEvent(new Event(AGENT_PROFILE_EVENT)); router.push("/agents"); }} onError={setError} />
+      <AgentDialogs agents={state.agents} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={() => { setEditing(null); refresh(); }} onDeleted={() => { window.dispatchEvent(new Event(AGENT_PROFILE_EVENT)); router.push("/agents"); }} onError={setError} />
     </div>
   );
 }
