@@ -14,6 +14,7 @@ import { MarkLoader } from "@/components/MarkLoader";
 import { AgentSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { OPENROUTER_URL, DEFAULT_MODEL } from "@/lib/agent/provider.ts";
 import { pushToast } from "@/lib/toasts.ts";
 import { DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, newSeed, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
@@ -153,9 +154,16 @@ export function AgentPanel() {
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
                   {loaded.available && !a.asleep && (
-                    <button type="button" onClick={() => openChat(a.id)} className="cut-btn inline-flex h-10 items-center gap-2 px-5 text-sm font-bold">
-                      <MessagesSquare className="size-4" aria-hidden /> Chat
-                    </button>
+                    <TooltipProvider delayDuration={100}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" onClick={() => openChat(a.id)} aria-label={`Chat with ${a.name}`} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground">
+                            <MessagesSquare className="size-5" aria-hidden />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">Chat with {a.name}</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   )}
                   <Popover open={menu === a.id} onOpenChange={(o) => setMenu(o ? a.id : null)}>
                     <PopoverTrigger asChild>
