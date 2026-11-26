@@ -9,7 +9,7 @@ import { cleanProfile, newSeed, type Agent, type AgentProfile } from "./profile.
  */
 
 /** Messages one account may send in a day (UTC), across all its CoTraders. The model costs real money per message, so it is capped. */
-export const DAILY_MESSAGES = 40;
+export const DAILY_MESSAGES = 10;
 
 /** CoTraders one account may have. */
 export const MAX_AGENTS = 5;
