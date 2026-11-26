@@ -185,6 +185,7 @@ export function ToastHost() {
           onDone={done}
           onOpen={(item) => {
             leave(item.id);
+            item.onOpen?.();
             if (item.href) router.push(item.href);
           }}
         />

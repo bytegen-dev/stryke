@@ -14,6 +14,7 @@ It is the app side of [Replay](https://replay.bytegen.dev), which looks back at 
 | Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. |
 | Trades | `/trades` | Open positions and trade history as tables, with token names, entry price and market cap, and links to trade sites. |
 | Alerts | `/alerts` | Every alert the rules have raised. |
+| Agents | `/agents` | Create up to five CoTraders: give each a name and a picture (a generated avatar, or your own), choose how it speaks, change or delete it, and chat with it. It can look at your wallets, positions, trades and alerts. |
 | Call scorecard | `/calls` | Upload a Telegram chat export and see how each token called in it turned out, and who calls well. |
 | Token | `/token/<mint>` | Chart (DexScreener), details, and links to Axiom, GMGN and Pump.fun. |
 | Settings | `/settings` | Theme, main and second currency, hide balances, pop-ups and sound, notifications. |
@@ -58,6 +59,14 @@ Syncing reads what is new on the chain, rebuilds what the wallet holds from its 
 
 In the app, as pop-ups with a sound (both can be turned off), and as web push notifications with the app closed. On iPhone, push works once the app is added to the Home Screen. A batch of alerts is folded into at most three notifications.
 
+### The chat
+
+The Agents screen creates CoTraders (several per account, kept in the `agents` table) and sets each one's name, picture, tone and a note on how you like to be spoken to, and a chat panel (a button in the corner once the CoTrader is created, draggable on a wide screen) asks it questions. The model gets four read-only tools (wallets, positions, trades, alerts) over what the app has already stored for the signed-in account, and nothing that trades or changes anything. Each account gets 40 messages a day.
+
+The model sits behind any chat-completions service that supports tools. The default is a free Hermes model on OpenRouter, so it costs nothing per message; it needs `AGENT_API_KEY` (or `OPENROUTER_API_KEY`), and without one the chat says it is not available. `AGENT_BASE_URL` and `AGENT_MODEL` switch it to another provider, for example the Nous Portal. A free model is shared with many people and is sometimes busy or slow.
+
+A person can connect their own model account under Agents: "Connect OpenRouter" (OAuth with PKCE, so they sign in or sign up on OpenRouter and approve) or any provider with a key, address and model. Their key is sealed with `AGENT_KEY_SECRET`, never sent back to the page, and used only for their own chats, which then have no daily limit and are billed by their provider. The address must be a public https one (checked when saved and again on each chat), because the server calls it.
+
 ### Data
 
 Postgres. Production needs a [Neon](https://neon.tech) `DATABASE_URL`. In development without one, a local Postgres ([PGlite](https://pglite.dev)) keeps its data in `.data/postgres`, so it survives restarts, and a folder that will not open is set aside and replaced. Tests use memory.
@@ -71,6 +80,7 @@ Postgres. Production needs a [Neon](https://neon.tech) `DATABASE_URL`. In develo
 | Birdeye, GeckoTerminal, Pyth | Price history, and a fallback for current prices |
 | [open.er-api.com](https://open.er-api.com) | Exchange rates for the display currencies |
 | [Privy](https://privy.io) | Email and Google sign-in |
+| [OpenRouter](https://openrouter.ai) (or any chat-completions service) | The CoTrader's chat, on a free Hermes model by default |
 
 ## Run it
 
@@ -96,6 +106,8 @@ Without any keys the app starts, and each feature says plainly when it is not se
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications. `pnpm vapid` makes a pair. |
 | `CRON_SECRET` | The scheduler endpoint, `GET /api/cron/check`, called about every minute with `Authorization: Bearer <CRON_SECRET>`. Vercel Cron sends it itself; a server that stays running does this with its own timer. |
 | `HELIUS_WEBHOOK_SECRET`, `WEBHOOK_PUBLIC_URL` | Real-time detection: Helius calls `/api/webhooks/helius`. Needs a public https address. |
+| `AGENT_API_KEY`, `AGENT_BASE_URL`, `AGENT_MODEL` | The CoTrader's chat. The key is free from OpenRouter; the other two switch provider or model. Without a key the chat is off. |
+| `AGENT_KEY_SECRET` | Turns on "connect your own account" for the chat: people's own provider keys are stored encrypted with it (24+ characters, keep it the same). Without it the option is hidden. |
 | `BIRDEYE_API_KEY`, `PYTH_API_KEY` | Optional price fallbacks. |
 
 Privy's dashboard needs Email and Google login on, embedded Solana wallets on, and this app's address (and `http://localhost:3200` for development) as an allowed origin.

@@ -9,7 +9,8 @@ const rates: Rates = { solUsd: 200, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150, KRW
 test("stored settings are read back, and anything unknown falls back to the defaults", () => {
   assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(parseSettings("not json"), DEFAULT_SETTINGS);
-  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25 })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25 });
+  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false });
+  assert.equal(parseSettings(JSON.stringify({ currency: "SOL" })).chatButton, true);
   assert.deepEqual(parseSettings(JSON.stringify({ theme: "neon", currency: "XXX", hideBalances: "yes" })), DEFAULT_SETTINGS);
   assert.equal(parseSettings(JSON.stringify({ currency: "SOL" })).currency, "SOL");
   assert.equal(parseSettings(JSON.stringify({ second: "NONE" })).second, "NONE");

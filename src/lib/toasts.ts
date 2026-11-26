@@ -13,6 +13,8 @@ export interface ToastItem {
   href?: string;
   /** Does not play a sound (a batch plays one for all of them). */
   silent?: boolean;
+  /** Something to do when it is tapped, besides going to `href` (for example opening the chat). */
+  onOpen?: () => void;
 }
 
 type Listener = (t: ToastItem) => void;

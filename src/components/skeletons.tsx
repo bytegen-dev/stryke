@@ -120,6 +120,26 @@ export function WatchSkeleton() {
   );
 }
 
+/** The Agent screen: the character box (name, three tones, a note, save) and the chat box. */
+export function AgentSkeleton() {
+  return (
+    <Status className="flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-5 border border-border bg-secondary p-4">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-11 w-full sm:w-72" />
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Skeleton className="h-16" />
+          <Skeleton className="h-16" />
+          <Skeleton className="h-16" />
+        </div>
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-11 w-28" />
+      </div>
+      <SectionSkeleton rows={1} />
+    </Status>
+  );
+}
+
 /** The Trades screen: a tab bar and rows of positions or trades. */
 export function TradesSkeleton() {
   return (

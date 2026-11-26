@@ -1,9 +1,10 @@
 "use client";
 
-import { Wallet, BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
+import { Wallet, BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { AgentChat } from "@/components/AgentChat";
 import { BrandMark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
 const PAGES: { href: string; label: string; Icon: IconComponent; motion: string }[] = [
   { href: "/dashboard", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
+  { href: "/agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
   { href: "/wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
@@ -38,7 +40,6 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
 ];
 
 const SOON: { label: string; Icon: LucideIcon }[] = [
-  { label: "Ask it", Icon: MessagesSquare },
   { label: "Telegram", Icon: Send },
   { label: "Auto mode", Icon: Bot },
 ];
@@ -87,7 +88,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch }: { onNavigate: () => void;
 
       <nav aria-label="App" className="flex flex-col gap-1">
         {PAGES.map(({ href, label, Icon, motion }) => {
-          const active = pathname === href;
+          // A CoTrader's chat belongs to Agents, so that link stays lit there.
+          const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/"));
           return (
             <Fragment key={href}>
             <Link
@@ -193,8 +195,10 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="-ml-2 grid size-10 place-items-center">
             <PanelLeft className="size-5" aria-hidden />
           </button>
-          <BrandMark size={28} className="size-7 object-contain" />
-          <span className="font-heading text-xl font-bold tracking-tight">Replay</span>
+          <Link href="/dashboard" aria-label="Replay CoTrader overview" className="flex items-center gap-3">
+            <BrandMark size={28} className="size-7 object-contain" />
+            <span className="font-heading text-xl font-bold tracking-tight">Replay</span>
+          </Link>
           <div className="-mr-2 ml-auto flex items-center">
             <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label="Search" className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <Search className="size-5" aria-hidden />
@@ -221,6 +225,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
         </div>
       </div>
 
+      <AgentChat />
       <ToastHost />
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} initialQuery={searchQuery} />
       <WelcomeDialog open={welcome} onClose={closeWelcome} onAutoOpen={openWelcome} />

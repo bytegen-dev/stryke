@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, Coins, Palette, RotateCcw } from "lucide-react";
+import { Bell, BellRing, Bot, Coins, Palette, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { playChime } from "@/lib/sound.ts";
@@ -47,6 +47,12 @@ export function SettingsPanel() {
         </SettingRow>
         <SettingRow title="Reduce animations" text="Turns off movement and transitions across the app.">
           <Toggle on={settings.reduceMotion} onChange={(reduceMotion) => set({ reduceMotion })} label="Reduce animations" />
+        </SettingRow>
+      </Section>
+
+      <Section title="CoTrader" icon={Bot}>
+        <SettingRow title="Floating action button" text="The button in the corner that opens your CoTrader. You can still chat from the Agents screen.">
+          <Toggle on={settings.chatButton} onChange={(chatButton) => set({ chatButton })} label="Floating action button" />
         </SettingRow>
       </Section>
 

@@ -2189,3 +2189,32 @@ html {
   mask-size: 300% 100%;
   animation: shimmer 1.5s linear infinite;
 }
+
+/* The zzz of sleep mode: three z's, each a little bigger than the last, that drift up and brighten one after another. They sit still until the CoTrader is in sleep
+   mode (.zzz-on) or the row they are in is pointed at (.zzz-row). Reduced motion stops them through the rule for all animations above. */
+.zzz-z {
+  display: inline-block;
+  opacity: 0.55;
+}
+.zzz-on .zzz-z,
+.zzz-row:hover .zzz-z,
+.zzz-row:focus-within .zzz-z {
+  animation: zzz-float 1.8s ease-in-out infinite;
+}
+.zzz-z:nth-child(2) {
+  animation-delay: 0.25s;
+}
+.zzz-z:nth-child(3) {
+  animation-delay: 0.5s;
+}
+@keyframes zzz-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
