@@ -26,9 +26,11 @@ export interface Settings {
   sound: boolean;
   /** How loud the sound is, 0 to 100. */
   volume: number;
+  /** Show the CoTrader chat button floating in the corner. The chat can still be opened from the Agents screen. */
+  chatButton: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", second: "SOL", hideBalances: false, popups: true, sound: true, volume: 60 };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", second: "SOL", hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true };
 export const STORAGE_KEY = "replay-cotrader-settings";
 
 /** Reads stored settings, ignoring anything that is not a known value. */
@@ -45,6 +47,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
       hideBalances: p?.hideBalances === true,
       popups: p?.popups !== false,
       sound: p?.sound !== false,
+      chatButton: p?.chatButton !== false,
       volume: typeof p?.volume === "number" && Number.isFinite(p.volume) ? Math.min(100, Math.max(0, Math.round(p.volume))) : DEFAULT_SETTINGS.volume,
     };
   } catch {

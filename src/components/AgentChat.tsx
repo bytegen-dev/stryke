@@ -1,6 +1,8 @@
 "use client";
 
 import { Eraser, X } from "lucide-react";
+import { useSettings } from "@/components/SettingsProvider";
+import { pushToast } from "@/lib/toasts.ts";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentLogo } from "@/components/AgentLogo";
@@ -60,6 +62,7 @@ export function AgentChat() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
+  const { settings, set } = useSettings();
   const [left, setLeft] = useState<number | null>(null);
   // Each CoTrader keeps its own conversation while the app is open.
   const [talks, setTalks] = useState<Record<string, Turn[]>>({});
@@ -191,10 +194,24 @@ export function AgentChat() {
 
   // Nothing floats over the page until the person has created a CoTrader.
   if (!active) return null;
+  if (!open && !settings.chatButton) return null;
   if (!open) {
     return (
       // The cut-corner button sets its own position, so the fixed place is the wrapper's.
-      <div className="fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
+      <div className="group/chat fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
+        {/* Shows on hover or focus, at the top right: hides the button, and the toast says where it comes back. */}
+        <button
+          type="button"
+          aria-label="Hide the chat button"
+          title="Hide the chat button"
+          onClick={() => {
+            set({ chatButton: false });
+            pushToast({ id: `chat-button-hidden:${Date.now()}`, title: "Chat button hidden", body: "You can show it again under CoTrader in Settings.", tone: "good", kind: "info", href: "/settings", silent: true });
+          }}
+          className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center border border-destructive bg-destructive text-white opacity-0 transition-[opacity,filter] hover:brightness-110 focus-visible:opacity-100 group-hover/chat:opacity-100"
+        >
+          <X className="size-3.5" aria-hidden />
+        </button>
         <button type="button" onClick={() => setOpen(true)} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-1 focus-visible:p-1" : "p-1")}>
           {/* The picture fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin when it opens. The layers that draw the button's cut corners sit behind the content, so the picture is cut to match: its bottom-left and top-right corners, folded or open. */}
           <span className={cn("block shrink-0 transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%-10.4px)_0,100%_10.4px,100%_100%,10.4px_100%,0_calc(100%-10.4px))] motion-reduce:transition-none", scrolled ? "size-[54px] group-hover:size-[46px] group-focus-visible:size-[46px]" : "size-[46px]")}>
