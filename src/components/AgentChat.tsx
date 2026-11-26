@@ -22,7 +22,16 @@ interface Turn {
   failed?: boolean;
 }
 
+const NONE: Turn[] = [];
 const POS_KEY = "replay:agent-pos";
+
+/** A CoTrader as the chat needs it. */
+interface Mine {
+  id: string;
+  name: string;
+  logo: string;
+  isDefault: boolean;
+}
 const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts" };
 const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
 
@@ -47,13 +56,13 @@ const clamp = (p: { x: number; y: number }) => ({ x: Math.min(Math.max(EDGE, p.x
  */
 export function AgentChat() {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("CoTrader");
-  const [logo, setLogo] = useState("");
-  const [registered, setRegistered] = useState(false);
+  const [agents, setAgents] = useState<Mine[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
   const [left, setLeft] = useState<number | null>(null);
-  const [turns, setTurns] = useState<Turn[]>([]);
+  // Each CoTrader keeps its own conversation while the app is open.
+  const [talks, setTalks] = useState<Record<string, Turn[]>>({});
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [wide, setWide] = useState(false);
@@ -73,8 +82,23 @@ export function AgentChat() {
     return () => window.removeEventListener("scroll", onScroll, true);
   }, []);
 
-  // Asking to chat before the CoTrader exists leads to where it is created.
-  const show = useCallback(() => (registered ? setOpen(true) : router.push("/agents")), [registered, router]);
+  // The chat opens with the default CoTrader until another is picked in the panel.
+  const active = agents.find((a) => a.id === activeId) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
+  const name = active?.name ?? "CoTrader";
+  const turns = (active ? talks[active.id] : undefined) ?? NONE;
+
+  const choose = useCallback((id: string) => setActiveId(id), []);
+
+  // Asking to chat (an id says which CoTrader) opens the panel, or leads to the Agents screen when there is none to talk to yet.
+  const show = useCallback(
+    (e: Event) => {
+      if (agents.length === 0) return router.push("/agents");
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      if (id && agents.some((a) => a.id === id)) choose(id);
+      setOpen(true);
+    },
+    [agents, router, choose],
+  );
   useEffect(() => {
     window.addEventListener(AGENT_EVENT, show);
     return () => window.removeEventListener(AGENT_EVENT, show);
@@ -99,15 +123,16 @@ export function AgentChat() {
     };
   }, []);
 
-  // What it is called, its picture and how many messages are left: asked when the app opens, and again when the Agent screen saves a change.
+  // The person's CoTraders and how many messages are left: asked when the app opens, and again when the Agents screen changes something.
   useEffect(() => {
     const load = () =>
       fetch("/api/agent", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((j: { profile?: { name?: string; logo?: string }; registered?: boolean; left?: number } | null) => {
-          setRegistered(j?.registered === true);
-          if (j?.profile?.name) setName(j.profile.name);
-          if (j?.profile) setLogo(j.profile.logo ?? "");
+        .then((j: { agents?: Mine[]; left?: number } | null) => {
+          if (j?.agents) {
+            setAgents(j.agents);
+            setActiveId(null); // back to the default: it may have just been changed
+          }
           if (typeof j?.left === "number") setLeft(j.left);
         })
         .catch(() => {});
@@ -125,13 +150,15 @@ export function AgentChat() {
 
   async function send(message: string) {
     const content = message.trim();
-    if (!content || busy) return;
+    if (!content || busy || !active) return;
+    const id = active.id;
+    const setTurns = (t: Turn[]) => setTalks((all) => ({ ...all, [id]: t }));
     const next: Turn[] = [...turns, { role: "user", content }];
     setTurns(next);
     setText("");
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: next.filter((t) => !t.failed).map(({ role, content: c }) => ({ role, content: c })) }) });
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId: id, messages: next.filter((t) => !t.failed).map(({ role, content: c }) => ({ role, content: c })) }) });
       const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string };
       if (typeof j.left === "number") setLeft(j.left);
       if (res.ok && j.reply) setTurns([...next, { role: "assistant", content: j.reply, looked: j.looked }]);
@@ -162,14 +189,20 @@ export function AgentChat() {
     }
   }
 
-  // Nothing floats over the page until the person has created their CoTrader.
-  if (!registered) return null;
+  // Nothing floats over the page until the person has created a CoTrader.
+  if (!active) return null;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-label={`Chat with ${name}`} className="fixed bottom-4 right-4 z-40 flex h-14 items-center border border-primary/50 bg-card p-[7px] transition-colors hover:border-primary md:bottom-6 md:right-6">
-        <AgentLogo logo={logo} size={40} />
-        <span className={cn("overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0" : "ml-3 mr-2 max-w-[19rem] opacity-100")}>Chat with {name}</span>
-      </button>
+      // The cut-corner button sets its own position, so the fixed place is the wrapper's.
+      <div className="fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
+        <button type="button" onClick={() => setOpen(true)} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-1 focus-visible:p-1" : "p-1")}>
+          {/* The picture fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin when it opens. The layers that draw the button's cut corners sit behind the content, so the picture is cut to match: its bottom-left and top-right corners, folded or open. */}
+          <span className={cn("block shrink-0 transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%-10.4px)_0,100%_10.4px,100%_100%,10.4px_100%,0_calc(100%-10.4px))] motion-reduce:transition-none", scrolled ? "size-[54px] group-hover:size-[46px] group-focus-visible:size-[46px]" : "size-[46px]")}>
+            <AgentLogo logo={active.logo} size={54} fill className="border-0" />
+          </span>
+          <span className={cn("overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-3 group-hover:mr-5 group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-3 group-focus-visible:mr-5 group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-3 mr-5 max-w-[19rem] opacity-100")}>Chat with {name}</span>
+        </button>
+      </div>
     );
   }
 
@@ -182,13 +215,13 @@ export function AgentChat() {
       className={cn("fixed z-40 flex flex-col border border-primary/50 bg-card", placed ? "h-[min(34rem,calc(100dvh-4rem))] w-96" : "inset-x-4 bottom-4 top-20 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(34rem,calc(100dvh-6rem))] md:w-96")}
     >
       <div onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} className={cn("flex items-center gap-2 border-b border-border px-4 py-3", wide && "cursor-grab touch-none active:cursor-grabbing")}>
-        <AgentLogo logo={logo} size={32} />
+        <AgentLogo logo={active.logo} size={32} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-bold">{name}</h2>
           {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
         </div>
         {turns.length > 0 && (
-          <button type="button" onClick={() => setTurns([])} aria-label="Clear the conversation" title="Clear the conversation" className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+          <button type="button" onClick={() => setTalks((all) => ({ ...all, [active.id]: [] }))} aria-label="Clear the conversation" title="Clear the conversation" className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
             <Eraser className="size-4" aria-hidden />
           </button>
         )}
@@ -196,6 +229,16 @@ export function AgentChat() {
           <X className="size-4" aria-hidden />
         </button>
       </div>
+
+      {agents.length > 1 && (
+        <div className="flex items-center gap-2 border-b border-border px-4 py-2" role="tablist" aria-label="Your CoTraders">
+          {agents.map((a) => (
+            <button key={a.id} type="button" role="tab" aria-selected={a.id === active.id} aria-label={a.name} title={a.name} onClick={() => choose(a.id)} className={cn("shrink-0 border p-0.5 transition-colors", a.id === active.id ? "border-primary" : "border-transparent opacity-60 hover:opacity-100")}>
+              <AgentLogo logo={a.logo} size={28} className="border-0" />
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {turns.length === 0 ? (

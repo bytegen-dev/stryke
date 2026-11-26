@@ -95,15 +95,32 @@ export const SCHEMA: string[] = [
     created_at  timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS push_subscriptions_account_idx ON push_subscriptions (account_id)`,
-  // How the person has set up their CoTrader (its name, tone and a note on how they like to be spoken to), and how many messages they have sent it today.
-  `CREATE TABLE IF NOT EXISTS agent_profiles (
-    account_id  text PRIMARY KEY REFERENCES accounts (id),
+  // The CoTraders a person has made (several are allowed): each has a name, a tone, a note on how they like to be spoken to, and a picture.
+  `CREATE TABLE IF NOT EXISTS agents (
+    id          text PRIMARY KEY,
+    account_id  text NOT NULL REFERENCES accounts (id),
     name        text NOT NULL,
     tone        text NOT NULL,
     personality text NOT NULL DEFAULT '',
+    logo        text NOT NULL DEFAULT '',
+    created_at  timestamptz NOT NULL DEFAULT now(),
     updated_at  timestamptz NOT NULL DEFAULT now()
   )`,
-  `ALTER TABLE agent_profiles ADD COLUMN IF NOT EXISTS logo text NOT NULL DEFAULT ''`,
+  `ALTER TABLE agents ADD COLUMN IF NOT EXISTS is_default boolean NOT NULL DEFAULT false`,
+  `CREATE INDEX IF NOT EXISTS agents_account_idx ON agents (account_id, created_at)`,
+  // The earlier one-per-account table, if this database has it: its rows become agents once, and the table goes, so a deleted agent is never brought back.
+  `DO $$ BEGIN
+    IF to_regclass('agent_profiles') IS NOT NULL THEN
+      INSERT INTO agents (id, account_id, name, tone, personality, logo, created_at, updated_at)
+        SELECT account_id, account_id, name, tone, personality, 'seed:' || left(regexp_replace(account_id, '[^A-Za-z0-9]', '', 'g'), 12), updated_at, updated_at FROM agent_profiles
+        ON CONFLICT (id) DO NOTHING;
+      DROP TABLE agent_profiles;
+    END IF;
+  END $$`,
+  // An account with CoTraders always has a default: where it has none (the rows just moved over), the oldest becomes it.
+  `UPDATE agents a SET is_default = true
+     WHERE NOT EXISTS (SELECT 1 FROM agents d WHERE d.account_id = a.account_id AND d.is_default)
+       AND a.id = (SELECT x.id FROM agents x WHERE x.account_id = a.account_id ORDER BY x.created_at, x.id LIMIT 1)`,
   `CREATE TABLE IF NOT EXISTS agent_usage (
     account_id  text NOT NULL REFERENCES accounts (id),
     day         text NOT NULL,

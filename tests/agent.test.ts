@@ -3,9 +3,9 @@ import { after, test } from "node:test";
 import { createMemoryAccountStore, createSqlAccountStore } from "../src/lib/accounts/store.ts";
 import { chat, MAX_STEPS, type Complete, type ModelRequest, type ModelTurn } from "../src/lib/agent/chat.ts";
 import { cleanHistory } from "../src/lib/agent/history.ts";
-import { cleanProfile, DEFAULT_PROFILE, defaultProfile, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, systemPrompt } from "../src/lib/agent/profile.ts";
+import { cleanProfile, DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, systemPrompt } from "../src/lib/agent/profile.ts";
 import { DEFAULT_BASE_URL, DEFAULT_MODEL, fromWire, openAiCompatible, ProviderError, providerFromEnv, readInlineCalls, toWire } from "../src/lib/agent/provider.ts";
-import { createMemoryAgentStore, createSqlAgentStore, dayOf, type AgentStore } from "../src/lib/agent/store.ts";
+import { createMemoryAgentStore, createSqlAgentStore, dayOf, MAX_AGENTS, type AgentStore } from "../src/lib/agent/store.ts";
 import { runTool, TOOLS, type ToolContext } from "../src/lib/agent/tools.ts";
 import type { Watch } from "../src/lib/watch/types.ts";
 import { memoryPostgres } from "./helpers/pg.ts";
@@ -177,20 +177,69 @@ test("the provider call sends the key and the tools, and an error answer or a de
 
 /** The store's rules, as tests that both versions have to pass. */
 function suite(label: string, make: () => Promise<{ store: AgentStore; account: () => Promise<string> }>) {
-  test(`${label}: an account that never saved gets the default profile, and a saved profile comes back cleaned and is its own`, async () => {
+  test(`${label}: an account starts with no CoTraders, makes them cleaned and with a generated picture, and they are its own`, async () => {
     const { store, account } = await make();
     const a = await account();
     const b = await account();
-    assert.equal(await store.has(a), false);
-    assert.deepEqual(await store.get(a), defaultProfile(a));
-    const saved = await store.save(a, { name: "  Ada ", tone: "encouraging", personality: "brief", logo: "data:image/webp;base64,UklGRg==" });
-    assert.deepEqual(saved, { name: "Ada", tone: "encouraging", personality: "brief", logo: "data:image/webp;base64,UklGRg==" });
-    assert.equal(await store.has(a), true);
-    assert.equal(await store.has(b), false);
-    assert.deepEqual(await store.get(a), saved);
-    assert.deepEqual(await store.get(b), defaultProfile(b));
-    assert.equal((await store.save(a, { name: "Bo", tone: "calm", personality: "", logo: "" })).name, "Bo");
-    assert.equal((await store.get(a)).name, "Bo");
+    assert.deepEqual(await store.list(a), []);
+    const ada = (await store.create(a, { name: "  Ada ", tone: "encouraging", personality: "brief", logo: "data:image/webp;base64,UklGRg==" }))!;
+    assert.deepEqual({ ...ada, id: "x" }, { id: "x", isDefault: true, name: "Ada", tone: "encouraging", personality: "brief", logo: "data:image/webp;base64,UklGRg==" });
+    assert.match(ada.id, /^agt_[0-9a-f]{32}$/);
+    const bo = (await store.create(a, { name: "Bo", tone: "calm", personality: "", logo: "" }))!;
+    assert.match(bo.logo, /^seed:[a-z0-9]+$/);
+    assert.deepEqual((await store.list(a)).map((x) => x.name), ["Ada", "Bo"]);
+    assert.deepEqual(await store.get(a, ada.id), ada);
+    assert.deepEqual(await store.list(b), []);
+    assert.equal(await store.get(b, ada.id), null);
+  });
+
+  test(`${label}: a CoTrader can be changed (an empty picture keeps its picture) and deleted, and only by its own account`, async () => {
+    const { store, account } = await make();
+    const a = await account();
+    const b = await account();
+    const ada = (await store.create(a, { name: "Ada", tone: "calm", personality: "", logo: "seed:keepme" }))!;
+    const changed = (await store.update(a, ada.id, { name: "Cy", tone: "direct", personality: "dry", logo: "" }))!;
+    assert.deepEqual(changed, { id: ada.id, isDefault: true, name: "Cy", tone: "direct", personality: "dry", logo: "seed:keepme" });
+    assert.equal((await store.update(a, ada.id, { name: "Cy", tone: "direct", personality: "dry", logo: "seed:new" }))!.logo, "seed:new");
+    assert.equal(await store.update(b, ada.id, { name: "Hijack", tone: "calm", personality: "", logo: "" }), null);
+    assert.equal(await store.remove(b, ada.id), false);
+    assert.equal((await store.get(a, ada.id))!.name, "Cy");
+    assert.equal(await store.remove(a, ada.id), true);
+    assert.equal(await store.remove(a, ada.id), false);
+    assert.deepEqual(await store.list(a), []);
+  });
+
+  test(`${label}: the first CoTrader is the default, the default can be moved, and deleting it hands the place to the oldest left`, async () => {
+    const { store, account } = await make();
+    const a = await account();
+    const b = await account();
+    const one = (await store.create(a, { ...DEFAULT_PROFILE, name: "One" }))!;
+    const two = (await store.create(a, { ...DEFAULT_PROFILE, name: "Two" }))!;
+    const three = (await store.create(a, { ...DEFAULT_PROFILE, name: "Three" }))!;
+    const defaults = async () => (await store.list(a)).filter((x) => x.isDefault).map((x) => x.name);
+    assert.deepEqual(await defaults(), ["One"]);
+    assert.equal(await store.setDefault(a, three.id), true);
+    assert.deepEqual(await defaults(), ["Three"]);
+    assert.equal(await store.setDefault(b, two.id), false);
+    assert.equal(await store.setDefault(a, "agt_nope"), false);
+    assert.deepEqual(await defaults(), ["Three"]);
+    await store.remove(a, two.id);
+    assert.deepEqual(await defaults(), ["Three"]);
+    await store.remove(a, three.id);
+    assert.deepEqual(await defaults(), ["One"]);
+    await store.remove(a, one.id);
+    assert.deepEqual(await store.list(a), []);
+  });
+
+  test(`${label}: an account can have only so many CoTraders, and deleting one makes room`, async () => {
+    const { store, account } = await make();
+    const a = await account();
+    const made: string[] = [];
+    for (let i = 0; i < MAX_AGENTS; i++) made.push((await store.create(a, { ...DEFAULT_PROFILE, name: `N${i}` }))!.id);
+    assert.equal(await store.create(a, DEFAULT_PROFILE), null);
+    assert.equal((await store.list(a)).length, MAX_AGENTS);
+    await store.remove(a, made[0]);
+    assert.notEqual(await store.create(a, DEFAULT_PROFILE), null);
   });
 
   test(`${label}: messages are counted per account and day, stop at the limit, and the count does not pass it`, async () => {

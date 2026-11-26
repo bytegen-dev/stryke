@@ -1,21 +1,32 @@
+import { randomUUID } from "node:crypto";
 import type { Query } from "../db/query.ts";
 import { ensureSchema } from "../db/schema.ts";
-import { cleanProfile, defaultProfile, type AgentProfile } from "./profile.ts";
+import { cleanProfile, newSeed, type Agent, type AgentProfile } from "./profile.ts";
 
 /**
- * The CoTrader's profile for each account, and how many messages the account has sent today. There is a version in memory (local runs without a database) and one on
+ * The CoTraders each account has made, and how many messages the account has sent today. There is a version in memory (local runs without a database) and one on
  * Postgres, which keep the same rules and run the same tests.
  */
 
-/** Messages one account may send in a day (UTC). The model costs real money per message, so it is capped. */
+/** Messages one account may send in a day (UTC), across all its CoTraders. The model costs real money per message, so it is capped. */
 export const DAILY_MESSAGES = 40;
 
+/** CoTraders one account may have. */
+export const MAX_AGENTS = 5;
+
 export interface AgentStore {
-  /** The account's profile, or the default one when it has never saved one. */
-  get(accountId: string): Promise<AgentProfile>;
-  save(accountId: string, profile: AgentProfile): Promise<AgentProfile>;
-  /** Whether the person has created their CoTrader (saved a profile at least once). */
-  has(accountId: string): Promise<boolean>;
+  /** The account's CoTraders, oldest first. */
+  list(accountId: string): Promise<Agent[]>;
+  /** One of the account's CoTraders, or null when there is none with that id (another account's counts as none). */
+  get(accountId: string, id: string): Promise<Agent | null>;
+  /** Makes a CoTrader from a cleaned profile, with a generated picture when none was chosen. Null when the account already has the most it may. */
+  create(accountId: string, profile: AgentProfile): Promise<Agent | null>;
+  /** Replaces a CoTrader's profile. Null when there is none with that id. */
+  update(accountId: string, id: string, profile: AgentProfile): Promise<Agent | null>;
+  /** Makes one CoTrader the default, and no other. False when there is none with that id. */
+  setDefault(accountId: string, id: string): Promise<boolean>;
+  /** Deletes a CoTrader (when it was the default, the oldest left becomes it). False when there is none with that id. */
+  remove(accountId: string, id: string): Promise<boolean>;
   /** Counts one message for the day and says whether it is allowed. Past the limit it counts nothing and says no. */
   take(accountId: string, day: string, limit: number): Promise<{ ok: boolean; left: number }>;
   /** How many messages are left today. */
@@ -25,21 +36,51 @@ export interface AgentStore {
 /** The day as a key, in UTC: "2026-11-26". */
 export const dayOf = (seconds: number): string => new Date(seconds * 1000).toISOString().slice(0, 10);
 
+const made = (profile: AgentProfile): AgentProfile => {
+  const p = cleanProfile(profile);
+  return p.logo ? p : { ...p, logo: newSeed() };
+};
+
 export function createMemoryAgentStore(): AgentStore {
-  const profiles = new Map<string, AgentProfile>();
+  const agents = new Map<string, (Agent & { accountId: string })[]>();
   const used = new Map<string, number>();
   const key = (a: string, d: string) => `${a}|${d}`;
+  const strip = (a: Agent): Agent => ({ id: a.id, name: a.name, tone: a.tone, personality: a.personality, logo: a.logo, isDefault: a.isDefault });
   return {
-    async get(accountId) {
-      return { ...(profiles.get(accountId) ?? defaultProfile(accountId)) };
+    async list(accountId) {
+      return (agents.get(accountId) ?? []).map(strip);
     },
-    async save(accountId, profile) {
+    async get(accountId, id) {
+      const a = (agents.get(accountId) ?? []).find((x) => x.id === id);
+      return a ? strip(a) : null;
+    },
+    async create(accountId, profile) {
+      const mine = agents.get(accountId) ?? [];
+      if (mine.length >= MAX_AGENTS) return null;
+      const a = { id: `agt_${randomUUID().replace(/-/g, "")}`, accountId, isDefault: mine.length === 0, ...made(profile) };
+      agents.set(accountId, [...mine, a]);
+      return strip(a);
+    },
+    async update(accountId, id, profile) {
+      const mine = agents.get(accountId) ?? [];
+      const at = mine.findIndex((x) => x.id === id);
+      if (at < 0) return null;
       const p = cleanProfile(profile);
-      profiles.set(accountId, p);
-      return { ...p };
+      mine[at] = { ...mine[at], ...p, logo: p.logo || mine[at].logo };
+      return strip(mine[at]);
     },
-    async has(accountId) {
-      return profiles.has(accountId);
+    async setDefault(accountId, id) {
+      const mine = agents.get(accountId) ?? [];
+      if (!mine.some((x) => x.id === id)) return false;
+      for (const x of mine) x.isDefault = x.id === id;
+      return true;
+    },
+    async remove(accountId, id) {
+      const mine = agents.get(accountId) ?? [];
+      const rest = mine.filter((x) => x.id !== id);
+      agents.set(accountId, rest);
+      if (rest.length > 0 && !rest.some((x) => x.isDefault)) rest[0].isDefault = true;
+      return rest.length !== mine.length;
     },
     async take(accountId, day, limit) {
       const n = used.get(key(accountId, day)) ?? 0;
@@ -58,22 +99,45 @@ export function createSqlAgentStore(query: Query): AgentStore {
     await ensureSchema(query);
     return (await query(sql, params)) as T[];
   };
+  type Row = { id: string; name: string; tone: string; personality: string; logo: string; is_default: boolean };
+  const COLUMNS = "id, name, tone, personality, logo, is_default";
+  const agent = (r: Row): Agent => ({ id: r.id, ...cleanProfile(r), isDefault: r.is_default === true });
   return {
-    async get(accountId) {
-      const rows = await run<{ name: string; tone: string; personality: string; logo: string }>("SELECT name, tone, personality, logo FROM agent_profiles WHERE account_id = $1", [accountId]);
-      return rows[0] ? cleanProfile(rows[0]) : defaultProfile(accountId);
+    async list(accountId) {
+      return (await run<Row>(`SELECT ${COLUMNS} FROM agents WHERE account_id = $1 ORDER BY created_at, id`, [accountId])).map(agent);
     },
-    async save(accountId, profile) {
-      const p = cleanProfile(profile);
-      await run(
-        `INSERT INTO agent_profiles (account_id, name, tone, personality, logo) VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (account_id) DO UPDATE SET name = EXCLUDED.name, tone = EXCLUDED.tone, personality = EXCLUDED.personality, logo = EXCLUDED.logo, updated_at = now()`,
-        [accountId, p.name, p.tone, p.personality, p.logo],
+    async get(accountId, id) {
+      const rows = await run<Row>(`SELECT ${COLUMNS} FROM agents WHERE account_id = $1 AND id = $2`, [accountId, id]);
+      return rows[0] ? agent(rows[0]) : null;
+    },
+    async create(accountId, profile) {
+      const p = made(profile);
+      const rows = await run<Row>(
+        `INSERT INTO agents (id, account_id, name, tone, personality, logo, is_default)
+         SELECT $1, $2, $3, $4, $5, $6, NOT EXISTS (SELECT 1 FROM agents WHERE account_id = $2) WHERE (SELECT count(*) FROM agents WHERE account_id = $2) < $7
+         RETURNING ${COLUMNS}`,
+        [`agt_${randomUUID().replace(/-/g, "")}`, accountId, p.name, p.tone, p.personality, p.logo, MAX_AGENTS],
       );
-      return p;
+      return rows[0] ? agent(rows[0]) : null;
     },
-    async has(accountId) {
-      return (await run("SELECT 1 FROM agent_profiles WHERE account_id = $1", [accountId])).length > 0;
+    async update(accountId, id, profile) {
+      const p = cleanProfile(profile);
+      const rows = await run<Row>(
+        `UPDATE agents SET name = $3, tone = $4, personality = $5, logo = CASE WHEN $6 = '' THEN logo ELSE $6 END, updated_at = now()
+         WHERE account_id = $1 AND id = $2 RETURNING ${COLUMNS}`,
+        [accountId, id, p.name, p.tone, p.personality, p.logo],
+      );
+      return rows[0] ? agent(rows[0]) : null;
+    },
+    async setDefault(accountId, id) {
+      const rows = await run("UPDATE agents SET is_default = (id = $2) WHERE account_id = $1 AND EXISTS (SELECT 1 FROM agents WHERE account_id = $1 AND id = $2) RETURNING id", [accountId, id]);
+      return rows.length > 0;
+    },
+    async remove(accountId, id) {
+      const gone = (await run("DELETE FROM agents WHERE account_id = $1 AND id = $2 RETURNING id", [accountId, id])).length > 0;
+      // If the default went, the oldest left takes its place.
+      if (gone) await run("UPDATE agents SET is_default = true WHERE account_id = $1 AND NOT EXISTS (SELECT 1 FROM agents WHERE account_id = $1 AND is_default) AND id = (SELECT id FROM agents WHERE account_id = $1 ORDER BY created_at, id LIMIT 1)", [accountId]);
+      return gone;
     },
     async take(accountId, day, limit) {
       // One statement counts the message only while the day is under the limit, so two at once cannot both pass the last place.

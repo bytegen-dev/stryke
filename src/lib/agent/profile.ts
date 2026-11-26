@@ -25,8 +25,11 @@ export const MAX_LOGO = 60_000;
 const LOGO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const SEED = /^seed:[A-Za-z0-9]{1,24}$/;
 
-/** A new account's own avatar, drawn from its id so it looks different from everyone else's until they change it. */
-export const defaultProfile = (accountId: string): AgentProfile => ({ ...DEFAULT_PROFILE, logo: `seed:${accountId.replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || "cotrader"}` });
+/** A fresh generated avatar for a new CoTrader, different each time. */
+export const newSeed = (): string => `seed:${Math.random().toString(36).slice(2, 10)}`;
+
+/** A CoTrader: the profile the person set, with the id it is kept under. */
+export type Agent = AgentProfile & { id: string; /** The one the chat opens with. An account that has any CoTraders has exactly one. */ isDefault: boolean };
 
 const clean = (s: string) => s.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").trim();
 

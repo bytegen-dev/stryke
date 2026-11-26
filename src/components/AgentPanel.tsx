@@ -1,15 +1,17 @@
 "use client";
 
-import { Bot, Info, MessagesSquare, Shuffle } from "lucide-react";
+import { Bot, Ellipsis, Info, MessagesSquare, Plus, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT } from "@/components/AgentChat";
-import { AgentLogo, newSeed } from "@/components/AgentLogo";
+import { AgentLogo } from "@/components/AgentLogo";
 import { Hint } from "@/components/Hint";
-import { Section, SettingRow } from "@/components/kit/kit";
+import { EmptyState, Pill, Section } from "@/components/kit/kit";
+import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { AgentSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
-import { DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, TONES, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, newSeed, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 
 const TONE_TEXT: Record<Tone, { label: string; text: string }> = {
@@ -19,12 +21,11 @@ const TONE_TEXT: Record<Tone, { label: string; text: string }> = {
 };
 
 interface Loaded {
-  profile: AgentProfile;
+  agents: Agent[];
   left: number;
   limit: number;
+  max: number;
   available: boolean;
-  /** True once the person has created their CoTrader. */
-  registered: boolean;
 }
 
 const SIZE = 128;
@@ -49,15 +50,20 @@ async function shrink(file: File): Promise<string | null> {
   return null;
 }
 
-/** The Agent screen: what the CoTrader is called, how it speaks, and a way into the chat. What it may do is fixed, so this only sets its picture, name and manner. */
+const openChat = (id: string) => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id } }));
+
+/** The Agents screen: the person's CoTraders, a way to make another, and to change, delete or chat with each. What a CoTrader may do is fixed, so this only sets its picture, name and manner. */
 export function AgentPanel() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [draft, setDraft] = useState<AgentProfile>(DEFAULT_PROFILE);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [editing, setEditing] = useState<{ agent: Agent | null } | null>(null);
+  const [deleting, setDeleting] = useState<Agent | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [menu, setMenu] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const file = useRef<HTMLInputElement>(null);
 
+  const [version, setVersion] = useState(0);
+
+  // Asked when the screen opens, and again whenever something is created, changed or deleted.
   useEffect(() => {
     let alive = true;
     fetch("/api/agent", { cache: "no-store" })
@@ -65,17 +71,141 @@ export function AgentPanel() {
       .then((j) => {
         if (!alive) return;
         setLoaded(j);
-        setDraft(j.profile);
+        setError(null);
       })
-      .catch(() => alive && setError("Your CoTrader couldn't be loaded. Refresh to try again."));
+      .catch(() => alive && setError("Your CoTraders couldn't be loaded. Refresh to try again."));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [version]);
 
   if (!loaded) return error ? <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p> : <AgentSkeleton />;
 
-  const changed = !loaded.registered || draft.name.trim() !== loaded.profile.name || draft.tone !== loaded.profile.tone || draft.personality.trim() !== loaded.profile.personality || draft.logo !== loaded.profile.logo;
+  const full = loaded.agents.length >= loaded.max;
+  const create = (
+    <button type="button" onClick={() => setEditing({ agent: null })} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold">
+      <Plus className="size-4" aria-hidden /> Create a CoTrader
+    </button>
+  );
+  async function makeDefault(id: string) {
+    setError(null);
+    try {
+      const res = await fetch(`/api/agent/${id}/default`, { method: "POST" });
+      if (!res.ok) throw new Error("failed");
+      changed();
+    } catch {
+      setError("It couldn't be made the default. Try again.");
+    }
+  }
+  async function remove(a: Agent) {
+    setRemoving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/agent/${a.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("failed");
+      setDeleting(null);
+      changed();
+    } catch {
+      setDeleting(null);
+      setError("It couldn't be deleted. Try again.");
+    } finally {
+      setRemoving(false);
+    }
+  }
+  const changed = () => {
+    setEditing(null);
+    setVersion((v) => v + 1);
+    window.dispatchEvent(new Event(AGENT_PROFILE_EVENT));
+  };
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <Section title="Your CoTraders" icon={Bot} action={loaded.agents.length > 0 && !full ? <button type="button" onClick={() => setEditing({ agent: null })} className="inline-flex h-8 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"><Plus className="size-4" aria-hidden /> Create another</button> : undefined}>
+        {loaded.agents.length === 0 ? (
+          <EmptyState icon={Bot} title="No CoTraders yet" action={create}>Give it a name, a picture and a way of speaking. It reads your wallets, positions, trades and alerts and answers in plain words.</EmptyState>
+        ) : (
+          <ul>
+            {loaded.agents.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border/60 px-4 py-4 last:border-b-0">
+                <AgentLogo logo={a.logo} size={48} />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <h3 className="truncate text-sm font-bold">{a.name}</h3>
+                    {a.isDefault && <Pill tone="good">Default</Pill>}
+                  </div>
+                  <p className="truncate text-xs text-muted-foreground" title={`${TONE_TEXT[a.tone].label}. ${TONE_TEXT[a.tone].text}`}>{TONE_TEXT[a.tone].label}. {TONE_TEXT[a.tone].text}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-4">
+                  <Popover open={menu === a.id} onOpenChange={(o) => setMenu(o ? a.id : null)}>
+                    <PopoverTrigger asChild>
+                      <button type="button" aria-label={`Options for ${a.name}`} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
+                        <Ellipsis className="size-5" aria-hidden />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-48 gap-0 rounded-none bg-card p-1 shadow-none ring-0 border border-border">
+                      {[
+                        { label: "Edit", run: () => setEditing({ agent: a }), show: true },
+                        { label: "Make default", run: () => void makeDefault(a.id), show: !a.isDefault && loaded.agents.length > 1 },
+                        { label: "Delete", run: () => setDeleting(a), show: true, danger: true },
+                      ]
+                        .filter((o) => o.show)
+                        .map((o) => (
+                          <button key={o.label} type="button" onClick={() => { setMenu(null); o.run(); }} className={cn("flex h-10 w-full items-center px-3 text-left text-sm transition-colors hover:bg-secondary", o.danger && "text-destructive")}>
+                            {o.label}
+                          </button>
+                        ))}
+                    </PopoverContent>
+                  </Popover>
+                  {loaded.available && (
+                    <button type="button" onClick={() => openChat(a.id)} className="cut-btn inline-flex h-10 items-center gap-2 px-5 text-sm font-bold">
+                      <MessagesSquare className="size-4" aria-hidden /> Chat
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+      {loaded.agents.length > 0 && (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {loaded.available ? `${loaded.left} of ${loaded.limit} messages left today, shared between your CoTraders. ` : "Chat isn't available right now. "}
+          {full && `You can have up to ${loaded.max} CoTraders. Delete one to make another.`}
+        </p>
+      )}
+      {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
+
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing?.agent ? "Edit your CoTrader" : "Create a CoTrader"} className="sm:max-w-xl">
+        {editing && <AgentForm key={editing.agent?.id ?? "new"} agent={editing.agent} onDelete={(x) => { setEditing(null); setDeleting(x); }} onDone={changed} onCancel={() => setEditing(null)} />}
+      </Modal>
+
+      <Modal open={deleting !== null} onClose={() => !removing && setDeleting(null)} title="Delete this CoTrader?">
+        {deleting && (
+          <>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              <span className="font-bold text-foreground">{deleting.name}</span> will be removed with its picture, notes and way of speaking. Its conversation is not kept. This cannot be undone, but you can create another any time. Your wallets are not touched.
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+              <button type="button" onClick={() => setDeleting(null)} disabled={removing} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
+                Keep it
+              </button>
+              <button type="button" onClick={() => void remove(deleting)} disabled={removing} className="cut-btn cut-btn-danger inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
+                {removing && <MarkLoader className="size-4" />} Delete {deleting.name}
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+/** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
+function AgentForm({ agent, onDone, onCancel, onDelete }: { agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
+  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo } : { ...DEFAULT_PROFILE, logo: newSeed() }));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
 
   async function pick(f: File | undefined) {
     if (!f) return;
@@ -85,106 +215,99 @@ export function AgentPanel() {
     else setError("That picture couldn't be used. Choose a PNG, JPEG or WebP image.");
   }
 
-  async function save() {
-    setSaving(true);
+  async function send(method: "POST" | "PUT") {
+    setBusy(true);
     setError(null);
-    setSaved(false);
     try {
-      const res = await fetch("/api/agent", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
-      const j = (await res.json().catch(() => ({}))) as { profile?: AgentProfile; error?: string };
-      if (!res.ok || !j.profile) throw new Error(j.error ?? "It couldn't be saved. Try again.");
-      setLoaded((l) => (l ? { ...l, profile: j.profile!, registered: true } : l));
-      setDraft(j.profile);
-      setSaved(true);
-      window.dispatchEvent(new Event(AGENT_PROFILE_EVENT));
+      const res = await fetch(agent ? `/api/agent/${agent.id}` : "/api/agent", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
+      const j = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(j.error ?? "That didn't work. Try again.");
+      onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "It couldn't be saved. Try again.");
-    } finally {
-      setSaving(false);
+      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setBusy(false);
     }
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <Section title={loaded.registered ? "Your CoTrader" : "Create your CoTrader"} icon={Bot}>
-        <div className="flex flex-col gap-5 px-4 py-5">
-          <div className="flex items-center gap-4">
-            <AgentLogo logo={draft.logo} size={72} />
-            <div className="flex flex-col items-start gap-1.5">
-              <span className="text-sm font-bold">Picture</span>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <button type="button" onClick={() => setDraft({ ...draft, logo: newSeed() })} className="cut-btn inline-flex h-9 items-center gap-2 px-4 text-sm font-bold">
-                  <Shuffle className="size-4" aria-hidden /> Randomize
-                </button>
-                <button type="button" onClick={() => file.current?.click()} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-                  Use your own picture
-                </button>
-              </div>
-              <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Picture file" />
-            </div>
-          </div>
-
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-bold">Name</span>
-            <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={MAX_NAME} placeholder={DEFAULT_PROFILE.name} className="h-11 rounded-none px-3 text-sm sm:max-w-xs" />
-          </label>
-
-          <div className="flex flex-col gap-2">
-            <span id="tone-label" className="text-sm font-bold">How it speaks</span>
-            <div role="radiogroup" aria-labelledby="tone-label" className="grid gap-2 sm:grid-cols-3">
-              {TONES.map((t) => {
-                const on = draft.tone === t;
-                return (
-                  <button key={t} type="button" role="radio" aria-checked={on} onClick={() => setDraft({ ...draft, tone: t })} className={cn("flex flex-col gap-1 border px-3 py-3 text-left transition-colors", on ? "border-primary bg-primary/10" : "border-border bg-background/40 hover:border-primary/50")}>
-                    <span className={cn("text-sm font-bold", on && "text-primary")}>{TONE_TEXT[t].label}</span>
-                    <span className="text-xs leading-relaxed text-muted-foreground">{TONE_TEXT[t].text}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="agent-notes" className="text-sm font-bold">Notes (optional)</label>
-              <Hint text="Anything about how you like to be spoken to. It changes its style only, never what it can do." className="inline-flex items-center no-underline">
-                <Info className="size-3.5 text-muted-foreground" aria-label="More about notes" />
-              </Hint>
-            </div>
-            <textarea
-              id="agent-notes"
-              value={draft.personality}
-              onChange={(e) => setDraft({ ...draft, personality: e.target.value })}
-              maxLength={MAX_PERSONALITY}
-              rows={4}
-              placeholder="For example: keep it short, skip the small talk, and tell me plainly when I'm overexposed."
-              className="w-full resize-y rounded-none border border-input bg-background/40 px-3 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring"
-            />
-            <span className="self-end text-xs tabular-nums text-muted-foreground">{draft.personality.length} / {MAX_PERSONALITY}</span>
-          </div>
-
-          {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
-          <div className="flex items-center gap-4">
-            <button type="button" onClick={() => void save()} disabled={!changed || saving} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
-              {saving && <MarkLoader className="size-4" />}
-              {loaded.registered ? "Save" : "Create your CoTrader"}
+    <form
+      className="flex flex-col gap-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send(agent ? "PUT" : "POST");
+      }}
+    >
+      <div className="flex items-center gap-4">
+        <AgentLogo logo={draft.logo} size={72} />
+        <div className="flex flex-col items-start gap-1.5">
+          <span className="text-sm font-bold">Picture</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button type="button" onClick={() => setDraft({ ...draft, logo: newSeed() })} className="cut-btn inline-flex h-9 items-center gap-2 px-4 text-sm font-bold">
+              <Shuffle className="size-4" aria-hidden /> Randomize
             </button>
-            {saved && !changed && <span role="status" className="text-sm text-primary">Saved</span>}
+            <button type="button" onClick={() => file.current?.click()} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+              Use your own picture
+            </button>
           </div>
+          <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Picture file" />
         </div>
-      </Section>
+      </div>
 
-      {loaded.registered && (
-        <Section title="Chat" icon={MessagesSquare}>
-          <SettingRow title={`Chat with ${loaded.profile.name}`} text={loaded.available ? `Ask about your wallets, positions, trades and alerts. ${loaded.left} of ${loaded.limit} messages left today.` : "Chat isn't available right now."}>
-            {loaded.available && (
-              <button type="button" onClick={() => window.dispatchEvent(new Event(AGENT_EVENT))} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center px-6 text-sm font-bold">
-                Open chat
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-bold">Name</span>
+        <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={MAX_NAME} placeholder={DEFAULT_PROFILE.name} className="h-11 rounded-none px-3 text-sm sm:max-w-xs" />
+      </label>
+
+      <div className="flex flex-col gap-2">
+        <span id="tone-label" className="text-sm font-bold">How it speaks</span>
+        <div role="radiogroup" aria-labelledby="tone-label" className="grid gap-2 sm:grid-cols-3">
+          {TONES.map((t) => {
+            const on = draft.tone === t;
+            return (
+              <button key={t} type="button" role="radio" aria-checked={on} onClick={() => setDraft({ ...draft, tone: t })} className={cn("flex flex-col gap-1 border px-3 py-3 text-left transition-colors", on ? "border-primary bg-primary/10" : "border-border bg-background/40 hover:border-primary/50")}>
+                <span className={cn("text-sm font-bold", on && "text-primary")}>{TONE_TEXT[t].label}</span>
+                <span className="text-xs leading-relaxed text-muted-foreground">{TONE_TEXT[t].text}</span>
               </button>
-            )}
-          </SettingRow>
-        </Section>
-      )}
-    </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-1.5">
+          <label htmlFor="agent-notes" className="text-sm font-bold">Notes (optional)</label>
+          <Hint text="Anything about how you like to be spoken to. It changes its style only, never what it can do." className="inline-flex items-center no-underline">
+            <Info className="size-3.5 text-muted-foreground" aria-label="More about notes" />
+          </Hint>
+        </div>
+        <textarea
+          id="agent-notes"
+          value={draft.personality}
+          onChange={(e) => setDraft({ ...draft, personality: e.target.value })}
+          maxLength={MAX_PERSONALITY}
+          rows={4}
+          placeholder="For example: keep it short, skip the small talk, and tell me plainly when I'm overexposed."
+          className="w-full resize-y rounded-none border border-input bg-background/40 px-3 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring"
+        />
+        <span className="self-end text-xs tabular-nums text-muted-foreground">{draft.personality.length} / {MAX_PERSONALITY}</span>
+      </div>
+
+      {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button type="submit" disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+          {busy && <MarkLoader className="size-4" />}
+          {agent ? "Save" : "Create"}
+        </button>
+        <button type="button" onClick={onCancel} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+          Cancel
+        </button>
+        {agent && (
+          <button type="button" onClick={() => onDelete(agent)} className="ml-auto text-sm text-destructive underline underline-offset-4">
+            Delete this CoTrader
+          </button>
+        )}
+      </div>
+    </form>
   );
 }
