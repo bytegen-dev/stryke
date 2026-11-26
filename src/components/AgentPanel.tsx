@@ -9,6 +9,7 @@ import { BotIcon } from "@/components/kit/BotIcon";
 import { EmptyState, Pill, Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { Zzz } from "@/components/kit/Zzz";
+import { Marquee } from "@/components/kit/Marquee";
 import { MarkLoader } from "@/components/MarkLoader";
 import { AgentSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
@@ -148,7 +149,7 @@ export function AgentPanel() {
                     {a.isDefault && !a.asleep && <Pill tone="good">Default</Pill>}
                     {a.asleep && <Pill>Sleep mode</Pill>}
                   </div>
-                  <p className="truncate text-xs text-muted-foreground" title={`${TONE_TEXT[a.tone].label}. ${TONE_TEXT[a.tone].text}`}>{TONE_TEXT[a.tone].label}. {TONE_TEXT[a.tone].text}</p>
+                  <Marquee onHover className="text-xs text-muted-foreground">{TONE_TEXT[a.tone].label}. {TONE_TEXT[a.tone].text}</Marquee>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
                   {loaded.available && !a.asleep && (
