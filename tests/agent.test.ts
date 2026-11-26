@@ -478,3 +478,35 @@ test("the person's display name: cleaned, kept per account, and told to the CoTr
   assert.match(systemPrompt(DEFAULT_PROFILE, "Ada"), /called "Ada"/);
   assert.doesNotMatch(systemPrompt(DEFAULT_PROFILE), /chosen to be called/);
 });
+
+test("saved chats: kept per CoTrader, capped, cleared, and gone with the CoTrader", async () => {
+  const { lastUserTurn } = await import("../src/lib/agent/history.ts");
+  const { createMemoryAgentStore, MAX_SAVED } = await import("../src/lib/agent/store.ts");
+  const store = createMemoryAgentStore();
+  const a = (await store.create("acct1", DEFAULT_PROFILE))!;
+  const b = (await store.create("acct1", { ...DEFAULT_PROFILE, name: "Other" }))!;
+  assert.deepEqual(await store.messages("acct1", a.id), []);
+  await store.addMessages("acct1", a.id, [
+    { role: "user", content: "hi", replyTo: { from: "assistant", text: "earlier" }, at: 1 },
+    { role: "assistant", content: "hello", looked: ["get_positions"], at: 2 },
+  ]);
+  assert.deepEqual((await store.messages("acct1", a.id)).map((t) => t.content), ["hi", "hello"]);
+  assert.equal((await store.messages("acct1", a.id))[0].replyTo?.text, "earlier");
+  assert.deepEqual(await store.messages("acct1", b.id), []); // another CoTrader's is its own
+  assert.deepEqual(await store.messages("acct2", a.id), []); // another account's is not seen
+  await store.addMessages("acct2", a.id, [{ role: "user", content: "sneaky", at: 3 }]); // not their CoTrader: nothing is kept
+  assert.equal((await store.messages("acct1", a.id)).length, 2);
+  await store.addMessages("acct1", b.id, Array.from({ length: MAX_SAVED + 20 }, (_, i) => ({ role: "user" as const, content: `m${i}`, at: i })));
+  const kept = await store.messages("acct1", b.id);
+  assert.equal(kept.length, MAX_SAVED);
+  assert.equal(kept[kept.length - 1].content, `m${MAX_SAVED + 19}`);
+  await store.clearMessages("acct1", a.id);
+  assert.deepEqual(await store.messages("acct1", a.id), []);
+  await store.addMessages("acct1", a.id, [{ role: "user", content: "again", at: 4 }]);
+  await store.remove("acct1", a.id);
+  assert.deepEqual(await store.messages("acct1", a.id), []);
+  // What the person just said is the last message sent, cut to length, with a short quote of what it replies to.
+  assert.deepEqual(lastUserTurn([{ role: "user", content: "old" }, { role: "assistant", content: "x" }, { role: "user", content: "  now  ", replyTo: { from: "assistant", text: "  a   quote " } }]), { content: "now", replyTo: { from: "assistant", text: "a quote" } });
+  assert.equal(lastUserTurn([{ role: "user", content: "q" }, { role: "assistant", content: "a" }]), null);
+  assert.equal(lastUserTurn("nope"), null);
+});

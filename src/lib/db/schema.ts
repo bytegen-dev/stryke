@@ -112,6 +112,18 @@ export const SCHEMA: string[] = [
   `ALTER TABLE agents ADD COLUMN IF NOT EXISTS is_default boolean NOT NULL DEFAULT false`,
   `ALTER TABLE agents ADD COLUMN IF NOT EXISTS asleep boolean NOT NULL DEFAULT false`,
   `CREATE INDEX IF NOT EXISTS agents_account_idx ON agents (account_id, created_at)`,
+  // What the person and each CoTrader have said to one another, kept so a conversation is still there after a reload. Gone with the CoTrader.
+  `CREATE TABLE IF NOT EXISTS agent_messages (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    account_id  text NOT NULL REFERENCES accounts (id),
+    agent_id    text NOT NULL REFERENCES agents (id) ON DELETE CASCADE,
+    role        text NOT NULL,
+    content     text NOT NULL,
+    looked      text NOT NULL DEFAULT '[]',
+    reply_to    text,
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS agent_messages_chat_idx ON agent_messages (account_id, agent_id, id)`,
   // The earlier one-per-account table, if this database has it: its rows become agents once, and the table goes, so a deleted agent is never brought back.
   `DO $$ BEGIN
     IF to_regclass('agent_profiles') IS NOT NULL THEN

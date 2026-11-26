@@ -22,6 +22,20 @@ export interface StoredProvider {
   model: string;
 }
 
+/** One message of a saved conversation. `at` is when it was said (ms since 1970). */
+export interface SavedTurn {
+  role: "user" | "assistant";
+  content: string;
+  /** What the CoTrader looked at to answer. */
+  looked?: string[];
+  /** The earlier message this one replies to (a short quote of it). */
+  replyTo?: { from: "user" | "assistant"; text: string };
+  at: number;
+}
+
+/** The most messages kept for one CoTrader: the newest. */
+export const MAX_SAVED = 200;
+
 export interface AgentStore {
   /** The account's CoTraders, oldest first. */
   list(accountId: string): Promise<Agent[]>;
@@ -35,6 +49,12 @@ export interface AgentStore {
   setDefault(accountId: string, id: string): Promise<boolean>;
   /** Deletes a CoTrader (when it was the default, the oldest left becomes it). False when there is none with that id. */
   remove(accountId: string, id: string): Promise<boolean>;
+  /** The saved conversation with one CoTrader, oldest first (the newest `MAX_SAVED`). Empty when there is none or no such CoTrader. */
+  messages(accountId: string, agentId: string): Promise<SavedTurn[]>;
+  /** Adds to the saved conversation, keeping only the newest `MAX_SAVED`. Does nothing when the account has no such CoTrader. */
+  addMessages(accountId: string, agentId: string, turns: SavedTurn[]): Promise<void>;
+  /** Forgets the saved conversation with one CoTrader. */
+  clearMessages(accountId: string, agentId: string): Promise<void>;
   /** The account's own model account, or null when it uses the shared one. */
   getProvider(accountId: string): Promise<StoredProvider | null>;
   setProvider(accountId: string, provider: StoredProvider): Promise<void>;
@@ -59,6 +79,7 @@ export function createMemoryAgentStore(): AgentStore {
   const used = new Map<string, number>();
   const providers = new Map<string, StoredProvider>();
   const key = (a: string, d: string) => `${a}|${d}`;
+  const saved = new Map<string, SavedTurn[]>();
   const strip = (a: Agent): Agent => ({ id: a.id, name: a.name, tone: a.tone, personality: a.personality, logo: a.logo, asleep: a.asleep, isDefault: a.isDefault });
   return {
     async list(accountId) {
@@ -95,8 +116,19 @@ export function createMemoryAgentStore(): AgentStore {
       const mine = agents.get(accountId) ?? [];
       const rest = mine.filter((x) => x.id !== id);
       agents.set(accountId, rest);
+      saved.delete(key(accountId, id));
       if (rest.length > 0 && !rest.some((x) => x.isDefault)) rest[0].isDefault = true;
       return rest.length !== mine.length;
+    },
+    async messages(accountId, agentId) {
+      return (saved.get(key(accountId, agentId)) ?? []).map((t) => ({ ...t }));
+    },
+    async addMessages(accountId, agentId, turns) {
+      if (!(agents.get(accountId) ?? []).some((x) => x.id === agentId)) return;
+      saved.set(key(accountId, agentId), [...(saved.get(key(accountId, agentId)) ?? []), ...turns.map((t) => ({ ...t }))].slice(-MAX_SAVED));
+    },
+    async clearMessages(accountId, agentId) {
+      saved.delete(key(accountId, agentId));
     },
     async getProvider(accountId) {
       const p = providers.get(accountId);
@@ -167,6 +199,39 @@ export function createSqlAgentStore(query: Query): AgentStore {
       // If the default went, the oldest left takes its place.
       if (gone) await run("UPDATE agents SET is_default = true WHERE account_id = $1 AND NOT EXISTS (SELECT 1 FROM agents WHERE account_id = $1 AND is_default) AND id = (SELECT id FROM agents WHERE account_id = $1 ORDER BY created_at, id LIMIT 1)", [accountId]);
       return gone;
+    },
+    async messages(accountId, agentId) {
+      const rows = await run<{ role: string; content: string; looked: string; reply_to: string | null; at: number | string }>(
+        `SELECT role, content, looked, reply_to, (extract(epoch FROM created_at) * 1000)::bigint AS at
+         FROM (SELECT * FROM agent_messages WHERE account_id = $1 AND agent_id = $2 ORDER BY id DESC LIMIT ${MAX_SAVED}) m ORDER BY id`,
+        [accountId, agentId],
+      );
+      return rows.map((r) => {
+        const turn: SavedTurn = { role: r.role === "user" ? "user" : "assistant", content: r.content, at: Number(r.at) };
+        try {
+          const looked = JSON.parse(r.looked) as unknown;
+          if (Array.isArray(looked) && looked.length) turn.looked = looked.filter((x): x is string => typeof x === "string");
+          const q = r.reply_to ? (JSON.parse(r.reply_to) as { from?: unknown; text?: unknown }) : null;
+          if (q && (q.from === "user" || q.from === "assistant") && typeof q.text === "string") turn.replyTo = { from: q.from, text: q.text };
+        } catch {
+          /* a damaged extra is left out; the words are kept */
+        }
+        return turn;
+      });
+    },
+    async addMessages(accountId, agentId, turns) {
+      if (turns.length === 0) return;
+      for (const t of turns) {
+        await run(
+          `INSERT INTO agent_messages (account_id, agent_id, role, content, looked, reply_to, created_at)
+           SELECT $1, $2, $3, $4, $5, $6, to_timestamp($7::double precision / 1000) WHERE EXISTS (SELECT 1 FROM agents WHERE account_id = $1 AND id = $2)`,
+          [accountId, agentId, t.role, t.content, JSON.stringify(t.looked ?? []), t.replyTo ? JSON.stringify(t.replyTo) : null, t.at],
+        );
+      }
+      await run(`DELETE FROM agent_messages WHERE account_id = $1 AND agent_id = $2 AND id NOT IN (SELECT id FROM agent_messages WHERE account_id = $1 AND agent_id = $2 ORDER BY id DESC LIMIT ${MAX_SAVED})`, [accountId, agentId]);
+    },
+    async clearMessages(accountId, agentId) {
+      await run("DELETE FROM agent_messages WHERE account_id = $1 AND agent_id = $2", [accountId, agentId]);
     },
     async getProvider(accountId) {
       const rows = await run<{ kind: string; key_enc: string; base_url: string; model: string }>("SELECT kind, key_enc, base_url, model FROM agent_providers WHERE account_id = $1", [accountId]);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { chat } from "@/lib/agent/chat.ts";
 import { resolvesPublic } from "@/lib/agent/endpoint.ts";
-import { cleanHistory } from "@/lib/agent/history.ts";
+import { cleanHistory, lastUserTurn } from "@/lib/agent/history.ts";
 import { tokenNames } from "@/lib/agent/names.ts";
 import { openAiCompatible, ProviderError, providerFromEnv, type ProviderConfig } from "@/lib/agent/provider.ts";
 import { open, secretFromEnv } from "@/lib/agent/secret.ts";
@@ -50,6 +50,15 @@ export async function POST(request: Request) {
   try {
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
     const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames }, who.displayName);
+    // The exchange is kept, so the conversation is still there after a reload. (A failed one is not: nothing was answered.)
+    const said = lastUserTurn(body?.messages);
+    if (said) {
+      const now = Date.now();
+      await agent.addMessages(account.id, me.id, [
+        { role: "user", content: said.content, ...(said.replyTo ? { replyTo: said.replyTo } : {}), at: now },
+        { role: "assistant", content: result.reply, looked: result.looked, at: now + 1 },
+      ]).catch((e) => console.error("agent chat not saved:", e instanceof Error ? e.message : e));
+    }
     return NextResponse.json({ reply: result.reply, looked: result.looked, ...left }, { headers: NO_STORE });
   } catch (e) {
     const status = e instanceof ProviderError ? e.status : 0;

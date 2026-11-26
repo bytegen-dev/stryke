@@ -217,7 +217,7 @@ export function AgentDialogs({ agents, editing, deleting, onEditing, onDeleting,
         {deleting && (
           <>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              <span className="font-bold text-foreground">{deleting.name}</span> will be removed with its picture, notes and way of speaking. Its conversation is not kept. This cannot be undone, but you can create another any time. Your wallets are not touched.
+              <span className="font-bold text-foreground">{deleting.name}</span> will be removed with its picture, notes, way of speaking and the conversations you had with it. This cannot be undone, but you can create another any time. Your wallets are not touched.
             </p>
             <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
               <button type="button" onClick={() => onDeleting(null)} disabled={removing} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
