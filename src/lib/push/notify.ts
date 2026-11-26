@@ -50,7 +50,7 @@ export function fold(payloads: Payload[]): Payload[] {
   if (payloads.length <= MAX_PER_BATCH) return payloads;
   const shown = payloads.slice(0, MAX_PER_BATCH - 1);
   const rest = payloads.length - shown.length;
-  return [...shown, { title: `${rest} more alerts`, body: "Open the app to see them.", url: "/watch", tag: "more" }];
+  return [...shown, { title: `${rest} more alerts`, body: "Open the app to see them.", url: "/wallets", tag: "more" }];
 }
 
 export function createNotifier(store: PushStore, send: Sender) {

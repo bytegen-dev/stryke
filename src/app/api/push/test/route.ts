@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const limit = await hitRateLimit(`push-test:${hashSecret(account.id).slice(0, 16)}`, 5, 600);
   if (!limit.ok) return NextResponse.json({ error: "Too many tests. Try again in a few minutes." }, { status: 429, headers: { "retry-after": String(limit.resetSeconds) } });
   if ((await getStores().push.list(account.id)).length === 0) return NextResponse.json({ error: "Turn notifications on first." }, { status: 409 });
-  const result = await notifyAccount(account.id, [{ title: "Notifications are on", body: "This is a test. Alerts from your rules will look like this.", url: "/watch", tag: "test" }]);
+  const result = await notifyAccount(account.id, [{ title: "Notifications are on", body: "This is a test. Alerts from your rules will look like this.", url: "/wallets", tag: "test" }]);
   if (result && result.sent === 0 && result.removed > 0) return NextResponse.json({ error: "This browser is no longer registered. Turn notifications off and on again." }, { status: 410 });
   if (!result || result.sent === 0) return NextResponse.json({ error: "The notification service didn't take it. Try again in a moment." }, { status: 502 });
   return NextResponse.json({ ok: true, sent: result.sent }, { headers: { "cache-control": "no-store" } });

@@ -71,3 +71,9 @@ export function applySettings(s: Settings, systemPrefersLight: boolean, root: HT
  * applySettings, written out as plain JavaScript.
  */
 export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="light"||s.theme==="dark"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=l?"light":"dark";if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
+
+/** True when animation should be skipped: the viewer's own toggle, or the system setting. (Replay's own helper.) */
+export function motionReduced(): boolean {
+  if (typeof window === "undefined") return false;
+  return document.documentElement.dataset.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}

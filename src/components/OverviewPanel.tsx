@@ -6,6 +6,7 @@ import { AlertList } from "@/components/AlertsPanel";
 import { AnimatedEye, EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
 import { useFigure, useMoney, useSettings, useSolUsd } from "@/components/SettingsProvider";
+import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PositionRows } from "@/components/PositionRows";
 import { SignInGate } from "@/components/SignInGate";
 import { useMe } from "@/components/useMe";
@@ -16,10 +17,14 @@ import { solAndUsdc, walletSol } from "@/lib/displayMoney.ts";
 /** How many open positions the Overview lists. The rest are on the Trades page. */
 const SHOWN = 10;
 
+/** Stands in for a figure that has not been read yet. */
+const DASHES = "\u2013\u2013\u2013";
+
 /** The Overview, from data already in hand: the numbers that matter across every watched wallet, the open positions and the latest alerts. */
 export function OverviewView({ data, now }: { data: WatchData; now: number }) {
   const fmt = useMoney();
   const figure = useFigure();
+  const [pnlRange] = usePnlRange();
   const { settings } = useSettings();
   const solUsd = useSolUsd();
   if (data.watches.length === 0) {
@@ -29,7 +34,7 @@ export function OverviewView({ data, now }: { data: WatchData; now: number }) {
           icon={AnimatedEye}
           title="Add your first wallet"
           action={
-            <Link href="/watch?add=1" className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
+            <Link href="/wallets?add=1" className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
               <Plus className="size-4" aria-hidden /> Add a wallet
             </Link>
           }
@@ -42,12 +47,12 @@ export function OverviewView({ data, now }: { data: WatchData; now: number }) {
 
   const positions = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit })));
   const sameUnit = data.watches.every((w) => w.unit === data.watches[0].unit);
-  const today = data.watches.reduce((sum, w) => sum + w.resultToday, 0);
   const lastChecked = data.watches.reduce<number | null>((m, w) => (w.checkedAt === null ? m : Math.max(m ?? 0, w.checkedAt)), null);
   const alertsToday = data.alerts.filter((a) => now - a.at < 86_400).length;
   const balances = data.watches.map((w) => walletSol(w.solBalance, w.usdcBalance, solUsd)).filter((b): b is number => b !== null);
   const balance = balances.reduce((a, b) => a + b, 0);
-  const todayFigure = figure(today);
+  const pnl = data.watches.reduce((sum, w) => sum + w.pnl[pnlRange], 0);
+  const pnlFigure = figure(pnl);
   const coins = positions.reduce((sum, p) => sum + (p.value ?? 0), 0);
   const portfolioFigure = figure(balance + coins);
   const usdc = data.watches.reduce((sum, w) => sum + (w.usdcBalance ?? 0), 0);
@@ -55,11 +60,11 @@ export function OverviewView({ data, now }: { data: WatchData; now: number }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" value={balances.length === 0 ? "Not read" : portfolioFigure.main} hint={[portfolioSub, coins > 0 ? `${fmt(coins)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
-        <StatTile icon={Target} label="Today's P&L" value={sameUnit ? todayFigure.main : "Mixed units"} tone={!sameUnit || today === 0 ? undefined : today > 0 ? "good" : "bad"} hint={[todayFigure.sub, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
+      <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Wallet} label="Portfolio" loading={lastChecked === null} value={balances.length === 0 ? (lastChecked === null ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, coins > 0 ? `${fmt(coins)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Target} label="P&L" action={<PnlToggle />} loading={lastChecked === null} value={lastChecked === null ? DASHES : sameUnit ? pnlFigure.main : "Mixed units"} tone={!sameUnit || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={[pnlFigure.sub, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
         <StatTile icon={Layers} label="Open positions" value={positions.length} />
-        <StatTile icon={BellRing} label="Alerts, last 24 hours" value={alertsToday} />
+        <StatTile icon={BellRing} label="Alerts, 24h" value={alertsToday} />
       </dl>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">

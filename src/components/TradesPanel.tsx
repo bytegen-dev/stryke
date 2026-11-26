@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Gift, Plus } from "lucide-react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
+import { ScrollRow } from "@/components/kit/ScrollRow";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { useMoney, useSolUsd } from "@/components/SettingsProvider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,15 +27,15 @@ import type { PositionView } from "@/lib/watch/types.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 
 /** How many trades or positions a list shows at a time. */
-const PAGE = 10;
+const PAGE = 50;
 
 /** The foot of a table: how many rows are shown, and, while there are more, the whole bar is the button for the next ten. It sits flush under the table. */
 function LoadMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
   if (total <= PAGE) return null;
-  const bar = "-mt-2 flex h-12 w-full items-center justify-between border border-t-0 border-border px-4 text-sm";
+  const bar = "cut-bl -mt-2 flex h-12 w-full items-center justify-between border border-t-0 px-4 text-sm [--c:9px] [--edge:var(--border)]";
   if (shown >= total) return <p className={cn(bar, "text-muted-foreground")}>All {total} shown</p>;
   return (
-    <button type="button" onClick={onMore} className={cn(bar, "group text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground")}>
+    <button type="button" onClick={onMore} className={cn(bar, "no-press group text-muted-foreground transition-colors hover:text-foreground hover:[--fill:var(--secondary)]")}>
       <span className="tabular-nums">
         {shown} of {total}
       </span>
@@ -62,7 +63,7 @@ export function TradesPanel() {
   const [error, setError] = useState(false);
   const [which, setWhich] = useState<string>("all");
   const [tab, setTab] = useState<"positions" | "history">("positions");
-  /** How many rows of each list are shown. Ten to start, ten more each time "Load more" is pressed; picking another wallet starts over. */
+  /** How many rows of each list are shown. Fifty to start, fifty more each time "Load more" is pressed; picking another wallet starts over. */
   const [count, setCount] = useState({ positions: PAGE, history: PAGE });
   const pick = (id: string) => {
     setWhich(id);
@@ -125,7 +126,7 @@ export function TradesPanel() {
           icon={ArrowLeftRight}
           title="No trades yet"
           action={
-            <Link href="/watch?add=1" className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
+            <Link href="/wallets?add=1" className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
               <Plus className="size-4" aria-hidden /> Add a wallet
             </Link>
           }
@@ -142,7 +143,7 @@ export function TradesPanel() {
   return (
     <div className="flex flex-col gap-6">
       {wallets.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Wallet">
+        <ScrollRow label="Wallet">
           <button type="button" onClick={() => pick("all")} aria-pressed={which === "all"} className={chip(which === "all")}>
             All wallets
           </button>
@@ -151,10 +152,10 @@ export function TradesPanel() {
               <WalletAvatar address={w.wallet} size={18} /> {walletLabel(w)}
             </button>
           ))}
-        </div>
+        </ScrollRow>
       )}
 
-      <section className="cut-card flex flex-col gap-2 p-5 sm:p-6">
+      <section className="cut-card flex flex-col gap-2 p-3 sm:p-6">
         <div role="tablist" aria-label="Trades" className="flex items-center gap-6 border-b border-border">
           <button type="button" role="tab" aria-selected={tab === "positions"} onClick={() => setTab("positions")} className={tabClass(tab === "positions")}>
             Open positions <Pill>{positions.length}</Pill>
@@ -171,7 +172,12 @@ export function TradesPanel() {
             </EmptyState>
           ) : (
             <>
-              <PositionsTable rows={positions.slice(0, count.positions)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+              <div className="md:hidden">
+                <PositionCards rows={positions.slice(0, count.positions)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+              </div>
+              <div className="hidden md:block">
+                <PositionsTable rows={positions.slice(0, count.positions)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+              </div>
               <LoadMore shown={Math.min(count.positions, positions.length)} total={positions.length} onMore={() => setCount((c) => ({ ...c, positions: c.positions + PAGE }))} />
             </>
           )
@@ -180,7 +186,14 @@ export function TradesPanel() {
             Buys and sells from your wallets are listed here once they are read.
           </EmptyState>
         ) : (
-          <HistoryTable rows={history.slice(0, count.history)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+          <>
+            <div className="md:hidden">
+              <HistoryCards rows={history.slice(0, count.history)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+            </div>
+            <div className="hidden md:block">
+              <HistoryTable rows={history.slice(0, count.history)} briefs={briefs} solUsd={solUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+            </div>
+          </>
         )}
         {tab === "history" && history.length > 0 && <LoadMore shown={Math.min(count.history, history.length)} total={history.length} onMore={() => setCount((c) => ({ ...c, history: c.history + PAGE }))} />}
       </section>
@@ -293,7 +306,7 @@ function PositionsTable({ rows, briefs, solUsd, now, fmt, several }: TableProps<
                 </TableCell>
                 <TableCell className="text-right whitespace-nowrap tabular-nums">{brief ? fmtCompactUsd(brief.liquidityUsd) : <Dash />}</TableCell>
                 <TableCell className="text-right whitespace-nowrap">
-                  {p.value === null ? <span className="text-muted-foreground">No price</span> : <span className="block font-bold tabular-nums">{fmt(p.value)}</span>}
+                  {p.value === null ? <span className="text-muted-foreground">Dead</span> : <span className="block font-bold tabular-nums">{fmt(p.value)}</span>}
                   {!p.free && <span className="block text-xs text-muted-foreground tabular-nums">cost {fmt(p.cost)}</span>}
                 </TableCell>
                 <TableCell className="text-right whitespace-nowrap">{p.free ? <Pill>Free</Pill> : p.gainPct !== null ? <GainPill pct={p.gainPct} /> : <Dash />}</TableCell>
@@ -361,5 +374,69 @@ function HistoryTable({ rows, briefs, solUsd, now, fmt, several }: TableProps<Hi
           })}
         </TableBody>
       </DragBox>
+  );
+}
+
+
+/** On a phone the table is a list of compact rows instead: the token and what it is worth on top, the entry and how long ago underneath. Nothing has to scroll sideways. */
+function PositionCards({ rows, briefs, solUsd, now, fmt, several }: TableProps<PositionView & { unit: string; wallet: string; walletName: string }> & { several: boolean }) {
+  return (
+    <ul className="border border-border">
+      {rows.map((p) => {
+        const brief = briefs[p.mint];
+        const entry = entryPriceUsd(p.cost, p.tokens, solUsd);
+        const mcap = marketCapAt(entry, brief);
+        return (
+          <li key={`${p.wallet}-${p.mint}`} className="flex flex-col gap-2 border-b border-border/60 p-3 last:border-b-0">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <TokenCell mint={p.mint} brief={brief} />
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                {p.value === null ? <span className="text-sm text-muted-foreground">Dead</span> : <span className="font-bold tabular-nums">{fmt(p.value)}</span>}
+                {p.free ? <Pill>Free</Pill> : p.gainPct !== null && <GainPill pct={p.gainPct} />}
+              </div>
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+              {p.free ? "Received free" : `Entry ${entry === null ? "n/a" : fmtPrice(entry)}${mcap === null ? "" : ` \u00b7 ${fmtCompactUsd(mcap)} mcap`}`} &middot; {compact(p.tokens)} held &middot; opened {ago(p.openedAt, now)}
+              {several && <> &middot; {p.walletName}</>}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function HistoryCards({ rows, briefs, solUsd, now, fmt, several }: TableProps<HistoryRow & { wallet: string; walletName: string }> & { several: boolean }) {
+  return (
+    <ul className="border border-border">
+      {rows.map((h) => {
+        const { label, Icon } = KIND[h.kind];
+        const brief = briefs[h.mint];
+        const price = h.kind === "received" ? null : entryPriceUsd(h.sol, h.tokens, solUsd);
+        const mcap = marketCapAt(price, brief);
+        return (
+          <li key={`${h.signature}-${h.mint}-${h.kind}`} className="flex flex-col gap-2 border-b border-border/60 p-3 last:border-b-0">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <TokenCell mint={h.mint} brief={brief} />
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                  <Icon className={cn("size-4", h.kind === "sell" ? "text-destructive" : "text-primary")} aria-hidden /> {label}
+                </span>
+                <span className="font-bold tabular-nums">{h.kind === "received" ? "Free" : fmt(h.sol)}</span>
+                {h.kind === "sell" && h.result !== undefined && <span className={cn("text-xs font-bold tabular-nums", h.result >= 0 ? "text-primary" : "text-destructive")}>{h.result >= 0 ? "+" : "\u2212"}{fmt(Math.abs(h.result))}</span>}
+              </div>
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+              {price === null ? "Received free" : `${fmtPrice(price)}${mcap === null ? "" : ` \u00b7 ${fmtCompactUsd(mcap)} mcap`}`} &middot; {compact(h.tokens)} {brief?.symbol ?? ""} &middot; {ago(h.time, now)}
+              {several && <> &middot; {h.walletName}</>}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

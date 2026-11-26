@@ -82,7 +82,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
     const mine: Row[] = [];
     if (text) {
       for (const w of data?.watches ?? []) {
-        mine.push({ key: `w:${w.wallet}`, group: "Your wallets", title: shortMint(w.wallet), text: `Watched wallet, ${w.view.length} open position${w.view.length === 1 ? "" : "s"}`, keywords: w.wallet, icon: "wallet", href: "/watch" });
+        mine.push({ key: `w:${w.wallet}`, group: "Your wallets", title: shortMint(w.wallet), text: `Watched wallet, ${w.view.length} open position${w.view.length === 1 ? "" : "s"}`, keywords: w.wallet, icon: "wallet", href: "/wallets" });
         for (const p of w.view) mine.push({ key: `c:${p.mint}`, group: "Your tokens", title: shortMint(p.mint), text: p.free ? "You hold this, received free" : "You hold this", keywords: p.mint, icon: "coins", href: `/token/${p.mint}` });
       }
       for (const a of data?.alerts ?? []) mine.push({ key: `a:${a.id}`, group: "Alerts", title: a.title, text: a.body, icon: "alerts", href: "/alerts" });
@@ -171,7 +171,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
                       const Icon = ICONS[r.icon ?? ""] ?? Search;
                       return (
                         <li key={r.key} role="option" aria-selected={i === at} ref={(el) => void (el && i === at && el.scrollIntoView({ block: "nearest" }))}>
-                          <button type="button" onClick={() => choose(r)} onMouseEnter={() => setActive(i)} className={cn("flex w-full items-center gap-3 border-l-2 px-2.5 py-2 text-left transition-colors", i === at ? "border-l-primary bg-primary/10" : "border-l-transparent")}>
+                          <button type="button" onClick={() => choose(r)} onMouseEnter={() => setActive(i)} className={cn("no-press flex w-full items-center gap-3 border-l-2 px-2.5 py-2 text-left transition-colors", i === at ? "border-l-primary bg-primary/10" : "border-l-transparent")}>
                             {r.token ? (
                               <TokenLogo logo={r.token.logo} mint={r.token.mint} size={32} />
                             ) : (

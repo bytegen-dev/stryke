@@ -6,7 +6,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  let data = { title: "Replay CoTrader", body: "", url: "/watch", tag: undefined };
+  let data = { title: "Replay CoTrader", body: "", url: "/wallets", tag: undefined };
   try {
     data = { ...data, ...event.data.json() };
   } catch {
@@ -26,7 +26,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/watch", self.location.origin).href;
+  const target = new URL(event.notification.data?.url || "/wallets", self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       // An open window of the app is brought forward and sent there; otherwise a new one is opened.

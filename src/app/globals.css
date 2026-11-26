@@ -383,6 +383,10 @@
   button:not(:disabled):active {
     scale: 0.97;
   }
+  /* A bar that runs edge to edge (a section header, "Load more": class no-press) is not pressed in: scaling it would pull its hover background away from the edges. */
+  button.no-press:not(:disabled):active {
+    scale: none;
+  }
   /* The main buttons: on hover a streak of light sweeps across, the icon nudges, and a glow eases in. */
   .form-cta {
     position: relative;
@@ -2013,6 +2017,10 @@ html[data-motion="reduce"] .high-flash { display: none; }
 .nav-link:is(:hover, :focus-visible) .ico-swap {
   transform: scaleX(-1);
 }
+/* The Wallets link: the wallet tips over a little. */
+.nav-link:is(:hover, :focus-visible) .ico-tilt {
+  transform: rotate(-12deg) scale(1.1);
+}
 .nav-link:is(:hover, :focus-visible) .ico-spin {
   transform: rotate(90deg);
 }
@@ -2154,4 +2162,30 @@ html[data-motion="reduce"] .high-flash { display: none; }
 .marquee-box:hover,
 .marquee-box:hover .marquee-ping {
   animation-play-state: paused;
+}
+
+/* Keep room for the page's scrollbar even when there is none (a stable gutter), so opening something tall (a wallet's rules) does not make the whole page shrink sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* A figure being read or refreshed (see StatTile): it stays readable, a little dimmed, and a soft band of light sweeps across it from left to right. The mask moves, the colour
+   is the figure's own, so a gain stays green and a loss red. */
+@keyframes shimmer {
+  from {
+    -webkit-mask-position: 130% 0;
+    mask-position: 130% 0;
+  }
+  to {
+    -webkit-mask-position: -30% 0;
+    mask-position: -30% 0;
+  }
+}
+.shimmer {
+  display: inline-block;
+  -webkit-mask-image: linear-gradient(105deg, rgb(0 0 0 / 0.38) 38%, #000 50%, rgb(0 0 0 / 0.38) 62%);
+  mask-image: linear-gradient(105deg, rgb(0 0 0 / 0.38) 38%, #000 50%, rgb(0 0 0 / 0.38) 62%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  animation: shimmer 1.5s linear infinite;
 }

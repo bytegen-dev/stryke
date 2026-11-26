@@ -28,6 +28,8 @@ export interface Realized {
   proceeds: number;
   /** What the tokens it used up cost, in SOL. Tokens with no known source (bought before the history starts) cost zero here, so their sale shows as all profit. */
   cost: number;
+  /** The share of the sold tokens that were bought within the history, 0 to 1. The rest has no known cost: bought before the history starts, or received free (a transfer, an airdrop). */
+  matched: number;
 }
 
 interface Lot {
@@ -59,15 +61,17 @@ export function openPositions(trades: Trade[], receives: Receive[]): { positions
     }
     let left = e.tokens;
     let cost = 0;
+    let known = 0; // tokens used up that were bought (not received free)
     while (left > EPS && q.length) {
       const lot = q[0];
       const take = Math.min(lot.tokens, left);
       cost += take * lot.perToken;
+      if (!lot.free) known += take;
       lot.tokens -= take;
       left -= take;
       if (lot.tokens <= EPS) q.shift();
     }
-    realized.push({ mint: e.mint, signature: e.signature, time: e.time, proceeds: e.sol, cost });
+    realized.push({ mint: e.mint, signature: e.signature, time: e.time, proceeds: e.sol, cost, matched: e.tokens > EPS ? Math.min(1, Math.max(0, known / e.tokens)) : 1 });
   }
 
   const positions: OpenPosition[] = [];

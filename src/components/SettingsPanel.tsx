@@ -66,15 +66,15 @@ export function SettingsPanel() {
         <SettingRow title="Pop-ups" text="A message in the top right corner when an alert arrives while you are in the app.">
           <Toggle on={settings.popups} onChange={(popups) => set({ popups })} label="Pop-ups" />
         </SettingRow>
-        <SettingRow title="Sound" text="A short sound with each pop-up. Rising for good news, falling for bad.">
-          <Toggle on={settings.sound} onChange={(sound) => set({ sound })} label="Sound" />
+        <SettingRow title="Sound" dim={!settings.popups} text="A short sound with each pop-up. Rising for good news, falling for bad.">
+          <Toggle on={settings.sound} onChange={(sound) => set({ sound })} label="Sound" disabled={!settings.popups} />
         </SettingRow>
-        <SettingRow title="Volume" text={settings.sound ? `${settings.volume}%` : "Sound is off"}>
+        <SettingRow title="Volume" dim={!settings.popups || !settings.sound} text={!settings.popups ? "Pop-ups are off" : settings.sound ? `${settings.volume}%` : "Sound is off"}>
           <div className="flex w-full items-center gap-4 sm:w-72">
-            <Slider value={settings.volume} onChange={(volume) => set({ volume })} label="Volume" disabled={!settings.sound} />
+            <Slider value={settings.volume} onChange={(volume) => set({ volume })} label="Volume" disabled={!settings.popups || !settings.sound} />
             <button
               type="button"
-              disabled={!settings.sound}
+              disabled={!settings.popups || !settings.sound}
               onClick={() => {
                 // Plays the chime for the volume as it is now, and shows a sample message, so both can be judged.
                 void playChime("good", settings.volume);

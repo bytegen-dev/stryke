@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
   const { watches } = getStores();
   const [list, alerts] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 50)]);
-  return NextResponse.json({ watches: list.map(toPublic), alerts, max: MAX_WATCHES }, { headers: NO_STORE });
+  return NextResponse.json({ watches: list.map((w) => toPublic(w)), alerts, max: MAX_WATCHES }, { headers: NO_STORE });
 }
 
 /**

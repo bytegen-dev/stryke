@@ -1,12 +1,12 @@
 "use client";
 
-import { BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
+import { Wallet, BookOpen, Bot, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, MessagesSquare, PanelLeft, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
-import { AnimatedEye, Kbd, type IconComponent } from "@/components/kit/kit";
+import { Kbd, type IconComponent } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { ShellSkeleton } from "@/components/skeletons";
 import { SignInScreen } from "@/components/SignInScreen";
@@ -15,12 +15,13 @@ import { ToastHost } from "@/components/ToastHost";
 import { WelcomeDialog } from "@/components/shell/WelcomeDialog";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
+import { REPO_URL } from "@/lib/links.ts";
 import { cn } from "@/lib/utils";
 
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
 const PAGES: { href: string; label: string; Icon: IconComponent; motion: string }[] = [
   { href: "/dashboard", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
-  { href: "/watch", label: "Watch", Icon: AnimatedEye, motion: "eye-idle" },
+  { href: "/wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
@@ -32,7 +33,7 @@ const PAGES: { href: string; label: string; Icon: IconComponent; motion: string 
 /** Where the docs and the team are, all outside the app, so they open in a new tab: Replay's documentation (guides and the public API), and bytegen's GitHub and X. */
 const LINKS: { href: string; label: string; motion: string; Icon: (p: { className?: string }) => React.ReactNode }[] = [
   { href: "https://replay.bytegen.dev/docs", label: "Docs", motion: "ico-pop", Icon: ({ className }) => <BookOpen className={className} aria-hidden /> },
-  { href: "https://github.com/bytegen-dev", label: "GitHub", motion: "ico-bob", Icon: GithubIcon },
+  { href: REPO_URL, label: "GitHub", motion: "ico-bob", Icon: GithubIcon },
   { href: "https://x.com/bytegen_dev", label: "X", motion: "ico-pop", Icon: XIcon },
 ];
 
@@ -136,7 +137,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch }: { onNavigate: () => void;
 }
 
 /** The frame around every screen in the app: the sidebar on a wide screen, a top bar with a drawer on a narrow one, and the first-run dialog. */
-export function AppShell({ children }: { children: React.ReactNode }) {
+/** `hasSession` is whether the browser sent a session cookie. It only decides what is drawn while the app asks who is signed in: the dashboard's shape if there is one, the sign-in screen at once if there is not, so a visitor never sees the dashboard flash. */
+export function AppShell({ children, hasSession = true }: { children: React.ReactNode; hasSession?: boolean }) {
   const [drawer, setDrawer] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -178,9 +180,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Nothing inside the app is for a visitor: they get the sign-in screen at whatever address they opened.
   if (me === null) return <SignInScreen />;
-  if (me === undefined) {
-    return <ShellSkeleton />;
-  }
+  if (me === undefined) return hasSession ? <ShellSkeleton /> : <SignInScreen />;
 
   return (
     <div className="flex min-h-dvh w-full flex-1 md:flex-row">

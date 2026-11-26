@@ -10,21 +10,27 @@ import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { WatchSkeleton } from "@/components/skeletons";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFigure, useMoney, useSettings, useSolUsd } from "@/components/SettingsProvider";
 import { useMe } from "@/components/useMe";
 import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
-import { DOC_PAGES } from "@/lib/links.ts";
+import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { shortMint } from "@/lib/format.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { ArrowDownRight, ArrowLeftRight, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { ArrowDownRight, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
 import { solAndUsdc, walletSol } from "@/lib/displayMoney.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
+import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { WalletOptions } from "@/components/WalletOptions";
 import { activeCount, applyView, DEFAULT_VIEW, parseView, type View } from "@/lib/watch/view.ts";
 import { cn } from "@/lib/utils";
 
 /** How often the page re-reads what the server has stored, and how often while a wallet is still being read for the first time. */
+/** Stands in for a figure that has not been read yet. */
+const DASHES = "\u2013\u2013\u2013";
+/** A sync that has not answered by now is given up on, so the page never says "Syncing" for ever; the server carries on and the next read shows the result. */
+const CHECK_GIVE_UP_MS = 45_000;
 const READ_EVERY_MS = 60_000;
 const READING_POLL_MS = 5_000;
 
@@ -90,13 +96,19 @@ export function WatchPanel() {
   const check = useCallback(async () => {
     setChecking(true);
     try {
-      const res = await fetch("/api/watch/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ utcOffsetMinutes: offset() }) });
+      const res = await fetch("/api/watch/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ utcOffsetMinutes: offset() }), signal: AbortSignal.timeout(CHECK_GIVE_UP_MS) });
       const j = (await res.json().catch(() => null)) as { error?: unknown; results?: { error?: unknown }[] } | null;
       if (!res.ok) setError(typeof j?.error === "string" ? j.error : "Couldn't sync your wallet.");
       else setError(j?.results?.find((r) => typeof r.error === "string")?.error as string | undefined ?? null);
       await load();
-    } catch {
-      setError("Couldn't reach the server. Check your connection.");
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "TimeoutError") {
+        // Slow, not broken: the server is still working, so just read what it has stored so far.
+        setError(null);
+        await load();
+      } else {
+        setError("Couldn't reach the server. Check your connection.");
+      }
     } finally {
       setChecking(false);
     }
@@ -126,7 +138,7 @@ export function WatchPanel() {
     return () => clearInterval(timer);
   }, [signedIn, reading, load]);
 
-  // "/watch?add=1" (the Overview's button) opens the dialog straight away, and then drops the mark from the address so a reload does not open it again.
+  // "/wallets?add=1" (the Overview's button) opens the dialog straight away, and then drops the mark from the address so a reload does not open it again.
   useEffect(() => {
     if (!signedIn || typeof window === "undefined" || !new URLSearchParams(window.location.search).has("add")) return;
     window.history.replaceState(null, "", window.location.pathname);
@@ -188,8 +200,8 @@ export function WatchPanel() {
         </div>
       ) : (
         data !== null && (
-          <div className="flex w-full items-center justify-between gap-3">
-            <div className="flex h-11 min-w-0 flex-1 items-center border border-border bg-background/40 transition-colors focus-within:border-primary/60 sm:max-w-80">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
+            <div className="flex h-11 min-w-0 basis-full items-center border border-border bg-background/40 transition-colors focus-within:border-primary/60 sm:max-w-80 sm:flex-1 sm:basis-auto">
               <Search className="ml-3 size-4 shrink-0 text-muted-foreground" aria-hidden />
               <Input value={view.query} onChange={(e) => setViewState({ ...view, query: e.target.value })} placeholder="Search wallets" aria-label="Search your wallets" className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-0" />
               {view.query && (
@@ -202,9 +214,19 @@ export function WatchPanel() {
                 {activeCount(view) > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground">{activeCount(view)}</span>}
               </button>
             </div>
-            <button type="button" onClick={() => setAdding(true)} disabled={data.watches.length >= data.max} title={data.watches.length >= data.max ? `You can watch up to ${data.max} wallets` : undefined} className="cut-btn cut-btn-solid inline-flex h-11 shrink-0 items-center gap-2 px-5 text-sm font-bold disabled:opacity-50">
-              <Plus className="size-4" aria-hidden /> Add a wallet
-            </button>
+            <TooltipProvider delayDuration={100}>
+              <Tooltip>
+                {/* A disabled button gets no pointer events, so the tooltip hangs on the span around it. */}
+                <TooltipTrigger asChild>
+                  <span tabIndex={data.watches.length >= data.max ? 0 : -1} className="inline-flex w-full shrink-0 sm:w-auto">
+                    <button type="button" onClick={() => setAdding(true)} disabled={data.watches.length >= data.max} className="cut-btn cut-btn-solid inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 px-5 text-sm font-bold disabled:pointer-events-none disabled:opacity-50 sm:w-auto">
+                      <Plus className="size-4" aria-hidden /> Add a wallet
+                    </button>
+                  </span>
+                </TooltipTrigger>
+                {data.watches.length >= data.max && <TooltipContent side="bottom">You can watch up to {data.max} wallets</TooltipContent>}
+              </Tooltip>
+            </TooltipProvider>
           </div>
         )
       )}
@@ -286,7 +308,9 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const { settings } = useSettings();
   // With USDC in the wallet, the small SOL line says how much of it is USDC.
   const portfolioSub = (settings.second === "SOL" && !settings.hideBalances && portfolio !== null ? solAndUsdc(portfolio, watch.usdcBalance, solUsd) : null) ?? portfolioFigure.sub;
-  const todayFigure = figure(watch.resultToday);
+  const [pnlRange] = usePnlRange();
+  const pnlValue = watch.pnl[pnlRange];
+  const pnlFigure = figure(pnlValue);
   const coinsValue = watch.view.reduce((sum, p) => sum + (p.value ?? 0), 0);
 
   function copy() {
@@ -298,11 +322,11 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
 
   return (
     <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
-      <div className={cn("flex flex-wrap justify-between gap-4", shut ? "items-center" : "items-start")}>
-        <div className="flex min-w-0 items-center gap-4">
+      <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
+        <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none">
           <WalletAvatar address={watch.wallet} size={52} />
           <div className="flex min-w-0 flex-col gap-1.5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {renaming ? (
                 <form
                   className="flex items-center gap-2"
@@ -321,22 +345,27 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                 </form>
               ) : (
                 <>
-                  <h2 className="font-heading text-xl font-bold tracking-tight" title={watch.wallet}>
+                  <h2 className="max-w-full shrink-0 truncate whitespace-nowrap font-heading text-xl font-bold tracking-tight" title={watch.wallet}>
                     {walletLabel(watch)}
                   </h2>
-                  <button type="button" onClick={() => { setDraft(watch.name); setRenaming(true); }} aria-label={watch.name ? "Rename this wallet" : "Name this wallet"} title={watch.name ? "Rename" : "Name this wallet"} className="grid size-7 place-items-center text-muted-foreground transition-colors hover:text-primary">
+                  <button type="button" onClick={() => { setDraft(watch.name); setRenaming(true); }} aria-label={watch.name ? "Rename this wallet" : "Name this wallet"} title={watch.name ? "Rename" : "Name this wallet"} className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
                     <Pencil className="size-4" aria-hidden />
                   </button>
                 </>
               )}
-              <button type="button" onClick={copy} aria-label="Copy the address" className="grid size-7 place-items-center text-muted-foreground transition-colors hover:text-primary">
+              <button type="button" onClick={copy} aria-label="Copy the address" className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
                 {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               </button>
-              <a href={`https://solscan.io/account/${watch.wallet}`} target="_blank" rel="noreferrer" aria-label="Open on Solscan" className="grid size-7 place-items-center text-muted-foreground transition-colors hover:text-primary">
+              <a href={`https://solscan.io/account/${watch.wallet}`} target="_blank" rel="noreferrer" aria-label="Open on Solscan" className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
                 <ExternalLink className="size-4" aria-hidden />
               </a>
             </div>
             {watch.name && <p className="text-xs text-muted-foreground">{shortMint(watch.wallet)}</p>}
+            {shut && (
+              <p className="text-xs text-muted-foreground sm:hidden">
+                {portfolio === null ? "Not read" : fmt(portfolio)} &middot; {on} of {RULES_TOTAL} rules
+              </p>
+            )}
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               {first ? (
                 <>
@@ -344,29 +373,42 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                 </>
               ) : (
                 <>
-                  <span className="size-2 bg-primary" aria-hidden /> Watching &middot; synced {ago(watch.checkedAt!, now)}
+                  <span className="size-2 bg-primary" aria-hidden /> Synced {ago(watch.checkedAt!, now)}
                 </>
               )}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-4">
-          {!shut && <>
-          <Link href={`/trades?wallet=${watch.id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary">
-            <ArrowLeftRight className="size-4" aria-hidden /> See trades
+        {!shut && (
+          <div className="order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-2 sm:order-none sm:w-auto">
+          <Link href={`/trades?wallet=${watch.id}`} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground transition-colors hover:text-primary">
+            <ArrowLeftRight className="size-4" aria-hidden /> Trades
           </Link>
+          <a href={recapUrl(watch.wallet)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground transition-colors hover:text-primary">
+            <Clapperboard className="size-4" aria-hidden /> Recap
+            <span className="sr-only">(opens Replay in a new tab)</span>
+          </a>
           {onHide && (
-            <button type="button" onClick={onHide} className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary">
+            <button type="button" onClick={onHide} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground transition-colors hover:text-primary">
               {hidden ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />} {hidden ? "Unhide" : "Hide"}
             </button>
           )}
-          <button type="button" onClick={onCheck} disabled={checking} className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary disabled:opacity-60">
+          <button type="button" onClick={onCheck} disabled={checking} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground hover:text-primary disabled:opacity-60">
             {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4" aria-hidden />} {checking && !first ? "Syncing" : "Sync"}
           </button>
-          <button type="button" onClick={() => setConfirming(true)} className="text-sm font-bold text-destructive underline underline-offset-4 transition-opacity hover:opacity-80">
-            Stop watching
-          </button>
-          </>}
+          <TooltipProvider delayDuration={100}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" onClick={() => setConfirming(true)} aria-label="Stop watching this wallet" className="grid size-8 shrink-0 place-items-center border border-destructive/40 text-destructive transition-colors hover:border-destructive hover:bg-destructive/10">
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">Stop watching</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          </div>
+        )}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           {shut && (
             <span className="hidden text-sm text-muted-foreground sm:block">
               {portfolio === null ? "Not read" : fmt(portfolio)} &middot; {on} of {RULES_TOTAL} rules
@@ -389,16 +431,16 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
       <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", shut ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100")} inert={shut}>
         <div className="-m-1 overflow-hidden p-1">
           <div className="flex flex-col gap-6 pt-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" value={portfolio === null ? (first ? "…" : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue)} in tokens` : null].filter(Boolean).join(" · ") || undefined} />
-        <StatTile icon={Target} label="Today's P&L" hint={todayFigure.sub ?? undefined} value={first ? "…" : todayFigure.main} tone={first || watch.resultToday === 0 ? undefined : watch.resultToday > 0 ? "good" : "bad"} />
+      <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Wallet} label="Portfolio" loading={first || checking} value={portfolio === null ? (first ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue)} in tokens` : null].filter(Boolean).join(" · ") || undefined} />
+        <StatTile icon={Target} label="P&L" action={<PnlToggle />} loading={first || checking} hint={first ? undefined : (pnlFigure.sub ?? undefined)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
         <StatTile icon={Layers} label="Open positions" value={watch.view.length} />
         <StatTile icon={ShieldAlert} label="Rules on" value={`${on} of ${RULES_TOTAL}`} />
       </div>
 
       {/* Rules fold out: a custom fold, not a native one, so it opens by animating its height like the rest. */}
       <div className="flex flex-col border border-border">
-        <button type="button" onClick={() => setRulesOpen((o) => !o)} aria-expanded={rulesOpen} aria-controls={`rules-${watch.id}`} className="flex h-12 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-secondary">
+        <button type="button" onClick={() => setRulesOpen((o) => !o)} aria-expanded={rulesOpen} aria-controls={`rules-${watch.id}`} className="no-press flex h-12 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-secondary">
           <ShieldAlert className="size-4 shrink-0 text-primary" aria-hidden />
           <span className="text-sm font-bold">Rules</span>
           <Pill tone={on > 0 ? "good" : "muted"}>{on} of {RULES_TOTAL} on</Pill>

@@ -3,7 +3,7 @@ import { createNotifier, getVapid, webPushSender, type Payload } from "../push/n
 import { getStores } from "./stores.ts";
 
 /** An alert as a notification: its title and body, a tag so the same alert replaces itself, and a tap that opens the watch page. */
-export const alertPayload = (a: Alert): Payload => ({ title: a.title, body: a.body, url: "/watch", tag: a.key });
+export const alertPayload = (a: Alert): Payload => ({ title: a.title, body: a.body, url: "/wallets", tag: a.key });
 
 type Notifier = ReturnType<typeof createNotifier>;
 
