@@ -202,13 +202,13 @@ export function AgentChat() {
         {/* Shows on hover or focus, at the top right: hides the button, and the toast says where it comes back. */}
         <button
           type="button"
-          aria-label="Hide the chat button"
-          title="Hide the chat button"
+          aria-label="Hide the floating action button"
+          title="Hide the floating action button"
           onClick={() => {
             set({ chatButton: false });
-            pushToast({ id: `chat-button-hidden:${Date.now()}`, title: "Chat button hidden", body: "You can show it again under CoTrader in Settings.", tone: "good", kind: "info", href: "/settings", silent: true });
+            pushToast({ id: `chat-button-hidden:${Date.now()}`, title: "Floating action button hidden", body: "You can show it again under CoTrader in Settings.", tone: "good", kind: "info", href: "/settings", silent: true });
           }}
-          className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center border border-destructive bg-destructive text-white opacity-0 transition-[opacity,filter] hover:brightness-110 focus-visible:opacity-100 group-hover/chat:opacity-100"
+          className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center border border-border bg-card text-muted-foreground opacity-0 transition-[opacity,color,background-color,border-color] hover:border-destructive hover:bg-destructive hover:text-white focus-visible:opacity-100 group-hover/chat:opacity-100"
         >
           <X className="size-3.5" aria-hidden />
         </button>

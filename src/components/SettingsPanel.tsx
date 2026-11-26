@@ -51,8 +51,8 @@ export function SettingsPanel() {
       </Section>
 
       <Section title="CoTrader" icon={Bot}>
-        <SettingRow title="Chat button" text="The button in the corner that opens your CoTrader. You can still chat from the Agents screen.">
-          <Toggle on={settings.chatButton} onChange={(chatButton) => set({ chatButton })} label="Chat button" />
+        <SettingRow title="Floating action button" text="The button in the corner that opens your CoTrader. You can still chat from the Agents screen.">
+          <Toggle on={settings.chatButton} onChange={(chatButton) => set({ chatButton })} label="Floating action button" />
         </SettingRow>
       </Section>
 
