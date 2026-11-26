@@ -392,8 +392,8 @@ function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Folds away like the rules on a wallet, and is open to begin with.
-  const [open, setOpen] = useState(true);
+  // Folds away like the rules on a wallet, and is closed to begin with. "Set up chat" up by the title opens it.
+  const [open, setOpen] = useState(false);
   const [lit, setLit] = useState(false);
 
   // "Set up chat" up by the title: open the card, bring it into view and light it for a few seconds.
