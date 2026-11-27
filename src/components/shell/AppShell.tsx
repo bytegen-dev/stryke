@@ -19,7 +19,7 @@ import { useMe } from "@/components/useMe";
 import { useScrollLock } from "@/components/useScrollLock";
 import { useUnseenAlerts } from "@/components/useUnseenAlerts";
 import { shortMint } from "@/lib/format.ts";
-import { REPO_URL } from "@/lib/links.ts";
+import { DOCS, REPO_URL } from "@/lib/links.ts";
 import { cn } from "@/lib/utils";
 
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
@@ -37,7 +37,7 @@ const PAGES: { href: string; label: string; Icon: IconComponent; motion: string 
 
 /** Where the docs and the team are, all outside the app, so they open in a new tab: Replay's documentation (guides and the public API), and bytegen's GitHub and X. */
 const LINKS: { href: string; label: string; motion: string; Icon: (p: { className?: string }) => React.ReactNode }[] = [
-  { href: "https://replay.bytegen.dev/docs", label: "Docs", motion: "ico-pop", Icon: ({ className }) => <BookOpen className={className} aria-hidden /> },
+  { href: DOCS, label: "Docs", motion: "ico-pop", Icon: ({ className }) => <BookOpen className={className} aria-hidden /> },
   { href: REPO_URL, label: "GitHub", motion: "ico-bob", Icon: GithubIcon },
   { href: "https://x.com/bytegen_dev", label: "X", motion: "ico-pop", Icon: XIcon },
 ];

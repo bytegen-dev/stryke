@@ -2,7 +2,7 @@
 
 Replay CoTrader watches a Solana wallet against its owner's own rules and tells them when one is met. It reads the wallet, works out what it holds and what each position cost, and sends an alert when a position or the day crosses a line the owner set. It only tells; it never trades and never moves anything.
 
-It is the app side of [Replay](https://replay.bytegen.dev), which looks back at past trades. The two projects share their documentation: [replay.bytegen.dev/docs/cotrader](https://replay.bytegen.dev/docs/cotrader).
+It is the app side of [Replay](https://replay.money), which looks back at past trades, and it runs at [app.replay.money](https://app.replay.money). The two projects share their documentation: [replay.money/docs/cotrader](https://replay.money/docs/cotrader).
 
 > You can't change the past. You can learn from it.
 
@@ -20,7 +20,7 @@ It is the app side of [Replay](https://replay.bytegen.dev), which looks back at 
 | Settings | `/settings` | Theme, main and second currency, hide balances, pop-ups and sound, notifications. |
 | Search | `Cmd+K` / `Ctrl+K` | Every screen, setting and rule, your wallets and tokens, and any Solana token. |
 
-Also: a Recap link on each wallet that opens [Replay's recap](https://replay.bytegen.dev/recap) for it, and a Connections screen that lists what is planned.
+Also: a Recap link on each wallet that opens [Replay's recap](https://replay.money/recap) for it, and a Connections screen that lists what is planned.
 
 ### Rules
 
