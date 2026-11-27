@@ -55,7 +55,7 @@ export function WatchPanel() {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [adding, setAdding] = useState(false);
-  /** With two or more wallets they are stacked, and any number can be open: undefined is "just the first". */
+  /** Any number of wallets can be open (even a single one can be folded): undefined is "just the first". */
   const [view, setViewState] = useState<View>(DEFAULT_VIEW);
   const [options, setOptions] = useState(false);
   // The person's search, sort, filters and hidden wallets are kept in this browser, so the list is the way they left it.
@@ -251,7 +251,7 @@ export function WatchPanel() {
           checking={checking}
           hidden={view.hidden.includes(w.id)}
           onHide={() => setView({ ...view, hidden: view.hidden.includes(w.id) ? view.hidden.filter((x) => x !== w.id) : [...view.hidden, w.id] })}
-          open={shown.length < 2 ? undefined : (openIds === undefined ? i === 0 : openIds.includes(w.id))}
+          open={openIds === undefined ? i === 0 : openIds.includes(w.id)}
           onToggle={() => {
             const now = openIds ?? shown.slice(0, 1).map((x) => x.id);
             setOpenIds(now.includes(w.id) ? now.filter((x) => x !== w.id) : [...now, w.id]);
@@ -282,7 +282,7 @@ const RULES_TOTAL = 5;
 const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0);
 
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
-export function WatchCard({ watch, now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved }: { watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Undefined when it is the only wallet (nothing to fold); otherwise whether this one is open. */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
+export function WatchCard({ watch, now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved }: { watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -388,11 +388,6 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
             <Clapperboard className="size-4" aria-hidden /> Recap
             <span className="sr-only">(opens Replay in a new tab)</span>
           </a>
-          {onHide && (
-            <button type="button" onClick={onHide} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground transition-colors hover:text-primary">
-              {hidden ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />} {hidden ? "Unhide" : "Hide"}
-            </button>
-          )}
           <button type="button" onClick={onCheck} disabled={checking} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground hover:text-primary disabled:opacity-60">
             {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4" aria-hidden />} {checking && !first ? "Syncing" : "Sync"}
           </button>
@@ -414,13 +409,13 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               {portfolio === null ? "Not read" : fmt(portfolio)} &middot; {on} of {RULES_TOTAL} rules
             </span>
           )}
-          {shut && onHide && (
+          {onHide && (
             <button type="button" onClick={onHide} aria-label={hidden ? "Unhide this wallet" : "Hide this wallet"} title={hidden ? "Unhide" : "Hide"} className="grid size-9 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
               {hidden ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
             </button>
           )}
           {stacked && (
-            <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? "Hide this wallet" : "Show this wallet"} className="grid size-9 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+            <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? "Collapse this wallet" : "Expand this wallet"} title={open ? "Collapse" : "Expand"} className="grid size-9 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
               {open ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
             </button>
           )}
