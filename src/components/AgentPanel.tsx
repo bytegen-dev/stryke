@@ -174,7 +174,7 @@ export function AgentPanel() {
           </ul>
         )}
       </Section>
-      {loaded.canConnect && <ConnectionSection provider={loaded.provider} onChanged={changed} />}
+      {loaded.canConnect && <ConnectionSection provider={loaded.provider} limit={loaded.limit} onChanged={changed} />}
       {loaded.agents.length > 0 && (loaded.available || full) && (
         <p className="text-xs leading-relaxed text-muted-foreground">
           {loaded.provider ? "Chats use your own account, so there is no daily limit. " : loaded.available ? `${loaded.left} of ${loaded.limit} messages left today, shared between your CoTraders. ` : ""}
@@ -381,7 +381,7 @@ const hostOf = (url: string) => {
 };
 
 /** Where the chat gets its answers: the shared free model, or the person's own account (OpenRouter in one click, or any provider with its key). Billing and plans stay with their provider. */
-function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider"]; onChanged: () => void }) {
+function ConnectionSection({ provider, limit, onChanged }: { provider: Loaded["provider"]; /** How many free messages a day the shared model gives. */ limit: number; onChanged: () => void }) {
   const [form, setForm] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -469,7 +469,7 @@ function ConnectionSection({ provider, onChanged }: { provider: Loaded["provider
           </div>
         </SettingRow>
       ) : (
-        <SettingRow title="Shared free model" text="40 messages a day, shared between your CoTraders. Connect your own account to chat without that limit: your provider bills you, and you manage your plan and credits there.">
+        <SettingRow title="Shared free model" text={`${limit} free messages a day, shared between your CoTraders. Connect your OpenRouter account to chat without that limit: your provider bills you, and you manage your plan and credits there.`}>
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <button type="button" onClick={() => void connect()} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
               {busy && <MarkLoader className="size-4" />} Connect OpenRouter

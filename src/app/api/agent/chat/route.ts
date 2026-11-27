@@ -47,7 +47,12 @@ export async function POST(request: Request) {
 
   const day = dayOf(Math.floor(Date.now() / 1000));
   const taken = own ? null : await agent.take(account.id, day, DAILY_MESSAGES);
-  if (taken && !taken.ok) return NextResponse.json({ error: "You've used today's messages. They come back tomorrow.", left: 0 }, { status: 429, headers: NO_STORE });
+  if (taken && !taken.ok) {
+    // The free messages are a taste: when they are used up, the way to carry on is their own OpenRouter account (when this server can keep one), else tomorrow.
+    const canConnect = secretFromEnv() !== null;
+    const error = canConnect ? `You've used your ${DAILY_MESSAGES} free messages for today. Connect your OpenRouter account to keep chatting, or come back tomorrow.` : `You've used your ${DAILY_MESSAGES} free messages for today. They come back tomorrow.`;
+    return NextResponse.json({ error, left: 0, ...(canConnect ? { setup: "connect" } : {}) }, { status: 429, headers: NO_STORE });
+  }
   const left = taken ? { left: taken.left } : {};
 
   try {
