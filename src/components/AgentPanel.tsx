@@ -70,6 +70,11 @@ export function AgentPanel() {
         if (!alive) return;
         setLoaded(j);
         setError(null);
+        // "/agents?create=1" (the Overview's button) opens the dialog to make one straight away, and then drops the mark from the address so a reload does not open it again.
+        if (new URLSearchParams(window.location.search).get("create") === "1") {
+          window.history.replaceState(null, "", window.location.pathname);
+          if (j.agents.length < j.max) setEditing({ agent: null });
+        }
       })
       .catch(() => alive && setError("Your CoTraders couldn't be loaded. Refresh to try again."));
     return () => {
