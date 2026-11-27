@@ -3,6 +3,8 @@ import { chat } from "@/lib/agent/chat.ts";
 import { resolvesPublic } from "@/lib/agent/endpoint.ts";
 import { cleanHistory, lastUserTurn } from "@/lib/agent/history.ts";
 import { tokenNames } from "@/lib/agent/names.ts";
+import { chatFailure } from "@/lib/agent/errors.ts";
+import { configEnv } from "@/lib/server/appSettings.ts";
 import { openAiCompatible, ProviderError, providerFromEnv, type ProviderConfig } from "@/lib/agent/provider.ts";
 import { open, secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
@@ -31,7 +33,7 @@ export async function POST(request: Request) {
   if (me.asleep) return NextResponse.json({ error: `${me.name} is in sleep mode. Turn it off on the Agents screen to chat.` }, { status: 409, headers: NO_STORE });
 
   // Their own account if they have connected one, else the shared one.
-  let provider: ProviderConfig | null = providerFromEnv();
+  let provider: ProviderConfig | null = providerFromEnv(await configEnv());
   const own = await agent.getProvider(account.id);
   if (own) {
     const secret = secretFromEnv();
@@ -43,7 +45,8 @@ export async function POST(request: Request) {
   // With nothing behind the chat, the way out is to connect an account of their own, when this server can keep one.
   if (!provider) return NextResponse.json({ error: "Your CoTrader can't chat right now.", ...(secretFromEnv() ? { setup: "connect" } : {}) }, { status: 503, headers: NO_STORE });
 
-  const taken = own ? null : await agent.take(account.id, dayOf(Math.floor(Date.now() / 1000)), DAILY_MESSAGES);
+  const day = dayOf(Math.floor(Date.now() / 1000));
+  const taken = own ? null : await agent.take(account.id, day, DAILY_MESSAGES);
   if (taken && !taken.ok) {
     // The free messages are a taste: when they are used up, the way to carry on is their own OpenRouter account (when this server can keep one), else tomorrow.
     const canConnect = secretFromEnv() !== null;
@@ -69,13 +72,10 @@ export async function POST(request: Request) {
     const status = e instanceof ProviderError ? e.status : 0;
     // For whoever runs the server: what went wrong, in the provider's words. (Nothing the person wrote and no key is in it.)
     console.error("agent chat failed:", e instanceof ProviderError ? `provider answered ${e.status}: ${e.detail}` : e instanceof Error ? e.message : e);
-    // A free model is shared by many people and is sometimes busy: say so, and that trying again is the fix. On their own account, say what their provider said.
-    const error =
-      own && (status === 401 || status === 403) ? "Your provider didn't accept your key. Reconnect it on the Agents screen."
-      : own && status === 404 ? "That model isn't available on your provider anymore. Choose another under Chat connection."
-      : own && status === 402 ? "Your provider says your account is out of credits. Add credits there and try again."
-      : status === 429 ? "Your CoTrader is busy right now. Try again in a minute."
-      : "Your CoTrader can't be reached right now. Try again in a moment.";
-    return NextResponse.json({ error, ...(own && (status === 401 || status === 403) ? { setup: "reconnect" } : own && status === 404 ? { setup: "model" } : {}), ...left }, { status: 503, headers: NO_STORE });
+    // On the shared model a failure is on our side, and the way out is their own OpenRouter account; on their own account, say what their provider said.
+    // A message that could not be answered is not charged: it goes back to the day's count.
+    if (taken?.ok) await agent.refund(account.id, day).catch(() => {});
+    const failure = chatFailure({ own: !!own, status, canConnect: secretFromEnv() !== null });
+    return NextResponse.json({ error: failure.error, ...(failure.setup ? { setup: failure.setup } : {}), ...(taken?.ok ? { left: taken.left + 1 } : left) }, { status: 503, headers: NO_STORE });
   }
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
+import { configEnv } from "@/lib/server/appSettings.ts";
 import { providerFromEnv } from "@/lib/agent/provider.ts";
 import { secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf, MAX_AGENTS } from "@/lib/agent/store.ts";
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
       left: await agent.left(account.id, today(), DAILY_MESSAGES),
       limit: DAILY_MESSAGES,
       max: MAX_AGENTS,
-      available: own !== null || providerFromEnv() !== null,
+      available: own !== null || providerFromEnv(await configEnv()) !== null,
       provider: own ? { kind: own.kind, baseUrl: own.baseUrl, model: own.model } : null,
       canConnect: secretFromEnv() !== null,
     },

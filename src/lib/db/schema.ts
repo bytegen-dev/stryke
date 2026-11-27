@@ -26,6 +26,12 @@ export const SCHEMA: string[] = [
   // How the person is known: the name they chose to be called (the CoTraders use it) and their picture. Empty means none chosen: the wallet's short address and its generated picture.
   `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS display_name text NOT NULL DEFAULT ''`,
   `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS avatar text NOT NULL DEFAULT ''`,
+  // Keys and settings the whole app uses, set from the admin page (sealed with AGENT_KEY_SECRET): they win over the same names in the environment.
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    name        text PRIMARY KEY,
+    value_enc   text NOT NULL,
+    updated_at  timestamptz NOT NULL DEFAULT now()
+  )`,
   `CREATE TABLE IF NOT EXISTS credit_entries (
     id          bigserial PRIMARY KEY,
     account_id  text NOT NULL REFERENCES accounts (id),
