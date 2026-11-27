@@ -62,6 +62,8 @@ export interface AgentStore {
   removeProvider(accountId: string): Promise<boolean>;
   /** Counts one message for the day and says whether it is allowed. Past the limit it counts nothing and says no. */
   take(accountId: string, day: string, limit: number): Promise<{ ok: boolean; left: number }>;
+  /** Gives back one message counted for the day (a message that could not be answered is not charged). Never below none. */
+  refund(accountId: string, day: string): Promise<void>;
   /** How many messages are left today. */
   left(accountId: string, day: string, limit: number): Promise<number>;
 }
@@ -145,6 +147,10 @@ export function createMemoryAgentStore(): AgentStore {
       if (n >= limit) return { ok: false, left: 0 };
       used.set(key(accountId, day), n + 1);
       return { ok: true, left: limit - n - 1 };
+    },
+    async refund(accountId, day) {
+      const n = used.get(key(accountId, day)) ?? 0;
+      if (n > 0) used.set(key(accountId, day), n - 1);
     },
     async left(accountId, day, limit) {
       return Math.max(0, limit - (used.get(key(accountId, day)) ?? 0));
@@ -257,6 +263,9 @@ export function createSqlAgentStore(query: Query): AgentStore {
         [accountId, day, limit],
       );
       return rows[0] ? { ok: true, left: Math.max(0, limit - Number(rows[0].messages)) } : { ok: false, left: 0 };
+    },
+    async refund(accountId, day) {
+      await run("UPDATE agent_usage SET messages = messages - 1 WHERE account_id = $1 AND day = $2 AND messages > 0", [accountId, day]);
     },
     async left(accountId, day, limit) {
       const rows = await run<{ messages: number }>("SELECT messages FROM agent_usage WHERE account_id = $1 AND day = $2", [accountId, day]);
