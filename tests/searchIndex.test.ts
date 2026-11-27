@@ -40,6 +40,6 @@ test("a title that starts with the words comes before one that only mentions the
 
 test("every entry goes somewhere: an address, a docs page or an action", () => {
   for (const e of ENTRIES) assert.ok(e.href || e.action, `${e.id} has no destination`);
-  for (const e of ENTRIES.filter((x) => x.external)) assert.match(e.href!, /^https:\/\/replay\.bytegen\.dev\/docs/);
+  for (const e of ENTRIES.filter((x) => x.external)) assert.match(e.href!, /^https:\/\/replay\.money\/docs/);
   assert.equal(new Set(ENTRIES.map((e) => e.id)).size, ENTRIES.length);
 });

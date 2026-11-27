@@ -2,11 +2,11 @@
 export const REPO_URL = "https://github.com/bytegen-dev/replay-cotrader";
 
 /** Where Replay's documentation lives. The CoTrader and Replay share one set of docs; these are the pages the app points to. */
-export const DOCS = "https://replay.bytegen.dev/docs";
+export const DOCS = "https://replay.money/docs";
 export const docsUrl = (path = "") => `${DOCS}${path}`;
 
 /** Replay's recap for a wallet: it opens straight into that wallet's scan, what it made and what every sell left on the table. */
-export const recapUrl = (wallet: string) => `https://replay.bytegen.dev/recap?wallet=${encodeURIComponent(wallet)}`;
+export const recapUrl = (wallet: string) => `https://replay.money/recap?wallet=${encodeURIComponent(wallet)}`;
 
 export const DOC_PAGES = {
   overview: docsUrl("/cotrader"),
