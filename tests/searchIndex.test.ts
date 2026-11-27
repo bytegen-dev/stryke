@@ -43,3 +43,15 @@ test("every entry goes somewhere: an address, a docs page or an action", () => {
   for (const e of ENTRIES.filter((x) => x.external)) assert.match(e.href!, /^https:\/\/replay\.money\/docs/);
   assert.equal(new Set(ENTRIES.map((e) => e.id)).size, ENTRIES.length);
 });
+
+test("links: the landing address is a clean http(s) address, else the default", async () => {
+  const { landingUrlFrom, DEFAULT_LANDING_URL } = await import("../src/lib/links.ts");
+  assert.equal(DEFAULT_LANDING_URL, "https://replay.money");
+  assert.equal(landingUrlFrom(undefined), DEFAULT_LANDING_URL);
+  assert.equal(landingUrlFrom(""), DEFAULT_LANDING_URL);
+  assert.equal(landingUrlFrom("  https://replay.example.com/  "), "https://replay.example.com");
+  assert.equal(landingUrlFrom("http://localhost:3100"), "http://localhost:3100");
+  assert.equal(landingUrlFrom("replay.money"), DEFAULT_LANDING_URL);
+  assert.equal(landingUrlFrom("javascript:alert(1)"), DEFAULT_LANDING_URL);
+  assert.equal(landingUrlFrom("https://a.b c"), DEFAULT_LANDING_URL);
+});
