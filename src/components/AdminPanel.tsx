@@ -58,29 +58,36 @@ function SettingRow({ s, canSave, onChanged }: { s: SettingStatus; canSave: bool
       <p className="text-xs leading-relaxed text-muted-foreground">
         {s.help} <span className="whitespace-nowrap">({s.name})</span>
       </p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      {/* The box and its button are one piece, side by side at every width, with no gap and square corners. */}
+      <div className="flex w-full">
         <Input
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            // Tab on an empty box takes the default shown in it, so only the key has to be typed.
+            if (e.key === "Tab" && !e.shiftKey && !value && s.placeholder && !s.secret) {
+              e.preventDefault();
+              setValue(s.placeholder);
+            }
+          }}
           type={s.secret ? "password" : "text"}
           autoComplete="off"
           spellCheck={false}
           placeholder={s.secret ? (s.source === "none" ? "Paste the key" : "Paste a new key to replace it") : (s.placeholder ?? "")}
           aria-label={s.label}
           disabled={!canSave || busy}
-          className="h-11 min-w-0 flex-1 rounded-none px-3 text-sm"
+          className="h-11 min-w-0 flex-1 rounded-none border-r-0 px-3 text-sm"
         />
-        <div className="flex items-center gap-4">
-          <button type="submit" disabled={!canSave || busy || !value.trim()} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
-            {busy && <MarkLoader className="size-4" />} Save
-          </button>
-          {s.source === "admin" && (
-            <button type="button" onClick={() => void call("DELETE")} disabled={busy} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-50">
-              Remove
-            </button>
-          )}
-        </div>
+        <button type="submit" disabled={!canSave || busy || !value.trim()} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity disabled:opacity-50">
+          {busy && <MarkLoader className="size-4" />} Save
+        </button>
       </div>
+      {!s.secret && !value && s.placeholder && <p className="-mt-1 text-xs text-muted-foreground">Press Tab to fill in the default.</p>}
+      {s.source === "admin" && (
+        <button type="button" onClick={() => void call("DELETE")} disabled={busy} className="w-fit text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-50">
+          Remove and use the environment&apos;s value
+        </button>
+      )}
       {saved && <p role="status" className="text-xs font-bold text-primary">Saved. It is used within a few seconds.</p>}
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
     </form>
@@ -175,12 +182,14 @@ export function AdminPanel() {
       >
         <label className="flex flex-col gap-2">
           <span className="text-sm font-bold">Admin password</span>
-          <Input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" autoFocus className="h-11 rounded-none px-3 text-sm sm:max-w-xs" />
+          <span className="flex w-full">
+            <Input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" autoFocus className="h-11 min-w-0 flex-1 rounded-none border-r-0 px-3 text-sm" />
+            <button type="submit" disabled={busy || !password} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity disabled:opacity-50">
+              {busy && <MarkLoader className="size-4" />} Sign in
+            </button>
+          </span>
         </label>
         {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
-        <button type="submit" disabled={busy || !password} className="cut-btn cut-btn-solid inline-flex h-11 w-fit items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
-          {busy && <MarkLoader className="size-4" />} Sign in
-        </button>
       </form>
     );
   }
