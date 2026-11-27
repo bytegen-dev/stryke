@@ -326,6 +326,22 @@ function suite(label: string, make: () => Promise<{ store: AgentStore; account: 
     assert.deepEqual(await store.take(a, dayOf(1_700_000_000 + 86_400), 3), { ok: true, left: 2 });
   });
 
+  test(`${label}: a message that could not be answered is given back, and never below none`, async () => {
+    const { store, account } = await make();
+    const a = await account();
+    const day = dayOf(1_700_000_000);
+    await store.refund(a, day); // nothing counted yet: nothing to give back
+    assert.equal(await store.left(a, day, 3), 3);
+    await store.take(a, day, 3);
+    await store.take(a, day, 3);
+    assert.equal(await store.left(a, day, 3), 1);
+    await store.refund(a, day);
+    assert.equal(await store.left(a, day, 3), 2);
+    await store.refund(a, day);
+    await store.refund(a, day);
+    assert.equal(await store.left(a, day, 3), 3);
+  });
+
   test(`${label}: two messages at once cannot both take the last place`, async () => {
     const { store, account } = await make();
     const a = await account();
@@ -509,4 +525,21 @@ test("saved chats: kept per CoTrader, capped, cleared, and gone with the CoTrade
   assert.deepEqual(lastUserTurn([{ role: "user", content: "old" }, { role: "assistant", content: "x" }, { role: "user", content: "  now  ", replyTo: { from: "assistant", text: "  a   quote " } }]), { content: "now", replyTo: { from: "assistant", text: "a quote" } });
   assert.equal(lastUserTurn([{ role: "user", content: "q" }, { role: "assistant", content: "a" }]), null);
   assert.equal(lastUserTurn("nope"), null);
+});
+
+test("chat failures: on the shared model they point to connecting OpenRouter, on their own account they say what to fix", async () => {
+  const { chatFailure } = await import("../src/lib/agent/errors.ts");
+  for (const status of [0, 401, 402, 403, 404, 429, 500, 503]) {
+    const f = chatFailure({ own: false, status, canConnect: true });
+    assert.equal(f.setup, "connect", `shared, ${status}`);
+    assert.match(f.error, /Connect your OpenRouter account/);
+  }
+  assert.equal(chatFailure({ own: false, status: 429, canConnect: false }).setup, undefined);
+  assert.match(chatFailure({ own: false, status: 429, canConnect: false }).error, /busy/);
+  assert.equal(chatFailure({ own: true, status: 401, canConnect: true }).setup, "reconnect");
+  assert.equal(chatFailure({ own: true, status: 403, canConnect: true }).setup, "reconnect");
+  assert.equal(chatFailure({ own: true, status: 404, canConnect: true }).setup, "model");
+  assert.match(chatFailure({ own: true, status: 402, canConnect: true }).error, /credits/);
+  assert.equal(chatFailure({ own: true, status: 402, canConnect: true }).setup, undefined);
+  assert.equal(chatFailure({ own: true, status: 500, canConnect: true }).setup, undefined);
 });
