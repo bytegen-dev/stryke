@@ -24,6 +24,15 @@ test("a wallet that signs a watch message proves it, and the proof names the wal
   assert.deepEqual(await proveWallet({ message: m, signature: w.sign(m) }, deps()), { ok: true, wallet: w.address });
 });
 
+test("an import signature uses its own purpose and cannot be confused with watching or signing in", async () => {
+  const w = wallet();
+  const message = issue(w.address, "import");
+  assert.match(message, /Import wallet to app\.replay\.money/);
+  assert.deepEqual(await proveWallet({ message, signature: w.sign(message) }, deps(), "import"), { ok: true, wallet: w.address });
+  const watchMessage = issue(w.address, "watch");
+  assert.equal((await proveWallet({ message: watchMessage, signature: w.sign(watchMessage) }, deps(), "import")).ok, false);
+});
+
 test("a signature by another wallet, a used message, or a missing part is refused", async () => {
   const d = deps();
   const w = wallet();

@@ -370,7 +370,7 @@ function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agen
                 const labels: Record<keyof AgentScope, { title: string; note: string; risky?: boolean }> = {
                   manageRules: { title: "Change rules & alerts", note: "Add or edit the rules on a wallet." },
                   manageWatches: { title: "Add & remove wallets", note: "Start or stop watching a wallet." },
-                  transfer: { title: "Send funds", note: "Move native coin or tokens to an address." },
+                  transfer: { title: "Transfer funds", note: "Move SOL or tokens to one or more wallets." },
                   trade: { title: "Trade when asked", note: "Buy or sell when you tell it to." },
                   autonomousTrade: { title: "Trade on its own", note: "Act on its own without a prompt. Off by default.", risky: true },
                 };

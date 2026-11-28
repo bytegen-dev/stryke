@@ -63,6 +63,7 @@ export const SCHEMA: string[] = [
     -- The chain the wallet is watched on. One watch is one (chain, address) pair.
     chain         text NOT NULL DEFAULT 'solana',
     wallet        text NOT NULL,
+    imported      boolean NOT NULL DEFAULT false,
     unit          text NOT NULL DEFAULT 'SOL',
     rules         jsonb NOT NULL,
     -- The trades and transfers in read so far, and the newest transaction seen (a later check reads only what is newer).
@@ -78,6 +79,7 @@ export const SCHEMA: string[] = [
     UNIQUE (account_id, chain, wallet)
   )`,
   `ALTER TABLE watched_wallets ADD COLUMN IF NOT EXISTS chain text NOT NULL DEFAULT 'solana'`,
+  `ALTER TABLE watched_wallets ADD COLUMN IF NOT EXISTS imported boolean NOT NULL DEFAULT false`,
   // The earliest table keyed a watch by (account, wallet) alone; one watch is now one (account, chain, wallet), so that constraint is replaced.
   `ALTER TABLE watched_wallets DROP CONSTRAINT IF EXISTS watched_wallets_account_id_wallet_key`,
   `CREATE UNIQUE INDEX IF NOT EXISTS watched_wallets_account_chain_wallet_idx ON watched_wallets (account_id, chain, wallet)`,

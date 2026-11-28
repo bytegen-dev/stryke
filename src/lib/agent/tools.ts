@@ -5,6 +5,7 @@ import { parseRules } from "../watch/rules.ts";
 import { tradeHistory } from "../watch/history.ts";
 import { toPublic } from "../watch/public.ts";
 import type { StoredAlert, Watch } from "../watch/types.ts";
+import { chainOf, isAddressFor } from "../chain/chains.ts";
 
 /**
  * What the CoTrader can look at and propose. The read tools only read what the app has stored for the signed-in account.
@@ -17,7 +18,7 @@ export type AgentAction =
   | { kind: "set_rules"; watchId: string; rules: Rules; label: string }
   | { kind: "add_watch"; wallet: string; chain: string; label: string }
   | { kind: "remove_watch"; watchId: string; label: string }
-  | { kind: "transfer"; watchId: string; to: string; amount: number; mint?: string; decimals?: number; label: string }
+  | { kind: "transfer"; watchId: string; recipients: { to: string; amount: number }[]; mint?: string; decimals?: number; label: string }
   | { kind: "trade"; watchId: string; side: "buy" | "sell"; mint: string; amount: number; decimals?: number; label: string };
 
 export interface TokenName {
@@ -48,7 +49,7 @@ const WALLET_PROP = { type: "string", description: "A wallet's id, address or th
 export const TOOLS: ToolDefinition[] = [
   {
     name: "list_wallets",
-    description: "The wallets the person is watching: name, address, the chain it is on, its balance of that chain's own coin and of its stablecoins, how many positions are open, profit and loss over 24 hours, 7 days and 30 days, today's result, when it was last synced, and the rules set for it.",
+    description: "The wallets the person has added: name, address, whether each is watch-only or imported, the chain it is on, its balance of that chain's own coin and of its stablecoins, how many positions are open, profit and loss over 24 hours, 7 days and 30 days, today's result, when it was last synced, and the rules set for it.",
     input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -95,18 +96,30 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "transfer",
-    description: "Propose sending native coin or tokens from a wallet the person controls to an address. The person confirms in a box, then signs with their wallet. Ask for the wallet, the amount, the token (or native coin), and the recipient before calling this.",
+    description: "Propose transferring native coin or any SPL token from a Solana wallet to one or more recipients in one transaction. Each recipient has its own amount. The person reviews and confirms in a box, then signs with their wallet. Ask for the source wallet, token, recipient addresses and each amount before calling this.",
     input_schema: {
       type: "object",
       properties: {
         wallet: WALLET_PROP,
-        to: { type: "string", description: "The recipient address." },
-        amount: { type: "number", description: "How much to send, in the token's own units (e.g. 1.5 SOL)." },
+        recipients: {
+          type: "array",
+          minItems: 1,
+          maxItems: 5,
+          items: {
+            type: "object",
+            properties: {
+              to: { type: "string", description: "The recipient Solana address." },
+              amount: { type: "number", description: "How much this recipient receives, in the token's own units." },
+            },
+            required: ["to", "amount"],
+            additionalProperties: false,
+          },
+        },
         mint: { type: "string", description: "The token mint to send. Leave out for the chain's native coin (SOL)." },
-        decimals: { type: "number", description: "The token's decimals. Leave out for SOL (9) or most tokens (6)." },
+        decimals: { type: "number", description: "The token's decimals. Leave out to detect them from the mint when possible." },
       },
       additionalProperties: false,
-      required: ["wallet", "to", "amount"],
+      required: ["wallet", "recipients"],
     },
   },
   {
@@ -157,6 +170,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         return {
           wallet: label(w),
           address: w.wallet,
+          access: w.imported ? "imported; transactions still require wallet approval" : "watch-only; import before transfers or trades",
           chain: w.chain,
           unit: w.unit,
           native_balance: round(p.nativeBalance),
@@ -221,15 +235,34 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       if (!ctx.scope.transfer) return { error: "I'm not allowed to move funds for you. You can turn that on for me on the Agents screen." };
       const ws = pick(ctx.watches, args.wallet);
       if (ws.length === 0) return { error: "No such wallet." };
-      const to = typeof args.to === "string" ? args.to.trim() : "";
-      const amount = typeof args.amount === "number" && Number.isFinite(args.amount) && args.amount > 0 ? args.amount : 0;
-      if (!to || !amount) return { error: "I need a recipient address and an amount greater than zero." };
+      const w = ws[0];
+      if (w.chain !== "solana") return { error: "Transfers are currently available from Solana wallets only." };
+      if (!w.imported) return { error: "This wallet is watch-only. Import it from its wallet menu by signing a proof message before I can transfer funds." };
+      const inputRecipients = Array.isArray(args.recipients) ? args.recipients : [];
+      if (inputRecipients.length < 1 || inputRecipients.length > 5) return { error: "Choose between one and five transfer recipients." };
+      const recipients = inputRecipients.map((item) => {
+        const recipient = item && typeof item === "object" ? item as Record<string, unknown> : {};
+        return {
+          to: typeof recipient.to === "string" ? recipient.to.trim() : "",
+          amount: typeof recipient.amount === "number" && Number.isFinite(recipient.amount) && recipient.amount > 0 ? recipient.amount : 0,
+        };
+      });
+      if (recipients.some((recipient) => !isAddressFor("solana", recipient.to) || recipient.amount <= 0)) return { error: "Each recipient needs a valid Solana address and an amount greater than zero." };
+      if (new Set(recipients.map((recipient) => recipient.to)).size !== recipients.length) return { error: "Each transfer recipient must be a different wallet address." };
       const mint = typeof args.mint === "string" && args.mint.trim() ? args.mint.trim() : undefined;
       const decimals = typeof args.decimals === "number" && Number.isFinite(args.decimals) && args.decimals >= 0 ? args.decimals : undefined;
-      const w = ws[0];
-      const action: AgentAction = { kind: "transfer", watchId: w.id, to, amount, mint, decimals, label: `Send ${amount}${mint ? ` of ${shortMint(mint)}` : ` ${w.unit}`} from ${label(w)} to ${shortMint(to)}` };
+      const amountTotal = recipients.reduce((sum, recipient) => sum + recipient.amount, 0);
+      const asset = mint ? shortMint(mint) : chainOf(w.chain).native.symbol;
+      const action: AgentAction = {
+        kind: "transfer",
+        watchId: w.id,
+        recipients,
+        mint,
+        decimals,
+        label: `Transfer ${amountTotal} ${asset} to ${recipients.length} wallet${recipients.length === 1 ? "" : "s"} from ${label(w)}`,
+      };
       ctx.actions.push(action);
-      return { proposed: action.label, from: w.wallet, to, amount, mint: mint ?? "native" };
+      return { proposed: action.label, from: w.wallet, recipients, mint: mint ?? "native" };
     }
     if (name === "trade") {
       if (!ctx.scope.trade) return { error: "I'm not allowed to trade for you. You can turn that on for me on the Agents screen." };
@@ -241,6 +274,8 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       if (!side || !mint || !amount) return { error: "I need a side (buy or sell), a token, and an amount greater than zero." };
       const decimals = typeof args.decimals === "number" && Number.isFinite(args.decimals) && args.decimals >= 0 ? args.decimals : undefined;
       const w = ws[0];
+      if (w.chain !== "solana") return { error: "Trades are currently available from Solana wallets only." };
+      if (!w.imported) return { error: "This wallet is watch-only. Import it from its wallet menu by signing a proof message before I can trade." };
       const action: AgentAction = { kind: "trade", watchId: w.id, side, mint, amount, decimals, label: `${side === "buy" ? "Buy" : "Sell"} ${amount} of ${shortMint(mint)} on ${label(w)}` };
       ctx.actions.push(action);
       return { proposed: action.label, side, mint, amount };

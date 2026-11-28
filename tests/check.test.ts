@@ -46,7 +46,7 @@ function market(table: Record<string, number>) {
   return { prices, table, calls };
 }
 
-const newWatch = (rules = {}): Watch => ({ id: "w1", accountId: "a1", chain: "solana", wallet: W, name: "", unit: "SOL", rules, state: null, memory: structuredClone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: NOW });
+const newWatch = (rules = {}): Watch => ({ id: "w1", accountId: "a1", chain: "solana", wallet: W, name: "", imported: false, unit: "SOL", rules, state: null, memory: structuredClone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: NOW });
 const deps = (c: ReturnType<typeof chain>, m: ReturnType<typeof market>, now = NOW): CheckDeps => ({ history: c.history, prices: m.prices, now: () => now });
 
 /** Applies an outcome to a watch the way the caller would. */

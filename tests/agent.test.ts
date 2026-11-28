@@ -17,7 +17,7 @@ import { memoryPostgres } from "./helpers/pg.ts";
 
 const MINT = "So11111111111111111111111111111111111111112";
 const watch = (over: Partial<Watch> = {}): Watch => ({
-  id: "watch_1", accountId: "acc", chain: "solana", wallet: "Wallet11111111111111111111111111111111111111", name: "Main", unit: "SOL", rules: { stopAlertPct: 30 }, state: { trades: [], receives: [], newestSig: null, checkedAt: 1_700_000_000, nativeBalance: 1.5, stableBalance: 20 },
+  id: "watch_1", accountId: "acc", chain: "solana", wallet: "Wallet11111111111111111111111111111111111111", name: "Main", imported: false, unit: "SOL", rules: { stopAlertPct: 30 }, state: { trades: [], receives: [], newestSig: null, checkedAt: 1_700_000_000, nativeBalance: 1.5, stableBalance: 20 },
   memory: { positions: {}, day: null }, view: [{ mint: MINT, tokens: 100, cost: 1, openedAt: 1_699_990_000, free: false, value: 1.5, gainPct: 50 }], resultToday: 0.2, utcOffsetMinutes: 0, createdAt: 1, ...over,
 });
 const ctx = (over: Partial<ToolContext> = {}): ToolContext => ({ watches: [watch()], alerts: [], names: async () => ({ [MINT]: { name: "Wrapped SOL", symbol: "SOL" } }), scope: DEFAULT_SCOPE, actions: [], ...over });
@@ -61,6 +61,7 @@ test("list_wallets tells what the app has stored, and nothing about other accoun
   assert.equal(out.length, 1);
   assert.equal(out[0].wallet, "Main");
   assert.equal(out[0].native_balance, 1.5);
+  assert.equal(out[0].access, "watch-only; import before transfers or trades");
   assert.equal(out[0].open_positions, 1);
   assert.equal(out[0].last_synced, "2023-11-14T22:13:20.000Z");
 });
@@ -83,6 +84,31 @@ test("get_alerts limits its rows, and an unknown tool or bad input never throws"
   assert.equal(JSON.parse(await runTool("get_alerts", { limit: "lots" }, ctx({ alerts }))).length, 10);
   assert.match(JSON.parse(await runTool("sell_everything", {}, ctx())).error, /no tool called/);
   assert.ok(await runTool("get_positions", "nonsense", ctx()));
+});
+
+test("a transfer proposes separate amounts for up to five valid Solana recipients", async () => {
+  const actions: ToolContext["actions"] = [];
+  const imported = ctx({ watches: [watch({ imported: true })], actions });
+  const recipients = [
+    { to: "11111111111111111111111111111111", amount: 1 },
+    { to: MINT, amount: 2 },
+  ];
+  assert.match(JSON.parse(await runTool("transfer", { wallet: "Main", recipients }, ctx())).error, /watch-only/);
+  const result = JSON.parse(await runTool("transfer", { wallet: "Main", recipients }, imported));
+  assert.deepEqual(actions[0] && actions[0].kind === "transfer" ? actions[0].recipients : null, recipients);
+  assert.match(result.proposed, /Transfer 3 SOL to 2 wallets from Main/);
+  assert.deepEqual(JSON.parse(await runTool("transfer", { wallet: "Main", recipients: [{ to: "not-an-address", amount: 1 }] }, imported)), {
+    error: "Each recipient needs a valid Solana address and an amount greater than zero.",
+  });
+  assert.match(JSON.parse(await runTool("transfer", { wallet: "Main", recipients: Array.from({ length: 6 }, () => recipients[0]) }, imported)).error, /one and five/);
+  assert.match(JSON.parse(await runTool("transfer", { wallet: "Main", recipients: [recipients[0], recipients[0]] }, imported)).error, /different wallet address/);
+});
+
+test("a CoTrader cannot trade from a watch-only wallet", async () => {
+  const result = JSON.parse(await runTool("trade", { wallet: "Main", side: "buy", mint: MINT, amount: 1 }, ctx()));
+  assert.match(result.error, /watch-only/);
+  const imported = ctx({ watches: [watch({ imported: true })] });
+  assert.match(JSON.parse(await runTool("trade", { wallet: "Main", side: "buy", mint: MINT, amount: 1 }, imported)).proposed, /Buy 1/);
 });
 
 test("history is cleaned to text turns that alternate, begin and end with the person, and are cut short", () => {

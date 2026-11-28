@@ -2,17 +2,18 @@ import type { AgentAction } from "@/lib/agent/tools.ts";
 import type { WalletSigner } from "@/lib/wallet/standard.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 import { shortMint } from "@/lib/format.ts";
-import { buildTransferTx } from "@/lib/wallet/transfer.ts";
+import { buildTransferBatchTx } from "@/lib/wallet/transfer.ts";
 import { buildSwapTx } from "@/lib/wallet/swap.ts";
 
 /**
- * The wallet an action moves funds from: the watched wallet it names, which must be the one connected to sign (only it can pay and sign). Throws a clear
- * message when the connected wallet is a different one.
+ * The imported wallet an action moves funds from, which must be the one connected to sign. A read-only watch is never a signing source.
  */
 function sourceFor(watchId: string, signer: WalletSigner, watches: PublicWatch[]): string {
-  const watched = watches.find((w) => w.id === watchId)?.wallet;
-  if (watched && watched !== signer.address) throw new Error(`Connect the wallet you're sending from (${shortMint(watched)}) to confirm this.`);
-  return signer.address;
+  const watched = watches.find((w) => w.id === watchId);
+  if (!watched) throw new Error("That source wallet is no longer on your watchlist.");
+  if (!watched.imported) throw new Error("This wallet is watch-only. Import it from its wallet menu before using it for transfers or trades.");
+  if (watched.wallet !== signer.address) throw new Error(`Connect the wallet you're sending from (${shortMint(watched.wallet)}) to confirm this.`);
+  return watched.wallet;
 }
 
 /**
@@ -38,13 +39,17 @@ export async function executeAgentAction(action: AgentAction, signer: WalletSign
     }
     case "transfer": {
       if (!signer) throw new Error("Connect a wallet that can sign transactions to send funds.");
+      const watched = watches.find((w) => w.id === action.watchId);
+      if (watched && watched.chain !== "solana") throw new Error("Transfers are currently available from Solana wallets only.");
       const from = sourceFor(action.watchId, signer, watches);
-      const tx = await buildTransferTx({ from, to: action.to, amount: action.amount, mint: action.mint, decimals: action.decimals });
+      const tx = await buildTransferBatchTx({ from, recipients: action.recipients, mint: action.mint, decimals: action.decimals });
       await signer.signAndSendTransaction(tx);
       break;
     }
     case "trade": {
       if (!signer) throw new Error("Connect a wallet that can sign transactions to trade.");
+      const watched = watches.find((w) => w.id === action.watchId);
+      if (watched && watched.chain !== "solana") throw new Error("Trades are currently available from Solana wallets only.");
       const from = sourceFor(action.watchId, signer, watches);
       const tx = await buildSwapTx({ from, side: action.side, mint: action.mint, amount: action.amount, decimals: action.decimals });
       await signer.signAndSendTransaction(tx);

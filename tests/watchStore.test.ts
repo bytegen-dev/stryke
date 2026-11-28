@@ -17,6 +17,7 @@ function suite(label: string, make: () => Promise<{ store: WatchStore; newAccoun
     const added = await store.add(a, "solana", W1, DEFAULT_RULES, "SOL");
     assert.ok(added.ok);
     assert.deepEqual(added.ok && added.watch.rules, DEFAULT_RULES);
+    assert.equal(added.ok && added.watch.imported, false);
     assert.equal(added.ok && added.watch.state, null);
     assert.deepEqual(added.ok && added.watch.memory, { positions: {}, day: null });
     assert.deepEqual(await store.add(a, "solana", W1, DEFAULT_RULES, "SOL"), { ok: false, reason: "exists" });
@@ -39,7 +40,7 @@ function suite(label: string, make: () => Promise<{ store: WatchStore; newAccoun
     assert.ok(added.ok);
     const id = added.ok ? added.watch.id : "";
     const state = { trades: [{ side: "buy" as const, mint: "M", tokens: 10, amount: 1, time: 5, signature: "s1" }], receives: [], newestSig: "s1", checkedAt: 99 };
-    await store.update(a, id, { state, resultToday: 1.5, view: [{ mint: "M", tokens: 10, cost: 1, openedAt: 5, free: false, value: 2, gainPct: 100 }] });
+    await store.update(a, id, { imported: true, state, resultToday: 1.5, view: [{ mint: "M", tokens: 10, cost: 1, openedAt: 5, free: false, value: 2, gainPct: 100 }] });
     await store.update(a, id, { rules: { stopAlertPct: 50, trims: [{ atGainPct: 100, sellPct: 50 }] }, memory: { positions: { M: { peakValue: 2, fired: ["M:opened"] } }, day: { day: "2026-11-25", fired: [] } } });
     const got = await store.get(a, id);
     assert.deepEqual(got?.state, state);
@@ -48,6 +49,7 @@ function suite(label: string, make: () => Promise<{ store: WatchStore; newAccoun
     assert.deepEqual(got?.rules, { stopAlertPct: 50, trims: [{ atGainPct: 100, sellPct: 50 }] });
     assert.deepEqual(got?.memory.positions.M.fired, ["M:opened"]);
     assert.equal(got?.wallet, W1);
+    assert.equal(got?.imported, true);
   });
 
   test(`${label}: one account can never read or change another's watch`, async () => {

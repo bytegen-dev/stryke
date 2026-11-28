@@ -513,6 +513,31 @@
     transform: none;
   }
 }
+@keyframes signin-wordmark-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(-20px, 0, 0) scale(0.94);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(2px, 0, 0) scale(1.015);
+  }
+  88% {
+    transform: translate3d(-1px, 0, 0) scale(0.998);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.signin-wordmark {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signin-wordmark {
+    animation: signin-wordmark-in 850ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
 @keyframes word-rise {
   from {
     transform: translate3d(0, 112%, 0);
