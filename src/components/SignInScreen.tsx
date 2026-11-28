@@ -1,7 +1,6 @@
 import { BrandMark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
-import { ThemeSelector } from "@/components/ThemeSelector";
 import { BookOpen } from "lucide-react";
 import { DOCS, DOC_PAGES, REPO_URL } from "@/lib/links.ts";
 
@@ -17,8 +16,8 @@ export function SignInScreen() {
             <span className="signin-wordmark font-heading text-3xl font-bold tracking-tight">Replay</span>
           </div>
           <div className="flex flex-col gap-2 text-center">
-            <h1 className="font-heading text-3xl font-medium tracking-tight">Manage your CoTrader</h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">Sign in to set its rules, see what it is watching, and read what it has told you.</p>
+            <h1 className="font-heading text-3xl font-medium tracking-tight">Sign in</h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">Manage your wallets and CoTraders, follow each signal, and act by your own rules.</p>
           </div>
           <div className="flex justify-center">
             <ConnectButton variant="screen" align="start" className="items-center" />
@@ -40,7 +39,7 @@ export function SignInScreen() {
       <footer className="relative z-10 mx-auto w-full max-w-5xl pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div aria-hidden className="h-px w-full bg-gradient-to-r from-transparent via-border/70 to-transparent" />
         <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 pt-3">
-          <ThemeSelector compact className="w-fit shrink-0" />
+          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Replay</p>
           <nav aria-label="External links" className="flex items-center gap-2 sm:gap-4">
             <a href={DOCS} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground" aria-label="Docs (opens in a new tab)">
               <BookOpen className="size-4" aria-hidden /> Docs

@@ -111,7 +111,7 @@ export function ConnectButton({ className, size = "md", align = "end", variant =
     const working = busy !== null || privyBusy;
     return (
       <div className={cn("flex w-full flex-col gap-3", className)}>
-        <label className="flex w-full items-start gap-2.5 text-left text-sm leading-relaxed text-muted-foreground">
+        <label className="mx-auto flex w-full items-start justify-center gap-2.5 text-center text-sm leading-relaxed text-muted-foreground">
           <input
             type="checkbox"
             checked={termsAccepted}

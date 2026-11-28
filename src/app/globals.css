@@ -516,14 +516,14 @@
 @keyframes signin-wordmark-in {
   0% {
     opacity: 0;
-    transform: translate3d(-20px, 0, 0) scale(0.94);
+    transform: translate3d(20px, 0, 0) scale(0.94);
   }
   72% {
     opacity: 1;
-    transform: translate3d(2px, 0, 0) scale(1.015);
+    transform: translate3d(-2px, 0, 0) scale(1.015);
   }
   88% {
-    transform: translate3d(-1px, 0, 0) scale(0.998);
+    transform: translate3d(1px, 0, 0) scale(0.998);
   }
   100% {
     opacity: 1;
