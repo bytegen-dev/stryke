@@ -1,12 +1,24 @@
 import { shortMint } from "../format.ts";
+import type { Rules } from "../cotrader/rules.ts";
+import type { AgentScope } from "./profile.ts";
+import { parseRules } from "../watch/rules.ts";
 import { tradeHistory } from "../watch/history.ts";
 import { toPublic } from "../watch/public.ts";
 import type { StoredAlert, Watch } from "../watch/types.ts";
 
 /**
- * What the CoTrader can look at. Every tool only reads what the app has already stored for the signed-in account: there is no tool that trades, moves anything, changes a
- * rule or touches another account. Tool results are plain JSON text, kept short.
+ * What the CoTrader can look at and propose. The read tools only read what the app has stored for the signed-in account.
+ * The write tools do not change anything: they build an `AgentAction`, push it onto the context, and return a preview.
+ * The page shows each action in a confirmation box, and only when the person presses Confirm does it happen.
  */
+
+/** An action the CoTrader wants to take. The page shows it in a confirmation box before doing it. */
+export type AgentAction =
+  | { kind: "set_rules"; watchId: string; rules: Rules; label: string }
+  | { kind: "add_watch"; wallet: string; chain: string; label: string }
+  | { kind: "remove_watch"; watchId: string; label: string }
+  | { kind: "transfer"; watchId: string; to: string; amount: number; mint?: string; decimals?: number; label: string }
+  | { kind: "trade"; watchId: string; side: "buy" | "sell"; mint: string; amount: number; decimals?: number; label: string };
 
 export interface TokenName {
   name: string;
@@ -19,6 +31,10 @@ export interface ToolContext {
   alerts: StoredAlert[];
   /** Names and tickers for token addresses; one it does not know is simply missing. */
   names: (mints: string[]) => Promise<Record<string, TokenName>>;
+  /** What this CoTrader is allowed to propose. */
+  scope: AgentScope;
+  /** Actions the tools have proposed this turn; the page asks the person to confirm each. */
+  actions: AgentAction[];
 }
 
 export interface ToolDefinition {
@@ -49,6 +65,65 @@ export const TOOLS: ToolDefinition[] = [
     name: "get_alerts",
     description: "The latest alerts the person's rules have raised, newest first.",
     input_schema: { type: "object", properties: { limit: { type: "integer", description: "How many alerts, 1 to 25. Default 10." } }, additionalProperties: false },
+  },
+  {
+    name: "set_rules",
+    description: "Change a wallet's rules (stop, trims, give-back, daily target, daily loss). The person confirms the change before it is saved.",
+    input_schema: {
+      type: "object",
+      properties: {
+        wallet: WALLET_PROP,
+        stopAlertPct: { type: "number", description: "Alert when a position is down this much from cost (percent, 1-100). Leave out to leave it as is." },
+        giveBackPct: { type: "number", description: "Alert when a winning position gives back this share of its best gain (percent, 1-100)." },
+        trims: { type: "array", description: "Sell levels: [{ atGainPct, sellPct }]. At each gain, sell that share.", items: { type: "object", properties: { atGainPct: { type: "number" }, sellPct: { type: "number" } } } },
+        dailyTarget: { type: "number", description: "Alert when today's result reaches this profit." },
+        dailyMaxLoss: { type: "number", description: "Alert when today's result falls to a loss of this much." },
+      },
+      additionalProperties: false,
+      required: ["wallet"],
+    },
+  },
+  {
+    name: "add_watch",
+    description: "Start watching a wallet. The person confirms before it is added.",
+    input_schema: { type: "object", properties: { wallet: { type: "string", description: "The wallet address to watch." }, chain: { type: "string", description: "The chain id. Leave out for Solana." } }, additionalProperties: false, required: ["wallet"] },
+  },
+  {
+    name: "remove_watch",
+    description: "Stop watching a wallet and forget its alerts. The person confirms before it is removed.",
+    input_schema: { type: "object", properties: { wallet: WALLET_PROP }, additionalProperties: false, required: ["wallet"] },
+  },
+  {
+    name: "transfer",
+    description: "Propose sending native coin or tokens from a wallet the person controls to an address. The person confirms in a box, then signs with their wallet. Ask for the wallet, the amount, the token (or native coin), and the recipient before calling this.",
+    input_schema: {
+      type: "object",
+      properties: {
+        wallet: WALLET_PROP,
+        to: { type: "string", description: "The recipient address." },
+        amount: { type: "number", description: "How much to send, in the token's own units (e.g. 1.5 SOL)." },
+        mint: { type: "string", description: "The token mint to send. Leave out for the chain's native coin (SOL)." },
+        decimals: { type: "number", description: "The token's decimals. Leave out for SOL (9) or most tokens (6)." },
+      },
+      additionalProperties: false,
+      required: ["wallet", "to", "amount"],
+    },
+  },
+  {
+    name: "trade",
+    description: "Propose buying or selling a token on a wallet the person controls. The person confirms in a box, then signs with their wallet. Ask for the wallet, the side (buy or sell), the token, and the amount before calling this.",
+    input_schema: {
+      type: "object",
+      properties: {
+        wallet: WALLET_PROP,
+        side: { type: "string", description: "buy or sell", enum: ["buy", "sell"] },
+        mint: { type: "string", description: "The token mint to trade." },
+        amount: { type: "number", description: "For a buy, how much SOL to spend; for a sell, how much of the token to sell." },
+        decimals: { type: "number", description: "The token's decimals (only needed for sells; defaults to 6)." },
+      },
+      additionalProperties: false,
+      required: ["wallet", "side", "mint", "amount"],
+    },
   },
 ];
 
@@ -113,6 +188,62 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       const list = ctx.alerts.slice(0, clampInt(args.limit, 10));
       const tok = await tokenLabels(ctx, list.flatMap((a) => (a.mint ? [a.mint] : [])));
       return list.map((a) => ({ kind: a.kind, severity: a.severity, title: a.title, body: a.body, at: iso(a.at), ...(a.mint ? tok(a.mint) : {}) }));
+    }
+    if (name === "set_rules") {
+      if (!ctx.scope.manageRules) return { error: "I'm not allowed to change rules for you. You can turn that on for me on the Agents screen." };
+      const ws = pick(ctx.watches, args.wallet);
+      if (ws.length === 0) return { error: "No such wallet." };
+      const w = ws[0];
+      const rules = parseRules({ stopAlertPct: args.stopAlertPct, giveBackPct: args.giveBackPct, trims: args.trims, dailyTarget: args.dailyTarget, dailyMaxLoss: args.dailyMaxLoss });
+      const action: AgentAction = { kind: "set_rules", watchId: w.id, rules, label: `Change rules for ${label(w)}` };
+      ctx.actions.push(action);
+      return { proposed: action.label, rules };
+    }
+    if (name === "add_watch") {
+      if (!ctx.scope.manageWatches) return { error: "I'm not allowed to add wallets for you. You can turn that on for me on the Agents screen." };
+      const wallet = typeof args.wallet === "string" ? args.wallet.trim() : "";
+      if (!wallet) return { error: "I need the wallet address to watch." };
+      const chain = typeof args.chain === "string" && args.chain.trim() ? args.chain.trim() : "solana";
+      const action: AgentAction = { kind: "add_watch", wallet, chain, label: `Start watching ${shortMint(wallet)}` };
+      ctx.actions.push(action);
+      return { proposed: action.label, wallet, chain };
+    }
+    if (name === "remove_watch") {
+      if (!ctx.scope.manageWatches) return { error: "I'm not allowed to remove wallets for you. You can turn that on for me on the Agents screen." };
+      const ws = pick(ctx.watches, args.wallet);
+      if (ws.length === 0) return { error: "No such wallet." };
+      const w = ws[0];
+      const action: AgentAction = { kind: "remove_watch", watchId: w.id, label: `Stop watching ${label(w)}` };
+      ctx.actions.push(action);
+      return { proposed: action.label };
+    }
+    if (name === "transfer") {
+      if (!ctx.scope.transfer) return { error: "I'm not allowed to move funds for you. You can turn that on for me on the Agents screen." };
+      const ws = pick(ctx.watches, args.wallet);
+      if (ws.length === 0) return { error: "No such wallet." };
+      const to = typeof args.to === "string" ? args.to.trim() : "";
+      const amount = typeof args.amount === "number" && Number.isFinite(args.amount) && args.amount > 0 ? args.amount : 0;
+      if (!to || !amount) return { error: "I need a recipient address and an amount greater than zero." };
+      const mint = typeof args.mint === "string" && args.mint.trim() ? args.mint.trim() : undefined;
+      const decimals = typeof args.decimals === "number" && Number.isFinite(args.decimals) && args.decimals >= 0 ? args.decimals : undefined;
+      const w = ws[0];
+      const action: AgentAction = { kind: "transfer", watchId: w.id, to, amount, mint, decimals, label: `Send ${amount}${mint ? ` of ${shortMint(mint)}` : ` ${w.unit}`} from ${label(w)} to ${shortMint(to)}` };
+      ctx.actions.push(action);
+      return { proposed: action.label, from: w.wallet, to, amount, mint: mint ?? "native" };
+    }
+    if (name === "trade") {
+      if (!ctx.scope.trade) return { error: "I'm not allowed to trade for you. You can turn that on for me on the Agents screen." };
+      const ws = pick(ctx.watches, args.wallet);
+      if (ws.length === 0) return { error: "No such wallet." };
+      const side = args.side === "buy" || args.side === "sell" ? args.side : null;
+      const mint = typeof args.mint === "string" && args.mint.trim() ? args.mint.trim() : "";
+      const amount = typeof args.amount === "number" && Number.isFinite(args.amount) && args.amount > 0 ? args.amount : 0;
+      if (!side || !mint || !amount) return { error: "I need a side (buy or sell), a token, and an amount greater than zero." };
+      const decimals = typeof args.decimals === "number" && Number.isFinite(args.decimals) && args.decimals >= 0 ? args.decimals : undefined;
+      const w = ws[0];
+      const action: AgentAction = { kind: "trade", watchId: w.id, side, mint, amount, decimals, label: `${side === "buy" ? "Buy" : "Sell"} ${amount} of ${shortMint(mint)} on ${label(w)}` };
+      ctx.actions.push(action);
+      return { proposed: action.label, side, mint, amount };
     }
     return { error: `There is no tool called ${name}.` };
   };

@@ -12,6 +12,13 @@ export interface SignedIn {
   signature: string;
 }
 
+/** A wallet kept connected so the page can ask it to sign and send transactions (transfers and trades). */
+export interface WalletSigner {
+  address: string;
+  /** Signs and sends a transaction, returning its signature. Throws if the wallet declines. */
+  signAndSendTransaction(transaction: Uint8Array): Promise<string>;
+}
+
 export interface WalletOption {
   id: string;
   label: string;
@@ -22,6 +29,11 @@ export interface WalletOption {
    * WalletCancelled when the visitor says no, and an ordinary error for anything else.
    */
   signIn: (messageFor: (address: string) => Promise<string>) => Promise<SignedIn>;
+  /**
+   * Connects and keeps the connection, returning a signer the page can ask to sign and send transactions. The wallet must support `solana:signAndSendTransaction`.
+   * Throws WalletCancelled when the visitor says no, and an ordinary error when the wallet cannot sign transactions.
+   */
+  connectSigner: () => Promise<WalletSigner>;
 }
 
 /** The visitor closed the wallet's prompt or said no. Not a failure: the page says so quietly. */
@@ -82,7 +94,57 @@ export function standardOption(w: StandardWallet): WalletOption | null {
         }
       }
     },
+    async connectSigner() {
+      const signSend = w.features?.["solana:signAndSendTransaction"] as { signAndSendTransaction(input: { account: StandardAccount; transaction: Uint8Array }): Promise<readonly { signature: Uint8Array }[]> } | undefined;
+      if (typeof signSend?.signAndSendTransaction !== "function") throw new Error("This wallet cannot sign and send transactions.");
+      try {
+        const res = await connect.connect();
+        const account = res?.accounts?.[0] ?? w.accounts?.[0];
+        if (!account?.address) throw new Error("The wallet did not give an address.");
+        return {
+          address: account.address,
+          async signAndSendTransaction(transaction) {
+            const out = await signSend.signAndSendTransaction({ account, transaction });
+            const sig = out?.[0]?.signature;
+            if (!sig) throw new Error("The wallet did not return a signature.");
+            return base58(sig);
+          },
+        };
+      } catch (e) {
+        if (declined(e)) throw new WalletCancelled();
+        throw e;
+      }
+    },
   };
+}
+
+/** Base58 (Bitcoin alphabet) for transaction signatures, as Solana expects. */
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function base58(bytes: Uint8Array): string {
+  if (bytes.length === 0) return "";
+  // Count leading zero bytes, which become leading '1's.
+  let zeros = 0;
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+  // Convert the rest to base58 by repeated division.
+  const size = Math.ceil((bytes.length - zeros) * 138 / 100) + 1;
+  const b58 = new Uint8Array(size);
+  let high = size - 1;
+  for (let i = zeros; i < bytes.length; i++) {
+    let carry = bytes[i];
+    for (let j = size - 1; (carry > 0 || j > high) && j >= 0; j--) {
+      carry += 256 * b58[j];
+      b58[j] = carry % 58;
+      carry = Math.floor(carry / 58);
+    }
+    high = b58.findIndex((v, idx) => v !== 0 || idx > high);
+  }
+  let out = "1".repeat(zeros);
+  let started = false;
+  for (let i = 0; i < b58.length; i++) {
+    if (b58[i] !== 0) started = true;
+    if (started) out += B58[b58[i]];
+  }
+  return out;
 }
 
 /** What the page can reach: `window`, or a stand-in in tests. */

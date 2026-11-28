@@ -15,15 +15,18 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
+import { useWallets } from "@/components/useWallets";
 import { useMe } from "@/components/useMe";
 import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { ArrowDownRight, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { ArrowDownRight, ArrowLeftRight, ArrowRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
+import { buildTransferTx } from "@/lib/wallet/transfer.ts";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { WalletOptions } from "@/components/WalletOptions";
 import { activeCount, applyView, DEFAULT_VIEW, parseView, type View } from "@/lib/watch/view.ts";
@@ -290,6 +293,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const [copied, setCopied] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const [sending, setSending] = useState(false);
   const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   async function saveName() {
@@ -430,6 +434,11 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               <Link href={`/trades?wallet=${watch.id}`} onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                 <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trades
               </Link>
+              {watch.chain === "solana" && (
+                <button type="button" onClick={() => { setMenuOpen(false); setSending(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
+                  <ArrowRight className="size-4 shrink-0" aria-hidden /> Send funds
+                </button>
+              )}
               <a href={recapUrl(watch.wallet)} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                 <Clapperboard className="size-4 shrink-0" aria-hidden /> Recap
                 <span className="sr-only">(opens Replay in a new tab)</span>
@@ -507,6 +516,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
           </button>
         </div>
       </Modal>
+      {sending && <SendDialog watch={watch} onClose={() => setSending(false)} />}
     </section>
   );
 }
@@ -514,6 +524,119 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
 const toText = (n: number | undefined) => (n === undefined ? "" : String(n));
 const toNumber = (s: string) => (s.trim() === "" ? undefined : Number(s));
 const valid = (v: string) => v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) > 0;
+
+/**
+ * Sends funds from a watched Solana wallet. The person picks a token, a recipient and an amount, reviews them in a confirmation step, then signs with the wallet
+ * connected for signing (which is kept connected so it can send). Solana only, for now: the transaction builder speaks Solana.
+ */
+function SendDialog({ watch, onClose }: { watch: PublicWatch; onClose: () => void }) {
+  const chain = chainOf("solana");
+  const tokens = [{ symbol: chain.native.symbol, mint: undefined as string | undefined, decimals: 9 }, ...chain.stables.map((s) => ({ symbol: s.symbol, mint: s.address as string | undefined, decimals: s.decimals }))];
+  const [symbol, setSymbol] = useState(tokens[0].symbol);
+  const [to, setTo] = useState("");
+  const [amount, setAmount] = useState("");
+  const [step, setStep] = useState<"form" | "review">("form");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const { signer, connect, disconnect } = useSigningWallet();
+  const { wallets } = useWallets();
+  const token = tokens.find((t) => t.symbol === symbol) ?? tokens[0];
+  const amountNum = Number(amount);
+  const canReview = to.trim().length > 0 && valid(amount);
+
+  async function send() {
+    if (!signer) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const tx = await buildTransferTx({ from: watch.wallet, to: to.trim(), amount: amountNum, mint: token.mint, decimals: token.decimals });
+      const signature = await signer.signAndSendTransaction(tx);
+      setDone(signature);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The transfer could not be sent.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Send funds">
+      {done ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm">Sent {amount} {symbol} to {to}.</p>
+          <a href={`https://solscan.io/tx/${done}`} target="_blank" rel="noopener noreferrer" className="text-sm font-bold underline underline-offset-4 hover:text-primary">
+            View on Solscan
+          </a>
+          <div className="flex justify-end">
+            <button type="button" onClick={onClose} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">Done</button>
+          </div>
+        </div>
+      ) : step === "form" ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">From {walletLabel(watch)}. This is a Solana transfer; the wallet that holds the funds must sign.</p>
+          <div className="flex flex-col gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold text-muted-foreground">Token</span>
+              <select value={symbol} onChange={(e) => setSymbol(e.target.value)} className="h-10 rounded-none border border-input bg-background/40 px-3 text-sm outline-none focus-visible:border-ring">
+                {tokens.map((t) => (
+                  <option key={t.symbol} value={t.symbol}>{t.symbol}</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold text-muted-foreground">Recipient address</span>
+              <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="The address to send to" className="h-10 rounded-none" />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold text-muted-foreground">Amount ({symbol})</span>
+              <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className="h-10 rounded-none tabular-nums" />
+            </label>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">Cancel</button>
+            <button type="button" disabled={!canReview} onClick={() => setStep("review")} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold disabled:opacity-60">Review</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2 rounded-md border border-border bg-secondary/40 p-3 text-sm">
+            <div className="flex justify-between"><span className="text-muted-foreground">From</span><span className="font-bold">{walletLabel(watch)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">To</span><span className="break-all font-bold">{to}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><span className="font-bold">{amount} {symbol}</span></div>
+          </div>
+          {signer ? (
+            <div className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
+              <span>Signing with <span className="font-bold">{signer.address.slice(0, 8)}…{signer.address.slice(-4)}</span></span>
+              <button type="button" onClick={disconnect} className="text-xs text-muted-foreground hover:text-foreground">Disconnect</button>
+            </div>
+          ) : wallets.length === 0 ? (
+            <p className="text-sm text-destructive">No wallet found in this browser. Install a Solana wallet to sign the transfer.</p>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm text-muted-foreground">Connect the wallet that holds these funds to sign and send:</p>
+              {wallets.map((w) => (
+                <button key={w.id} type="button" onClick={() => void connect(w)} className="flex h-9 items-center gap-2 rounded-md border border-border px-3 text-left text-sm font-bold transition-colors hover:border-primary/50">
+                  {w.icon ? <img src={w.icon} alt="" className="h-5 w-5" /> : null}
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setStep("form")} disabled={busy} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary disabled:opacity-60">Back</button>
+            <button type="button" onClick={() => void send()} disabled={busy || !signer} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+              {busy && <MarkLoader className="size-4" />}
+              {busy ? "Sending…" : "Confirm & send"}
+            </button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 
 /** A number box with its unit joined to the end of it, no gap between them. */
 function UnitField({ label, value, onChange, unit, placeholder, disabled = false }: { label: string; value: string; onChange: (v: string) => void; unit: string; placeholder: string; disabled?: boolean }) {

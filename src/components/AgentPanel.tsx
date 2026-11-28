@@ -18,7 +18,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { OPENROUTER_URL, DEFAULT_MODEL } from "@/lib/agent/provider.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { pushToast } from "@/lib/toasts.ts";
-import { DEFAULT_PROFILE, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
+import { DEFAULT_PROFILE, DEFAULT_SCOPE, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type AgentScope, type Tone } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 
 export const TONE_TEXT: Record<Tone, { label: string; text: string }> = {
@@ -241,7 +241,7 @@ export function AgentDialogs({ agents, editing, deleting, onEditing, onDeleting,
 
 /** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
 function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agent[]; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
-  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
+  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep, scope: agent.scope } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -351,6 +351,33 @@ function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agen
           <Toggle on={draft.asleep} onChange={(asleep) => setDraft({ ...draft, asleep })} label="Sleep mode" />
         </div>
       )}
+
+      <div className="flex flex-col gap-3 border border-border bg-background/40 p-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-sm font-bold">What this CoTrader can do</span>
+          <span className="text-xs leading-relaxed text-muted-foreground">Everything here still needs your yes in a box before it happens. The only thing off by default is trading on its own.</span>
+        </div>
+        {(Object.keys(DEFAULT_SCOPE) as (keyof AgentScope)[]).map((key) => {
+          const on = draft.scope[key];
+          const labels: Record<keyof AgentScope, { title: string; note: string; risky?: boolean }> = {
+            manageRules: { title: "Change rules & alerts", note: "Add or edit the rules on a wallet." },
+            manageWatches: { title: "Add & remove wallets", note: "Start or stop watching a wallet." },
+            transfer: { title: "Send funds", note: "Move native coin or tokens to an address." },
+            trade: { title: "Trade when asked", note: "Buy or sell when you tell it to." },
+            autonomousTrade: { title: "Trade on its own", note: "Act on its own without a prompt. Off by default.", risky: true },
+          };
+          const l = labels[key];
+          return (
+            <div key={key} className="flex items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className={cn("flex items-center gap-2 text-sm font-bold", l.risky && on && "text-amber-500")}>{l.title}</span>
+                <span className="text-xs leading-relaxed text-muted-foreground">{l.note}</span>
+              </div>
+              <Toggle on={on} onChange={(v) => setDraft({ ...draft, scope: { ...draft.scope, [key]: v } })} label={l.title} />
+            </div>
+          );
+        })}
+      </div>
 
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 

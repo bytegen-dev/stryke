@@ -18,6 +18,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, type Edge, type Rect, type Stored, type Viewport } from "@/lib/agent/windows.ts";
 import { motionReduced } from "@/lib/settings.ts";
 import { cn } from "@/lib/utils";
+import type { AgentAction } from "@/lib/agent/tools.ts";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
+import { useWatchData } from "@/components/useWatchData";
+import { useWallets } from "@/components/useWallets";
+import { executeAgentAction } from "@/lib/wallet/execute.ts";
 
 /** The event that opens the chat from anywhere (the Agent screen, search). */
 export const AGENT_EVENT = "replay:agent";
@@ -119,6 +124,14 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   const [busy, setBusy] = useState(false);
   const [replyTo, setReplyTo] = useState<Quote | null>(null);
   const [away, setAway] = useState(false);
+  // Actions the CoTrader proposed this turn, waiting for the person to confirm or reject them in a box.
+  const [pending, setPending] = useState<AgentAction[]>([]);
+  const [acting, setActing] = useState(false);
+  const [actError, setActError] = useState<string | null>(null);
+  const { data, reload } = useWatchData(true);
+  const watches = data?.watches ?? [];
+  const { signer, connect: connectSigner, disconnect: disconnectSigner } = useSigningWallet();
+  const { wallets } = useWallets();
   // The message just copied (its place in the conversation), for the check mark that says so.
   const [copied, setCopied] = useState<number | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -178,11 +191,12 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setBusy(true);
     try {
       const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
-      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string; setup?: string };
+      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; actions?: AgentAction[]; left?: number; error?: string; setup?: string };
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
         onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, at: clock() }]);
         onReply?.(j.reply);
+        if (j.actions && j.actions.length > 0) setPending(j.actions);
       }
       else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" || j.setup === "model" ? j.setup : undefined }]);
     } catch {
@@ -190,6 +204,30 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     } finally {
       setBusy(false);
     }
+  }
+
+  const needsWallet = pending.some((a) => a.kind === "transfer" || a.kind === "trade");
+
+  async function confirm() {
+    if (!pending.length) return;
+    setActError(null);
+    setActing(true);
+    try {
+      for (const action of pending) {
+        await executeAgentAction(action, signer, watches);
+      }
+      setPending([]);
+      void reload();
+    } catch (e) {
+      setActError(e instanceof Error ? e.message : "That could not be done.");
+    } finally {
+      setActing(false);
+    }
+  }
+
+  function reject() {
+    setPending([]);
+    setActError(null);
   }
 
   return (
@@ -290,6 +328,55 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
           </Button>
         </div>
       </form>
+      <Modal open={pending.length > 0} onClose={reject} title="Confirm action">
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">{name} wants to do this. Review it, then confirm or reject.</p>
+          <ul className="flex flex-col gap-2">
+            {pending.map((a, i) => (
+              <li key={i} className="rounded-md border border-border bg-secondary/40 px-3 py-2 text-sm">
+                <div className="font-bold">{a.label}</div>
+                {a.kind === "set_rules" && <div className="text-muted-foreground">Update the rules on this wallet.</div>}
+                {a.kind === "add_watch" && <div className="text-muted-foreground">Start watching {a.wallet}.</div>}
+                {a.kind === "remove_watch" && <div className="text-muted-foreground">Stop watching this wallet.</div>}
+                {a.kind === "transfer" && <div className="text-muted-foreground">To {a.to}{a.mint ? ` of ${a.mint}` : ""}.</div>}
+                {a.kind === "trade" && <div className="text-muted-foreground">{a.side === "buy" ? "Spend" : "Sell"} {a.amount} for {a.mint}.</div>}
+              </li>
+            ))}
+          </ul>
+
+          {needsWallet && (
+            <div className="flex flex-col gap-2">
+              {signer ? (
+                <div className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
+                  <span>Signing with <span className="font-bold">{signer.address.slice(0, 8)}…{signer.address.slice(-4)}</span></span>
+                  <button type="button" onClick={disconnectSigner} className="text-xs text-muted-foreground hover:text-foreground">Disconnect</button>
+                </div>
+              ) : wallets.length === 0 ? (
+                <p className="text-sm text-destructive">No wallet found in this browser. Install a Solana wallet to sign transactions.</p>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm text-muted-foreground">Connect the wallet that holds these funds to sign and send:</p>
+                  {wallets.map((w) => (
+                    <button key={w.id} type="button" onClick={() => void connectSigner(w)} className="flex h-9 items-center gap-2 rounded-md border border-border px-3 text-left text-sm font-bold transition-colors hover:border-primary/50">
+                      {w.icon ? <img src={w.icon} alt="" className="h-5 w-5" /> : null}
+                      {w.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {actError && <p className="text-sm text-destructive">{actError}</p>}
+
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={reject} disabled={acting}>Reject</Button>
+            <Button type="button" onClick={() => void confirm()} disabled={acting || (needsWallet && !signer)}>
+              {acting ? "Working…" : "Confirm"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </>
   );
 }
