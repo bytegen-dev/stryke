@@ -5,8 +5,8 @@ import { openPositions } from "../src/lib/watch/positions.ts";
 
 const A = "CoinA1111111111111111111111111111111111111";
 const B = "CoinB1111111111111111111111111111111111111";
-const buy = (mint: string, tokens: number, sol: number, time: number, signature = `b${time}`): Trade => ({ side: "buy", mint, tokens, sol, time, signature });
-const sell = (mint: string, tokens: number, sol: number, time: number, signature = `s${time}`): Trade => ({ side: "sell", mint, tokens, sol, time, signature });
+const buy = (mint: string, tokens: number, amount: number, time: number, signature = `b${time}`): Trade => ({ side: "buy", mint, tokens, amount, time, signature });
+const sell = (mint: string, tokens: number, amount: number, time: number, signature = `s${time}`): Trade => ({ side: "sell", mint, tokens, amount, time, signature });
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
 test("a bought coin is an open position with its cost and when it was opened", () => {

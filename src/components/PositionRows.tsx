@@ -40,7 +40,7 @@ export function PositionRows({
               </Link>
               <span className="truncate text-xs text-muted-foreground">
                 {brief?.name && <>{brief.name} &middot; </>}
-                {p.free ? "Received free" : `Put in ${fmt(p.cost)}`} &middot;
+                {p.free ? "Received free" : `Put in ${fmt(p.cost, p.unit)}`} &middot;
                 opened {ago(p.openedAt, now)}
               </span>
             </div>
@@ -49,7 +49,7 @@ export function PositionRows({
                 {p.value === null ? (
                   <span className="text-muted-foreground">Dead</span>
                 ) : (
-                  fmt(p.value)
+                  fmt(p.value, p.unit)
                 )}
               </span>
               {p.free ? (

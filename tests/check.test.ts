@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { History } from "../src/lib/chain/helius.ts";
-import type { HeliusTx } from "../src/lib/chain/trades.ts";
+import { parseTrades, type HeliusTx } from "../src/lib/chain/trades.ts";
 import { SOL_MINT, type PriceSeries } from "../src/lib/prices/prices.ts";
 import { checkWallet, type CheckDeps } from "../src/lib/watch/check.ts";
 import { EMPTY_MEMORY } from "../src/lib/watch/store.ts";
@@ -27,11 +26,11 @@ const tx = (signature: string, time: number, moves: Record<string, number>, lamp
 function chain(initial: HeliusTx[]) {
   const txs = [...initial]; // newest first
   const asked: (string | undefined)[] = [];
-  const history: CheckDeps["history"] = async (_w, o) => {
+  const history: CheckDeps["history"] = async (wallet, o) => {
     asked.push(o.untilSignature);
     const i = o.untilSignature ? txs.findIndex((t) => t.signature === o.untilSignature) : -1;
     const out = i >= 0 ? txs.slice(0, i) : [...txs];
-    return { txs: out, pages: 1, complete: true, oldest: out.length ? out[out.length - 1].timestamp : null } as History;
+    return { ...parseTrades(wallet, out), newestSig: out[0]?.signature ?? null, count: out.length };
   };
   return { history, asked, add: (t: HeliusTx) => txs.unshift(t) };
 }
@@ -47,7 +46,7 @@ function market(table: Record<string, number>) {
   return { prices, table, calls };
 }
 
-const newWatch = (rules = {}): Watch => ({ id: "w1", accountId: "a1", wallet: W, name: "", unit: "SOL", rules, state: null, memory: structuredClone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: NOW });
+const newWatch = (rules = {}): Watch => ({ id: "w1", accountId: "a1", chain: "solana", wallet: W, name: "", unit: "SOL", rules, state: null, memory: structuredClone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: NOW });
 const deps = (c: ReturnType<typeof chain>, m: ReturnType<typeof market>, now = NOW): CheckDeps => ({ history: c.history, prices: m.prices, now: () => now });
 
 /** Applies an outcome to a watch the way the caller would. */
@@ -181,21 +180,21 @@ test("the SOL price is asked for once for a check, and each held coin once", asy
   assert.equal(m.calls.filter((x) => x === OTHER).length, 1);
 });
 
-test("the wallet's SOL balance is kept with the check, and a balance that cannot be read keeps the last one", async () => {
+test("the wallet's own coin balance is kept with the check, and a balance that cannot be read keeps the last one", async () => {
   const c = chain([BUY]);
   const m = market({ [COIN]: 0.2 });
   let balance: number | null = 3.5;
   const withBalance = (now = NOW): CheckDeps => ({ ...deps(c, m, now), balance: async () => balance });
   let w = newWatch({});
   w = apply(w, await checkWallet(w, withBalance()));
-  assert.equal(w.state?.solBalance, 3.5);
+  assert.equal(w.state?.nativeBalance, 3.5);
   balance = null; // the RPC is down this time
   const out = await checkWallet(w, withBalance(NOW + 60));
-  assert.equal(out.state.solBalance, 3.5);
+  assert.equal(out.state.nativeBalance, 3.5);
   balance = 4.25;
-  assert.equal((await checkWallet(apply(w, out), withBalance(NOW + 120))).state.solBalance, 4.25);
+  assert.equal((await checkWallet(apply(w, out), withBalance(NOW + 120))).state.nativeBalance, 4.25);
   // Without a balance reader at all, nothing is claimed.
-  assert.equal((await checkWallet(newWatch({}), deps(chain([BUY]), market({ [COIN]: 0.2 })))).state.solBalance, null);
+  assert.equal((await checkWallet(newWatch({}), deps(chain([BUY]), market({ [COIN]: 0.2 })))).state.nativeBalance, null);
 });
 
 test("a small real buy is watched even in a small wallet, while a free airdrop of the same worth is not", async () => {
@@ -210,19 +209,19 @@ test("quotes price every position at once, and the slow candles are only asked a
   const c = chain([BUY]);
   const m = market({ [COIN]: 0.2 });
   const base = { ...deps(c, m), quotes: async (mints: string[]) => new Map(mints.map((x) => [x, x === SOL_MINT ? 100 : 0.2] as [string, number])) };
-  const first = await checkWallet(newWatch(), base, { minBoughtSol: 0.001 });
+  const first = await checkWallet(newWatch(), base, { minBought: 0.001 });
   assert.equal(first.view[0].value, 2); // 1000 tokens at 0.2 dollars, 100 dollars a SOL
   assert.deepEqual(m.calls, [], "no candle lookup when the quotes answered");
 
   const failing = { ...deps(chain([BUY]), market({ [COIN]: 0.2 })), quotes: async () => { throw new Error("down"); } };
-  const second = await checkWallet(newWatch(), failing, { minBoughtSol: 0.001 });
+  const second = await checkWallet(newWatch(), failing, { minBought: 0.001 });
   assert.equal(second.view[0].value, 2); // priced from candles instead
 });
 
 test("a token the quotes do not know has no price, and its candles are not asked for", async () => {
   const m = market({ [COIN]: 0.2 });
   const d = { ...deps(chain([BUY]), m), quotes: async (mints: string[]) => new Map(mints.filter((x) => x === SOL_MINT).map((x) => [x, 100] as [string, number])) };
-  const out = await checkWallet(newWatch(), d, { minBoughtSol: 0.001 });
+  const out = await checkWallet(newWatch(), d, { minBought: 0.001 });
   assert.equal(out.view[0].value, null);
   assert.ok(!m.calls.includes(COIN));
 });

@@ -29,7 +29,7 @@ export async function syncWebhookNow(): Promise<void> {
   const cfg = webhookConfig();
   if (!cfg) return;
   try {
-    await syncHeliusWebhook(await getStores().watches.allWallets(), cfg);
+    await syncHeliusWebhook(await getStores().watches.walletsOn("solana"), cfg);
   } catch (e) {
     console.error("webhook sync failed:", e instanceof Error ? e.message : "unknown error");
   }

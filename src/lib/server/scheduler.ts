@@ -1,6 +1,6 @@
 import { runCheck } from "./runCheck.ts";
 import { getStores } from "./stores.ts";
-import { getCheckDeps } from "../watch/live.ts";
+import { getCheckDeps, sharedNow } from "../watch/live.ts";
 
 /** A wallet is due when it was last checked this long ago (seconds), and at most this many are taken in one run. */
 export const DUE_AFTER_SECONDS = 50;
@@ -15,16 +15,18 @@ export interface RunSummary {
 
 /**
  * Checks the watched wallets that are due, whether or not anyone has the page open, so a new trade and the price-driven rules (a stop, a trim level, a give-back) alert
- * with the app closed. Stops starting new checks after `budgetMs`. Returns null when wallet watching is not set up (no HELIUS_API_KEY).
+ * with the app closed. Stops starting new checks after `budgetMs`. Returns null when no chain reader is set up at all (no HELIUS_API_KEY and no ALCHEMY_API_KEY); a
+ * watch on a chain whose key is missing is simply left for that chain's key to arrive.
  */
 export async function runDueChecks(budgetMs: number): Promise<RunSummary | null> {
-  const deps = getCheckDeps(budgetMs);
-  if (!deps) return null;
+  if (!process.env.HELIUS_API_KEY && !process.env.ALCHEMY_API_KEY) return null;
   const started = Date.now();
-  const due = await getStores().watches.due(deps.now() - DUE_AFTER_SECONDS, MAX_PER_RUN);
+  const due = await getStores().watches.due(sharedNow() - DUE_AFTER_SECONDS, MAX_PER_RUN);
   const out: RunSummary = { due: due.length, checked: 0, failed: 0, alerts: 0 };
   for (const watch of due) {
     if (Date.now() - started > budgetMs) break;
+    const deps = getCheckDeps(watch.chain, budgetMs);
+    if (!deps) continue;
     const r = await runCheck(watch, deps, { minGapSeconds: 0 });
     if (r.skipped) continue;
     if (r.error) out.failed++;

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { History } from "../src/lib/chain/helius.ts";
-import type { HeliusTx } from "../src/lib/chain/trades.ts";
+import { parseTrades, type HeliusTx } from "../src/lib/chain/trades.ts";
 import { createNotifier } from "../src/lib/push/notify.ts";
 import { SOL_MINT, type PriceSeries } from "../src/lib/prices/prices.ts";
 import { runCheck } from "../src/lib/server/runCheck.ts";
@@ -26,11 +25,11 @@ function world() {
   const price = { usd: 0.2 };
   const reads: (string | undefined)[] = [];
   const deps = (now = NOW): CheckDeps => ({
-    history: async (_w, o) => {
+    history: async (wallet, o) => {
       reads.push(o.untilSignature);
       const i = o.untilSignature ? txs.findIndex((t) => t.signature === o.untilSignature) : -1;
       const out = i >= 0 ? txs.slice(0, i) : [...txs];
-      return { txs: out, pages: 1, complete: true, oldest: null } as History;
+      return { ...parseTrades(wallet, out), newestSig: out[0]?.signature ?? null, count: out.length };
     },
     prices: async (mint) => ({ source: "t", candles: [{ t: NOW - 600, h: 1, l: 1, c: mint === SOL_MINT ? 100 : price.usd }] }) as PriceSeries,
     now: () => now,
@@ -42,7 +41,7 @@ function world() {
 async function setup(rules = {}) {
   const { accounts, watches } = getStores();
   const account = await accounts.upsertByWallet(`runcheck-${Math.random().toString(36).slice(2)}`);
-  const added = await watches.add(account.id, W, rules, "SOL");
+  const added = await watches.add(account.id, "solana", W, rules, "SOL");
   if (!added.ok) throw new Error("could not add the watch");
   return { account, watch: added.watch, watches };
 }
@@ -110,14 +109,19 @@ test("the same wallet is never checked twice at once", async () => {
   assert.deepEqual([one.skipped, two.skipped].sort(), [undefined, "running"].sort());
 });
 
-test("a wallet that cannot be read is reported and left as it was, and can be checked again", async () => {
+test("a wallet that cannot be read is reported, the failure is remembered so the card is not stuck reading, and it can be checked again", async () => {
   const { watch, watches, account } = await setup();
   const broken: CheckDeps = { history: async () => { throw new Error("helius down"); }, prices: async () => null, now: () => NOW };
   const r = await runCheck(watch, broken);
   assert.match(r.error ?? "", /tried again/);
-  assert.equal((await watches.get(account.id, watch.id))?.state, null);
-  const ok = await runCheck(watch, world().deps());
+  const failed = (await watches.get(account.id, watch.id))!;
+  // The failed check still records that it ran and why, so a wallet is never stuck on "reading for the first time".
+  assert.equal(failed.state?.checkedAt, NOW);
+  assert.match(failed.state?.lastError ?? "", /tried again/);
+  const ok = await runCheck(failed, world().deps(), { minGapSeconds: 0 });
   assert.equal(ok.error, undefined);
+  // A successful check clears the error.
+  assert.equal((await watches.get(account.id, watch.id))?.state?.lastError ?? null, null);
 });
 
 test("the time zone the page sends is remembered for the checks that run without it", async () => {
@@ -133,8 +137,8 @@ test("the time zone the page sends is remembered for the checks that run without
 test("two accounts watching the same wallet end up with the same figures: syncing one syncs the other's copy", async () => {
   const w = world();
   const { watches } = getStores();
-  const a = await watches.add((await getStores().accounts.upsertByWallet(`twin-a-${Math.random()}`)).id, W, {}, "SOL");
-  const b = await watches.add((await getStores().accounts.upsertByWallet(`twin-b-${Math.random()}`)).id, W, {}, "SOL");
+  const a = await watches.add((await getStores().accounts.upsertByWallet(`twin-a-${Math.random()}`)).id, "solana", W, {}, "SOL");
+  const b = await watches.add((await getStores().accounts.upsertByWallet(`twin-b-${Math.random()}`)).id, "solana", W, {}, "SOL");
   if (!a.ok || !b.ok) throw new Error("could not add the watches");
   const r = await runCheck(a.watch, w.deps(), { minGapSeconds: 0 });
   assert.equal(r.error, undefined);
@@ -143,5 +147,5 @@ test("two accounts watching the same wallet end up with the same figures: syncin
   assert.equal(copy!.state!.checkedAt, NOW);
   const mine = await watches.get(a.watch.accountId, a.watch.id);
   assert.deepEqual(copy!.view, mine!.view);
-  assert.equal(copy!.state!.solBalance ?? null, mine!.state!.solBalance ?? null);
+  assert.equal(copy!.state!.nativeBalance ?? null, mine!.state!.nativeBalance ?? null);
 });

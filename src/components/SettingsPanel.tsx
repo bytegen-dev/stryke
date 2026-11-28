@@ -11,6 +11,7 @@ import { Slider } from "@/components/kit/Slider";
 import { FADE_MAX, FADE_MIN } from "@/lib/settings.ts";
 import { NotifyToggle } from "@/components/NotifyToggle";
 import { useMoney, useSettings } from "@/components/SettingsProvider";
+import { NATIVE } from "@/lib/displayMoney.ts";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -34,8 +35,8 @@ export function SettingsPanel() {
       clearTimeout(stop);
     };
   }, []);
-  const fiat = settings.currency !== "SOL";
-  const sample = settings.hideBalances ? "Hidden while balances are hidden" : fiat && rates ? `1 SOL is about ${fmt(1)}` : fiat ? <Skeleton className="h-3 w-40" role="status" aria-label="Getting the rate" /> : "Amounts are shown in SOL";
+  const fiat = settings.currency !== NATIVE;
+  const sample = settings.hideBalances ? "Hidden while balances are hidden" : fiat && rates ? `1 USD is about ${fmt(1, "USD")}` : fiat ? <Skeleton className="h-3 w-40" role="status" aria-label="Getting the rate" /> : "Amounts are shown in each wallet's own coin";
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">

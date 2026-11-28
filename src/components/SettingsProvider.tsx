@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { Unit } from "@/lib/cotrader/rules.ts";
 import { showFigure, showMoney, type Figure, type Rates } from "@/lib/displayMoney.ts";
 import { applySettings, DEFAULT_SETTINGS, parseSettings, STORAGE_KEY, type Settings } from "@/lib/settings.ts";
 
@@ -8,29 +9,32 @@ interface Ctx {
   settings: Settings;
   set: (patch: Partial<Settings>) => void;
   reset: () => void;
-  /** The dollar price of SOL and the exchange rates, once known (only fetched while a fiat currency is chosen). */
+  /** The dollar price of each chain's own coin and the exchange rates, once known. */
   rates: Rates | null;
 }
 
-/** The last rates, kept in this browser so amounts are in the chosen currency from the first paint of a reload, and not in SOL until the rates arrive. They are refreshed right after. */
+/** The last rates, kept in this browser so amounts are in the chosen currency from the first paint of a reload, and not in the wallet's coin until the rates arrive. They are refreshed right after. */
 const RATES_KEY = "replay-cotrader-rates";
 
 const SettingsContext = createContext<Ctx>({ settings: DEFAULT_SETTINGS, set: () => {}, reset: () => {}, rates: null });
 export const useSettings = () => useContext(SettingsContext);
 
-/** One amount of SOL as a big figure and a small line under it, the way the viewer chose. */
-export function useFigure(): (sol: number) => Figure {
+/** One amount, in the unit it is counted in, as a big figure and a small line under it, the way the viewer chose. */
+export function useFigure(): (amount: number, unit: Unit) => Figure {
   const { settings, rates } = useSettings();
-  return useCallback((sol: number) => showFigure(sol, { currency: settings.currency, second: settings.second, rates, hide: settings.hideBalances }), [settings.currency, settings.second, settings.hideBalances, rates]);
+  return useCallback((amount: number, unit: Unit) => showFigure(amount, { unit, currency: settings.currency, second: settings.second, rates, hide: settings.hideBalances }), [settings.currency, settings.second, settings.hideBalances, rates]);
 }
 
-/** The dollar price of SOL, once known. */
-export const useSolUsd = (): number | null => useSettings().rates?.solUsd ?? null;
+/** The dollar price of one of the chain's own coins (SOL, ETH, BNB), once known. Dollars need no price. */
+export function useNativeUsd(): (unit: Unit) => number | null {
+  const { rates } = useSettings();
+  return useCallback((unit: Unit) => (unit === "USD" ? 1 : (rates?.native[unit] ?? null)), [rates]);
+}
 
-/** Shows an amount of SOL the way the viewer chose: their currency, or dots when balances are hidden. */
-export function useMoney(): (sol: number) => string {
+/** Shows an amount, in the unit it is counted in, the way the viewer chose: their currency, or dots when balances are hidden. */
+export function useMoney(): (amount: number, unit: Unit) => string {
   const { settings, rates } = useSettings();
-  return useCallback((sol: number) => showMoney(sol, { currency: settings.currency, rates, hide: settings.hideBalances }), [settings.currency, settings.hideBalances, rates]);
+  return useCallback((amount: number, unit: Unit) => showMoney(amount, { unit, currency: settings.currency, rates, hide: settings.hideBalances }), [settings.currency, settings.hideBalances, rates]);
 }
 
 /**
@@ -61,7 +65,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     const id = setTimeout(() => {
       try {
         const saved = JSON.parse(localStorage.getItem(RATES_KEY) ?? "null") as { at?: number; rates?: Rates } | null;
-        if (saved?.rates && typeof saved.at === "number" && Date.now() - saved.at < 86_400_000 && saved.rates.solUsd > 0) setRates((prev) => prev ?? saved.rates!);
+        if (saved?.rates && typeof saved.at === "number" && Date.now() - saved.at < 86_400_000 && Object.keys(saved.rates.native ?? {}).length > 0) setRates((prev) => prev ?? saved.rates!);
       } catch {
         /* nothing saved, or unreadable: they are fetched */
       }
@@ -88,16 +92,16 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener("change", apply);
   }, [settings, loaded]);
 
-  // The rates are always needed: a wallet's USDC is turned into SOL with the SOL price, and any currency or small line uses the rates. Fetched while the page is in view.
-  const fiat = loaded;
+  // The rates are always needed: a wallet's stablecoins are turned into the chain's own coin with that coin's price, and any currency or small line uses the rates. Fetched while the page is in view.
+  const ready = loaded;
   useEffect(() => {
-    if (!fiat) return;
+    if (!ready) return;
     let alive = true;
     const load = async () => {
       try {
-        const j = (await (await fetch("/api/rates")).json()) as { solUsd: number | null; perUsd: Record<string, number> };
-        if (alive && j.solUsd) {
-          const next = { solUsd: j.solUsd, perUsd: j.perUsd };
+        const j = (await (await fetch("/api/rates")).json()) as { native?: Rates["native"]; perUsd?: Record<string, number> };
+        if (alive && j.native && Object.keys(j.native).length > 0) {
+          const next = { native: j.native, perUsd: j.perUsd ?? {} };
           setRates(next);
           try {
             localStorage.setItem(RATES_KEY, JSON.stringify({ at: Date.now(), rates: next }));
@@ -106,7 +110,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch {
-        /* amounts stay in SOL until the rates arrive */
+        /* amounts stay in the wallet's own coin until the rates arrive */
       }
     };
     void load();
@@ -115,7 +119,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       alive = false;
       clearInterval(timer);
     };
-  }, [fiat]);
+  }, [ready]);
 
   const set = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {

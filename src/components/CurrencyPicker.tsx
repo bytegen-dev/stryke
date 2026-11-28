@@ -2,20 +2,19 @@
 
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { SolanaMark } from "@/components/kit/SolanaMark";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { currencyByCode, filterCurrencies, flagFor } from "@/lib/currencies.ts";
 import { cn } from "@/lib/utils";
 
-/** The flag beside a currency; SOL has none, so it gets the Solana mark. */
-const Flag = ({ code }: { code: string }) =>
-  code === "SOL" ? (
-    <SolanaMark className="mx-0.5 size-4 shrink-0" />
-  ) : (
+/** The mark beside a currency: its flag, or its own symbol when it has no country (the wallet's coin, which is each chain's own money). */
+const Flag = ({ code }: { code: string }) => {
+  const flag = flagFor(code);
+  return (
     <span aria-hidden className="w-5 shrink-0 text-center text-base leading-none">
-      {flagFor(code)}
+      {flag || currencyByCode(code)?.symbol || ""}
     </span>
   );
+};
 
 function List({ value, onPick, none }: { value: string; onPick: (code: string) => void; none?: string }) {
   const [query, setQuery] = useState("");

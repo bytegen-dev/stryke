@@ -1,9 +1,9 @@
 import type { TokenBrief } from "../tokens/batch.ts";
 
-/** What one token cost per token, in dollars: SOL spent over tokens bought, at the SOL price. Null when nothing was paid (received free), or the price is not known. */
-export function entryPriceUsd(costSol: number, tokens: number, solUsd: number | null | undefined): number | null {
-  if (!(costSol > 0) || !(tokens > 0) || !solUsd || !(solUsd > 0)) return null;
-  return (costSol / tokens) * solUsd;
+/** What one token cost per token, in dollars: the chain's money spent over tokens bought, at that money's price. Null when nothing was paid (received free), or the price is not known. */
+export function entryPriceUsd(costNative: number, tokens: number, nativeUsd: number | null | undefined): number | null {
+  if (!(costNative > 0) || !(tokens > 0) || !nativeUsd || !(nativeUsd > 0)) return null;
+  return (costNative / tokens) * nativeUsd;
 }
 
 /**

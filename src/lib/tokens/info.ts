@@ -42,9 +42,9 @@ export interface TokenInfo {
 const clip = (s: unknown, n: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, n) : "");
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-/** The token's details, or null when no Solana pool for this mint was found. */
-export function buildTokenInfo(pairs: DexPair[] | null | undefined, mint: string): TokenInfo | null {
-  const mine = (pairs ?? []).filter((p) => p.chainId === "solana" && p.baseToken?.address === mint);
+/** The token's details, or null when no pool for this mint on the chain was found. */
+export function buildTokenInfo(pairs: DexPair[] | null | undefined, mint: string, chainId = "solana"): TokenInfo | null {
+  const mine = (pairs ?? []).filter((p) => p.chainId === chainId && p.baseToken?.address === mint);
   if (mine.length === 0) return null;
   const deepest = [...mine].sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0];
   const price = Number(deepest.priceUsd);

@@ -1,9 +1,9 @@
-import type { History } from "../chain/helius.ts";
-import { inSol, parseTrades } from "../chain/trades.ts";
-import type { Dropped, Receive, Trade } from "../chain/types.ts";
+import { chainOf } from "../chain/chains.ts";
+import { inNative } from "../chain/native.ts";
+import type { Dropped, ReadHistory, Receive, Trade } from "../chain/types.ts";
 import { dayKey, evaluatePortfolio, type Alert, type Memory } from "../cotrader/rules.ts";
 import { priceAt } from "../prices/candles.ts";
-import { SOL_MINT, type PriceSeries } from "../prices/prices.ts";
+import type { PriceSeries } from "../prices/prices.ts";
 import { openPositions } from "./positions.ts";
 import type { PositionView, Watch, WatchState } from "./types.ts";
 
@@ -15,19 +15,20 @@ import type { PositionView, Watch, WatchState } from "./types.ts";
  * SILENT: it learns what the wallet already holds and what the rules have already said about it, without sending an alert for every old position. From the second
  * check on, a new trade shows up as a new position ("Watching ..."), and the rules speak when they are met.
  *
- * Everything outside (the chain, the prices, the clock) is passed in, so this runs the same on live APIs and on the frozen data of the tests.
+ * Everything outside (the chain, the prices, the clock) is passed in, so this runs the same on live APIs and on the frozen data of the tests, and on every chain: the
+ * amounts are in the watch's chain's own coin, and the prices are of that chain's tokens.
  */
 
 export interface CheckDeps {
-  /** The wallet's transactions, newest first. With `untilSignature`, only those newer than it. */
-  history: (wallet: string, o: { untilSignature?: string }) => Promise<History>;
-  /** A coin's candles from `from` to `now`, or null when there are none. */
+  /** The wallet's trades and transfers in, and the newest transaction seen. With `untilSignature`, only what is newer than it. */
+  history: (wallet: string, o: { untilSignature?: string }) => Promise<ReadHistory>;
+  /** A coin's candles on this watch's chain, from `from` to `now`, or null when there are none. */
   prices: (mint: string, from: number, now: number) => Promise<PriceSeries | null>;
-  /** The wallet's SOL balance, or null when it could not be read. Optional: without it the balance is simply not updated. */
+  /** The wallet's balance of the chain's own coin, or null when it could not be read. Optional: without it the balance is simply not updated. */
   balance?: (wallet: string) => Promise<number | null>;
-  /** The wallet's USDC balance in dollars, or null when it could not be read. Optional like `balance`. */
-  usdc?: (wallet: string) => Promise<number | null>;
-  /** Current dollar prices of many tokens at once (SOL included), for the ones it knows. Quick, so it is used first; `prices` is only asked about a token it does not know. */
+  /** The wallet's stablecoins in dollars, or null when it could not be read. Optional like `balance`. */
+  stable?: (wallet: string) => Promise<number | null>;
+  /** Current dollar prices of many tokens at once on this chain (the chain's own coin included), for the ones it knows. Quick, so it is used first; `prices` is only asked about a token it does not know. */
   quotes?: (mints: string[]) => Promise<Map<string, number>>;
   /** Seconds since 1970. */
   now: () => number;
@@ -36,10 +37,10 @@ export interface CheckDeps {
 export interface CheckOptions {
   /** The person's time zone, as minutes ahead of UTC, for "today". Default 0. */
   utcOffsetMinutes?: number;
-  /** A coin that was received free is not watched when it is worth less than this: it is a worthless airdrop. Default 0.02 SOL. */
-  minPositionSol?: number;
-  /** A coin that was bought is not watched when it cost and is worth less than this: it is dust. Much lower than the above, so a small real buy is never missed. Default 0.002 SOL. */
-  minBoughtSol?: number;
+  /** A coin that was received free is not watched when it is worth less than this many of the chain's coins: it is a worthless airdrop. Default 0.02. */
+  minPosition?: number;
+  /** A coin that was bought is not watched when it cost and is worth less than this: it is dust. Much lower than the above, so a small real buy is never missed. Default 0.002. */
+  minBought?: number;
   /** The most positions priced in one check, largest cost first. Default 15. */
   maxPriced?: number;
   /** The most trades kept for a wallet. Default 3000. */
@@ -76,8 +77,10 @@ function latest(series: PriceSeries | null, now: number): number | null {
 
 export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOptions = {}): Promise<CheckOutcome> {
   const now = deps.now();
-  const minPosition = opts.minPositionSol ?? 0.02;
-  const minBought = opts.minBoughtSol ?? 0.002;
+  const chain = chainOf(watch.chain);
+  const nativeMint = chain.native.price.address;
+  const minPosition = opts.minPosition ?? 0.02;
+  const minBought = opts.minBought ?? 0.002;
   const maxPriced = opts.maxPriced ?? 15;
   const maxTrades = opts.maxTrades ?? 3000;
   const pricingUntil = Date.now() + (opts.budgetMs ?? 30_000);
@@ -86,30 +89,30 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
 
   // 1. What is new on the chain.
   const history = await deps.history(watch.wallet, { untilSignature: watch.state?.newestSig ?? undefined });
-  const parsed = parseTrades(watch.wallet, history.txs);
+  const parsed = history;
 
-  // 2. The SOL price: for trades that were paid in a stablecoin, and for turning a coin's dollar price into SOL. One lookup serves both.
-  const needsSolHistory = parsed.trades.some((t) => t.usd !== undefined);
+  // 2. The chain's own coin's price: for trades that were paid in a stablecoin, and for turning a coin's dollar price into the chain's money. One lookup serves both.
+  const needsNativeHistory = parsed.trades.some((t) => t.usd !== undefined);
   const fresh = parsed.trades;
-  const soldFrom = needsSolHistory ? Math.min(...fresh.filter((t) => t.usd !== undefined).map((t) => t.time)) : now;
-  // The SOL price history is only needed to turn stablecoin trades into SOL; for the price now, the quick quote is enough.
-  const solQuote = deps.quotes ? ((await deps.quotes([SOL_MINT]).catch(() => new Map<string, number>())).get(SOL_MINT) ?? null) : null;
-  const solSeries = needsSolHistory || solQuote === null ? await deps.prices(SOL_MINT, Math.min(soldFrom, now - 6 * 3600), now) : null;
-  const solNow = solQuote ?? latest(solSeries, now);
+  const soldFrom = needsNativeHistory ? Math.min(...fresh.filter((t) => t.usd !== undefined).map((t) => t.time)) : now;
+  // The native price history is only needed to turn stablecoin trades into the chain's money; for the price now, the quick quote is enough.
+  const nativeQuote = deps.quotes ? ((await deps.quotes([nativeMint]).catch(() => new Map<string, number>())).get(nativeMint) ?? null) : null;
+  const nativeSeries = needsNativeHistory || nativeQuote === null ? await deps.prices(nativeMint, Math.min(soldFrom, now - 6 * 3600), now) : null;
+  const nativeNow = nativeQuote ?? latest(nativeSeries, now);
   const dropped: Dropped = { ...parsed.dropped };
-  const newTrades: Trade[] = needsSolHistory ? await inSol(fresh, async (t) => (solSeries ? priceAt(solSeries.candles, t) : null), dropped) : fresh;
+  const newTrades: Trade[] = needsNativeHistory ? await inNative(fresh, async (t) => (nativeSeries ? priceAt(nativeSeries.candles, t) : null), dropped) : fresh;
 
   // 3. What the wallet holds, from the whole record.
   const trades = merge(watch.state?.trades ?? [], newTrades).sort((a, b) => b.time - a.time).slice(0, maxTrades);
   const receives: Receive[] = merge(watch.state?.receives ?? [], parsed.receives).sort((a, b) => b.time - a.time).slice(0, maxTrades);
   const { positions, realized } = openPositions(trades, receives);
 
-  // 4. Their value now, in SOL. One quick quote for every position first; a token it does not know is priced from its candles, the largest costs first, as many as the budget allows.
-  //    If the quotes could not be had at all, every position is priced from its candles. If they could, a token they do not know has no live pool and so no price: its candles
-  //    would be no better and take seconds each, so they are not asked for.
+  // 4. Their value now, in the chain's money. One quick quote for every position first; a token it does not know is priced from its candles, the largest costs first, as
+  //    many as the budget allows. If the quotes could not be had at all, every position is priced from its candles. If they could, a token they do not know has no live
+  //    pool and so no price: its candles would be no better and take seconds each, so they are not asked for.
   let quoted = new Map<string, number>();
   let quotesOk = false;
-  if (deps.quotes && solNow !== null) {
+  if (deps.quotes && nativeNow !== null) {
     try {
       quoted = await deps.quotes(positions.map((p) => p.mint));
       quotesOk = true;
@@ -123,15 +126,15 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   for (const p of positions) {
     let value: number | null = null;
     const quote = quoted.get(p.mint);
-    if (solNow !== null && quote !== undefined) {
-      value = (p.tokens * quote) / solNow;
+    if (nativeNow !== null && quote !== undefined) {
+      value = (p.tokens * quote) / nativeNow;
     } else if (quotesOk) {
       // No live pool: no price.
-    } else if (solNow !== null && priced < maxPriced && Date.now() < pricingUntil) {
+    } else if (nativeNow !== null && priced < maxPriced && Date.now() < pricingUntil) {
       priced++;
       const usd = latest(await deps.prices(p.mint, now - 6 * 3600, now), now);
-      if (usd !== null) value = (p.tokens * usd) / solNow;
-    } else if (solNow !== null && Date.now() >= pricingUntil) {
+      if (usd !== null) value = (p.tokens * usd) / nativeNow;
+    } else if (nativeNow !== null && Date.now() >= pricingUntil) {
       // Out of time: this position is not priced again now, so it keeps what it was worth at the last check (scaled to the tokens held), not "No price".
       const before = watch.view.find((v) => v.mint === p.mint);
       if (before && before.value !== null && before.tokens > 0) value = (before.value * p.tokens) / before.tokens;
@@ -165,9 +168,9 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   const openedAt = new Map(view.map((v) => [v.mint, v.openedAt]));
   const alerts: Alert[] = baseline ? [] : result.alerts.map((a) => (a.mint && openedAt.has(a.mint) ? { ...a, key: `${a.key}@${openedAt.get(a.mint)}` } : a));
 
-  const newestSig = history.txs[0]?.signature ?? watch.state?.newestSig ?? null;
+  const newestSig = history.newestSig ?? watch.state?.newestSig ?? null;
   // A balance that cannot be read this time keeps the last one known, rather than showing nothing.
-  const solBalance = (deps.balance ? await deps.balance(watch.wallet).catch(() => null) : null) ?? watch.state?.solBalance ?? null;
-  const usdcBalance = (deps.usdc ? await deps.usdc(watch.wallet).catch(() => null) : null) ?? watch.state?.usdcBalance ?? null;
-  return { state: { trades, receives, newestSig, checkedAt: now, solBalance, usdcBalance }, memory, view, resultToday, alerts, baseline, read: history.txs.length };
+  const nativeBalance = (deps.balance ? await deps.balance(watch.wallet).catch(() => null) : null) ?? watch.state?.nativeBalance ?? null;
+  const stableBalance = (deps.stable ? await deps.stable(watch.wallet).catch(() => null) : null) ?? watch.state?.stableBalance ?? null;
+  return { state: { trades, receives, newestSig, checkedAt: now, nativeBalance, stableBalance }, memory, view, resultToday, alerts, baseline, read: history.count };
 }

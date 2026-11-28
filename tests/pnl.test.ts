@@ -7,8 +7,8 @@ import type { PositionView } from "../src/lib/watch/types.ts";
 const A = "CoinA1111111111111111111111111111111111111";
 const DAY = 86_400;
 const NOW = 100 * DAY;
-const buy = (tokens: number, sol: number, time: number): Trade => ({ side: "buy", mint: A, tokens, sol, time, signature: `b${time}` });
-const sell = (tokens: number, sol: number, time: number): Trade => ({ side: "sell", mint: A, tokens, sol, time, signature: `s${time}` });
+const buy = (tokens: number, amount: number, time: number): Trade => ({ side: "buy", mint: A, tokens, amount, time, signature: `b${time}` });
+const sell = (tokens: number, amount: number, time: number): Trade => ({ side: "sell", mint: A, tokens, amount, time, signature: `s${time}` });
 const held = (cost: number, value: number | null, openedAt: number): PositionView => ({ mint: A, tokens: 1, cost, openedAt, free: false, value, gainPct: null });
 
 test("a sell counts in the windows that reach back to it", () => {
@@ -42,7 +42,7 @@ import type { Watch } from "../src/lib/watch/types.ts";
 
 test("a wallet's P&L windows end at its last sync, so the figure does not move with the clock", () => {
   const watch: Watch = {
-    id: "w1", accountId: "a1", wallet: "W".repeat(44), name: "", unit: "SOL", rules: {}, memory: structuredClone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: 0,
+    id: "w1", accountId: "a1", chain: "solana", wallet: "W".repeat(44), name: "", unit: "SOL", rules: {}, memory: structuredClone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: 0,
     state: { trades: [buy(1000, 1, NOW - 5 * DAY), sell(1000, 3, NOW - 3600)], receives: [], newestSig: null, checkedAt: NOW },
   };
   // Today is far later than NOW; reading the windows against today would leave the sell out and show 0.
@@ -52,7 +52,7 @@ test("a wallet's P&L windows end at its last sync, so the figure does not move w
 
 test("mapping a list through toPublic gives the same P&L as calling it on each one", () => {
   const w: Watch = {
-    id: "w1", accountId: "a1", wallet: "W".repeat(44), name: "", unit: "SOL", rules: {}, memory: structuredClone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: 0,
+    id: "w1", accountId: "a1", chain: "solana", wallet: "W".repeat(44), name: "", unit: "SOL", rules: {}, memory: structuredClone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: 0,
     state: { trades: [buy(1000, 1, NOW - 40 * DAY), sell(1000, 3, NOW - 20 * DAY)], receives: [], newestSig: null, checkedAt: NOW },
   };
   const direct = toPublic(w).pnl;

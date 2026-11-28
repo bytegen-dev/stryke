@@ -1,5 +1,6 @@
+import type { Chain } from "../chain/chains.ts";
 import { connectDb } from "../db.ts";
-import { SOL_MINT, type PriceSeries } from "./prices.ts";
+import type { PriceSeries } from "./prices.ts";
 import type { Candle } from "./types.ts";
 
 /**
@@ -26,8 +27,11 @@ export interface PriceStore {
   save(key: string, series: SavedSeries): Promise<void>;
 }
 
-/** SOL is asked for one hour at a time, so each hour is its own row; every other coin has one row. */
-export const priceKey = (mint: string, from: number) => (mint === SOL_MINT ? `${mint}@${from}` : mint);
+/**
+ * A coin is keyed by its chain and address (the same address on two chains is two coins). The chain's own coin is asked for one hour at a time, so each hour is its own
+ * row; every other coin has one row.
+ */
+export const priceKey = (chain: Chain, mint: string, from: number) => (mint === chain.native.price.address ? `${chain.id}|${mint}@${from}` : `${chain.id}|${mint}`);
 
 export function memoryPriceStore(): PriceStore & { rows: Map<string, SavedSeries> } {
   const rows = new Map<string, SavedSeries>();
@@ -85,7 +89,7 @@ export function sqlPriceStore(sql: Sql | null = connectDb()): PriceStore | null 
   };
 }
 
-type Lookup = (mint: string, from: number, now: number) => Promise<PriceSeries | null>;
+type Lookup = (chain: Chain, mint: string, from: number, now: number) => Promise<PriceSeries | null>;
 
 /**
  * Puts a store under a price lookup: a saved series that covers the request is returned without calling the providers; otherwise the lookup
@@ -93,15 +97,15 @@ type Lookup = (mint: string, from: number, now: number) => Promise<PriceSeries |
  */
 export function savedPrices(inner: Lookup, store: PriceStore, opts: { maxAgeSeconds?: number } = {}): Lookup {
   const maxAge = opts.maxAgeSeconds ?? 3 * 3600;
-  return async (mint, from, now) => {
-    const key = priceKey(mint, from);
+  return async (chain, mint, from, now) => {
+    const key = priceKey(chain, mint, from);
     try {
       const hit = await store.load(key);
       if (hit && hit.candles.length && hit.from <= from && hit.to + maxAge >= now) return { candles: hit.candles, source: hit.source };
     } catch {
       /* no saved copy to use */
     }
-    const series = await inner(mint, from, now);
+    const series = await inner(chain, mint, from, now);
     if (series && series.candles.length) {
       void store.save(key, { from, to: now, source: series.source, candles: series.candles }).catch(() => {
         /* not saving is no reason to fail the lookup */

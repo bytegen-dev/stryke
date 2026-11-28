@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { ChainId } from "../chain/chains.ts";
 import type { Alert, Memory, Rules, Unit } from "../cotrader/rules.ts";
 import type { Query } from "../db/query.ts";
 import { ensureSchema } from "../db/schema.ts";
@@ -6,7 +7,7 @@ import type { StoredAlert, Watch } from "./types.ts";
 
 /**
  * Watched wallets and the alerts they raise. There is a version in memory (local runs without a database) and one on Postgres, which keep the same rules and run the
- * same tests: an account watches a wallet once, at most three wallets, and the same alert is never stored twice.
+ * same tests: an account watches a (chain, address) once, at most three wallets in all, and the same alert is never stored twice.
  */
 
 export const MAX_WATCHES = 3;
@@ -16,8 +17,8 @@ export const EMPTY_MEMORY: Memory = { positions: {}, day: null };
 export type WatchPatch = Partial<Pick<Watch, "name" | "rules" | "state" | "memory" | "view" | "resultToday" | "utcOffsetMinutes">>;
 
 export interface WatchStore {
-  /** Starts watching a wallet. Refused when the account already watches it, or already watches the most it may. */
-  add(accountId: string, wallet: string, rules: Rules, unit: Unit): Promise<{ ok: true; watch: Watch } | { ok: false; reason: "exists" | "limit" }>;
+  /** Starts watching a wallet on a chain. Refused when the account already watches that (chain, address), or already watches the most it may. */
+  add(accountId: string, chain: ChainId, wallet: string, rules: Rules, unit: Unit): Promise<{ ok: true; watch: Watch } | { ok: false; reason: "exists" | "limit" }>;
   list(accountId: string): Promise<Watch[]>;
   /** One of the account's watches. Another account's watch is never returned. */
   get(accountId: string, id: string): Promise<Watch | null>;
@@ -30,10 +31,10 @@ export interface WatchStore {
   listAlerts(accountId: string, limit: number): Promise<StoredAlert[]>;
   /** Across all accounts: watches never checked, or last checked before `before` (seconds), the longest-waiting first. For the scheduler. */
   due(before: number, limit: number): Promise<Watch[]>;
-  /** Across all accounts: the watches of any of these wallets. For a webhook that says a wallet has something new. */
-  byWallets(wallets: string[]): Promise<Watch[]>;
-  /** Across all accounts: every wallet being watched, once each. For telling Helius which wallets to send events for. */
-  allWallets(): Promise<string[]>;
+  /** Across all accounts: the watches of any of these wallets on one chain. For a webhook that says a wallet has something new. */
+  byChainWallets(chain: ChainId, wallets: string[]): Promise<Watch[]>;
+  /** Across all accounts: every wallet being watched on one chain, once each. For telling a chain's webhook service which wallets to send events for. */
+  walletsOn(chain: ChainId): Promise<string[]>;
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
@@ -43,11 +44,11 @@ export function createMemoryWatchStore(now: () => number = () => Math.floor(Date
   const alerts: StoredAlert[] = [];
   let nextAlertId = 1;
   return {
-    async add(accountId, wallet, rules, unit) {
+    async add(accountId, chain, wallet, rules, unit) {
       const mine = [...watches.values()].filter((w) => w.accountId === accountId);
-      if (mine.some((w) => w.wallet === wallet)) return { ok: false, reason: "exists" };
+      if (mine.some((w) => w.wallet === wallet && w.chain === chain)) return { ok: false, reason: "exists" };
       if (mine.length >= MAX_WATCHES) return { ok: false, reason: "limit" };
-      const watch: Watch = { id: `watch_${randomUUID()}`, accountId, wallet, name: "", unit, rules: clone(rules), state: null, memory: clone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: now() };
+      const watch: Watch = { id: `watch_${randomUUID()}`, accountId, chain, wallet, name: "", unit, rules: clone(rules), state: null, memory: clone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: now() };
       watches.set(watch.id, watch);
       return { ok: true, watch: clone(watch) };
     },
@@ -86,12 +87,12 @@ export function createMemoryWatchStore(now: () => number = () => Math.floor(Date
       const checked = (w: Watch) => w.state?.checkedAt ?? 0;
       return [...watches.values()].filter((w) => w.state === null || w.state.checkedAt < before).sort((a, b) => checked(a) - checked(b)).slice(0, limit).map(clone);
     },
-    async byWallets(wallets) {
+    async byChainWallets(chain, wallets) {
       const set = new Set(wallets);
-      return [...watches.values()].filter((w) => set.has(w.wallet)).map(clone);
+      return [...watches.values()].filter((w) => w.chain === chain && set.has(w.wallet)).map(clone);
     },
-    async allWallets() {
-      return [...new Set([...watches.values()].map((w) => w.wallet))];
+    async walletsOn(chain) {
+      return [...new Set([...watches.values()].filter((w) => w.chain === chain).map((w) => w.wallet))];
     },
   };
 }
@@ -104,6 +105,7 @@ function json<T>(v: unknown): T {
 const toWatch = (r: Record<string, unknown>): Watch => ({
   id: String(r.id),
   accountId: String(r.account_id),
+  chain: String(r.chain) as ChainId,
   wallet: String(r.wallet),
   name: r.name == null ? "" : String(r.name),
   unit: String(r.unit) as Unit,
@@ -116,24 +118,24 @@ const toWatch = (r: Record<string, unknown>): Watch => ({
   createdAt: Math.floor((r.created_at instanceof Date ? r.created_at : new Date(String(r.created_at))).getTime() / 1000),
 });
 
-const WATCH_COLUMNS = "id, account_id, wallet, name, unit, rules, state, memory, view, result_today, utc_offset, created_at";
+const WATCH_COLUMNS = "id, account_id, chain, wallet, name, unit, rules, state, memory, view, result_today, utc_offset, created_at";
 
 export function createSqlWatchStore(query: Query): WatchStore {
   return {
-    async add(accountId, wallet, rules, unit) {
+    async add(accountId, chain, wallet, rules, unit) {
       await ensureSchema(query);
       const id = `watch_${randomUUID()}`;
       // The count and the insert are one statement, so two at once cannot both slip under the limit.
       const rows = await query(
-        `INSERT INTO watched_wallets (id, account_id, wallet, unit, rules, memory)
-         SELECT $1::text, $2::text, $3::text, $4::text, $5::jsonb, $6::jsonb
-         WHERE (SELECT count(*) FROM watched_wallets WHERE account_id = $2::text) < $7::integer
-         ON CONFLICT (account_id, wallet) DO NOTHING
+        `INSERT INTO watched_wallets (id, account_id, chain, wallet, unit, rules, memory)
+         SELECT $1::text, $2::text, $3::text, $4::text, $5::text, $6::jsonb, $7::jsonb
+         WHERE (SELECT count(*) FROM watched_wallets WHERE account_id = $2::text) < $8::integer
+         ON CONFLICT (account_id, chain, wallet) DO NOTHING
          RETURNING ${WATCH_COLUMNS}`,
-        [id, accountId, wallet, unit, JSON.stringify(rules), JSON.stringify(EMPTY_MEMORY), MAX_WATCHES],
+        [id, accountId, chain, wallet, unit, JSON.stringify(rules), JSON.stringify(EMPTY_MEMORY), MAX_WATCHES],
       );
       if (rows.length) return { ok: true, watch: toWatch(rows[0]) };
-      const exists = await query(`SELECT 1 FROM watched_wallets WHERE account_id = $1 AND wallet = $2`, [accountId, wallet]);
+      const exists = await query(`SELECT 1 FROM watched_wallets WHERE account_id = $1 AND chain = $2 AND wallet = $3`, [accountId, chain, wallet]);
       return { ok: false, reason: exists.length ? "exists" : "limit" };
     },
     async list(accountId) {
@@ -196,14 +198,14 @@ export function createSqlWatchStore(query: Query): WatchStore {
       );
       return rows.map(toWatch);
     },
-    async byWallets(wallets) {
+    async byChainWallets(chain, wallets) {
       if (wallets.length === 0) return [];
       await ensureSchema(query);
-      return (await query(`SELECT ${WATCH_COLUMNS} FROM watched_wallets WHERE wallet = ANY($1::text[])`, [wallets])).map(toWatch);
+      return (await query(`SELECT ${WATCH_COLUMNS} FROM watched_wallets WHERE chain = $1::text AND wallet = ANY($2::text[])`, [chain, wallets])).map(toWatch);
     },
-    async allWallets() {
+    async walletsOn(chain) {
       await ensureSchema(query);
-      return (await query(`SELECT DISTINCT wallet FROM watched_wallets ORDER BY wallet`)).map((r) => String(r.wallet));
+      return (await query(`SELECT DISTINCT wallet FROM watched_wallets WHERE chain = $1::text ORDER BY wallet`, [chain])).map((r) => String(r.wallet));
     },
   };
 }

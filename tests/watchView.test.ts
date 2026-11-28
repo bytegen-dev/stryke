@@ -3,9 +3,9 @@ import { test } from "node:test";
 import type { PublicWatch } from "../src/lib/watch/public.ts";
 import { activeCount, applyView, DEFAULT_VIEW, parseView, portfolioValue } from "../src/lib/watch/view.ts";
 
-const w = (id: string, o: Partial<PublicWatch> = {}): PublicWatch => ({ id, wallet: `Wallet${id}1111111111111111111111111111111111`, name: "", unit: "SOL", rules: {}, view: [], resultToday: 0, pnl: { "24h": 0, "7d": 0, "30d": 0 }, checkedAt: 100, lastActivityAt: null, solBalance: 0, usdcBalance: null, ...o });
+const w = (id: string, o: Partial<PublicWatch> = {}): PublicWatch => ({ id, chain: "solana", wallet: `Wallet${id}1111111111111111111111111111111111`, name: "", unit: "SOL", rules: {}, view: [], resultToday: 0, pnl: { "24h": 0, "7d": 0, "30d": 0 }, checkedAt: 100, lastActivityAt: null, nativeBalance: 0, stableBalance: null, lastError: null, ...o });
 const ids = (l: PublicWatch[]) => l.map((x) => x.id).join(",");
-const list = [w("a", { solBalance: 1, lastActivityAt: 50 }), w("b", { solBalance: 9, lastActivityAt: 10, name: "Degen" }), w("c", { solBalance: 3, lastActivityAt: 90, resultToday: 2 })];
+const list = [w("a", { nativeBalance: 1, lastActivityAt: 50 }), w("b", { nativeBalance: 9, lastActivityAt: 10, name: "Degen" }), w("c", { nativeBalance: 3, lastActivityAt: 90, resultToday: 2 })];
 
 test("sorting by added, value and recent activity", () => {
   assert.equal(ids(applyView(list, DEFAULT_VIEW)), "a,b,c");
@@ -13,9 +13,9 @@ test("sorting by added, value and recent activity", () => {
   assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, sort: "activity" })), "c,a,b");
 });
 
-test("a wallet's value is its SOL plus its priced coins", () => {
+test("a wallet's value is its own coin plus its priced coins", () => {
   const coin = { mint: "m", tokens: 1, cost: 1, openedAt: 1, free: false, gainPct: 0 };
-  assert.equal(portfolioValue(w("x", { solBalance: 2, view: [{ ...coin, value: 3 }, { ...coin, value: null }] })), 5);
+  assert.equal(portfolioValue(w("x", { nativeBalance: 2, view: [{ ...coin, value: 3 }, { ...coin, value: null }] })), 5);
 });
 
 test("search matches the name or the address", () => {

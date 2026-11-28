@@ -14,31 +14,31 @@ function suite(label: string, make: () => Promise<{ store: WatchStore; newAccoun
   test(`${label}: a watch starts with the rules given, no state and empty memory, and an account watches a wallet once`, async () => {
     const { store, newAccount } = await make();
     const a = await newAccount();
-    const added = await store.add(a, W1, DEFAULT_RULES, "SOL");
+    const added = await store.add(a, "solana", W1, DEFAULT_RULES, "SOL");
     assert.ok(added.ok);
     assert.deepEqual(added.ok && added.watch.rules, DEFAULT_RULES);
     assert.equal(added.ok && added.watch.state, null);
     assert.deepEqual(added.ok && added.watch.memory, { positions: {}, day: null });
-    assert.deepEqual(await store.add(a, W1, DEFAULT_RULES, "SOL"), { ok: false, reason: "exists" });
+    assert.deepEqual(await store.add(a, "solana", W1, DEFAULT_RULES, "SOL"), { ok: false, reason: "exists" });
     assert.equal((await store.list(a)).length, 1);
   });
 
   test(`${label}: an account watches at most ${MAX_WATCHES} wallets`, async () => {
     const { store, newAccount } = await make();
     const a = await newAccount();
-    for (let i = 0; i < MAX_WATCHES; i++) assert.ok((await store.add(a, `${W1}${i}`, {}, "SOL")).ok);
-    assert.deepEqual(await store.add(a, `${W1}extra`, {}, "SOL"), { ok: false, reason: "limit" });
+    for (let i = 0; i < MAX_WATCHES; i++) assert.ok((await store.add(a, "solana", `${W1}${i}`, {}, "SOL")).ok);
+    assert.deepEqual(await store.add(a, "solana", `${W1}extra`, {}, "SOL"), { ok: false, reason: "limit" });
     // Another account is not held back by this one.
-    assert.ok((await store.add(await newAccount(), W1, {}, "SOL")).ok);
+    assert.ok((await store.add(await newAccount(), "solana", W1, {}, "SOL")).ok);
   });
 
   test(`${label}: an update changes only what it names, and what was stored comes back whole`, async () => {
     const { store, newAccount } = await make();
     const a = await newAccount();
-    const added = await store.add(a, W1, { stopAlertPct: 30 }, "SOL");
+    const added = await store.add(a, "solana", W1, { stopAlertPct: 30 }, "SOL");
     assert.ok(added.ok);
     const id = added.ok ? added.watch.id : "";
-    const state = { trades: [{ side: "buy" as const, mint: "M", tokens: 10, sol: 1, time: 5, signature: "s1" }], receives: [], newestSig: "s1", checkedAt: 99 };
+    const state = { trades: [{ side: "buy" as const, mint: "M", tokens: 10, amount: 1, time: 5, signature: "s1" }], receives: [], newestSig: "s1", checkedAt: 99 };
     await store.update(a, id, { state, resultToday: 1.5, view: [{ mint: "M", tokens: 10, cost: 1, openedAt: 5, free: false, value: 2, gainPct: 100 }] });
     await store.update(a, id, { rules: { stopAlertPct: 50, trims: [{ atGainPct: 100, sellPct: 50 }] }, memory: { positions: { M: { peakValue: 2, fired: ["M:opened"] } }, day: { day: "2026-11-25", fired: [] } } });
     const got = await store.get(a, id);
@@ -53,7 +53,7 @@ function suite(label: string, make: () => Promise<{ store: WatchStore; newAccoun
   test(`${label}: one account can never read or change another's watch`, async () => {
     const { store, newAccount } = await make();
     const [a, b] = [await newAccount(), await newAccount()];
-    const added = await store.add(a, W1, { stopAlertPct: 30 }, "SOL");
+    const added = await store.add(a, "solana", W1, { stopAlertPct: 30 }, "SOL");
     const id = added.ok ? added.watch.id : "";
     assert.equal(await store.get(b, id), null);
     await store.update(b, id, { rules: { stopAlertPct: 99 } });
@@ -66,7 +66,7 @@ function suite(label: string, make: () => Promise<{ store: WatchStore; newAccoun
   test(`${label}: the same alert is stored once, new ones are returned, and the newest come first`, async () => {
     const { store, newAccount } = await make();
     const a = await newAccount();
-    const added = await store.add(a, W1, {}, "SOL");
+    const added = await store.add(a, "solana", W1, {}, "SOL");
     const id = added.ok ? added.watch.id : "";
     const first = await store.addAlerts(a, id, [alert("k1"), alert("k2")]);
     assert.deepEqual(first.map((x) => x.key), ["k1", "k2"]);
@@ -82,8 +82,8 @@ function suite(label: string, make: () => Promise<{ store: WatchStore; newAccoun
   test(`${label}: alerts are kept apart by account, and stopping a watch forgets its alerts`, async () => {
     const { store, newAccount } = await make();
     const [a, b] = [await newAccount(), await newAccount()];
-    const wa = await store.add(a, W1, {}, "SOL");
-    const wb = await store.add(b, W1, {}, "SOL");
+    const wa = await store.add(a, "solana", W1, {}, "SOL");
+    const wb = await store.add(b, "solana", W1, {}, "SOL");
     await store.addAlerts(a, wa.ok ? wa.watch.id : "", [alert("same-key")]);
     await store.addAlerts(b, wb.ok ? wb.watch.id : "", [alert("same-key")]); // another account's alert with the same key is its own
     assert.equal((await store.listAlerts(a, 10)).length, 1);
@@ -124,9 +124,9 @@ function crossAccountSuite(label: string, make: () => Promise<{ store: WatchStor
   test(`${label}: due watches are the never-checked and the longest-ago checked, oldest first, up to the limit`, async () => {
     const { store, newAccount } = await make();
     const [a, b] = [await newAccount(), await newAccount()];
-    const never = await store.add(a, "CrossNever1111111111111111111111111111111111", {}, "SOL");
-    const old = await store.add(a, "CrossOld111111111111111111111111111111111111", {}, "SOL");
-    const fresh = await store.add(b, "CrossFresh1111111111111111111111111111111111", {}, "SOL");
+    const never = await store.add(a, "solana", "CrossNever1111111111111111111111111111111111", {}, "SOL");
+    const old = await store.add(a, "solana", "CrossOld111111111111111111111111111111111111", {}, "SOL");
+    const fresh = await store.add(b, "solana", "CrossFresh1111111111111111111111111111111111", {}, "SOL");
     const state = (checkedAt: number) => ({ trades: [], receives: [], newestSig: null, checkedAt });
     if (old.ok) await store.update(a, old.watch.id, { state: state(1000) });
     if (fresh.ok) await store.update(b, fresh.watch.id, { state: state(5000) });
@@ -143,12 +143,12 @@ function crossAccountSuite(label: string, make: () => Promise<{ store: WatchStor
     const { store, newAccount } = await make();
     const [a, b] = [await newAccount(), await newAccount()];
     const shared = "CrossShared11111111111111111111111111111111";
-    await store.add(a, shared, {}, "SOL");
-    await store.add(b, shared, {}, "SOL");
-    const found = await store.byWallets([shared, "CrossNobody111111111111111111111111111111"]);
+    await store.add(a, "solana", shared, {}, "SOL");
+    await store.add(b, "solana", shared, {}, "SOL");
+    const found = await store.byChainWallets("solana", [shared, "CrossNobody111111111111111111111111111111"]);
     assert.deepEqual(found.map((w) => w.accountId).sort(), [a, b].sort());
-    assert.deepEqual(await store.byWallets([]), []);
-    assert.equal((await store.allWallets()).filter((w) => w === shared).length, 1);
+    assert.deepEqual(await store.byChainWallets("solana", []), []);
+    assert.equal((await store.walletsOn("solana")).filter((w) => w === shared).length, 1);
   });
 }
 

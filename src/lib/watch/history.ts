@@ -6,8 +6,8 @@ export interface HistoryRow {
   kind: "buy" | "sell" | "received";
   mint: string;
   tokens: number;
-  /** SOL spent (buy) or received (sell). Zero for tokens that arrived free. */
-  sol: number;
+  /** The chain's money spent (buy) or received (sell). Zero for tokens that arrived free. */
+  amount: number;
   /** For a sell: what it made over what the tokens cost (first in, first out). Absent for everything else. */
   result?: number;
   time: number;
@@ -23,8 +23,8 @@ export function tradeHistory(trades: Trade[], receives: Receive[], limit = HISTO
   const { realized } = openPositions(trades, receives);
   const made = new Map(realized.map((r) => [`${r.signature}|${r.mint}`, r.proceeds - r.cost]));
   const rows: HistoryRow[] = [
-    ...trades.map((t): HistoryRow => ({ kind: t.side, mint: t.mint, tokens: t.tokens, sol: t.sol, time: t.time, signature: t.signature, source: t.source, ...(t.side === "sell" ? { result: made.get(`${t.signature}|${t.mint}`) } : {}) })),
-    ...receives.map((r): HistoryRow => ({ kind: "received", mint: r.mint, tokens: r.tokens, sol: 0, time: r.time, signature: r.signature })),
+    ...trades.map((t): HistoryRow => ({ kind: t.side, mint: t.mint, tokens: t.tokens, amount: t.amount, time: t.time, signature: t.signature, source: t.source, ...(t.side === "sell" ? { result: made.get(`${t.signature}|${t.mint}`) } : {}) })),
+    ...receives.map((r): HistoryRow => ({ kind: "received", mint: r.mint, tokens: r.tokens, amount: 0, time: r.time, signature: r.signature })),
   ];
   return rows.sort((a, b) => b.time - a.time).slice(0, limit);
 }

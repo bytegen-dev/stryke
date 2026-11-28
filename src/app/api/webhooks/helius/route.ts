@@ -25,9 +25,9 @@ export async function POST(request: Request) {
   const wallets = affectedWallets(await request.json().catch(() => null));
   if (wallets.length > 0) {
     after(async () => {
-      const deps = getCheckDeps();
+      const deps = getCheckDeps("solana"); // Helius only sends Solana wallets
       if (!deps) return;
-      for (const watch of await getStores().watches.byWallets(wallets)) await runCheck(watch, deps, { minGapSeconds: MIN_GAP_SECONDS });
+      for (const watch of await getStores().watches.byChainWallets("solana", wallets)) await runCheck(watch, deps, { minGapSeconds: MIN_GAP_SECONDS });
     });
   }
   return NextResponse.json({ received: wallets.length });

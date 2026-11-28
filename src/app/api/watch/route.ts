@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
-import { isSolanaAddress } from "@/lib/base58.ts";
+import { chainOf, DEFAULT_CHAIN, isAddressFor, isChainId, type ChainId } from "@/lib/chain/chains.ts";
+import type { Unit } from "@/lib/cotrader/rules.ts";
 import { getAuthSecret } from "@/lib/auth/secret.ts";
 import { accountFor, siteDomain } from "@/lib/server/auth.ts";
 import { getStores } from "@/lib/server/stores.ts";
@@ -21,20 +22,21 @@ export async function GET(request: Request) {
 }
 
 /**
- * Starts watching a wallet.
+ * Starts watching a wallet on a chain.
  *
  *   POST {}                                          the account's own wallet, already proven when it signed in with it
- *   POST { "wallet": "<address>" }                   any wallet, by its address alone: it is only read, so no proof is asked
- *   POST { "message": "...", "signature": "..." }    a wallet the person proves they control: the message is one issued for watching (POST /api/auth/challenge with
+ *   POST { "wallet": "<address>", "chain": "<id>" }  any wallet, by its address alone: it is only read, so no proof is asked
+ *   POST { "message": "...", "signature": "..." }    a Solana wallet the person proves they control: the message is one issued for watching (POST /api/auth/challenge with
  *                                                    purpose "watch") and the signature is that wallet's own. The wallet is the one named in the message.
  *
- * It starts with the default rules, which the person can change. 401 not signed in or a signature that does not match, 400 a bad address or a bad or used message,
- * 409 already watched or the most is reached.
+ * `chain` is one of the ids in the registry, Solana when left out. It starts with the default rules, which the person can change. 401 not signed in or a signature that
+ * does not match, 400 a bad address for that chain or a bad or used message, 409 already watched or the most is reached.
  */
 export async function POST(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
-  const body = (await request.json().catch(() => null)) as { wallet?: unknown; message?: unknown; signature?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { wallet?: unknown; message?: unknown; signature?: unknown; chain?: unknown } | null;
+  const chain: ChainId = isChainId(body?.chain) ? body.chain : DEFAULT_CHAIN;
   let wallet = account.wallet;
   if (body?.message !== undefined || body?.signature !== undefined) {
     const secret = getAuthSecret();
@@ -44,10 +46,11 @@ export async function POST(request: Request) {
     wallet = proof.wallet;
   } else if (typeof body?.wallet === "string" && body.wallet.trim()) {
     wallet = body.wallet.trim();
-    if (!isSolanaAddress(wallet)) return NextResponse.json({ error: "That doesn't look like a Solana wallet address." }, { status: 400, headers: NO_STORE });
   }
-  const added = await getStores().watches.add(account.id, wallet, DEFAULT_RULES, "SOL");
+  if (!isAddressFor(chain, wallet)) return NextResponse.json({ error: `That doesn't look like a ${chainOf(chain).label} wallet address.` }, { status: 400, headers: NO_STORE });
+  const unit: Unit = chainOf(chain).native.symbol;
+  const added = await getStores().watches.add(account.id, chain, wallet, DEFAULT_RULES, unit);
   if (!added.ok) return NextResponse.json({ error: added.reason === "exists" ? "You are already watching that wallet." : `You can watch up to ${MAX_WATCHES} wallets.` }, { status: 409, headers: NO_STORE });
-  after(syncWebhookNow); // tells Helius to watch the new wallet too (does nothing without a public address)
+  after(syncWebhookNow); // tells Helius to watch the new wallet too (does nothing without a public address, and only Solana wallets are sent)
   return NextResponse.json({ watch: toPublic(added.watch) }, { status: 201, headers: NO_STORE });
 }

@@ -2036,11 +2036,9 @@ html[data-motion="reduce"] .high-flash { display: none; }
 .nav-link:is(:hover, :focus-visible) .ico-scan {
   transform: scale(1.15) rotate(-8deg);
 }
-.nav-link .ico-ring {
+.nav-link:is(:hover, :focus-visible) .ico-ring {
   transform-box: fill-box;
   transform-origin: 50% 8%;
-}
-.nav-link:is(:hover, :focus-visible) .ico-ring {
   animation: nav-ring 0.8s ease-in-out 1;
 }
 .eye-idle .art-blink,

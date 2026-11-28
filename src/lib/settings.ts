@@ -5,6 +5,7 @@
  */
 
 import { currencyByCode } from "./currencies.ts";
+import { NATIVE } from "./displayMoney.ts";
 
 export type ThemePref = "light" | "system" | "dark";
 
@@ -14,9 +15,9 @@ export interface Settings {
   reduceMotion: boolean;
   /** Stronger text, borders and focus rings, and no decorative backdrop. */
   highContrast: boolean;
-  /** The currency amounts are shown in: SOL, or the code of a fiat currency. */
+  /** The currency amounts are shown in: the wallet's own coin (NATIVE), or the code of a fiat currency. */
   currency: string;
-  /** The small line under each figure: "NONE" for no line, "SOL", or the code of a currency. */
+  /** The small line under each figure: "NONE" for no line, the wallet's own coin (NATIVE), or the code of a currency. */
   second: string;
   /** Show amounts as dots, for a screen others can see. */
   hideBalances: boolean;
@@ -38,7 +39,7 @@ export interface Settings {
 export const FADE_MIN = 20;
 export const FADE_MAX = 90;
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", second: "SOL", hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, fadePinned: true, fadeOpacity: 40 };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", second: NATIVE, hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, fadePinned: true, fadeOpacity: 40 };
 export const STORAGE_KEY = "replay-cotrader-settings";
 
 /** Reads stored settings, ignoring anything that is not a known value. */
