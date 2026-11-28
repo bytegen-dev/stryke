@@ -6,6 +6,8 @@
  * This reaches only a wallet in this browser (an extension, or the page opened in the wallet's own browser), not one on another device.
  */
 
+import { getBase58Decoder } from "@solana/kit";
+
 export interface SignedIn {
   address: string;
   /** The wallet's signature of the message, base64. */
@@ -107,7 +109,7 @@ export function standardOption(w: StandardWallet): WalletOption | null {
             const out = await signSend.signAndSendTransaction({ account, transaction });
             const sig = out?.[0]?.signature;
             if (!sig) throw new Error("The wallet did not return a signature.");
-            return base58(sig);
+            return getBase58Decoder().decode(sig);
           },
         };
       } catch (e) {
@@ -116,35 +118,6 @@ export function standardOption(w: StandardWallet): WalletOption | null {
       }
     },
   };
-}
-
-/** Base58 (Bitcoin alphabet) for transaction signatures, as Solana expects. */
-const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-function base58(bytes: Uint8Array): string {
-  if (bytes.length === 0) return "";
-  // Count leading zero bytes, which become leading '1's.
-  let zeros = 0;
-  while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
-  // Convert the rest to base58 by repeated division.
-  const size = Math.ceil((bytes.length - zeros) * 138 / 100) + 1;
-  const b58 = new Uint8Array(size);
-  let high = size - 1;
-  for (let i = zeros; i < bytes.length; i++) {
-    let carry = bytes[i];
-    for (let j = size - 1; (carry > 0 || j > high) && j >= 0; j--) {
-      carry += 256 * b58[j];
-      b58[j] = carry % 58;
-      carry = Math.floor(carry / 58);
-    }
-    high = b58.findIndex((v, idx) => v !== 0 || idx > high);
-  }
-  let out = "1".repeat(zeros);
-  let started = false;
-  for (let i = 0; i < b58.length; i++) {
-    if (b58[i] !== 0) started = true;
-    if (started) out += B58[b58[i]];
-  }
-  return out;
 }
 
 /** What the page can reach: `window`, or a stand-in in tests. */
