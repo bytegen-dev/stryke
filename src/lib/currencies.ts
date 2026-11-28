@@ -1,7 +1,9 @@
 /**
- * The currencies amounts can be shown in: SOL (the wallet's own unit) and 50 fiat currencies, with the flag shown beside each. The list, the country behind each currency
- * and the search are Replay's own (../dca-checker/src/lib/fxCurrencies.ts, without the history sources, which are not needed here). Rates come from /api/rates.
+ * The currencies amounts can be shown in: the wallet's own chain coin (NATIVE — shown as "Cryptocurrency") and 50 fiat currencies, with the flag shown beside each. The list, the country behind each currency and the search are Replay's own (../dca-checker/src/lib/fxCurrencies.ts, without the history sources, which
+ * are not needed here). Rates come from /api/rates.
  */
+
+import { NATIVE } from "./displayMoney.ts";
 
 export interface Currency {
   code: string;
@@ -12,7 +14,7 @@ export interface Currency {
 const C = (code: string, name: string, symbol: string): Currency => ({ code, name, symbol });
 
 export const CURRENCIES: Currency[] = [
-  C("SOL", "Solana", "◎"),
+  C(NATIVE, "Cryptocurrency", "◎"),
   C("USD", "US Dollar", "$"),
   C("EUR", "Euro", "€"),
   C("GBP", "British Pound", "£"),
@@ -75,7 +77,7 @@ const COUNTRY: Record<string, string> = {
   AED: "AE", SAR: "SA", QAR: "QA",
 };
 
-/** The flag emoji for a currency: two regional-indicator letters built from its country code. Empty if unknown (SOL has none). */
+/** The flag emoji for a currency: two regional-indicator letters built from its country code. Empty if unknown (the wallet's own coin has none). */
 export function flagFor(code: string): string {
   const cc = COUNTRY[code.trim().toUpperCase()];
   return cc ? String.fromCodePoint(...[...cc].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65)) : "";

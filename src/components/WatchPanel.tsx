@@ -7,19 +7,22 @@ import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, Pill, StatTile, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
+import { ChainIcon } from "@/components/kit/ChainIcon";
+import { Marquee } from "@/components/kit/Marquee";
 import { WatchSkeleton } from "@/components/skeletons";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useFigure, useMoney, useSettings, useSolUsd } from "@/components/SettingsProvider";
+import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { useMe } from "@/components/useMe";
 import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
-import { shortMint } from "@/lib/format.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { ArrowDownRight, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
-import { solAndUsdc, walletSol } from "@/lib/displayMoney.ts";
+import { ArrowDownRight, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
+import { addressUrl, chainOf } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { WalletOptions } from "@/components/WalletOptions";
@@ -118,7 +121,7 @@ export function WatchPanel() {
   // has stored, every minute while it is in view, or every few seconds while a wallet is being read for the first time. Syncing is the server's job (the scheduler, and
   // Helius when a wallet trades); the Sync button forces a check.
   const signedIn = me !== undefined && me !== null;
-  const reading = (data?.watches ?? []).some((w) => w.checkedAt === null);
+  const reading = (data?.watches ?? []).some((w) => w.checkedAt === null && !w.lastError);
   useEffect(() => {
     if (!signedIn) return;
     let alive = true;
@@ -288,6 +291,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const [rulesOpen, setRulesOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
   async function saveName() {
     setRenaming(false);
     await fetch("/api/watch/rename", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: watch.id, name: draft }) });
@@ -299,19 +303,22 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const on = rulesOn(watch.rules);
   const fmt = useMoney();
   const figure = useFigure();
-  const solUsd = useSolUsd();
-  /** SOL and USDC together. */
-  const balance = walletSol(watch.solBalance, watch.usdcBalance, solUsd);
-  /** The whole portfolio: what the wallet holds in SOL and USDC, plus its tokens. */
+  const nativeUsd = useNativeUsd();
+  /** The wallet's own coin and its stablecoins together, in its own coin. */
+  const balance = walletValue(watch.nativeBalance, watch.stableBalance, nativeUsd(watch.unit));
+  /** The whole portfolio: what the wallet holds in its own coin and stablecoins, plus its tokens. */
   const portfolio = balance === null ? null : balance + watch.view.reduce((sum, v) => sum + (v.value ?? 0), 0);
-  const portfolioFigure = figure(portfolio ?? 0);
+  const portfolioFigure = figure(portfolio ?? 0, watch.unit);
   const { settings } = useSettings();
-  // With USDC in the wallet, the small SOL line says how much of it is USDC.
-  const portfolioSub = (settings.second === "SOL" && !settings.hideBalances && portfolio !== null ? solAndUsdc(portfolio, watch.usdcBalance, solUsd) : null) ?? portfolioFigure.sub;
+  // With stablecoins in the wallet, the small line under the figure says how much of it is stablecoins.
+  const portfolioSub = (settings.second === NATIVE && !settings.hideBalances && portfolio !== null ? nativeAndStable(portfolio, watch.stableBalance, nativeUsd(watch.unit), watch.unit) : null) ?? portfolioFigure.sub;
   const [pnlRange] = usePnlRange();
   const pnlValue = watch.pnl[pnlRange];
-  const pnlFigure = figure(pnlValue);
+  const pnlFigure = figure(pnlValue, watch.unit);
   const coinsValue = watch.view.reduce((sum, p) => sum + (p.value ?? 0), 0);
+  /** The chain this wallet is on, and where to look it up (null when that chain has no explorer yet). */
+  const chain = chainOf(watch.chain);
+  const explorer = addressUrl(chain, watch.wallet);
 
   function copy() {
     void navigator.clipboard?.writeText(watch.wallet).then(() => {
@@ -345,77 +352,104 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                 </form>
               ) : (
                 <>
-                  <h2 className="max-w-full shrink-0 truncate whitespace-nowrap font-heading text-xl font-bold tracking-tight" title={watch.wallet}>
-                    {walletLabel(watch)}
-                  </h2>
+                  <TooltipProvider delayDuration={100}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={copy}
+                          className="max-w-full shrink-0 truncate whitespace-nowrap text-left font-heading text-xl font-bold tracking-tight underline-offset-4 hover:underline focus-visible:underline"
+                          title={watch.name ? undefined : watch.wallet}
+                        >
+                          {walletLabel(watch)}
+                        </button>
+                      </TooltipTrigger>
+                      {watch.name && <TooltipContent side="top">{watch.wallet} (click to copy)</TooltipContent>}
+                    </Tooltip>
+                  </TooltipProvider>
                   <button type="button" onClick={() => { setDraft(watch.name); setRenaming(true); }} aria-label={watch.name ? "Rename this wallet" : "Name this wallet"} title={watch.name ? "Rename" : "Name this wallet"} className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
                     <Pencil className="size-4" aria-hidden />
                   </button>
                 </>
               )}
+              {/* Which chain this wallet is on, since watches on different chains sit side by side. */}
+              <TooltipProvider delayDuration={100}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span role="img" aria-label={`${chain.label} chain`} className="grid size-7 shrink-0 place-items-center">
+                      <ChainIcon chain={watch.chain} className="size-4" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">{chain.label}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <button type="button" onClick={copy} aria-label="Copy the address" className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
                 {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               </button>
-              <a href={`https://solscan.io/account/${watch.wallet}`} target="_blank" rel="noreferrer" aria-label="Open on Solscan" className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
-                <ExternalLink className="size-4" aria-hidden />
-              </a>
+              {explorer && (
+                <a href={explorer} target="_blank" rel="noreferrer" aria-label={`Open on ${chain.label} explorer`} title={`Open on ${chain.label} explorer`} className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
+                  <ExternalLink className="size-4" aria-hidden />
+                </a>
+              )}
             </div>
-            {watch.name && <p className="text-xs text-muted-foreground">{shortMint(watch.wallet)}</p>}
             {shut && (
               <p className="text-xs text-muted-foreground sm:hidden">
-                {portfolio === null ? "Not read" : fmt(portfolio)} &middot; {on} of {RULES_TOTAL} rules
+                {portfolio === null ? "Not read" : fmt(portfolio, watch.unit)}
               </p>
             )}
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              {first ? (
-                <>
-                  <MarkLoader className="size-3.5 text-primary" /> Reading this wallet for the first time. This can take up to a minute.
-                </>
+            <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+              {watch.lastError ? (
+                <span className="size-2 shrink-0 bg-destructive" aria-hidden />
+              ) : first ? (
+                <MarkLoader className="size-3.5 shrink-0 text-primary" />
               ) : (
-                <>
-                  <span className="size-2 bg-primary" aria-hidden /> Synced {ago(watch.checkedAt!, now)}
-                </>
+                <span className="size-2 shrink-0 bg-primary" aria-hidden />
               )}
-            </p>
+              <Marquee onHover className="min-w-0 flex-1">
+                <span className={watch.lastError ? "font-medium text-destructive" : undefined}>
+                  {watch.lastError ?? (first ? "Reading this wallet for the first time. This can take up to a minute." : `Synced ${ago(watch.checkedAt!, now)}`)}
+                </span>
+              </Marquee>
+            </div>
           </div>
         </div>
-        {!shut && (
-          <div className="order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-2 sm:order-none sm:w-auto">
-          <Link href={`/trades?wallet=${watch.id}`} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground transition-colors hover:text-primary">
-            <ArrowLeftRight className="size-4" aria-hidden /> Trades
-          </Link>
-          <a href={recapUrl(watch.wallet)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground transition-colors hover:text-primary">
-            <Clapperboard className="size-4" aria-hidden /> Recap
-            <span className="sr-only">(opens Replay in a new tab)</span>
-          </a>
-          <button type="button" onClick={onCheck} disabled={checking} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground hover:text-primary disabled:opacity-60">
-            {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4" aria-hidden />} {checking && !first ? "Syncing" : "Sync"}
-          </button>
-          <TooltipProvider delayDuration={100}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button type="button" onClick={() => setConfirming(true)} aria-label="Stop watching this wallet" className="grid size-8 shrink-0 place-items-center border border-destructive/40 text-destructive transition-colors hover:border-destructive hover:bg-destructive/10">
-                  <Trash2 className="size-4" aria-hidden />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="top">Stop watching</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          </div>
-        )}
+        {/* All the wallet's actions live in a kebab menu so the header stays clean. */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           {shut && (
             <span className="hidden text-sm text-muted-foreground sm:block">
-              {portfolio === null ? "Not read" : fmt(portfolio)} &middot; {on} of {RULES_TOTAL} rules
+              {portfolio === null ? "Not read" : fmt(portfolio, watch.unit)}
             </span>
           )}
-          {onHide && (
-            <button type="button" onClick={onHide} aria-label={hidden ? "Unhide this wallet" : "Hide this wallet"} title={hidden ? "Unhide" : "Hide"} className="grid size-9 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-              {hidden ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
-            </button>
-          )}
+          <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+            <PopoverTrigger asChild>
+              <button type="button" aria-label="Wallet actions" title="More" className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+                <MoreHorizontal className="size-4" aria-hidden />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-56 p-1">
+              <Link href={`/trades?wallet=${watch.id}`} onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
+                <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trades
+              </Link>
+              <a href={recapUrl(watch.wallet)} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
+                <Clapperboard className="size-4 shrink-0" aria-hidden /> Recap
+                <span className="sr-only">(opens Replay in a new tab)</span>
+              </a>
+              <button type="button" onClick={() => { setMenuOpen(false); onCheck(); }} disabled={checking} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary disabled:opacity-60 focus-visible:outline-none focus-visible:bg-secondary">
+                {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4 shrink-0" aria-hidden />} {checking && !first ? "Syncing" : "Sync"}
+              </button>
+              {onHide && (
+                <button type="button" onClick={() => { setMenuOpen(false); onHide(); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
+                  {hidden ? <Eye className="size-4 shrink-0" aria-hidden /> : <EyeOff className="size-4 shrink-0" aria-hidden />} {hidden ? "Unhide" : "Hide"}
+                </button>
+              )}
+              <div className="my-1 h-px bg-border" role="separator" />
+              <button type="button" onClick={() => { setMenuOpen(false); setConfirming(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:bg-destructive/10">
+                <Trash2 className="size-4 shrink-0" aria-hidden /> Stop watching
+              </button>
+            </PopoverContent>
+          </Popover>
           {stacked && (
-            <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? "Collapse this wallet" : "Expand this wallet"} title={open ? "Collapse" : "Expand"} className="grid size-9 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+            <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? "Collapse this wallet" : "Expand this wallet"} title={open ? "Collapse" : "Expand"} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
               {open ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
             </button>
           )}
@@ -427,9 +461,9 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
         <div className="-m-1 overflow-hidden p-1">
           <div className="flex flex-col gap-6 pt-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" loading={first || checking} value={portfolio === null ? (first ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue)} in tokens` : null].filter(Boolean).join(" · ") || undefined} />
+        <StatTile icon={Wallet} label="Portfolio" loading={first || checking} value={portfolio === null ? (first ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue, watch.unit)} in tokens` : null].filter(Boolean).join(" · ") || undefined} />
         <StatTile icon={Target} label="P&L" action={<PnlToggle />} loading={first || checking} hint={first ? undefined : (pnlFigure.sub ?? undefined)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
-        <StatTile icon={Layers} label="Open positions" value={watch.view.length} />
+        <StatTile icon={Layers} label="Open positions" value={watch.view.length} href={`/trades?wallet=${watch.id}`} />
         <StatTile icon={ShieldAlert} label="Rules on" value={`${on} of ${RULES_TOTAL}`} />
       </div>
 

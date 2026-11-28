@@ -10,7 +10,7 @@ import { AlertList } from "@/components/AlertsPanel";
 import { CyclingIcon } from "@/components/kit/CyclingIcon";
 import { EmptyState, Pill, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
-import { useFigure, useMoney, useSettings, useSolUsd } from "@/components/SettingsProvider";
+import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PositionRows } from "@/components/PositionRows";
 import { SyncButton } from "@/components/SyncButton";
@@ -22,7 +22,8 @@ import { ago } from "@/lib/ago.ts";
 import type { Agent } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 import { pushToast } from "@/lib/toasts.ts";
-import { solAndUsdc, walletSol } from "@/lib/displayMoney.ts";
+import { NATIVE, nativeAndStable, usdWorth, walletValue } from "@/lib/displayMoney.ts";
+import type { Unit } from "@/lib/cotrader/rules.ts";
 
 /** The person's CoTraders, or null until they are known. */
 function useAgents(signedIn: boolean): Agent[] | null {
@@ -171,21 +172,29 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const fmt = useMoney();
   const figure = useFigure();
   const [pnlRange] = usePnlRange();
-  const { settings } = useSettings();
-  const solUsd = useSolUsd();
+  const { settings, rates } = useSettings();
+  const nativeUsd = useNativeUsd();
   const hasWallets = data.watches.length > 0;
   const positions = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit })));
   const sameUnit = data.watches.every((w) => w.unit === data.watches[0].unit);
+  // The totals are shown in the one unit they share, or in dollars when the wallets count in different coins (there is no adding SOL to ETH).
+  const unit: Unit = hasWallets && sameUnit ? data.watches[0].unit : "USD";
+  const toUnit = (amount: number, from: Unit): number | null => (unit === from ? amount : usdWorth(amount, from, rates));
   const lastChecked = data.watches.reduce<number | null>((m, w) => (w.checkedAt === null ? m : Math.max(m ?? 0, w.checkedAt)), null);
   const alertsToday = data.alerts.filter((a) => now - a.at < 86_400).length;
-  const balances = data.watches.map((w) => walletSol(w.solBalance, w.usdcBalance, solUsd)).filter((b): b is number => b !== null);
+  const balances = data.watches
+    .map((w) => {
+      const v = walletValue(w.nativeBalance, w.stableBalance, nativeUsd(w.unit));
+      return v === null ? null : toUnit(v, w.unit);
+    })
+    .filter((b): b is number => b !== null);
   const balance = balances.reduce((a, b) => a + b, 0);
   const pnl = data.watches.reduce((sum, w) => sum + w.pnl[pnlRange], 0);
-  const pnlFigure = figure(pnl);
-  const coins = positions.reduce((sum, p) => sum + (p.value ?? 0), 0);
-  const portfolioFigure = figure(balance + coins);
-  const usdc = data.watches.reduce((sum, w) => sum + (w.usdcBalance ?? 0), 0);
-  const portfolioSub = (settings.second === "SOL" && !settings.hideBalances ? solAndUsdc(balance + coins, usdc, solUsd) : null) ?? portfolioFigure.sub;
+  const pnlFigure = figure(pnl, unit);
+  const coins = positions.reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
+  const portfolioFigure = figure(balance + coins, unit);
+  const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
+  const portfolioSub = (sameUnit && unit !== "USD" && settings.second === NATIVE && !settings.hideBalances ? nativeAndStable(balance + coins, stable, nativeUsd(unit), unit) : null) ?? portfolioFigure.sub;
 
   const ADD = "Add a wallet to see it";
   return (
@@ -193,7 +202,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" href="/wallets" loading={hasWallets && lastChecked === null} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null ? DASHES : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [portfolioSub, coins > 0 ? `${fmt(coins)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Wallet} label="Portfolio" href="/wallets" loading={hasWallets && lastChecked === null} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null ? DASHES : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
         <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} loading={hasWallets && lastChecked === null} value={!hasWallets || lastChecked === null ? DASHES : sameUnit ? pnlFigure.main : "Mixed units"} tone={!hasWallets || !sameUnit || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [pnlFigure.sub, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
         <StatTile icon={Layers} label="Open positions" href="/trades" value={hasWallets ? positions.length : DASHES} hint={hasWallets ? undefined : ADD} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} />
         <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />

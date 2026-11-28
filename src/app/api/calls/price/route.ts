@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPriceLookup } from "@/lib/prices/live.ts";
+import { chainOf, DEFAULT_CHAIN } from "@/lib/chain/chains.ts";
 import { priceCalls } from "@/lib/trade/price.ts";
 import { isSolanaAddress } from "@/lib/trade/telegram.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
@@ -44,7 +45,9 @@ export async function POST(request: Request) {
 
   try {
     const deadline = Date.now() + BUDGET_MS;
-    const results = await priceCalls(calls, { prices: getPriceLookup(), now: () => now, outOfTime: () => Date.now() > deadline });
+    const lookup = getPriceLookup();
+    const chain = chainOf(DEFAULT_CHAIN); // the calls scored here are coin addresses, which are Solana ones
+    const results = await priceCalls(calls, { prices: (mint, from, now) => lookup(chain, mint, from, now), now: () => now, outOfTime: () => Date.now() > deadline });
     return NextResponse.json({ results }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     console.error("trade calls price failed:", e instanceof Error ? e.message : "unknown error");

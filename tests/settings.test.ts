@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HIDDEN, showMoney, type Rates } from "../src/lib/displayMoney.ts";
+import { HIDDEN, NATIVE, nativeAndStable, showFigure, showMoney, walletValue, type Rates } from "../src/lib/displayMoney.ts";
 import { currencyByCode, filterCurrencies, flagFor } from "../src/lib/currencies.ts";
 import { DEFAULT_SETTINGS, FADE_MAX, FADE_MIN, parseSettings, resolveTheme } from "../src/lib/settings.ts";
 
-const rates: Rates = { solUsd: 200, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150, KRW: 1400 } };
+const rates: Rates = { native: { SOL: 200 }, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150, KRW: 1400 } };
 
 test("stored settings are read back, and anything unknown falls back to the defaults", () => {
   assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(parseSettings("not json"), DEFAULT_SETTINGS);
-  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, fadePinned: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, fadePinned: true, fadeOpacity: 40 });
+  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true, fadeOpacity: 40 });
   assert.equal(parseSettings(JSON.stringify({ chatButton: false })).fadePinned, true); // on unless turned off
   assert.equal(parseSettings(JSON.stringify({ fadePinned: false })).fadePinned, false);
   assert.deepEqual([DEFAULT_SETTINGS.fadePinned, DEFAULT_SETTINGS.fadeOpacity], [true, 40]);
-  assert.equal(parseSettings(JSON.stringify({ currency: "SOL" })).chatButton, true);
+  assert.equal(parseSettings(JSON.stringify({ currency: NATIVE })).chatButton, true);
   assert.deepEqual(parseSettings(JSON.stringify({ theme: "neon", currency: "XXX", hideBalances: "yes" })), DEFAULT_SETTINGS);
-  assert.equal(parseSettings(JSON.stringify({ currency: "SOL" })).currency, "SOL");
+  assert.equal(parseSettings(JSON.stringify({ currency: NATIVE })).currency, NATIVE);
   assert.equal(parseSettings(JSON.stringify({ second: "NONE" })).second, "NONE");
   assert.equal(parseSettings(JSON.stringify({ second: "XXX" })).second, DEFAULT_SETTINGS.second);
 });
@@ -36,35 +36,35 @@ test("the system theme follows the device, the others are taken as they are", ()
   assert.equal(resolveTheme("light", false), "light");
 });
 
-test("SOL stays SOL, and a currency is the amount times the dollar price times that currency's rate", () => {
-  assert.equal(showMoney(1.5, { currency: "SOL", rates }), "1.50 SOL");
-  assert.equal(showMoney(1.5, { currency: "USD", rates }), "$300.00");
-  assert.equal(showMoney(1.5, { currency: "NGN", rates }), "₦450,000");
-  assert.equal(showMoney(-0.5, { currency: "USD", rates }), "-$100.00");
-  assert.equal(showMoney(0.0005, { currency: "USD", rates }), "$0.10");
-  assert.equal(showMoney(0.00001, { currency: "USD", rates }), "$0.002");
-  assert.equal(showMoney(2, { currency: "JPY", rates }), "¥60,000");
+test("a wallet's own coin stays in that coin, and a currency is the amount times the coin's dollar price times that currency's rate", () => {
+  assert.equal(showMoney(1.5, { unit: "SOL", currency: NATIVE, rates }), "1.50 SOL");
+  assert.equal(showMoney(1.5, { unit: "SOL", currency: "USD", rates }), "$300.00");
+  assert.equal(showMoney(1.5, { unit: "SOL", currency: "NGN", rates }), "₦450,000");
+  assert.equal(showMoney(-0.5, { unit: "SOL", currency: "USD", rates }), "-$100.00");
+  assert.equal(showMoney(0.0005, { unit: "SOL", currency: "USD", rates }), "$0.10");
+  assert.equal(showMoney(0.00001, { unit: "SOL", currency: "USD", rates }), "$0.002");
+  assert.equal(showMoney(2, { unit: "SOL", currency: "JPY", rates }), "¥60,000");
 });
 
-test("without rates, or for a currency with no rate, the amount stays in SOL rather than showing a wrong number", () => {
-  assert.equal(showMoney(1.5, { currency: "NGN", rates: null }), "1.50 SOL");
-  assert.equal(showMoney(1.5, { currency: "GBP", rates }), "1.50 SOL");
-  assert.equal(showMoney(1.5, { currency: "USD", rates: { solUsd: 0, perUsd: {} } }), "1.50 SOL");
+test("without rates, or for a currency with no rate, the amount stays in the coin rather than showing a wrong number", () => {
+  assert.equal(showMoney(1.5, { unit: "SOL", currency: "NGN", rates: null }), "1.50 SOL");
+  assert.equal(showMoney(1.5, { unit: "SOL", currency: "GBP", rates }), "1.50 SOL");
+  assert.equal(showMoney(1.5, { unit: "SOL", currency: "USD", rates: { native: { SOL: 0 }, perUsd: {} } }), "1.50 SOL");
 });
 
 test("hiding balances shows dots whatever the currency", () => {
-  assert.equal(showMoney(1.5, { currency: "USD", rates, hide: true }), HIDDEN);
-  assert.equal(showMoney(1.5, { currency: "SOL", rates: null, hide: true }), HIDDEN);
+  assert.equal(showMoney(1.5, { unit: "SOL", currency: "USD", rates, hide: true }), HIDDEN);
+  assert.equal(showMoney(1.5, { unit: "SOL", currency: NATIVE, rates: null, hide: true }), HIDDEN);
 });
 
 test("a currency with no minor unit is shown whole, and the others keep their cents", () => {
-  assert.equal(showMoney(1, { currency: "KRW", rates }), "₩280,000");
-  assert.equal(showMoney(0.0001, { currency: "KRW", rates }), "₩28");
-  assert.equal(showMoney(1, { currency: "EUR", rates }), "€180.00");
+  assert.equal(showMoney(1, { unit: "SOL", currency: "KRW", rates }), "₩280,000");
+  assert.equal(showMoney(0.0001, { unit: "SOL", currency: "KRW", rates }), "₩28");
+  assert.equal(showMoney(1, { unit: "SOL", currency: "EUR", rates }), "€180.00");
 });
 
 test("currencies are found by code, name, symbol or the start of a word, and each has its flag", () => {
-  assert.equal(filterCurrencies("")[0].code, "SOL");
+  assert.equal(filterCurrencies("")[0].code, NATIVE);
   assert.equal(filterCurrencies("ngn")[0].code, "NGN");
   assert.equal(filterCurrencies("naira")[0].code, "NGN");
   assert.equal(filterCurrencies("₦")[0].code, "NGN");
@@ -72,7 +72,7 @@ test("currencies are found by code, name, symbol or the start of a word, and eac
   assert.deepEqual(filterCurrencies("zzzz"), []);
   assert.equal(flagFor("NGN"), "🇳🇬");
   assert.equal(flagFor("eur"), "🇪🇺");
-  assert.equal(flagFor("SOL"), "");
+  assert.equal(flagFor(NATIVE), "");
   assert.equal(currencyByCode("usd")?.name, "US Dollar");
   assert.equal(currencyByCode("XXX"), undefined);
 });
@@ -87,29 +87,27 @@ test("the pop-up and sound settings default to on at a moderate volume, and a vo
   assert.equal(parseSettings(JSON.stringify({ sound: false })).sound, false);
 });
 
-import { showFigure, solAndUsdc, walletSol } from "../src/lib/displayMoney.ts";
-
 test("a figure has a big line and a small one under it, unsigned, and never repeats itself", () => {
-  assert.deepEqual(showFigure(1.5, { currency: "USD", second: "SOL", rates }), { main: "$300.00", sub: "1.50 SOL" });
-  assert.deepEqual(showFigure(-0.5, { currency: "USD", second: "SOL", rates }), { main: "-$100.00", sub: "0.50 SOL" });
-  assert.deepEqual(showFigure(1.5, { currency: "SOL", second: "USD", rates }), { main: "1.50 SOL", sub: "\u2248$300.00" });
-  assert.equal(showFigure(1.5, { currency: "USD", second: "USD", rates }).sub, null);
-  assert.equal(showFigure(1.5, { currency: "USD", second: "NONE", rates }).sub, null);
-  assert.equal(showFigure(1.5, { currency: "USD", second: "SOL", rates, hide: true }).sub, null);
-  assert.equal(showFigure(1.5, { currency: "SOL", second: "USD", rates: null }).sub, null); // no rates yet: no line, rather than a wrong one
+  assert.deepEqual(showFigure(1.5, { unit: "SOL", currency: "USD", second: NATIVE, rates }), { main: "$300.00", sub: "1.50 SOL" });
+  assert.deepEqual(showFigure(-0.5, { unit: "SOL", currency: "USD", second: NATIVE, rates }), { main: "-$100.00", sub: "0.50 SOL" });
+  assert.deepEqual(showFigure(1.5, { unit: "SOL", currency: NATIVE, second: "USD", rates }), { main: "1.50 SOL", sub: "\u2248$300.00" });
+  assert.equal(showFigure(1.5, { unit: "SOL", currency: "USD", second: "USD", rates }).sub, null);
+  assert.equal(showFigure(1.5, { unit: "SOL", currency: "USD", second: "NONE", rates }).sub, null);
+  assert.equal(showFigure(1.5, { unit: "SOL", currency: "USD", second: NATIVE, rates, hide: true }).sub, null);
+  assert.equal(showFigure(1.5, { unit: "SOL", currency: NATIVE, second: "USD", rates: null }).sub, null); // no rates yet: no line, rather than a wrong one
 });
 
-test("a wallet's balance counts its USDC as well as its SOL", () => {
-  assert.equal(walletSol(2, 400, 200), 4); // 400 dollars at 200 dollars a SOL is 2 SOL
-  assert.equal(walletSol(2, null, 200), 2);
-  assert.equal(walletSol(null, 400, 200), 2);
-  assert.equal(walletSol(2, 400, null), 2); // no price: the dollars cannot be counted yet
-  assert.equal(walletSol(null, null, 200), null);
+test("a wallet's balance counts its stablecoins as well as its own coin", () => {
+  assert.equal(walletValue(2, 400, 200), 4); // 400 dollars at 200 dollars a SOL is 2 SOL
+  assert.equal(walletValue(2, null, 200), 2);
+  assert.equal(walletValue(null, 400, 200), 2);
+  assert.equal(walletValue(2, 400, null), 2); // no price: the dollars cannot be counted yet
+  assert.equal(walletValue(null, null, 200), null);
 });
 
-test("the small SOL line splits out the USDC when there is some", () => {
-  assert.equal(solAndUsdc(4, 400, 200), "2.00 SOL, 400.00 USDC"); // 400 dollars is 2 of the 4 SOL
-  assert.equal(solAndUsdc(4, 0, 200), null);
-  assert.equal(solAndUsdc(4, null, 200), null);
-  assert.equal(solAndUsdc(4, 400, null), null);
+test("the small line splits out the stablecoins when there are some", () => {
+  assert.equal(nativeAndStable(4, 400, 200, "SOL"), "2.00 SOL, $400.00 stablecoins"); // 400 dollars is 2 of the 4 SOL
+  assert.equal(nativeAndStable(4, 0, 200, "SOL"), null);
+  assert.equal(nativeAndStable(4, null, 200, "SOL"), null);
+  assert.equal(nativeAndStable(4, 400, null, "SOL"), null);
 });

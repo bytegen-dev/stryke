@@ -17,7 +17,7 @@ import { memoryPostgres } from "./helpers/pg.ts";
 
 const MINT = "So11111111111111111111111111111111111111112";
 const watch = (over: Partial<Watch> = {}): Watch => ({
-  id: "watch_1", accountId: "acc", wallet: "Wallet11111111111111111111111111111111111111", name: "Main", unit: "SOL", rules: { stopAlertPct: 30 }, state: { trades: [], receives: [], newestSig: null, checkedAt: 1_700_000_000, solBalance: 1.5, usdcBalance: 20 },
+  id: "watch_1", accountId: "acc", chain: "solana", wallet: "Wallet11111111111111111111111111111111111111", name: "Main", unit: "SOL", rules: { stopAlertPct: 30 }, state: { trades: [], receives: [], newestSig: null, checkedAt: 1_700_000_000, nativeBalance: 1.5, stableBalance: 20 },
   memory: { positions: {}, day: null }, view: [{ mint: MINT, tokens: 100, cost: 1, openedAt: 1_699_990_000, free: false, value: 1.5, gainPct: 50 }], resultToday: 0.2, utcOffsetMinutes: 0, createdAt: 1, ...over,
 });
 const ctx = (over: Partial<ToolContext> = {}): ToolContext => ({ watches: [watch()], alerts: [], names: async () => ({ [MINT]: { name: "Wrapped SOL", symbol: "SOL" } }), ...over });
@@ -60,7 +60,7 @@ test("list_wallets tells what the app has stored, and nothing about other accoun
   const out = JSON.parse(await runTool("list_wallets", {}, ctx()));
   assert.equal(out.length, 1);
   assert.equal(out[0].wallet, "Main");
-  assert.equal(out[0].sol_balance, 1.5);
+  assert.equal(out[0].native_balance, 1.5);
   assert.equal(out[0].open_positions, 1);
   assert.equal(out[0].last_synced, "2023-11-14T22:13:20.000Z");
 });

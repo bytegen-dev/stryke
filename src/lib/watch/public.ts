@@ -1,3 +1,4 @@
+import type { ChainId } from "../chain/chains.ts";
 import { pnlRanges, type PnlRange } from "./pnl.ts";
 import type { Rules } from "../cotrader/rules.ts";
 import type { PositionView, Watch } from "./types.ts";
@@ -5,6 +6,8 @@ import type { PositionView, Watch } from "./types.ts";
 /** What the page is told about a watch: no stored trades and no engine memory, just what it shows. */
 export interface PublicWatch {
   id: string;
+  /** The chain this wallet is watched on. */
+  chain: ChainId;
   wallet: string;
   /** What the person calls it; empty when unnamed. */
   name: string;
@@ -18,10 +21,12 @@ export interface PublicWatch {
   checkedAt: number | null;
   /** When the wallet last traded or received something (seconds since 1970), or null if nothing has been read. */
   lastActivityAt: number | null;
-  /** The wallet's SOL balance at the last check that could read it, or null. */
-  solBalance: number | null;
-  /** The wallet's USDC, in dollars, or null when it could not be read. */
-  usdcBalance: number | null;
+  /** The wallet's balance of the chain's own coin at the last check that could read it, or null. */
+  nativeBalance: number | null;
+  /** The wallet's stablecoins, in dollars, or null when it could not be read. */
+  stableBalance: number | null;
+  /** Why the last check could not finish, or null when it finished (or none has run yet). */
+  lastError: string | null;
 }
 
 const lastActivity = (w: Watch): number | null => {
@@ -33,4 +38,4 @@ const lastActivity = (w: Watch): number | null => {
  * What a screen is told about a watch. Everything in it is a function of what was stored at the last sync, the P&L windows included: they end at the time of that sync, not
  * at the time of the request (there is no time argument, so `list.map(toPublic)` cannot pass an index in its place), so every screen shows the same figures for a wallet until the next sync, and a figure never moves just because time passed.
  */
-export const toPublic = (w: Watch): PublicWatch => ({ id: w.id, wallet: w.wallet, name: w.name, unit: w.unit, rules: w.rules, view: w.view, resultToday: w.resultToday, pnl: pnlRanges(w.state?.trades ?? [], w.state?.receives ?? [], w.view, w.state?.checkedAt ?? Math.floor(Date.now() / 1000)), checkedAt: w.state?.checkedAt ?? null, lastActivityAt: lastActivity(w), solBalance: w.state?.solBalance ?? null, usdcBalance: w.state?.usdcBalance ?? null });
+export const toPublic = (w: Watch): PublicWatch => ({ id: w.id, chain: w.chain, wallet: w.wallet, name: w.name, unit: w.unit, rules: w.rules, view: w.view, resultToday: w.resultToday, pnl: pnlRanges(w.state?.trades ?? [], w.state?.receives ?? [], w.view, w.state?.checkedAt ?? Math.floor(Date.now() / 1000)), checkedAt: w.state?.checkedAt ?? null, lastActivityAt: lastActivity(w), nativeBalance: w.state?.nativeBalance ?? null, stableBalance: w.state?.stableBalance ?? null, lastError: w.state?.lastError ?? null });

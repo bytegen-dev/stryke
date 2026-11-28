@@ -1,9 +1,9 @@
+import type { Chain } from "../chain/chains.ts";
 import { fetchRetry, isLimitError, makeLimiter, NetError, saysLimit, type Fetch, type Sleep } from "./net.ts";
-import { priceAt } from "./candles.ts";
 import type { Candle } from "./types.ts";
 
 /**
- * Price history for a token, in dollars, from Birdeye first and GeckoTerminal as the fallback.
+ * Price history for a token, in dollars, from Birdeye first and GeckoTerminal as the fallback, on whichever chain the token is on.
  *
  * Both are free-tier APIs with tight limits (Birdeye about 1 request a second, GeckoTerminal about 30 a minute), so each has its
  * own limiter, and a token costs one call (two for GeckoTerminal, which has to find the pool first). The candle size is chosen
@@ -20,8 +20,11 @@ export interface PriceSeries {
   source: string;
 }
 
-/** A way to get a token's candles from `fromTime` to `nowTime` (seconds). Null means "no price history for this token". Throws when the provider itself failed. */
-export type CandleProvider = (mint: string, fromTime: number, nowTime: number) => Promise<Candle[] | null>;
+/**
+ * A way to get a token's candles on a chain, from `fromTime` to `nowTime` (seconds). Null means "no price history for this token", or a chain the
+ * provider does not index. Throws when the provider itself failed.
+ */
+export type CandleProvider = (chain: Chain, mint: string, fromTime: number, nowTime: number) => Promise<Candle[] | null>;
 
 /* ------------------------------ Birdeye ------------------------------ */
 
@@ -70,16 +73,18 @@ export interface ProviderDeps {
 export function birdeyeProvider(apiKey: string, deps: ProviderDeps = {}, minGapMs = 1100): CandleProvider {
   const fetchImpl: Fetch = deps.fetchImpl ?? ((u, i) => fetch(u, i));
   const limited = makeLimiter(minGapMs, deps.sleep, deps.now);
-  return (mint, fromTime, nowTime) =>
-    limited(async () => {
+  return (chain, mint, fromTime, nowTime) => {
+    if (!chain.dexScreener) return Promise.resolve(null); // Birdeye does not index this chain
+    return limited(async () => {
       const step = birdeyeStep(nowTime - fromTime);
       const url = `https://public-api.birdeye.so/defi/ohlcv?address=${encodeURIComponent(mint)}&type=${step.type}&time_from=${Math.floor(fromTime - step.seconds)}&time_to=${Math.floor(nowTime)}`;
-      const res = await fetchRetry(fetchImpl, url, { headers: { "X-API-KEY": apiKey, "x-chain": "solana", accept: "application/json" } }, { sleep: deps.sleep });
+      const res = await fetchRetry(fetchImpl, url, { headers: { "X-API-KEY": apiKey, "x-chain": chain.dexScreener!, accept: "application/json" } }, { sleep: deps.sleep });
       if (res.status === 404) return null;
       if (!res.ok) throw new NetError(res.status, "public-api.birdeye.so", saysLimit(await res.text().catch(() => "")));
       const candles = parseBirdeye(await res.json());
       return candles && candles.length ? candles : null;
     });
+  };
 }
 
 /* --------------------------- GeckoTerminal --------------------------- */
@@ -104,16 +109,18 @@ interface GtPoolRow {
 }
 
 /** The pool with the most trading in the last day, and whether the token is the pool's base or quote asset (the price call must say which). */
-export function pickPool(json: unknown, mint: string): { address: string; side: "base" | "quote" } | null {
+export function pickPool(json: unknown, mint: string, network = "solana"): { address: string; side: "base" | "quote" } | null {
   const rows = (json as { data?: GtPoolRow[] } | null)?.data;
   if (!Array.isArray(rows)) return null;
+  const prefix = `${network}_`;
   let best: { address: string; side: "base" | "quote"; vol: number } | null = null;
   for (const r of rows) {
     const address = r.attributes?.address;
     if (!address) continue;
     const vol = Number(r.attributes?.volume_usd?.h24) || 0;
     if (best && vol <= best.vol) continue;
-    const base = r.relationships?.base_token?.data?.id?.replace(/^solana_/, "");
+    const id = r.relationships?.base_token?.data?.id;
+    const base = typeof id === "string" && id.startsWith(prefix) ? id.slice(prefix.length) : id;
     best = { address, side: base === mint ? "base" : "quote", vol };
   }
   return best ? { address: best.address, side: best.side } : null;
@@ -136,11 +143,13 @@ export function geckoProvider(deps: ProviderDeps = {}, minGapMs = 2200): CandleP
     if (!res.ok) throw new NetError(res.status, "api.geckoterminal.com", saysLimit(await res.text().catch(() => "")));
     return res.json() as Promise<unknown>;
   };
-  return async (mint, fromTime, nowTime) => {
-    const pool = pickPool(await limited(() => get(`/networks/solana/tokens/${encodeURIComponent(mint)}/pools`)), mint);
+  return async (chain, mint, fromTime, nowTime) => {
+    if (!chain.gecko) return null; // GeckoTerminal does not index this chain
+    const network = chain.gecko;
+    const pool = pickPool(await limited(() => get(`/networks/${network}/tokens/${encodeURIComponent(mint)}/pools`)), mint, network);
     if (!pool) return null;
     const step = gtStep(nowTime - fromTime);
-    const json = await limited(() => get(`/networks/solana/pools/${pool.address}/ohlcv/${step.path}?aggregate=${step.aggregate}&limit=1000&currency=usd&token=${pool.side}&before_timestamp=${Math.floor(nowTime + step.seconds)}`));
+    const json = await limited(() => get(`/networks/${network}/pools/${pool.address}/ohlcv/${step.path}?aggregate=${step.aggregate}&limit=1000&currency=usd&token=${pool.side}&before_timestamp=${Math.floor(nowTime + step.seconds)}`));
     const candles = parseGtCandles(json);
     return candles && candles.length ? candles : null;
   };
@@ -150,10 +159,10 @@ export function geckoProvider(deps: ProviderDeps = {}, minGapMs = 2200): CandleP
 
 /** Tries each provider in turn: the first to return candles wins. A provider that fails or has nothing for the token is skipped. Null when none had it. */
 export function firstOf(providers: { name: string; get: CandleProvider }[], onLimit?: (provider: string) => void) {
-  return async (mint: string, fromTime: number, nowTime: number): Promise<PriceSeries | null> => {
+  return async (chain: Chain, mint: string, fromTime: number, nowTime: number): Promise<PriceSeries | null> => {
     for (const p of providers) {
       try {
-        const candles = await p.get(mint, fromTime, nowTime);
+        const candles = await p.get(chain, mint, fromTime, nowTime);
         if (candles && candles.length) return { candles, source: p.name };
       } catch (e) {
         /* this provider is down or limited: try the next; a limit is reported, so the page can say the system is busy */
@@ -187,8 +196,8 @@ export function parsePyth(json: unknown): Candle[] | null {
 export function pythProvider(apiKey: string, deps: ProviderDeps = {}, minGapMs = 1100): CandleProvider {
   const fetchImpl: Fetch = deps.fetchImpl ?? ((u, i) => fetch(u, i));
   const limited = makeLimiter(minGapMs, deps.sleep, deps.now);
-  return (mint, fromTime, nowTime) => {
-    if (mint !== SOL_MINT) return Promise.resolve(null);
+  return (chain, mint, fromTime, nowTime) => {
+    if (chain.kind !== "solana" || mint !== SOL_MINT) return Promise.resolve(null);
     return limited(async () => {
       const url = `https://pyth.dourolabs.app/v1/fixed_rate@200ms/history?symbol=${encodeURIComponent("Crypto.SOL/USD")}&resolution=1&from=${Math.floor(fromTime)}&to=${Math.floor(nowTime)}`;
       const res = await fetchRetry(fetchImpl, url, { headers: { authorization: `Bearer ${apiKey}`, accept: "application/json" } }, { sleep: deps.sleep });
@@ -201,31 +210,15 @@ export function pythProvider(apiKey: string, deps: ProviderDeps = {}, minGapMs =
 }
 
 /**
- * The SOL price in USD at a moment. One call covers an hour of minute candles, so every sale in the same hour shares it.
- * Null when no provider had the SOL price (the sale then cannot be valued).
- */
-export function solPriceAt(prices: (mint: string, from: number, now: number) => Promise<PriceSeries | null>, onSource?: (source: string | null) => void) {
-  const byHour = new Map<number, Promise<Candle[] | null>>();
-  return async (time: number): Promise<number | null> => {
-    const hour = Math.floor(time / 3600) * 3600;
-    if (!byHour.has(hour)) byHour.set(hour, prices(SOL_MINT, hour, hour + 3600).then((s) => (onSource?.(s?.source ?? null), s?.candles ?? null)));
-    const candles = await byHour.get(hour)!;
-    // A failed lookup is not remembered, so a hiccup does not poison that hour for everyone after.
-    if (!candles) byHour.delete(hour);
-    return candles ? priceAt(candles, time) : null;
-  };
-}
-
-/**
  * Shares price lookups between scans. Wallets trade the same coins, and the free tiers allow about one call a second, so a coin asked for
  * twice within a few minutes should cost one call: the second scan reuses the first one's candles, and two scans asking at the same
- * moment share one call.
+ * moment share one call. The same address on two chains is two coins, so the chain is part of what is kept.
  *
  * A saved series answers a request that starts no earlier than it did (it covers that stretch). A request that reaches further back is
  * fetched again, from the earlier time, and replaces it. A coin with no price history at all is remembered too, but for less time, so a
  * hiccup in both providers does not hide a coin for long. Nothing is saved when the lookup throws.
  */
-export function sharedPrices(inner: (mint: string, from: number, now: number) => Promise<PriceSeries | null>, opts: { ttlSeconds?: number; missSeconds?: number; maxEntries?: number; clock?: () => number } = {}) {
+export function sharedPrices(inner: (chain: Chain, mint: string, from: number, now: number) => Promise<PriceSeries | null>, opts: { ttlSeconds?: number; missSeconds?: number; maxEntries?: number; clock?: () => number } = {}) {
   const ttl = (opts.ttlSeconds ?? 300) * 1000;
   const miss = (opts.missSeconds ?? 60) * 1000;
   const max = opts.maxEntries ?? 500;
@@ -234,15 +227,16 @@ export function sharedPrices(inner: (mint: string, from: number, now: number) =>
 
   // `retry` is for someone asking again on purpose (the retry icon on a row): a coin remembered as not found is looked for again at once, instead of
   // answering "not found" for up to a minute more. A lookup still under way is joined, and a series that was found is still reused.
-  return function get(mint: string, from: number, now: number, retry = false): Promise<PriceSeries | null> {
-    const hit = entries.get(mint);
+  return function get(chain: Chain, mint: string, from: number, now: number, retry = false): Promise<PriceSeries | null> {
+    const key = `${chain.id}|${mint}`;
+    const hit = entries.get(key);
     if (hit && hit.from <= from) {
       // Still being fetched, or fetched recently enough (a coin that was not found is remembered for less time).
       if (!hit.settled || (hit.found ? clock() - hit.at < ttl : !retry && clock() - hit.at < miss)) return hit.promise;
     }
     const startFrom = hit && hit.from < from ? hit.from : from;
     const entry = { from: startFrom, at: clock(), settled: false, found: false, promise: null as unknown as Promise<PriceSeries | null> };
-    entry.promise = inner(mint, startFrom, now).then(
+    entry.promise = inner(chain, mint, startFrom, now).then(
       (series) => {
         entry.settled = true;
         entry.found = series !== null;
@@ -250,11 +244,11 @@ export function sharedPrices(inner: (mint: string, from: number, now: number) =>
         return series;
       },
       (e) => {
-        if (entries.get(mint) === entry) entries.delete(mint); // a failed lookup is not remembered
+        if (entries.get(key) === entry) entries.delete(key); // a failed lookup is not remembered
         throw e;
       },
     );
-    entries.set(mint, entry);
+    entries.set(key, entry);
     if (entries.size > max) entries.delete(entries.keys().next().value as string); // the oldest goes first
     return entry.promise;
   };

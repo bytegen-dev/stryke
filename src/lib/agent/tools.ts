@@ -32,12 +32,12 @@ const WALLET_PROP = { type: "string", description: "A wallet's id, address or th
 export const TOOLS: ToolDefinition[] = [
   {
     name: "list_wallets",
-    description: "The wallets the person is watching: name, address, SOL and USDC balance, how many positions are open, profit and loss over 24 hours, 7 days and 30 days, today's result, when it was last synced, and the rules set for it.",
+    description: "The wallets the person is watching: name, address, the chain it is on, its balance of that chain's own coin and of its stablecoins, how many positions are open, profit and loss over 24 hours, 7 days and 30 days, today's result, when it was last synced, and the rules set for it.",
     input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "get_positions",
-    description: "Open positions: for each token, the tokens held, what they cost and are worth now (in the wallet's unit, SOL), the gain in percent, and when the position was opened.",
+    description: "Open positions: for each token, the tokens held, what they cost and are worth now (in the wallet's unit), the gain in percent, and when the position was opened.",
     input_schema: { type: "object", properties: { wallet: WALLET_PROP }, additionalProperties: false },
   },
   {
@@ -82,9 +82,10 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         return {
           wallet: label(w),
           address: w.wallet,
+          chain: w.chain,
           unit: w.unit,
-          sol_balance: round(p.solBalance),
-          usdc_balance: round(p.usdcBalance, 2),
+          native_balance: round(p.nativeBalance),
+          stable_balance: round(p.stableBalance, 2),
           open_positions: p.view.length,
           profit_and_loss: { last_24h: round(p.pnl["24h"]), last_7d: round(p.pnl["7d"]), last_30d: round(p.pnl["30d"]) },
           result_today: round(p.resultToday),
@@ -106,7 +107,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       const limit = clampInt(args.limit, 10);
       const rows = ws.map((w) => ({ w, rows: w.state ? tradeHistory(w.state.trades, w.state.receives, limit) : [] }));
       const tok = await tokenLabels(ctx, rows.flatMap((r) => r.rows.map((x) => x.mint)));
-      return rows.map(({ w, rows: list }) => ({ wallet: label(w), unit: w.unit, trades: list.map((r) => ({ ...tok(r.mint), kind: r.kind, tokens: round(r.tokens, 2), sol: round(r.sol), made: round(r.result), time: iso(r.time) })) }));
+      return rows.map(({ w, rows: list }) => ({ wallet: label(w), unit: w.unit, trades: list.map((r) => ({ ...tok(r.mint), kind: r.kind, tokens: round(r.tokens, 2), amount: round(r.amount), made: round(r.result), time: iso(r.time) })) }));
     }
     if (name === "get_alerts") {
       const list = ctx.alerts.slice(0, clampInt(args.limit, 10));

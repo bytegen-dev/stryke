@@ -60,6 +60,8 @@ export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS watched_wallets (
     id            text PRIMARY KEY,
     account_id    text NOT NULL REFERENCES accounts (id),
+    -- The chain the wallet is watched on. One watch is one (chain, address) pair.
+    chain         text NOT NULL DEFAULT 'solana',
     wallet        text NOT NULL,
     unit          text NOT NULL DEFAULT 'SOL',
     rules         jsonb NOT NULL,
@@ -73,8 +75,12 @@ export const SCHEMA: string[] = [
     -- The person's time zone as minutes ahead of UTC, so a check that runs with the page closed ends "today" at their midnight too.
     utc_offset    integer NOT NULL DEFAULT 0,
     created_at    timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (account_id, wallet)
+    UNIQUE (account_id, chain, wallet)
   )`,
+  `ALTER TABLE watched_wallets ADD COLUMN IF NOT EXISTS chain text NOT NULL DEFAULT 'solana'`,
+  // The earliest table keyed a watch by (account, wallet) alone; one watch is now one (account, chain, wallet), so that constraint is replaced.
+  `ALTER TABLE watched_wallets DROP CONSTRAINT IF EXISTS watched_wallets_account_id_wallet_key`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS watched_wallets_account_chain_wallet_idx ON watched_wallets (account_id, chain, wallet)`,
   `ALTER TABLE watched_wallets ADD COLUMN IF NOT EXISTS utc_offset integer NOT NULL DEFAULT 0`,
   `ALTER TABLE watched_wallets ADD COLUMN IF NOT EXISTS name text NOT NULL DEFAULT ''`,
   // The alerts the rules have raised. `key` is unique per account, so the same alert can never be stored twice.

@@ -42,7 +42,7 @@ export interface RunOptions {
 async function syncSiblings(watch: Watch, deps: CheckDeps, o: RunOptions): Promise<void> {
   if (o.propagate === false) return;
   try {
-    const others = (await getStores().watches.byWallets([watch.wallet])).filter((w) => w.id !== watch.id);
+    const others = (await getStores().watches.byChainWallets(watch.chain, [watch.wallet])).filter((w) => w.id !== watch.id);
     for (const other of others) await runCheck(other, deps, { propagate: false });
   } catch (e) {
     console.error("syncing the other copies of a wallet failed:", e instanceof Error ? e.message : "unknown error");
@@ -75,8 +75,14 @@ export async function runCheck(watch: Watch, deps: CheckDeps, o: RunOptions = {}
     await syncSiblings(watch, deps, o);
     return { watch: toPublic(saved ?? watch), newAlerts, baseline: outcome.baseline };
   } catch (e) {
-    console.error("watch check failed:", e instanceof Error ? e.message : "unknown error");
-    return { watch: toPublic(watch), newAlerts: [], error: "Couldn't read this wallet right now. It will be tried again." };
+    const message = e instanceof Error ? e.message : "unknown error";
+    console.error("watch check failed:", message);
+    // Record that a check ran (and why it failed) so the card is not stuck on "reading for the first time" and the page does not keep polling.
+    await watches.update(watch.accountId, watch.id, {
+      state: { ...(watch.state ?? { trades: [], receives: [], newestSig: null }), checkedAt: now, lastError: "Couldn't read this wallet right now. It will be tried again." },
+    });
+    const saved = await watches.get(watch.accountId, watch.id);
+    return { watch: toPublic(saved ?? watch), newAlerts: [], error: "Couldn't read this wallet right now. It will be tried again." };
   } finally {
     if (running.get(watch.id) === mine) running.delete(watch.id);
   }

@@ -526,6 +526,7 @@ export function AgentChat() {
   const router = useRouter();
   const pathname = usePathname();
   const { settings, set } = useSettings();
+  const pinByDefault = settings.pinByDefault;
   const [left, setLeft] = useState<number | null>(null);
   // Each CoTrader keeps its own conversation while the app is open.
   const [talks, setTalks] = useState<Record<string, Turn[]>>({});
@@ -550,11 +551,13 @@ export function AgentChat() {
   const pinsRead = useRef(false);
   const loaded = useRef(false);
 
-  // The button carries its words at the top of a page and folds down to the picture once the page is scrolled. The capture flag hears a scrolling box inside the page too.
+  // The button carries its words at the top of a page and folds down to the picture once the page is scrolled. Only the
+  // page's own scroll folds it; scrolling inside a dialog, dropdown or other nested scroll container is ignored.
   useEffect(() => {
     const onScroll = (e: Event) => {
       const t = e.target;
-      const top = t instanceof HTMLElement ? t.scrollTop : window.scrollY;
+      if (t !== document && t !== document.documentElement && t !== document.body) return;
+      const top = (document.scrollingElement ?? document.documentElement).scrollTop;
       setScrolled(top > 40);
     };
     window.addEventListener("scroll", onScroll, true);
@@ -581,10 +584,21 @@ export function AgentChat() {
         setOpen(false);
         return;
       }
+      // On a wide screen, when the person has asked for chats to open pinned, pin it straight away
+      // (unless the screen is already full of pinned chats: then fall back to a dialog).
+      if (wide && pinByDefault) {
+        const liveCount = pinned.filter((pid) => agents.some((a) => a.id === pid)).length;
+        if (liveCount < MAX_PINNED) {
+          setPinned((p) => [...p.filter((x) => x !== id), id]);
+          setActiveId(id);
+          setOpen(false);
+          return;
+        }
+      }
       setActiveId(id);
       setOpen(true);
     },
-    [wide, pinned, raise],
+    [wide, pinned, raise, pinByDefault, agents],
   );
 
   // Asking to chat (an id says which CoTrader) opens a chat, or leads to the Agents screen when there is none to talk to yet.

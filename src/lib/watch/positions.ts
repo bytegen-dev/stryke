@@ -12,7 +12,7 @@ export interface OpenPosition {
   mint: string;
   /** Tokens still held, in whole tokens. */
   tokens: number;
-  /** What those tokens cost, in SOL. Zero when they were all received for free. */
+  /** What those tokens cost, in the chain's own money. Zero when they were all received for free. */
   cost: number;
   /** When the holding began: the time of the oldest tokens still held (seconds since 1970). */
   openedAt: number;
@@ -24,9 +24,9 @@ export interface Realized {
   mint: string;
   signature: string;
   time: number;
-  /** SOL received for the sell. */
+  /** The chain's money received for the sell. */
   proceeds: number;
-  /** What the tokens it used up cost, in SOL. Tokens with no known source (bought before the history starts) cost zero here, so their sale shows as all profit. */
+  /** What the tokens it used up cost, in the chain's money. Tokens with no known source (bought before the history starts) cost zero here, so their sale shows as all profit. */
   cost: number;
   /** The share of the sold tokens that were bought within the history, 0 to 1. The rest has no known cost: bought before the history starts, or received free (a transfer, an airdrop). */
   matched: number;
@@ -42,10 +42,10 @@ interface Lot {
 const EPS = 1e-9;
 
 export function openPositions(trades: Trade[], receives: Receive[]): { positions: OpenPosition[]; realized: Realized[] } {
-  type Event = { time: number; kind: "buy" | "sell"; mint: string; tokens: number; sol: number; free: boolean; signature: string };
+  type Event = { time: number; kind: "buy" | "sell"; mint: string; tokens: number; amount: number; free: boolean; signature: string };
   const events: Event[] = [
-    ...trades.map((t) => ({ time: t.time, kind: t.side, mint: t.mint, tokens: t.tokens, sol: t.sol, free: false, signature: t.signature })),
-    ...receives.map((r) => ({ time: r.time, kind: "buy" as const, mint: r.mint, tokens: r.tokens, sol: 0, free: true, signature: r.signature })),
+    ...trades.map((t) => ({ time: t.time, kind: t.side, mint: t.mint, tokens: t.tokens, amount: t.amount, free: false, signature: t.signature })),
+    ...receives.map((r) => ({ time: r.time, kind: "buy" as const, mint: r.mint, tokens: r.tokens, amount: 0, free: true, signature: r.signature })),
   ];
   // Oldest first; in the same second a buy comes before a sell.
   events.sort((a, b) => a.time - b.time || (a.kind === b.kind ? 0 : a.kind === "buy" ? -1 : 1));
@@ -55,7 +55,7 @@ export function openPositions(trades: Trade[], receives: Receive[]): { positions
   for (const e of events) {
     const q = lots.get(e.mint) ?? [];
     if (e.kind === "buy") {
-      if (e.tokens > EPS) q.push({ tokens: e.tokens, perToken: e.sol / e.tokens, time: e.time, free: e.free });
+      if (e.tokens > EPS) q.push({ tokens: e.tokens, perToken: e.amount / e.tokens, time: e.time, free: e.free });
       lots.set(e.mint, q);
       continue;
     }
@@ -71,7 +71,7 @@ export function openPositions(trades: Trade[], receives: Receive[]): { positions
       left -= take;
       if (lot.tokens <= EPS) q.shift();
     }
-    realized.push({ mint: e.mint, signature: e.signature, time: e.time, proceeds: e.sol, cost, matched: e.tokens > EPS ? Math.min(1, Math.max(0, known / e.tokens)) : 1 });
+    realized.push({ mint: e.mint, signature: e.signature, time: e.time, proceeds: e.amount, cost, matched: e.tokens > EPS ? Math.min(1, Math.max(0, known / e.tokens)) : 1 });
   }
 
   const positions: OpenPosition[] = [];

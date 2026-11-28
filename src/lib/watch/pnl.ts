@@ -12,8 +12,8 @@ export const PNL_RANGES: { id: PnlRange; label: string; seconds: number }[] = [
 ];
 
 /**
- * What a wallet made over each window ending now, in SOL: what its sells in the window realized (proceeds minus what the tokens cost, first in first out), plus the
- * gain so far on the positions it opened in the window. The same measure as "today", over a window that slides, except that a sell counts only for the tokens
+ * What a wallet made over each window ending now, in the chain's own money: what its sells in the window realized (proceeds minus what the tokens cost, first in first out),
+ * plus the gain so far on the positions it opened in the window. The same measure as "today", over a window that slides, except that a sell counts only for the tokens
  * whose cost is known. A position with no price yet adds nothing.
  */
 export function pnlRanges(trades: Trade[], receives: Receive[], view: PositionView[], now: number): Record<PnlRange, number> {

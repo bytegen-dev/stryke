@@ -18,8 +18,8 @@ export interface View {
 
 export const DEFAULT_VIEW: View = { query: "", sort: "added", filters: [], hidden: [], showHidden: false };
 
-/** What a wallet is worth: its SOL plus the coins it holds, where they could be priced. */
-export const portfolioValue = (w: PublicWatch): number => (w.solBalance ?? 0) + w.view.reduce((s, p) => s + (p.value ?? 0), 0);
+/** What a wallet is worth: its balance of the chain's own coin plus the coins it holds, where they could be priced. */
+export const portfolioValue = (w: PublicWatch): number => (w.nativeBalance ?? 0) + w.view.reduce((s, p) => s + (p.value ?? 0), 0);
 
 const rulesOn = (w: PublicWatch): number => {
   const r = w.rules;

@@ -1,3 +1,4 @@
+import type { NativeSymbol } from "../chain/chains.ts";
 import { shortMint } from "../format.ts";
 
 /**
@@ -8,10 +9,11 @@ import { shortMint } from "../format.ts";
  * is met. Each rule fires once for a position (a trim level, the stop, the give-back), so a coin hovering around a line does not send ten alerts, and the state
  * that remembers what has fired is passed in and handed back, so it can be kept between runs.
  *
- * Amounts are in one unit the person picked (SOL or dollars). The engine compares and adds them and never converts.
+ * Amounts are in one unit the person picked: dollars, or the chain's own coin (SOL, ETH, BNB — whichever the watch's chain counts in). The engine compares and adds them
+ * and never converts, so a watch's rules are always in its own chain's money (see chains.ts).
  */
 
-export type Unit = "SOL" | "USD";
+export type Unit = "USD" | NativeSymbol;
 
 export interface Position {
   mint: string;
@@ -72,12 +74,13 @@ export interface Options {
   utcOffsetMinutes?: number;
 }
 
-/** An amount in words: "1.25 SOL", "$1,234", "$0.45". */
+/** An amount in words, in the unit it is counted in: "1.25 SOL", "0.042 ETH", "$1,234". */
 export function money(amount: number, unit: Unit): string {
+  if (!Number.isFinite(amount)) return unit === "USD" ? "$0" : `0 ${unit}`;
   const sign = amount < 0 ? "-" : "";
   const n = Math.abs(amount);
-  if (unit === "SOL") return `${sign}${n >= 0.1 ? n.toFixed(2) : n.toFixed(3)} SOL`;
-  return `${sign}$${n >= 100 ? Math.round(n).toLocaleString("en-US") : n.toFixed(2)}`;
+  if (unit === "USD") return `${sign}$${n >= 100 ? Math.round(n).toLocaleString("en-US") : n.toFixed(2)}`;
+  return `${sign}${n >= 0.1 ? n.toFixed(2) : n.toFixed(3)} ${unit}`;
 }
 
 const pct = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(0)}%`;

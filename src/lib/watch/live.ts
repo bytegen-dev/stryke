@@ -1,4 +1,7 @@
-import { fetchHistory, fetchSolBalance, fetchUsdcBalance } from "../chain/helius.ts";
+import { evmAdapter } from "../chain/alchemy.ts";
+import { chainOf, type ChainId } from "../chain/chains.ts";
+import type { ChainAdapter } from "../chain/adapter.ts";
+import { solanaAdapter } from "../chain/solana.ts";
 import { getPriceLookup } from "../prices/live.ts";
 import { fetchQuotes } from "../tokens/quotes.ts";
 import type { CheckDeps } from "./check.ts";
@@ -36,27 +39,38 @@ function shared<T>(key: string, load: () => Promise<T>): Promise<T> {
   return value;
 }
 
+/** The clock every check shares, in whole `SHARE_MS` steps, so syncs inside one step all see one set of numbers and a moment later is left alone as "just synced". */
+export const sharedNow = (): number => Math.floor(Date.now() / SHARE_MS) * (SHARE_MS / 1000);
+
+/** The adapter that reads one chain, or null when its key is not set. Helius reads Solana; Alchemy reads every EVM chain. */
+function adapterFor(chainId: ChainId): ChainAdapter | null {
+  const chain = chainOf(chainId);
+  if (chain.kind === "solana") return process.env.HELIUS_API_KEY ? solanaAdapter(process.env.HELIUS_API_KEY) : null;
+  return process.env.ALCHEMY_API_KEY ? evmAdapter(chain, process.env.ALCHEMY_API_KEY) : null;
+}
+
 /**
- * The live inputs for a check: the wallet's history from Helius, prices, and the clock.
+ * The live inputs for a check of a wallet on one chain: its history from that chain's reader, prices for that chain's tokens, and the clock.
  *
- *   HELIUS_API_KEY  required. Without it there is nothing to read the chain with, and this returns null.
+ *   HELIUS_API_KEY    required for Solana.
+ *   ALCHEMY_API_KEY   required for the EVM chains (Ethereum, Base, BNB Chain, Robinhood Chain, Arbitrum).
  *
- * Everything read about a wallet is shared for `SHARE_MS`, and the clock only moves in steps of that size, so syncs inside one step (two tabs, two accounts watching the same
- * wallet, a retry) all see one set of numbers and a sync a moment after another is left alone as "just synced". The first check of a wallet may read back a long way; later
- * ones read only what is new. Prices stop being asked for once `budgetMs` has passed, so a slow price source cannot hold a check up.
+ * Null when the key for that chain is missing. Everything read about a wallet is shared for `SHARE_MS`, so syncs inside one step (two tabs, two accounts watching the
+ * same wallet, a retry) all see one set of numbers. The first check of a wallet may read back a long way; later ones read only what is new. Prices stop being asked for
+ * once `budgetMs` has passed, so a slow price source cannot hold a check up.
  */
-export function getCheckDeps(budgetMs = 45_000): CheckDeps | null {
-  const apiKey = process.env.HELIUS_API_KEY;
-  if (!apiKey) return null;
+export function getCheckDeps(chainId: ChainId, budgetMs = 45_000): CheckDeps | null {
+  const chain = chainOf(chainId);
+  const adapter = adapterFor(chainId);
+  if (!adapter) return null;
   const lookup = getPriceLookup();
   const deadline = Date.now() + budgetMs;
   return {
-    history: (wallet, o) =>
-      shared(`history|${wallet}|${o.untilSignature ?? ""}`, () => fetchHistory(wallet, { apiKey, untilSignature: o.untilSignature, maxPages: o.untilSignature ? 5 : 30, maxMs: o.untilSignature ? 10_000 : 20_000 })),
-    prices: (mint, from, now) => (Date.now() > deadline ? Promise.resolve(null) : lookup(mint, from, now)),
-    balance: (wallet) => shared(`sol|${wallet}`, () => fetchSolBalance(wallet, apiKey)),
-    usdc: (wallet) => shared(`usdc|${wallet}`, () => fetchUsdcBalance(wallet, apiKey)),
-    quotes: (mints) => shared(`quotes|${[...new Set(mints)].sort().join(",")}`, () => fetchQuotes(mints)),
-    now: () => Math.floor(Date.now() / SHARE_MS) * (SHARE_MS / 1000),
+    history: (wallet, o) => shared(`history|${chain.id}|${wallet}|${o.untilSignature ?? ""}`, () => adapter.history(wallet, o)),
+    prices: (mint, from, now) => (Date.now() > deadline ? Promise.resolve(null) : lookup(chain, mint, from, now)),
+    balance: (wallet) => shared(`native|${chain.id}|${wallet}`, () => adapter.nativeBalance(wallet)),
+    stable: (wallet) => shared(`stable|${chain.id}|${wallet}`, () => adapter.stableBalance(wallet)),
+    quotes: (mints) => shared(`quotes|${chain.id}|${[...new Set(mints)].sort().join(",")}`, () => fetchQuotes(chain, mints)),
+    now: sharedNow,
   };
 }

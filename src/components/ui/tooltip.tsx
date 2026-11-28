@@ -47,3 +47,8 @@ function TooltipContent({
 }
 
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }
+
+/** The small pointer that joins a tooltip to its trigger. Put it inside TooltipContent; Radix points it at the trigger. */
+export function TooltipArrow({ className, ...props }: React.ComponentProps<typeof TooltipPrimitive.Arrow>) {
+  return <TooltipPrimitive.Arrow data-slot="tooltip-arrow" width={10} height={5} className={cn("fill-popover", className)} {...props} />
+}

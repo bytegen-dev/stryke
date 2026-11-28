@@ -29,6 +29,9 @@ importers:
       '@solana/kit':
         specifier: 5.5.1
         version: 5.5.1(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
+      '@web3icons/react':
+        specifier: ^4.1.27
+        version: 4.1.27(react@19.3.0)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -3127,6 +3130,14 @@ packages:
 
   '@walletconnect/window-metadata@1.0.1':
     resolution: {integrity: sha512-9koTqyGrM2cqFRW517BPY/iEtUDx2r1+Pwwu5m7sJ7ka79wi3EyqhqcICk/yDmv6jAS1rjKgTKXlEhanYjijcA==}
+
+  '@web3icons/common@0.11.56':
+    resolution: {integrity: sha512-WCRThRBjpMzF2aNGGOPGFPvRG9/jx2oyQbk0khvssjW60hPkpRORus5gcgzLCRtB5r6y0fjeykGWOfMAwYrjxA==}
+
+  '@web3icons/react@4.1.27':
+    resolution: {integrity: sha512-KmXHSny1nsUDYbQHetJdSf2sLHAeXgq4YTQzRGR+NHaN3uT8CeoAmZ1DFyPy3Ay0BCOdwlqakqYSGURIbteehw==}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
 
   '@x402/core@2.32.0':
     resolution: {integrity: sha512-HyS8vbaR3XP79EIATKGMt8eL0Ql46yrfVDrtv1Inmlx4qJl4NU61cJmTh/pSGOCJIeb7ETNhWR/GQ4XsWZcQIA==}
@@ -11158,6 +11169,13 @@ snapshots:
     dependencies:
       '@walletconnect/window-getters': 1.0.1
       tslib: 1.14.1
+
+  '@web3icons/common@0.11.56': {}
+
+  '@web3icons/react@4.1.27(react@19.3.0)':
+    dependencies:
+      '@web3icons/common': 0.11.56
+      react: 19.3.0
 
   '@x402/core@2.32.0':
     dependencies:
