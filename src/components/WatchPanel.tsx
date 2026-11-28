@@ -453,7 +453,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               )}
               <div className="my-1 h-px bg-border" role="separator" />
               <button type="button" onClick={() => { setMenuOpen(false); setConfirming(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:bg-destructive/10">
-                <Trash2 className="size-4 shrink-0" aria-hidden /> Stop watching
+                <Trash2 className="size-4 shrink-0" aria-hidden /> Delete wallet
               </button>
             </PopoverContent>
           </Popover>
@@ -496,13 +496,13 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
         </div>
       </div>
 
-      <Modal open={confirming} onClose={() => setConfirming(false)} title="Stop watching this wallet?">
+      <Modal open={confirming} onClose={() => setConfirming(false)} title="Delete this wallet?">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          <span className="font-bold text-foreground" title={watch.wallet}>{walletLabel(watch)}</span> will no longer be followed. Its positions, your rules for it and the alerts it raised are removed. This cannot be undone, but you can add the wallet again later and set its rules afresh. Nothing in the wallet itself changes.
+          <span className="font-bold text-foreground" title={watch.wallet}>{walletLabel(watch)}</span> will be removed from your watchlist along with its saved positions, rules and alerts. This cannot be undone, but you can add the address again later. Nothing on the wallet itself changes.
         </p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={() => setConfirming(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
-            Keep watching
+            Cancel
           </button>
           <button
             type="button"
@@ -512,7 +512,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
             }}
             className="cut-btn cut-btn-danger inline-flex h-11 items-center px-6 text-sm font-bold"
           >
-            Stop watching
+            Delete wallet
           </button>
         </div>
       </Modal>
