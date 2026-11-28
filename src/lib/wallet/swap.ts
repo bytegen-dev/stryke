@@ -33,7 +33,8 @@ interface QuoteResponse {
  * Returns null (throws a clear error) when Jupiter cannot find a route or the request fails.
  */
 export async function buildSwapTx(input: SwapInput): Promise<Uint8Array> {
-  const decimals = input.decimals ?? 9;
+  // A buy's amount is in SOL (9 decimals); a sell's is in the token, which defaults to 6.
+  const decimals = input.decimals ?? (input.side === "buy" ? 9 : 6);
   const rawAmount = Math.round(input.amount * 10 ** decimals);
   const inputMint = input.side === "buy" ? WSOL : input.mint;
   const outputMint = input.side === "buy" ? input.mint : WSOL;

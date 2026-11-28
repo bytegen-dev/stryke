@@ -547,6 +547,10 @@ function SendDialog({ watch, onClose }: { watch: PublicWatch; onClose: () => voi
 
   async function send() {
     if (!signer) return;
+    if (signer.address !== watch.wallet) {
+      setError("Connect the wallet that holds these funds (the one you're sending from) to sign.");
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
