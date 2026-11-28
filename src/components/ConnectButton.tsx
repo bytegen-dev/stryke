@@ -25,7 +25,6 @@ export function ConnectButton({ className, size = "md", align = "end", variant =
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [termsAccepted, setTermsAccepted] = useState(false);
   const finder = useRef<ReturnType<typeof watchWallets> | null>(null);
   // Email and Google sign-in (Privy) runs elsewhere in the page and reports here, so this button can say it is working and show what went wrong.
   const [privyBusy, setPrivyBusy] = useState(false);
@@ -107,39 +106,22 @@ export function ConnectButton({ className, size = "md", align = "end", variant =
     else setChoosing((c) => !c);
   }
 
-  if (variant === "screen") {
+  if (variant === "screen" && withPrivy) {
     const working = busy !== null || privyBusy;
     return (
       <div className={cn("flex w-full flex-col gap-3", className)}>
-        <label className="mx-auto flex w-full items-start justify-center gap-2.5 text-center text-sm leading-relaxed text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={termsAccepted}
-            onChange={(event) => setTermsAccepted(event.target.checked)}
-            className="mt-0.5 size-4 shrink-0 accent-primary"
-          />
-          <span>
-            I agree to the{" "}
-            <a href="https://replay.money/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
-              Terms and Conditions
-            </a>
-            .
-          </span>
-        </label>
-        {withPrivy && (
-          <button type="button" onClick={startPrivy} disabled={!termsAccepted || working} className="cut-btn cut-btn-solid inline-flex h-12 w-full items-center justify-center gap-2 text-sm font-bold disabled:opacity-60">
-            {privyBusy ? <MarkLoader className="size-4" /> : <Mail className="size-4" aria-hidden />}
-            {privyBusy ? "Signing in" : "Continue with email or Google"}
-          </button>
-        )}
-        <button type="button" onClick={startWallet} disabled={!termsAccepted || working} aria-expanded={wallets.length > 1 ? choosing : undefined} className="mx-auto inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-60">
+        <button type="button" onClick={startPrivy} disabled={working} className="cut-btn cut-btn-solid inline-flex h-12 w-full items-center justify-center gap-2 text-sm font-bold disabled:opacity-60">
+          {privyBusy ? <MarkLoader className="size-4" /> : <Mail className="size-4" aria-hidden />}
+          {privyBusy ? "Signing in" : "Continue with email or Google"}
+        </button>
+        <button type="button" onClick={startWallet} disabled={working} aria-expanded={wallets.length > 1 ? choosing : undefined} className="mx-auto inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-60">
           {busy ? <MarkLoader className="size-4" /> : null}
-          {busy ? `Waiting for ${busy}` : withPrivy ? "Use a wallet instead" : "Connect wallet"}
+          {busy ? `Waiting for ${busy}` : "Use a wallet instead"}
         </button>
         {choosing && (
           <div role="group" aria-label="Choose a wallet" className="flex flex-col gap-1 border border-border bg-popover p-2">
             {wallets.map((w) => (
-              <button key={w.id} type="button" onClick={() => void signInWith(w)} disabled={!termsAccepted || working} className="flex h-9 items-center gap-2 px-2 text-left text-sm font-bold transition-colors hover:bg-muted hover:text-primary disabled:opacity-60">
+              <button key={w.id} type="button" onClick={() => void signInWith(w)} className="flex h-9 items-center gap-2 px-2 text-left text-sm font-bold transition-colors hover:bg-muted hover:text-primary">
                 {w.icon ? (
                   // eslint-disable-next-line @next/next/no-img-element -- the wallet's own small icon, a data address, nothing for the image optimiser to do
                   <img src={w.icon} alt="" className="size-5 shrink-0" />

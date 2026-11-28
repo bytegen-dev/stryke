@@ -1,5 +1,5 @@
 import { systemPrompt, type AgentProfile } from "./profile.ts";
-import { runTool, TOOLS, type AgentAction, type ToolContext, type ToolDefinition } from "./tools.ts";
+import { runTool, TOOLS, type ToolContext, type ToolDefinition } from "./tools.ts";
 
 /**
  * One turn of talking to the CoTrader: the person's conversation goes to the model together with the read-only tools, and the loop runs the tools it asks for until it
@@ -43,8 +43,6 @@ export interface ChatResult {
   reply: string;
   /** The tools it looked at, in order, for the page to say what it checked. */
   looked: string[];
-  /** Actions it proposed this turn; the page asks the person to confirm each before doing it. */
-  actions: AgentAction[];
 }
 
 /** `userName` is how the person asked to be called ("" when they have not chosen one). */
@@ -54,13 +52,13 @@ export async function chat(complete: Complete, profile: AgentProfile, history: C
   const system = systemPrompt(profile, userName);
   for (let step = 0; step < MAX_STEPS; step++) {
     const turn = await complete({ system, messages, tools: TOOLS });
-    if (turn.refused) return { reply: "I can't help with that one. Ask me about your wallets, positions, trades or alerts.", looked, actions: ctx.actions };
-    if (turn.calls.length === 0) return { reply: turn.text.trim() || "I have nothing to add to that.", looked, actions: ctx.actions };
+    if (turn.refused) return { reply: "I can't help with that one. Ask me about your wallets, positions, trades or alerts.", looked };
+    if (turn.calls.length === 0) return { reply: turn.text.trim() || "I have nothing to add to that.", looked };
     messages.push({ role: "assistant", content: turn.text, calls: turn.calls });
     for (const call of turn.calls) {
       looked.push(call.name);
       messages.push({ role: "tool", id: call.id, content: await runTool(call.name, call.input, ctx) });
     }
   }
-  return { reply: "That took more looking than I can do in one go. Try asking about one wallet or one thing at a time.", looked, actions: ctx.actions };
+  return { reply: "That took more looking than I can do in one go. Try asking about one wallet or one thing at a time.", looked };
 }

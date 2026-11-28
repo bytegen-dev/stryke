@@ -38,8 +38,6 @@ export interface Watch {
   wallet: string;
   /** What the person calls it. Empty when they have not named it. */
   name: string;
-  /** Whether the person proved control of this wallet with a signed import message. */
-  imported: boolean;
   /** The money this watch's figures and rules are counted in: dollars, or this chain's own coin. */
   unit: Unit;
   rules: Rules;
