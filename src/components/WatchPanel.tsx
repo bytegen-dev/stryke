@@ -417,13 +417,16 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
             </div>
           </div>
         </div>
-        {/* All the wallet's actions live in a kebab menu so the header stays clean. */}
+        {/* Keep Sync visible beside the menu; less frequent actions stay grouped in the menu. */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           {shut && (
             <span className="hidden text-sm text-muted-foreground sm:block">
               {portfolio === null ? "Not read" : fmt(portfolio, watch.unit)}
             </span>
           )}
+          <button type="button" onClick={onCheck} disabled={checking} aria-label="Sync wallet now" title={checking ? "Syncing" : "Sync"} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-60 focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+            {checking ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4" aria-hidden />}
+          </button>
           <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger asChild>
               <button type="button" aria-label="Wallet actions" title="More" className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -443,9 +446,6 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                 <Clapperboard className="size-4 shrink-0" aria-hidden /> Recap
                 <span className="sr-only">(opens Replay in a new tab)</span>
               </a>
-              <button type="button" onClick={() => { setMenuOpen(false); onCheck(); }} disabled={checking} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary disabled:opacity-60 focus-visible:outline-none focus-visible:bg-secondary">
-                {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4 shrink-0" aria-hidden />} {checking && !first ? "Syncing" : "Sync"}
-              </button>
               {onHide && (
                 <button type="button" onClick={() => { setMenuOpen(false); onHide(); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                   {hidden ? <Eye className="size-4 shrink-0" aria-hidden /> : <EyeOff className="size-4 shrink-0" aria-hidden />} {hidden ? "Unhide" : "Hide"}
