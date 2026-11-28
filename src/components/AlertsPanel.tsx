@@ -9,8 +9,10 @@ import { SignInGate } from "@/components/SignInGate";
 import { AlertsSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
 import { useWatchData } from "@/components/useWatchData";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { ago } from "@/lib/ago.ts";
 import { ALERT_KINDS } from "@/lib/alertKinds.ts";
+import { shortMint } from "@/lib/format.ts";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 import { cn } from "@/lib/utils";
 
@@ -29,9 +31,11 @@ function dayLabel(at: number, now: number): string {
   return new Date(at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function AlertRow({ a, now }: { a: StoredAlert; now: number }) {
+function AlertRow({ a, now, symbol }: { a: StoredAlert; now: number; symbol?: string }) {
   const kind = ALERT_KINDS[a.kind] ?? ALERT_KINDS.opened;
   const tone = a.severity === "alert" && kind.tone === "muted" ? "bad" : kind.tone;
+  // Old alerts store the coin's shortened address in the title. When we know its ticker, swap it in so the row reads "BONK is down 30%" instead of "7xK2…aB3d is down 30%".
+  const title = symbol && a.mint ? a.title.replace(shortMint(a.mint), symbol) : a.title;
   return (
     <li className="flex gap-3 border-b border-border/60 px-4 py-3.5 last:border-b-0">
       <div className={cn("grid size-9 shrink-0 place-items-center border", TONE_BOX[tone])}>
@@ -40,7 +44,7 @@ function AlertRow({ a, now }: { a: StoredAlert; now: number }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold">{a.title}</span>
+            <span className="text-sm font-bold">{title}</span>
             <Pill tone={tone}>{kind.label}</Pill>
           </div>
           <span className="shrink-0 text-xs text-muted-foreground">{ago(a.at, now)}</span>
@@ -53,6 +57,9 @@ function AlertRow({ a, now }: { a: StoredAlert; now: number }) {
 
 /** Alerts, newest first. Grouped by day on the Alerts screen; `flat` is a plain short list for the Overview. */
 export function AlertList({ alerts, now, empty, flat = false }: { alerts: StoredAlert[]; now: number; empty: React.ReactNode; flat?: boolean }) {
+  const mints = alerts.map((a) => a.mint).filter((m): m is string => !!m);
+  const briefs = useTokenBriefs(mints);
+  const symbolOf = (mint?: string) => (mint ? briefs[mint]?.symbol : undefined);
   if (alerts.length === 0) {
     return (
       <EmptyState icon={BellRing} title="No alerts yet">
@@ -64,7 +71,7 @@ export function AlertList({ alerts, now, empty, flat = false }: { alerts: Stored
     return (
       <ul>
         {alerts.map((a) => (
-          <AlertRow key={a.id} a={a} now={now} />
+          <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} />
         ))}
       </ul>
     );
@@ -83,7 +90,7 @@ export function AlertList({ alerts, now, empty, flat = false }: { alerts: Stored
           <h3 className="border-b border-border/60 bg-background/40 px-4 py-2 text-xs font-bold text-muted-foreground">{g.label}</h3>
           <ul>
             {g.items.map((a) => (
-              <AlertRow key={a.id} a={a} now={now} />
+              <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} />
             ))}
           </ul>
         </div>

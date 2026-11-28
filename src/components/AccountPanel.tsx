@@ -94,6 +94,7 @@ export function AccountPanel() {
   const [leaving, setLeaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   async function signOut() {
     setLeaving(true);
@@ -163,12 +164,32 @@ export function AccountPanel() {
             </div>
           ))}
         </dl>
-        <button type="button" onClick={() => void signOut()} disabled={leaving} className="inline-flex w-fit items-center gap-2 text-sm font-bold underline underline-offset-4 hover:text-primary disabled:opacity-60">
+        <button type="button" onClick={() => setConfirming(true)} disabled={leaving} className="cut-btn cut-btn-danger inline-flex h-11 w-fit items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
           <LogOut className="size-4" aria-hidden /> Sign out
         </button>
       </section>
       <Modal open={editing} onClose={() => setEditing(false)} title="Edit your profile" className="sm:max-w-xl">
         {editing && <ProfileForm wallet={wallet} displayName={displayName} avatar={avatar} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />}
+      </Modal>
+      <Modal open={confirming} onClose={() => setConfirming(false)} title="Sign out of Replay?">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          You will be signed out of Replay CoTrader on this device. Your wallets, rules and alerts stay on your account — sign back in to pick up where you left off.
+        </p>
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <button type="button" onClick={() => setConfirming(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
+            Stay signed in
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setConfirming(false);
+              void signOut();
+            }}
+            className="cut-btn cut-btn-danger inline-flex h-11 items-center gap-2 px-6 text-sm font-bold"
+          >
+            <LogOut className="size-4" aria-hidden /> Sign out
+          </button>
+        </div>
       </Modal>
     </div>
   );

@@ -121,6 +121,14 @@ export function HoverAlertsPopover({ alerts, now, onSeen, trigger, fullWidth = t
         onMouseLeave={scheduleClose}
         className="w-[min(24rem,calc(100vw-1.5rem))] gap-0 rounded-none border border-border bg-card p-0 shadow-none ring-0"
       >
+        {/* Arrow points left at the Alerts link, matching the micro-sidebar tooltip's arrow. Only its two slanted
+            edges are stroked; the base (against the dropdown) is left open so it merges with the box. The Alerts
+            link is 40px tall, so the arrow sits 15px down — its apex (mid-10px arrow) lands on the bell's centre. */}
+        <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" className="absolute left-[-9px] top-[15px]">
+          <polygon points="0,5 10,0 10,10" fill="var(--card)" />
+          <line x1="0" y1="5" x2="10" y2="0" stroke="var(--border)" strokeWidth="1" />
+          <line x1="0" y1="5" x2="10" y2="10" stroke="var(--border)" strokeWidth="1" />
+        </svg>
         <AlertsDropdownBody alerts={alerts} now={now} onSeen={onSeen} onClose={close} />
       </PopoverContent>
     </Popover>

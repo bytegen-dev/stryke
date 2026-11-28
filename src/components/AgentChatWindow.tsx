@@ -139,6 +139,7 @@ export function AgentChatWindow({ id }: { id: string }) {
     }
   }
   const items: { label: string; run: () => void; show: boolean; danger?: boolean }[] = [
+    { label: "Settings", run: () => router.push("/settings?highlight=cotrader"), show: true },
     { label: "Edit", run: () => setEditing({ agent }), show: true },
     { label: "Make default", run: () => void makeDefault(), show: !agent.isDefault && !agent.asleep && state.agents.length > 1 },
     { label: "Delete", run: () => setDeleting(agent), show: true, danger: true },

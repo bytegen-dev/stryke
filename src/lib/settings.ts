@@ -29,6 +29,8 @@ export interface Settings {
   volume: number;
   /** Show the CoTrader chat button floating in the corner. The chat can still be opened from the Agents screen. */
   chatButton: boolean;
+  /** Open the CoTrader chat pinned to the screen by default (wide screens only), instead of as a dialog over the page. */
+  pinByDefault: boolean;
   /** Dim a chat pinned to the screen while the pointer is not on it (and it is not being typed in). On unless turned off. */
   fadePinned: boolean;
   /** How visible a faded chat is, in percent: never below the lowest, so it can always be seen. */
@@ -39,7 +41,7 @@ export interface Settings {
 export const FADE_MIN = 20;
 export const FADE_MAX = 90;
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", second: NATIVE, hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, fadePinned: true, fadeOpacity: 40 };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", second: NATIVE, hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, pinByDefault: false, fadePinned: true, fadeOpacity: 40 };
 export const STORAGE_KEY = "replay-cotrader-settings";
 
 /** Reads stored settings, ignoring anything that is not a known value. */
@@ -57,6 +59,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
       popups: p?.popups !== false,
       sound: p?.sound !== false,
       chatButton: p?.chatButton !== false,
+      pinByDefault: p?.pinByDefault === true,
       fadePinned: p?.fadePinned !== false,
       fadeOpacity: typeof p?.fadeOpacity === "number" && Number.isFinite(p.fadeOpacity) ? Math.min(FADE_MAX, Math.max(FADE_MIN, Math.round(p.fadeOpacity))) : DEFAULT_SETTINGS.fadeOpacity,
       volume: typeof p?.volume === "number" && Number.isFinite(p.volume) ? Math.min(100, Math.max(0, Math.round(p.volume))) : DEFAULT_SETTINGS.volume,

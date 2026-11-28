@@ -76,6 +76,7 @@ export interface Options {
 
 /** An amount in words, in the unit it is counted in: "1.25 SOL", "0.042 ETH", "$1,234". */
 export function money(amount: number, unit: Unit): string {
+  if (!Number.isFinite(amount)) return unit === "USD" ? "$0" : `0 ${unit}`;
   const sign = amount < 0 ? "-" : "";
   const n = Math.abs(amount);
   if (unit === "USD") return `${sign}$${n >= 100 ? Math.round(n).toLocaleString("en-US") : n.toFixed(2)}`;

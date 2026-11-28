@@ -1,6 +1,5 @@
 /**
- * The currencies amounts can be shown in: the wallet's own coin (NATIVE — each watch shows its own chain's money: SOL, ETH or BNB) and 50 fiat currencies, with the flag
- * shown beside each. The list, the country behind each currency and the search are Replay's own (../dca-checker/src/lib/fxCurrencies.ts, without the history sources, which
+ * The currencies amounts can be shown in: the wallet's own chain coin (NATIVE — shown as "Cryptocurrency") and 50 fiat currencies, with the flag shown beside each. The list, the country behind each currency and the search are Replay's own (../dca-checker/src/lib/fxCurrencies.ts, without the history sources, which
  * are not needed here). Rates come from /api/rates.
  */
 
@@ -15,7 +14,7 @@ export interface Currency {
 const C = (code: string, name: string, symbol: string): Currency => ({ code, name, symbol });
 
 export const CURRENCIES: Currency[] = [
-  C(NATIVE, "Wallet's coin", "◎"),
+  C(NATIVE, "Cryptocurrency", "◎"),
   C("USD", "US Dollar", "$"),
   C("EUR", "Euro", "€"),
   C("GBP", "British Pound", "£"),

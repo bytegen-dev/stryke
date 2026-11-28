@@ -30,7 +30,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className={`h-full font-sans ${display.variable} ${data.variable}`}>
       <head>
-        {/* Sets the saved theme before the first paint, so there is no flash of dark on a light device. */}
+        {/* Sets the saved theme before the first paint, so there is no flash of dark on a light device.
+            A raw <script> is used intentionally: next/script's beforeInteractive strategy placed it in a
+            position that caused hydration mismatches and a reload loop in this Next.js version. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">

@@ -28,8 +28,8 @@ export interface CheckDeps {
   balance?: (wallet: string) => Promise<number | null>;
   /** The wallet's stablecoins in dollars, or null when it could not be read. Optional like `balance`. */
   stable?: (wallet: string) => Promise<number | null>;
-  /** Current dollar prices of many tokens at once on this chain (the chain's own coin included), for the ones it knows. Quick, so it is used first; `prices` is only asked about a token it does not know. */
-  quotes?: (mints: string[]) => Promise<Map<string, number>>;
+  /** Current dollar prices of many tokens at once on this chain (the chain's own coin included), for the ones it knows, with each token's ticker. Quick, so it is used first; `prices` is only asked about a token it does not know. */
+  quotes?: (mints: string[]) => Promise<Map<string, { price: number; symbol: string }>>;
   /** Seconds since 1970. */
   now: () => number;
 }
@@ -96,9 +96,12 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   const fresh = parsed.trades;
   const soldFrom = needsNativeHistory ? Math.min(...fresh.filter((t) => t.usd !== undefined).map((t) => t.time)) : now;
   // The native price history is only needed to turn stablecoin trades into the chain's money; for the price now, the quick quote is enough.
-  const nativeQuote = deps.quotes ? ((await deps.quotes([nativeMint]).catch(() => new Map<string, number>())).get(nativeMint) ?? null) : null;
+  const nativeQuoteRaw = deps.quotes ? (await deps.quotes([nativeMint]).catch(() => new Map<string, { price: number; symbol: string }>())).get(nativeMint) ?? null : null;
+  const nativeQuote = nativeQuoteRaw?.price ?? null;
   const nativeSeries = needsNativeHistory || nativeQuote === null ? await deps.prices(nativeMint, Math.min(soldFrom, now - 6 * 3600), now) : null;
-  const nativeNow = nativeQuote ?? latest(nativeSeries, now);
+  const nativeNowRaw = nativeQuote ?? latest(nativeSeries, now);
+  // The native coin's price must be a positive, finite number or we cannot turn token dollar prices into the chain's money.
+  const nativeNow = nativeNowRaw !== null && nativeNowRaw > 0 && Number.isFinite(nativeNowRaw) ? nativeNowRaw : null;
   const dropped: Dropped = { ...parsed.dropped };
   const newTrades: Trade[] = needsNativeHistory ? await inNative(fresh, async (t) => (nativeSeries ? priceAt(nativeSeries.candles, t) : null), dropped) : fresh;
 
@@ -110,7 +113,7 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   // 4. Their value now, in the chain's money. One quick quote for every position first; a token it does not know is priced from its candles, the largest costs first, as
   //    many as the budget allows. If the quotes could not be had at all, every position is priced from its candles. If they could, a token they do not know has no live
   //    pool and so no price: its candles would be no better and take seconds each, so they are not asked for.
-  let quoted = new Map<string, number>();
+  let quoted = new Map<string, { price: number; symbol: string }>();
   let quotesOk = false;
   if (deps.quotes && nativeNow !== null) {
     try {
@@ -122,12 +125,14 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   }
   const view: PositionView[] = [];
   const values = new Map<string, number>();
+  const symbols = new Map<string, string>();
   let priced = 0;
   for (const p of positions) {
     let value: number | null = null;
     const quote = quoted.get(p.mint);
     if (nativeNow !== null && quote !== undefined) {
-      value = (p.tokens * quote) / nativeNow;
+      value = (p.tokens * quote.price) / nativeNow;
+      if (quote.symbol) symbols.set(p.mint, quote.symbol);
     } else if (quotesOk) {
       // No live pool: no price.
     } else if (nativeNow !== null && priced < maxPriced && Date.now() < pricingUntil) {
@@ -139,6 +144,8 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
       const before = watch.view.find((v) => v.mint === p.mint);
       if (before && before.value !== null && before.tokens > 0) value = (before.value * p.tokens) / before.tokens;
     }
+    // A non-finite value (NaN from 0/0, Infinity from divide-by-zero) is no price at all: drop it so it never reaches the rules or gets stored.
+    if (value !== null && !Number.isFinite(value)) value = null;
     // Dust and worthless airdrops are not watched: they would only be noise.
     if (Math.max(p.cost, value ?? 0) < (p.free ? minPosition : minBought)) continue;
     if (value !== null) values.set(p.mint, value);
@@ -155,7 +162,7 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   //    again when its price comes back.
   const evaluable = view.filter((v) => v.value !== null);
   const result = evaluatePortfolio(
-    { positions: evaluable.map((v) => ({ position: { mint: v.mint, cost: v.cost, openedAt: v.openedAt }, value: v.value! })), resultToday },
+    { positions: evaluable.map((v) => ({ position: { mint: v.mint, symbol: symbols.get(v.mint), cost: v.cost, openedAt: v.openedAt }, value: v.value! })), resultToday },
     watch.rules,
     watch.memory,
     now,

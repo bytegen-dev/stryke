@@ -1405,6 +1405,8 @@ html[data-motion="reduce"] [data-slot="button"] {
   .cut-btn.cut-btn-danger {
     --edge: var(--destructive);
     --fill: var(--destructive);
+    --shine: rgb(255 255 255 / 0.4);
+    --btn-glow: var(--destructive);
     color: var(--background);
     --cut: 14px;
   }
@@ -1482,6 +1484,7 @@ html[data-motion="reduce"] [data-slot="button"] {
   .cut-btn,
   .cut-tr {
     --shine: color-mix(in srgb, var(--primary) 34%, transparent);
+    --btn-glow: var(--primary);
   }
   .cut-btn.cut-btn-solid,
   .cut-tr.cut-primary {
@@ -1499,7 +1502,7 @@ html[data-motion="reduce"] [data-slot="button"] {
   }
   .cut-btn:not(:disabled):hover {
     transform: translateY(-1px);
-    filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--primary) 40%, transparent));
+    filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--btn-glow) 40%, transparent));
   }
   /* Ordinary buttons (outlined and filled): the same rise and glow, and the streak on the filled ones. */
   [data-slot="button"]:not(.cut-btn):not(.cut-tr):not(.cut-both):not(.form-cta):not(:disabled):hover {
