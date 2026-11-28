@@ -18,7 +18,7 @@ export function SignInScreen() {
       />
       <section className="relative z-10 flex flex-1 items-center justify-center py-10">
         <div className="cut-card pulse-ring relative flex w-full max-w-md flex-col gap-8 border border-border bg-card px-6 py-9 sm:px-9 sm:py-11">
-          <div className="flex items-center justify-center gap-3">
+          <div className="flex items-center justify-center gap-3 hover:scale-1">
             <BrandMark size={56} priority className="size-12 object-contain" />
           </div>
           <div className="flex flex-col gap-2 text-center">
@@ -81,7 +81,8 @@ export function SignInScreen() {
               className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
               aria-label="Docs (opens in a new tab)"
             >
-              <BookOpen className="size-4" aria-hidden /> Docs
+              <BookOpen className="size-4" aria-hidden />{" "}
+              <span className="hidden md:flex">Docs</span>
             </a>
             <a
               href={REPO_URL}
@@ -90,7 +91,8 @@ export function SignInScreen() {
               className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
               aria-label="GitHub (opens in a new tab)"
             >
-              <GithubIcon className="size-4" /> GitHub
+              <GithubIcon className="size-4" />{" "}
+              <span className="hidden md:flex">GitHub</span>
             </a>
             <a
               href="https://x.com/bytegen_dev"
@@ -99,7 +101,8 @@ export function SignInScreen() {
               className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
               aria-label="X (opens in a new tab)"
             >
-              <XIcon className="size-4" /> X
+              <XIcon className="size-4" />{" "}
+              <span className="hidden md:flex">X/Twitter</span>
             </a>
           </nav>
         </div>
