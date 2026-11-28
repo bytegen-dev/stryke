@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { PublicWatch } from "../src/lib/watch/public.ts";
 import { activeCount, applyView, DEFAULT_VIEW, parseView, portfolioValue } from "../src/lib/watch/view.ts";
 
-const w = (id: string, o: Partial<PublicWatch> = {}): PublicWatch => ({ id, chain: "solana", wallet: `Wallet${id}1111111111111111111111111111111111`, name: "", imported: false, unit: "SOL", rules: {}, view: [], resultToday: 0, pnl: { "24h": 0, "7d": 0, "30d": 0 }, checkedAt: 100, lastActivityAt: null, nativeBalance: 0, stableBalance: null, lastError: null, ...o });
+const w = (id: string, o: Partial<PublicWatch> = {}): PublicWatch => ({ id, chain: "solana", wallet: `Wallet${id}1111111111111111111111111111111111`, name: "", unit: "SOL", rules: {}, view: [], resultToday: 0, pnl: { "24h": 0, "7d": 0, "30d": 0 }, checkedAt: 100, lastActivityAt: null, nativeBalance: 0, stableBalance: null, lastError: null, ...o });
 const ids = (l: PublicWatch[]) => l.map((x) => x.id).join(",");
 const list = [w("a", { nativeBalance: 1, lastActivityAt: 50 }), w("b", { nativeBalance: 9, lastActivityAt: 10, name: "Degen" }), w("c", { nativeBalance: 3, lastActivityAt: 90, resultToday: 2 })];
 

@@ -16,8 +16,9 @@ import { cn } from "@/lib/utils";
 import { WalletCancelled, type WalletOption } from "@/lib/wallet/standard.ts";
 
 /**
- * Adds a wallet to watch. Signing a short message verifies control and unlocks wallet actions, but each transaction still needs wallet approval. A wallet can also be
- * watched by its address alone, with no extension and nothing signed; those watches remain read-only. A watch is one chain and one address.
+ * Adds a wallet to watch. The best way is to connect it and sign a short message, which shows it is yours (no transaction, no cost). A wallet can also be watched by its
+ * address alone, with no extension and nothing signed: it is only read. Someone who signed in with a wallet extension can also watch that wallet in one click, since
+ * signing in already proved it. A watch is one chain and one address: the chain is chosen first, and connecting (which is a Solana wallet) is only offered on Solana.
  */
 export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: { open: boolean; onClose: () => void; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; watched: string[]; onAdded: () => void }) {
   const { wallets, refresh } = useWallets();
@@ -63,13 +64,13 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
     run(async () => {
       let message = "";
       const { signature } = await w.signIn(async (a) => {
-        const res = await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: a, purpose: "import" }) });
+        const res = await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: a, purpose: "watch" }) });
         const j = (await res.json().catch(() => null)) as { message?: unknown; error?: unknown } | null;
         if (!res.ok || typeof j?.message !== "string") throw new Error(typeof j?.error === "string" ? j.error : "Couldn't start that.");
         message = j.message;
         return message;
       });
-      return post({ message, signature, purpose: "import" });
+      return post({ message, signature });
     });
 
   function connect() {
@@ -85,7 +86,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
 
   return (
     <Modal open={open} onClose={onClose} title="Add a wallet">
-      <p className="text-sm leading-relaxed text-muted-foreground">Add a wallet to follow its activity. Address-only watches are read-only; import a wallet with a signed message to unlock wallet actions. Your wallet still approves every transaction.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">Add the wallet you trade with, or one you wish to track. The CoTrader reads its trades and tells you when your rules are met. It only reads: it can never move anything.</p>
 
       <div className="flex flex-col gap-2">
         <h3 className="text-xs font-bold text-muted-foreground">Chain</h3>
@@ -122,7 +123,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
           <>
             <button type="button" onClick={connect} disabled={busy} aria-expanded={wallets.length > 1 ? choosing : undefined} className="cut-btn cut-btn-solid inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
               {busy ? <MarkLoader className="size-4" /> : <Wallet className="size-4" aria-hidden />}
-              Connect and import a wallet
+              Connect your wallet and sign
             </button>
             <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
               <Hint text="Signing sends no transaction and costs nothing. It only shows you control the wallet." className="inline-flex items-center no-underline">

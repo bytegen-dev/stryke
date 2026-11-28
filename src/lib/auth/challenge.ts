@@ -9,7 +9,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 export const CHALLENGE_SECONDS = 300;
 
 /** What a signed message is for. The purpose is part of the message and of the tag, so a signature made for one cannot be used for the other. */
-export type Purpose = "signin" | "watch" | "import";
+export type Purpose = "signin" | "watch";
 
 const tag = (secret: string, purpose: Purpose, domain: string, address: string, random: string, expiresAt: number) =>
   createHmac("sha256", secret).update(`${purpose}|${domain}|${address}|${random}|${expiresAt}`).digest("base64url").slice(0, 22);
@@ -22,7 +22,6 @@ const tag = (secret: string, purpose: Purpose, domain: string, address: string, 
 const LINES: Record<Purpose, { prefix: string; body: string }> = {
   signin: { prefix: "Sign in to", body: "Sign in to Replay CoTrader. This only proves the wallet is yours: it sends no transaction and costs nothing." },
   watch: { prefix: "Prove wallet ownership to", body: "Prove this wallet is yours so Replay CoTrader can watch it. It sends no transaction and costs nothing." },
-  import: { prefix: "Import wallet to", body: "Verify you control this wallet to unlock wallet actions in Replay CoTrader. This message does not authorize transactions; your wallet must approve each one." },
 };
 
 export interface Challenge {

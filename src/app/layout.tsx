@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Chakra_Petch, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { SettingsProvider } from "@/components/SettingsProvider";
-import { SigningWalletProvider } from "@/components/SigningWalletProvider";
 import { PwaRegister } from "@/components/PwaRegister";
 import { HEAD_SCRIPT } from "@/lib/settings.ts";
 import "./globals.css";
@@ -39,11 +38,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <SettingsProvider>
-          <SigningWalletProvider>
-            <Providers>
-              <div className="relative z-10 flex min-h-dvh w-full flex-1 flex-col">{children}</div>
-            </Providers>
-          </SigningWalletProvider>
+          <Providers>
+            <div className="relative z-10 flex min-h-dvh w-full flex-1 flex-col">{children}</div>
+          </Providers>
         </SettingsProvider>
         <PwaRegister />
       </body>

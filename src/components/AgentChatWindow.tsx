@@ -129,7 +129,7 @@ export function AgentChatWindow({ id }: { id: string }) {
     setWaking(true);
     setError(null);
     try {
-      const res = await fetch(`/api/agent/${agent!.id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: agent!.name, tone: agent!.tone, personality: agent!.personality, logo: agent!.logo, asleep: false, scope: agent!.scope }) });
+      const res = await fetch(`/api/agent/${agent!.id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: agent!.name, tone: agent!.tone, personality: agent!.personality, logo: agent!.logo, asleep: false }) });
       if (!res.ok) throw new Error("failed");
       refresh();
     } catch {

@@ -159,12 +159,10 @@ function build(wallet: string, chain: Chain, transfers: AlchemyTransfer[], until
     if (moved.length > 1) { dropped.multiToken++; continue; }
     const [mint, delta] = moved[0];
     const base = { mint, tokens: Math.abs(delta), time: g.time, signature: g.hash };
-    // A stablecoin leg wins over a native leg: the native that moved in the same transaction is almost always just the gas fee, so if both are present the trade was paid
-    // in the stablecoin and the native move must not be mistaken for the price. The native amount for a stablecoin trade is worked out later from the native coin's price.
-    if (delta > 0 && usd < -MIN_USD_MOVE) trades.push({ ...base, side: "buy", amount: 0, usd: -usd });
-    else if (delta < 0 && usd > MIN_USD_MOVE) trades.push({ ...base, side: "sell", amount: 0, usd });
+    if (delta < 0 && g.native > MIN_NATIVE_MOVE) trades.push({ ...base, side: "sell", amount: g.native });
     else if (delta > 0 && g.native < -MIN_NATIVE_MOVE) trades.push({ ...base, side: "buy", amount: -g.native });
-    else if (delta < 0 && g.native > MIN_NATIVE_MOVE) trades.push({ ...base, side: "sell", amount: g.native });
+    else if (delta < 0 && usd > MIN_USD_MOVE) trades.push({ ...base, side: "sell", amount: 0, usd });
+    else if (delta > 0 && usd < -MIN_USD_MOVE) trades.push({ ...base, side: "buy", amount: 0, usd: -usd });
     else if (delta > 0) receives.push({ mint, tokens: delta, time: g.time, signature: g.hash });
     else dropped.noSolLeg++;
   }

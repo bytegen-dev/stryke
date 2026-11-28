@@ -189,12 +189,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
     })
     .filter((b): b is number => b !== null);
   const balance = balances.reduce((a, b) => a + b, 0);
-  const pnlValues = data.watches.map((w) => {
-    const value = w.pnl[pnlRange];
-    return Number.isFinite(value) ? toUnit(value, w.unit) : null;
-  });
-  const pnlAvailable = pnlValues.every((value) => value !== null && Number.isFinite(value));
-  const pnl = pnlAvailable ? pnlValues.reduce<number>((sum, value) => sum + (value ?? 0), 0) : 0;
+  const pnl = data.watches.reduce((sum, w) => sum + w.pnl[pnlRange], 0);
   const pnlFigure = figure(pnl, unit);
   const coins = positions.reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
   const portfolioFigure = figure(balance + coins, unit);
@@ -208,7 +203,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Portfolio" href="/wallets" loading={hasWallets && lastChecked === null} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null ? DASHES : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
-        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} loading={hasWallets && lastChecked === null} value={!hasWallets || lastChecked === null ? DASHES : pnlAvailable ? pnlFigure.main : "Rates unavailable"} tone={!hasWallets || !pnlAvailable || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [pnlAvailable ? pnlFigure.sub : "Couldn't convert every wallet to a shared currency", lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} loading={hasWallets && lastChecked === null} value={!hasWallets || lastChecked === null ? DASHES : sameUnit ? pnlFigure.main : "Mixed units"} tone={!hasWallets || !sameUnit || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [pnlFigure.sub, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
         <StatTile icon={Layers} label="Open positions" href="/trades" value={hasWallets ? positions.length : DASHES} hint={hasWallets ? undefined : ADD} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} />
         <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
       </dl>
