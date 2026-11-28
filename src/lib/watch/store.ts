@@ -14,11 +14,11 @@ export const MAX_WATCHES = 3;
 
 export const EMPTY_MEMORY: Memory = { positions: {}, day: null };
 
-export type WatchPatch = Partial<Pick<Watch, "name" | "rules" | "state" | "memory" | "view" | "resultToday" | "utcOffsetMinutes">>;
+export type WatchPatch = Partial<Pick<Watch, "name" | "imported" | "rules" | "state" | "memory" | "view" | "resultToday" | "utcOffsetMinutes">>;
 
 export interface WatchStore {
   /** Starts watching a wallet on a chain. Refused when the account already watches that (chain, address), or already watches the most it may. */
-  add(accountId: string, chain: ChainId, wallet: string, rules: Rules, unit: Unit): Promise<{ ok: true; watch: Watch } | { ok: false; reason: "exists" | "limit" }>;
+  add(accountId: string, chain: ChainId, wallet: string, rules: Rules, unit: Unit, imported?: boolean): Promise<{ ok: true; watch: Watch } | { ok: false; reason: "exists" | "limit" }>;
   list(accountId: string): Promise<Watch[]>;
   /** One of the account's watches. Another account's watch is never returned. */
   get(accountId: string, id: string): Promise<Watch | null>;
@@ -44,11 +44,11 @@ export function createMemoryWatchStore(now: () => number = () => Math.floor(Date
   const alerts: StoredAlert[] = [];
   let nextAlertId = 1;
   return {
-    async add(accountId, chain, wallet, rules, unit) {
+    async add(accountId, chain, wallet, rules, unit, imported = false) {
       const mine = [...watches.values()].filter((w) => w.accountId === accountId);
       if (mine.some((w) => w.wallet === wallet && w.chain === chain)) return { ok: false, reason: "exists" };
       if (mine.length >= MAX_WATCHES) return { ok: false, reason: "limit" };
-      const watch: Watch = { id: `watch_${randomUUID()}`, accountId, chain, wallet, name: "", unit, rules: clone(rules), state: null, memory: clone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: now() };
+      const watch: Watch = { id: `watch_${randomUUID()}`, accountId, chain, wallet, name: "", imported, unit, rules: clone(rules), state: null, memory: clone(EMPTY_MEMORY), view: [], resultToday: 0, utcOffsetMinutes: 0, createdAt: now() };
       watches.set(watch.id, watch);
       return { ok: true, watch: clone(watch) };
     },
@@ -108,6 +108,7 @@ const toWatch = (r: Record<string, unknown>): Watch => ({
   chain: String(r.chain) as ChainId,
   wallet: String(r.wallet),
   name: r.name == null ? "" : String(r.name),
+  imported: r.imported === true || r.imported === "true",
   unit: String(r.unit) as Unit,
   rules: json<Rules>(r.rules),
   state: r.state == null ? null : json<Watch["state"]>(r.state),
@@ -118,21 +119,21 @@ const toWatch = (r: Record<string, unknown>): Watch => ({
   createdAt: Math.floor((r.created_at instanceof Date ? r.created_at : new Date(String(r.created_at))).getTime() / 1000),
 });
 
-const WATCH_COLUMNS = "id, account_id, chain, wallet, name, unit, rules, state, memory, view, result_today, utc_offset, created_at";
+const WATCH_COLUMNS = "id, account_id, chain, wallet, name, imported, unit, rules, state, memory, view, result_today, utc_offset, created_at";
 
 export function createSqlWatchStore(query: Query): WatchStore {
   return {
-    async add(accountId, chain, wallet, rules, unit) {
+    async add(accountId, chain, wallet, rules, unit, imported = false) {
       await ensureSchema(query);
       const id = `watch_${randomUUID()}`;
       // The count and the insert are one statement, so two at once cannot both slip under the limit.
       const rows = await query(
-        `INSERT INTO watched_wallets (id, account_id, chain, wallet, unit, rules, memory)
-         SELECT $1::text, $2::text, $3::text, $4::text, $5::text, $6::jsonb, $7::jsonb
-         WHERE (SELECT count(*) FROM watched_wallets WHERE account_id = $2::text) < $8::integer
+        `INSERT INTO watched_wallets (id, account_id, chain, wallet, unit, rules, memory, imported)
+         SELECT $1::text, $2::text, $3::text, $4::text, $5::text, $6::jsonb, $7::jsonb, $8::boolean
+         WHERE (SELECT count(*) FROM watched_wallets WHERE account_id = $2::text) < $9::integer
          ON CONFLICT (account_id, chain, wallet) DO NOTHING
          RETURNING ${WATCH_COLUMNS}`,
-        [id, accountId, chain, wallet, unit, JSON.stringify(rules), JSON.stringify(EMPTY_MEMORY), MAX_WATCHES],
+        [id, accountId, chain, wallet, unit, JSON.stringify(rules), JSON.stringify(EMPTY_MEMORY), imported, MAX_WATCHES],
       );
       if (rows.length) return { ok: true, watch: toWatch(rows[0]) };
       const exists = await query(`SELECT 1 FROM watched_wallets WHERE account_id = $1 AND chain = $2 AND wallet = $3`, [accountId, chain, wallet]);
@@ -156,6 +157,7 @@ export function createSqlWatchStore(query: Query): WatchStore {
         sets.push(`${column} = $${params.length}${cast}`);
       };
       if (patch.name !== undefined) set("name", patch.name, "::text");
+      if (patch.imported !== undefined) set("imported", patch.imported, "::boolean");
       if (patch.rules !== undefined) set("rules", JSON.stringify(patch.rules), "::jsonb");
       if (patch.state !== undefined) set("state", JSON.stringify(patch.state), "::jsonb");
       if (patch.memory !== undefined) set("memory", JSON.stringify(patch.memory), "::jsonb");

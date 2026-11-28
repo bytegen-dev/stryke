@@ -82,7 +82,7 @@ export function createMemoryAgentStore(): AgentStore {
   const providers = new Map<string, StoredProvider>();
   const key = (a: string, d: string) => `${a}|${d}`;
   const saved = new Map<string, SavedTurn[]>();
-  const strip = (a: Agent): Agent => ({ id: a.id, name: a.name, tone: a.tone, personality: a.personality, logo: a.logo, asleep: a.asleep, isDefault: a.isDefault });
+  const strip = (a: Agent): Agent => ({ id: a.id, name: a.name, tone: a.tone, personality: a.personality, logo: a.logo, asleep: a.asleep, scope: a.scope, isDefault: a.isDefault });
   return {
     async list(accountId) {
       return (agents.get(accountId) ?? []).map(strip);
@@ -163,9 +163,9 @@ export function createSqlAgentStore(query: Query): AgentStore {
     await ensureSchema(query);
     return (await query(sql, params)) as T[];
   };
-  type Row = { id: string; name: string; tone: string; personality: string; logo: string; asleep: boolean; is_default: boolean };
-  const COLUMNS = "id, name, tone, personality, logo, asleep, is_default";
-  const agent = (r: Row): Agent => ({ id: r.id, ...cleanProfile({ ...r, asleep: r.asleep === true }), isDefault: r.is_default === true });
+  type Row = { id: string; name: string; tone: string; personality: string; logo: string; asleep: boolean; is_default: boolean; scope: unknown };
+  const COLUMNS = "id, name, tone, personality, logo, asleep, is_default, scope";
+  const agent = (r: Row): Agent => ({ id: r.id, ...cleanProfile({ ...r, asleep: r.asleep === true, scope: r.scope }), isDefault: r.is_default === true });
   return {
     async list(accountId) {
       return (await run<Row>(`SELECT ${COLUMNS} FROM agents WHERE account_id = $1 ORDER BY created_at, id`, [accountId])).map(agent);
@@ -177,10 +177,10 @@ export function createSqlAgentStore(query: Query): AgentStore {
     async create(accountId, profile) {
       const p = made(profile);
       const rows = await run<Row>(
-        `INSERT INTO agents (id, account_id, name, tone, personality, logo, asleep, is_default)
-         SELECT $1, $2, $3, $4, $5, $6, $8, false WHERE (SELECT count(*) FROM agents WHERE account_id = $2) < $7
+        `INSERT INTO agents (id, account_id, name, tone, personality, logo, asleep, is_default, scope)
+         SELECT $1, $2, $3, $4, $5, $6, $8, false, $9 WHERE (SELECT count(*) FROM agents WHERE account_id = $2) < $7
          RETURNING ${COLUMNS}`,
-        [`agt_${randomUUID().replace(/-/g, "")}`, accountId, p.name, p.tone, p.personality, p.logo, MAX_AGENTS, p.asleep],
+        [`agt_${randomUUID().replace(/-/g, "")}`, accountId, p.name, p.tone, p.personality, p.logo, MAX_AGENTS, p.asleep, JSON.stringify(p.scope)],
       );
       if (!rows[0]) return null;
       // The newest CoTrader is the default: the person has just made it, so it is the one they want.
@@ -190,9 +190,9 @@ export function createSqlAgentStore(query: Query): AgentStore {
     async update(accountId, id, profile) {
       const p = cleanProfile(profile);
       const rows = await run<Row>(
-        `UPDATE agents SET name = $3, tone = $4, personality = $5, logo = CASE WHEN $6 = '' THEN logo ELSE $6 END, asleep = $7, updated_at = now()
+        `UPDATE agents SET name = $3, tone = $4, personality = $5, logo = CASE WHEN $6 = '' THEN logo ELSE $6 END, asleep = $7, scope = $8, updated_at = now()
          WHERE account_id = $1 AND id = $2 RETURNING ${COLUMNS}`,
-        [accountId, id, p.name, p.tone, p.personality, p.logo, p.asleep],
+        [accountId, id, p.name, p.tone, p.personality, p.logo, p.asleep, JSON.stringify(p.scope)],
       );
       return rows[0] ? agent(rows[0]) : null;
     },

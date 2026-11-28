@@ -18,7 +18,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { OPENROUTER_URL, DEFAULT_MODEL } from "@/lib/agent/provider.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { pushToast } from "@/lib/toasts.ts";
-import { DEFAULT_PROFILE, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
+import { DEFAULT_PROFILE, DEFAULT_SCOPE, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type AgentScope, type Tone } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 
 export const TONE_TEXT: Record<Tone, { label: string; text: string }> = {
@@ -241,9 +241,10 @@ export function AgentDialogs({ agents, editing, deleting, onEditing, onDeleting,
 
 /** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
 function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agent[]; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
-  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
+  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep, scope: agent.scope } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scopeOpen, setScopeOpen] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   async function pick(f: File | undefined) {
@@ -296,7 +297,7 @@ function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agen
               <Shuffle className="size-4" aria-hidden /> Randomize
             </button>
             <button type="button" onClick={() => file.current?.click()} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-              Use your own picture
+              Upload picture
             </button>
           </div>
           <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Picture file" />
@@ -351,6 +352,43 @@ function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agen
           <Toggle on={draft.asleep} onChange={(asleep) => setDraft({ ...draft, asleep })} label="Sleep mode" />
         </div>
       )}
+
+      <div className="border border-border bg-background/40">
+        <button type="button" onClick={() => setScopeOpen((open) => !open)} aria-expanded={scopeOpen} aria-controls="agent-scope" className="no-press flex w-full items-center gap-3 px-3 py-3 text-left">
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-sm font-bold">Room to act</span>
+            <span className="text-xs leading-relaxed text-muted-foreground">Choose what your CoTrader can do.</span>
+          </span>
+          <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-300", scopeOpen && "rotate-180")} aria-hidden />
+        </button>
+        <div id="agent-scope" className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", scopeOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!scopeOpen}>
+          <div className="overflow-hidden">
+            <div className="flex flex-col gap-3 border-t border-border px-3 py-3">
+              <p className="text-xs leading-relaxed text-muted-foreground">Every proposed action still needs your yes in a box before it happens. Trading on its own is off by default.</p>
+              {(Object.keys(DEFAULT_SCOPE) as (keyof AgentScope)[]).map((key) => {
+                const on = draft.scope[key];
+                const labels: Record<keyof AgentScope, { title: string; note: string; risky?: boolean }> = {
+                  manageRules: { title: "Change rules & alerts", note: "Add or edit the rules on a wallet." },
+                  manageWatches: { title: "Add & remove wallets", note: "Start or stop watching a wallet." },
+                  transfer: { title: "Transfer funds", note: "Move SOL or tokens to one or more wallets." },
+                  trade: { title: "Trade when asked", note: "Buy or sell when you tell it to." },
+                  autonomousTrade: { title: "Trade on its own", note: "Act on its own without a prompt. Off by default.", risky: true },
+                };
+                const l = labels[key];
+                return (
+                  <div key={key} className="flex items-center justify-between gap-4">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className={cn("flex items-center gap-2 text-sm font-bold", l.risky && on && "text-amber-500")}>{l.title}</span>
+                      <span className="text-xs leading-relaxed text-muted-foreground">{l.note}</span>
+                    </div>
+                    <Toggle on={on} onChange={(v) => setDraft({ ...draft, scope: { ...draft.scope, [key]: v } })} label={l.title} />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 

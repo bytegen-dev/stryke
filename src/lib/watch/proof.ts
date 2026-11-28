@@ -1,5 +1,5 @@
 import type { AccountStore } from "../accounts/store.ts";
-import { checkChallenge } from "../auth/challenge.ts";
+import { checkChallenge, type Purpose } from "../auth/challenge.ts";
 import { verifyWalletSignature } from "../auth/verify.ts";
 
 /**
@@ -18,9 +18,9 @@ export interface ProofDeps {
 
 export type Proof = { ok: true; wallet: string } | { ok: false; status: 400 | 401; error: string };
 
-export async function proveWallet(input: { message?: unknown; signature?: unknown }, deps: ProofDeps): Promise<Proof> {
+export async function proveWallet(input: { message?: unknown; signature?: unknown }, deps: ProofDeps, purpose: Purpose = "watch"): Promise<Proof> {
   if (typeof input.message !== "string" || typeof input.signature !== "string") return { ok: false, status: 400, error: "Prove you control that wallet: send the message and the signature." };
-  const checked = checkChallenge(input.message, { domain: deps.domain, secret: deps.secret, now: deps.now, purpose: "watch" });
+  const checked = checkChallenge(input.message, { domain: deps.domain, secret: deps.secret, now: deps.now, purpose });
   if (!checked.ok) return { ok: false, status: 400, error: checked.reason === "expired" ? "That took too long. Try again." : "That message isn't valid. Try again." };
   if (!verifyWalletSignature(checked.address, input.message, input.signature)) return { ok: false, status: 401, error: "That signature doesn't match the wallet." };
   // Only now is the nonce used up, so a signature that did not pass cannot burn someone else's message.
