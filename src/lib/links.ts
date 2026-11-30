@@ -28,4 +28,5 @@ export const DOC_PAGES = {
   tokens: docsUrl("/cotrader/tokens"),
   settings: docsUrl("/cotrader/settings"),
   connections: docsUrl("/cotrader/connections"),
+  paper: docsUrl("/cotrader/paper-trading"),
 } as const;

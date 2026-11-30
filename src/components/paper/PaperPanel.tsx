@@ -19,6 +19,7 @@ import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/p
 import { LAMPORTS_PER_SOL, STARTING_BALANCE_LAMPORTS } from "@/lib/paper/program.ts";
 import { PAPER_CHAIN, buildInitAccountTx, buildResetTx } from "@/lib/paper/tx";
 import { shortMint } from "@/lib/format.ts";
+import { DOC_PAGES } from "@/lib/links.ts";
 import { WSOL } from "@/lib/wallet/swap.ts";
 
 const START_SOL = Number(STARTING_BALANCE_LAMPORTS) / LAMPORTS_PER_SOL;
@@ -192,7 +193,8 @@ export function PaperPanel() {
               </div>
             }
           >
-            You start with {START_SOL} paper SOL. Trades use the market&apos;s real prices, and nothing you do here costs real money. Your wallet approves each one.
+            You start with {START_SOL} paper SOL. Trades use the market&apos;s real prices, and nothing you do here costs real money.{" "}
+            <a href={DOC_PAGES.paper} target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline underline-offset-4">Learn more</a>
           </EmptyState>
         </Section>
         {solDialog}
