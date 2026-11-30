@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
+import { Button } from "@/components/ui/button";
 import { devnetSol } from "@/lib/paper/account";
 import { paperError } from "@/lib/paper/messages.ts";
 import type { WalletSigner } from "@/lib/wallet/standard.ts";
@@ -61,7 +62,8 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
   const [read, setRead] = useState<{ wallet: string; state: State; sol: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [faucet, setFaucet] = useState<"copied" | "opened" | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [faucet, setFaucet] = useState(false);
   const enough = balance !== null && balance >= needed;
 
   useEffect(() => {
@@ -103,21 +105,27 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
     }
   }, [signer, wallet, needed, onGot]);
 
-  /** The public faucet signs people in and checks them, so it cannot be asked from here: this copies the address and opens it. */
-  const openFaucet = useCallback(async () => {
-    let copied = false;
+  /** Puts the wallet's address on the clipboard. Returns whether it worked: the address is in the box either way, to select and copy by hand. */
+  const copy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(wallet);
-      copied = true;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      return true;
     } catch {
-      /* the clipboard is not available: the address is typed there instead */
+      return false;
     }
-    window.open(FAUCET, "_blank", "noopener,noreferrer");
-    setFaucet(copied ? "copied" : "opened");
   }, [wallet]);
 
+  /** The public faucet signs people in and checks them, so it cannot be asked from here: this copies the address and opens it. */
+  const openFaucet = useCallback(async () => {
+    await copy();
+    window.open(FAUCET, "_blank", "noopener,noreferrer");
+    setFaucet(true);
+  }, [copy]);
+
   const why = state === "claimed" ? `This wallet already had its ${sol} test SOL.` : state === "empty" ? `The test SOL Replay gives out is all taken for now.` : "";
-  const faucetNote = `The public faucet gives test SOL up to 2 times every 8 hours.${faucet === "copied" ? " Your address is copied: paste it there and choose Devnet." : faucet === "opened" ? " Enter your wallet address there and choose Devnet." : ""}`;
+  const faucetNote = `The public faucet gives test SOL up to 2 times every 8 hours.${faucet ? " Paste your address there and choose Devnet." : ""}`;
 
   return (
     <Modal open={open} onClose={onClose} title={enough ? "You have test SOL" : "Get test SOL"} className="sm:max-w-md">
@@ -135,6 +143,19 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
             {canClaim ? `Replay can give you ${sol} for free, once per wallet: you sign a message to ask for it.` : why}{" "}
             Test SOL only works on the test network.
           </p>
+          <div className="flex flex-col gap-2">
+            <span id="test-sol-address-label" className="text-sm font-bold">Your wallet address</span>
+            {/* The box and the button meet with no gap, as in Replay's forms: the box has its bottom-left corner cut, the button its top-right. The whole address is shown, wrapped, so it can be checked where it is pasted. */}
+            <div className="flex">
+              <div className="cut-bl min-h-11 min-w-0 flex-1">
+                <p aria-labelledby="test-sol-address-label" className="select-all break-all px-3 py-2.5 font-mono text-xs leading-relaxed">{wallet}</p>
+              </div>
+              <Button type="button" onClick={() => void copy()} className="cut-tr cut-primary h-auto min-h-11 shrink-0 gap-2 self-stretch rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
+                {copied ? <Check className="size-4" aria-hidden /> : null}
+                {copied ? "Copied" : "Copy"}
+              </Button>
+            </div>
+          </div>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <p className="text-xs leading-relaxed text-muted-foreground">{faucetNote}</p>
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
