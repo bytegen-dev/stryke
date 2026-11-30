@@ -1,5 +1,5 @@
 //! Shared by the test files: a chain with the program on it, helpers to build and send instructions, and the signed price a trade needs.
-#![allow(dead_code)]
+#![allow(dead_code, unused_imports)]
 
 pub use {
     anchor_lang::{

@@ -1,4 +1,4 @@
-import { createPrivateKey, createPublicKey, sign, type KeyObject } from "node:crypto";
+import { createPrivateKey, sign, type KeyObject } from "node:crypto";
 import { encodeBase58 } from "../base58.ts";
 
 /** PKCS#8's fixed prefix for an ed25519 private key; the 32-byte seed follows it. */
@@ -19,7 +19,8 @@ export function priceSignerFromSeed(seedBase64: string | undefined | null): Pric
   let x: string | undefined;
   try {
     privateKey = createPrivateKey({ key: Buffer.concat([PKCS8_PREFIX, seed]), format: "der", type: "pkcs8" });
-    x = createPublicKey(privateKey).export({ format: "jwk" }).x;
+    // A private key's JWK carries its public half (x); reading it from there works under Node and bun alike.
+    x = privateKey.export({ format: "jwk" }).x;
   } catch {
     return null;
   }

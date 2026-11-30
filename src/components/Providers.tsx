@@ -3,6 +3,7 @@
 import { PrivyProvider } from "@privy-io/react-auth";
 import { defaultSolanaRpcsPlugin } from "@privy-io/react-auth/solana";
 import type { ReactNode } from "react";
+import { PrivySigner } from "@/components/paper/PrivySigner";
 import { PrivyFlow } from "@/components/PrivyFlow";
 import { PRIVY_APP_ID, privyEnabled } from "@/lib/privy/client.ts";
 
@@ -36,6 +37,7 @@ export function Providers({ children }: { children: ReactNode }) {
       }}
     >
       <PrivyFlow />
+      <PrivySigner />
       {children}
     </PrivyProvider>
   );

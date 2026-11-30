@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { isAddressFor } from "../chain/chains.ts";
+import { hitRateLimit } from "../rateLimit.ts";
 import { accountFor } from "./auth.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
-const METHODS = new Set(["getAccountInfo", "getBalance", "getLatestBlockhash", "getTokenAccountsByOwner"]);
+const METHODS = new Set(["getAccountInfo", "getBalance", "getLatestBlockhash", "getTokenAccountsByOwner", "sendTransaction"]);
 const COMMITMENTS = new Set(["processed", "confirmed", "finalized"]);
 
 interface RpcRequest {
@@ -11,6 +12,16 @@ interface RpcRequest {
   jsonrpc?: string;
   method?: string;
   params?: unknown[];
+}
+
+/**
+ * Where a cluster's RPC is: PAPER_RPC_URL points the paper trading (devnet) one at another chain, such as a local validator for trying the whole thing before it is
+ * deployed; otherwise Helius when there is a key, and the public endpoint when not.
+ */
+export function rpcEndpoint(cluster: SolanaCluster): string {
+  const apiKey = process.env.HELIUS_API_KEY;
+  const override = cluster === "devnet" ? process.env.PAPER_RPC_URL : undefined;
+  return override || (apiKey ? `https://${cluster}.helius-rpc.com/?api-key=${encodeURIComponent(apiKey)}` : `https://api.${cluster === "devnet" ? "devnet" : "mainnet-beta"}.solana.com`);
 }
 
 /** Which network a proxied request goes to. Paper trading runs on devnet only; everything else is mainnet. */
@@ -32,16 +43,17 @@ export async function proxySolanaRpc(request: Request, cluster: SolanaCluster = 
     return NextResponse.json({ error: "Invalid RPC request." }, { status: 400, headers: NO_STORE });
   }
   const params = Array.isArray(body.params) ? body.params : [];
+  // A signed transaction is passed on for devnet only (a wallet that signs without sending, such as a Privy one, needs somewhere to send it), a limited number a minute.
+  if (body.method === "sendTransaction") {
+    if (cluster !== "devnet") return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32600, message: "Unsupported Solana RPC request." } }, { status: 400, headers: NO_STORE });
+    const limit = await hitRateLimit(`rpc-send:${account.id}`, 60, 60);
+    if (!limit.ok) return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32005, message: "Too many transactions. Try again in a moment." } }, { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.resetSeconds) } });
+  }
   if (!body.method || !METHODS.has(body.method) || !validParams(body.method, params)) {
     return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32600, message: "Unsupported Solana RPC request." } }, { status: 400, headers: NO_STORE });
   }
 
-  const apiKey = process.env.HELIUS_API_KEY;
-  // PAPER_RPC_URL points the paper trading (devnet) route at another chain, such as a local validator for trying the whole thing before it is deployed.
-  const override = cluster === "devnet" ? process.env.PAPER_RPC_URL : undefined;
-  const endpoint =
-    override ||
-    (apiKey ? `https://${cluster}.helius-rpc.com/?api-key=${encodeURIComponent(apiKey)}` : `https://api.${cluster === "devnet" ? "devnet" : "mainnet-beta"}.solana.com`);
+  const endpoint = rpcEndpoint(cluster);
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",
@@ -64,6 +76,12 @@ export async function proxySolanaRpc(request: Request, cluster: SolanaCluster = 
 function validParams(method: string, params: unknown[]): boolean {
   if (method === "getLatestBlockhash") {
     return params.length <= 1 && (!params[0] || isConfig(params[0]));
+  }
+  if (method === "sendTransaction") {
+    // A transaction is at most 1,232 bytes, so at most 1,644 characters of base64.
+    const [tx, options] = params;
+    const okOptions = options === undefined || (!!options && typeof options === "object" && !Array.isArray(options) && (options as Record<string, unknown>).encoding === "base64" && (options as Record<string, unknown>).skipPreflight !== true && isConfig({ commitment: (options as Record<string, unknown>).preflightCommitment }));
+    return params.length <= 2 && typeof tx === "string" && tx.length > 0 && tx.length <= 1_700 && /^[A-Za-z0-9+/]+={0,2}$/.test(tx) && okOptions;
   }
   const owner = params[0];
   if (typeof owner !== "string" || !isAddressFor("solana", owner)) return false;

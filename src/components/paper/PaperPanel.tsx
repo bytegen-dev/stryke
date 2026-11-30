@@ -6,6 +6,7 @@ import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ConnectSigner } from "@/components/paper/ConnectSigner";
+import { TestSolCard } from "@/components/paper/TestSolCard";
 import { PaperTradeDialog } from "@/components/paper/PaperTradeDialog";
 import { PositionRows } from "@/components/PositionRows";
 import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
@@ -34,7 +35,7 @@ interface Read {
 
 /** The Paper trading screen: connect a wallet, open a paper account with practice SOL, and buy and sell at real prices without risking anything. */
 export function PaperPanel() {
-  const { signer, disconnect } = useSigningWallet();
+  const { signer, isReplayWallet, hasReplayWallet, disconnect } = useSigningWallet();
   const fmt = useMoney();
   const ratesSolUsd = useNativeUsd()("SOL");
   const [read, setRead] = useState<Read | null>(null);
@@ -43,7 +44,7 @@ export function PaperPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
-  const [faucet, setFaucet] = useState<"copied" | "opened" | null>(null);
+  const [choosing, setChoosing] = useState(false);
 
   const owner = signer?.address ?? null;
   const reading = Boolean(owner && read?.owner !== owner);
@@ -82,20 +83,6 @@ export function PaperPanel() {
     return () => window.removeEventListener("focus", again);
   }, [lowFee]);
 
-  /** The faucet cannot be asked from here (it signs people in and checks them), so this copies the address and opens it. */
-  const getTestSol = useCallback(async () => {
-    if (!signer) return;
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(signer.address);
-      copied = true;
-    } catch {
-      /* the clipboard is not available: the address is typed there instead */
-    }
-    window.open("https://faucet.solana.com", "_blank", "noopener,noreferrer");
-    setFaucet(copied ? "copied" : "opened");
-  }, [signer]);
-
   const balance = account ? Number(account.balanceLamports) / LAMPORTS_PER_SOL : 0;
   const inPositions = positions.reduce((n, p) => n + (p.value ?? 0), 0);
   const result = balance + inPositions - START_SOL;
@@ -120,11 +107,20 @@ export function PaperPanel() {
     [signer],
   );
 
-  if (!signer) {
+  if (!signer || choosing) {
     return (
       <Section title="Paper account" icon={FlaskConical}>
-        <EmptyState icon={Wallet} title="Connect a wallet to practice" action={<ConnectSigner />}>
-          Your paper account belongs to the wallet you connect. It starts with {START_SOL} paper SOL, and every trade is approved in that wallet. The wallet needs its testnet mode on, and a little test SOL for fees.
+        <EmptyState
+          icon={Wallet}
+          title={signer ? "Choose a wallet" : "Connect a wallet to practice"}
+          action={
+            <div className="flex w-full flex-col items-center gap-3">
+              <ConnectSigner onConnected={() => setChoosing(false)} />
+              {signer && <button type="button" onClick={() => setChoosing(false)} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Keep using {isReplayWallet ? "your Replay wallet" : "this wallet"}</button>}
+            </div>
+          }
+        >
+          Your paper account belongs to the wallet you connect. It starts with {START_SOL} paper SOL, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.
         </EmptyState>
       </Section>
     );
@@ -140,18 +136,19 @@ export function PaperPanel() {
     );
   }
 
-  const feeNote = lowFee && (
-    <div role="status" className="flex flex-col gap-3 border border-border bg-secondary px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-col gap-1 text-sm leading-relaxed">
-        <p>{account ? "This wallet is nearly out of test SOL for network fees." : `This wallet needs about ${MIN_SOL_TO_OPEN} test SOL to open the account: most of it is kept as the account's rent, and the rest pays the network fee.`}</p>
-        <p className="text-xs text-muted-foreground">
-          {faucet === "copied" && "Your wallet address is copied: paste it on the faucet and choose Devnet. "}
-          {faucet === "opened" && "Enter your wallet address on the faucet and choose Devnet. "}
-          The faucet gives test SOL up to 2 times every 8 hours.
-        </p>
-      </div>
-      <button type="button" onClick={() => void getTestSol()} className="cut-btn cut-btn-solid inline-flex h-11 shrink-0 items-center self-start whitespace-nowrap px-6 sm:self-auto text-sm font-bold">Get test SOL</button>
-    </div>
+  const feeNote = lowFee && <TestSolCard signer={signer} opening={!account} needed={MIN_SOL_TO_OPEN} onGot={() => setTries((t) => t + 1)} />;
+  // Which wallet is signing, and how to change it.
+  const walletLine = (
+    <>
+      {isReplayWallet ? "Your Replay wallet" : "Your connected wallet"} ·{" "}
+      <button type="button" onClick={() => setChoosing(true)} className="underline underline-offset-4 hover:text-foreground">Use another wallet</button>
+      {!isReplayWallet && hasReplayWallet && (
+        <>
+          {" "}·{" "}
+          <button type="button" onClick={disconnect} className="underline underline-offset-4 hover:text-foreground">Use your Replay wallet</button>
+        </>
+      )}
+    </>
   );
 
   if (!account) {
@@ -167,7 +164,7 @@ export function PaperPanel() {
                 <button type="button" onClick={() => void send(buildInitAccountTx, (a) => a !== null)} disabled={busy} className={solid}>
                   {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Open paper account"}
                 </button>
-                <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Use another wallet</button>
+                <p className="text-xs text-muted-foreground">{walletLine}</p>
                 {error && <p role="alert" className="max-w-sm text-xs font-bold text-destructive">{error}</p>}
               </div>
             }
@@ -209,7 +206,7 @@ export function PaperPanel() {
           </div>
         )}
       </Section>
-      <p className="text-xs text-muted-foreground">Paper account {shortMint(account.address)} · {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"}</p>
+      <p className="text-xs text-muted-foreground">Paper account {shortMint(account.address)} · {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</p>
 
       {(dialog === "buy" || dialog === "sell") && (
         <PaperTradeDialog key={dialog} side={dialog} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => setRead((r) => ({ owner: signer.address, account: next ?? account, fee: r?.fee ?? null, failed: false }))} />

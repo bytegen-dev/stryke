@@ -56,3 +56,27 @@ export function buildQuoteMessage(q: QuoteFields): Uint8Array {
   at += 8;
   return out;
 }
+
+export interface ClaimFields {
+  programId: string;
+  /** The wallet that receives the test SOL. */
+  trader: string;
+  /** When the approval stops being usable, in seconds since 1970. */
+  expiresAt: bigint;
+}
+
+const CLAIM_DOMAIN = new TextEncoder().encode("replay-paper-claim-v1");
+export const CLAIM_MESSAGE_LENGTH = 93;
+
+/**
+ * The exact bytes the server signs to approve one wallet's claim of test SOL (anchor/programs/paper-trading/src/quote.rs, `claim_message`): a tag, the program, the
+ * wallet and the expiry. It has its own tag and length, so it can never be taken for the price of a trade.
+ */
+export function buildClaimMessage(c: ClaimFields): Uint8Array {
+  const out = new Uint8Array(CLAIM_MESSAGE_LENGTH);
+  out.set(CLAIM_DOMAIN, 0);
+  out.set(key("The program", c.programId), 21);
+  out.set(key("The wallet", c.trader), 53);
+  new DataView(out.buffer).setBigInt64(85, c.expiresAt, true);
+  return out;
+}

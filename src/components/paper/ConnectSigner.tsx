@@ -8,7 +8,7 @@ import { useWallets } from "@/components/useWallets";
 import { WalletCancelled } from "@/lib/wallet/standard.ts";
 
 /** The wallets in this browser, each one a button that connects it for signing. Nothing is sent by connecting. */
-export function ConnectSigner() {
+export function ConnectSigner({ onConnected }: { onConnected?: () => void } = {}) {
   const { connect } = useSigningWallet();
   const { wallets } = useWallets();
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,7 @@ export function ConnectSigner() {
           type="button"
           onClick={() => {
             setError(null);
-            void connect(w).catch((e) => !(e instanceof WalletCancelled) && setError(e instanceof Error ? e.message : "The wallet couldn't connect."));
+            void connect(w).then(() => onConnected?.()).catch((e) => !(e instanceof WalletCancelled) && setError(e instanceof Error ? e.message : "The wallet couldn't connect."));
           }}
           className="flex h-11 items-center gap-2 border border-border px-3 text-left text-sm font-bold transition-colors hover:border-primary/50"
         >

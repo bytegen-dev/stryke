@@ -165,7 +165,37 @@ async function e2e() {
   await walletSends(await buildResetTx(me), wallet);
   a = (await readPaperAccount(me))!;
   check(a.balanceLamports === 100n * SOL && a.lots.length === 0 && a.resetCount === 1, "starting over gives 100 paper SOL and no positions");
+  await claimFlow();
   console.log(`\n${passed} checks passed.`);
+}
+
+/** The server's side of a claim of test SOL, with the same functions the route uses: the vault, the approval and the relayer that pays. */
+async function claimFlow() {
+  // The server's keys and chain, as its environment would set them.
+  process.env.PAPER_PRICE_SIGNER_SEED = process.env.PAPER_PRICE_SIGNER_SEED;
+  process.env.PAPER_RELAYER_SEED = Buffer.alloc(32, 3).toString("base64");
+  process.env.PAPER_RPC_URL = RPC_URL;
+  const { claimState, sendClaim, relayer } = await import("../src/lib/paper/relayer");
+  const { findVaultPda } = await import("../src/lib/paper/generated/pdas/vault");
+  const { CLAIM_LAMPORTS } = await import("../src/lib/paper/relayer");
+
+  const payer = (await relayer())!;
+  await airdrop(payer.address, 2n);
+  const [vault] = await findVaultPda({ programAddress: address(PAPER_PROGRAM_ID) });
+  const vaultBalance = async () => (await rpc.getBalance(vault, { commitment: "confirmed" }).send()).value;
+  const stranger = await generateKeyPairSigner();
+
+  check((await claimState(stranger.address)) === "empty", "with nothing in the vault, a claim is not on offer");
+  await airdrop(vault, 3n);
+  check((await claimState(stranger.address)) === "available", "with test SOL in the vault, a new wallet can claim");
+
+  const before = await vaultBalance();
+  await sendClaim(stranger.address);
+  const { value: got } = await rpc.getBalance(address(stranger.address), { commitment: "confirmed" }).send();
+  check(got === CLAIM_LAMPORTS && before - (await vaultBalance()) === CLAIM_LAMPORTS, "a claim gives a wallet that held nothing 0.05 test SOL from the vault");
+  check((await claimState(stranger.address)) === "claimed", "the wallet has now claimed");
+  await mustFail("a second claim by the same wallet is refused", () => sendClaim(stranger.address).then(() => undefined), /./);
+  check((await rpc.getBalance(address(stranger.address), { commitment: "confirmed" }).send()).value === CLAIM_LAMPORTS, "and gives nothing more");
 }
 
 const [mode, arg] = process.argv.slice(2);

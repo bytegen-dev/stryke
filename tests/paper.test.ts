@@ -161,3 +161,15 @@ test("a token's price in SOL is written out, never in exponent form", async () =
   assert.equal(fmtPrice(NaN), "0");
   for (const tiny of [1e-9, 3.3e-12, 7.77e-15]) assert.doesNotMatch(fmtPrice(tiny), /e/i, String(tiny));
 });
+
+// The same vector the program's own test pins (anchor/programs/paper-trading/src/quote.rs), worked out separately in Python from the layout.
+const CLAIM_VECTOR = "7265706c61792d70617065722d636c61696d2d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010100f1536500000000";
+
+test("the claim approval is the same bytes the program builds, and is not shaped like a trade's price", async () => {
+  const { buildClaimMessage, CLAIM_MESSAGE_LENGTH } = await import("../src/lib/paper/message.ts");
+  const m = buildClaimMessage({ programId: PAPER_PROGRAM_ID, trader: addr(1), expiresAt: 1_700_000_000n });
+  assert.equal(m.length, CLAIM_MESSAGE_LENGTH);
+  assert.equal(hex(m), CLAIM_VECTOR);
+  assert.notEqual(CLAIM_MESSAGE_LENGTH, MESSAGE_LENGTH);
+  assert.throws(() => buildClaimMessage({ programId: PAPER_PROGRAM_ID, trader: "nope", expiresAt: 1n }), /not an address/);
+});
