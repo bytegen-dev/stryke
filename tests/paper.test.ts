@@ -88,3 +88,65 @@ test("decimals come from the mint account, and anything else is not a mint", () 
   assert.equal(decimalsFromMintAccount(null), null);
   assert.equal(decimalsFromMintAccount(""), null);
 });
+
+// ---- the trade's maths, as the program does it ----
+
+test("a buy's cost rounds up and a sell's proceeds round down", async () => {
+  const { buyCost, sellProceeds, tokensForSpend } = await import("../src/lib/paper/trade.ts");
+  assert.equal(buyCost(2_000_000n, 500_000_000n, 6), 1_000_000_000n); // two tokens at half a SOL
+  assert.equal(buyCost(1n, 1n, 6), 1n); // a millionth of a lamport costs a lamport
+  assert.equal(sellProceeds(1n, 1n, 6), 0n);
+  assert.equal(sellProceeds(15n, 4_000_000_000n, 0), 60_000_000_000n);
+  // What a spend buys never costs more than the spend.
+  for (const [spend, price, decimals] of [[1_000_000_000n, 3n, 6], [7n, 5n, 0], [123_456_789n, 987_654_321n, 9]] as const) {
+    const amount = tokensForSpend(spend, price, decimals);
+    assert.ok(buyCost(amount, price, decimals) <= spend, `${spend} ${price} ${decimals}`);
+    assert.ok(buyCost(amount + 1n, price, decimals) > spend, `one more would cost over ${spend}`);
+  }
+  assert.equal(tokensForSpend(5n, 0n, 6), 0n);
+});
+
+test("a typed amount becomes the smallest unit exactly, and anything else is refused", async () => {
+  const { wholeToRaw, rawToWhole } = await import("../src/lib/paper/trade.ts");
+  assert.equal(wholeToRaw("1.5", 6), 1_500_000n);
+  assert.equal(wholeToRaw("0.000001", 6), 1n);
+  assert.equal(wholeToRaw(" 2 ", 0), 2n);
+  assert.equal(wholeToRaw(".5", 1), 5n);
+  for (const bad of ["", ".", "0", "0.0", "-1", "1e3", "abc", "1.1234567", "1,5"]) assert.equal(wholeToRaw(bad, 6), null, bad);
+  assert.equal(rawToWhole(1_500_000n, 6), 1.5);
+});
+
+test("lots of one token become one open position, valued at today's price", async () => {
+  const { paperPositions, priceInSol } = await import("../src/lib/paper/positions.ts");
+  const lots = [
+    { mint: "A", tokenAmount: 10_000_000n, costLamports: 1_000_000_000n, openedAt: 200, decimals: 6 },
+    { mint: "B", tokenAmount: 5n, costLamports: 500_000_000n, openedAt: 50, decimals: 0 },
+    { mint: "A", tokenAmount: 10_000_000n, costLamports: 3_000_000_000n, openedAt: 100, decimals: 6 },
+  ];
+  const [a, b] = paperPositions(lots, (m) => (m === "A" ? 0.3 : null));
+  assert.deepEqual([a.mint, a.tokens, a.cost, a.openedAt, a.value], ["A", 20, 4, 100, 6]);
+  assert.equal(a.gainPct, 50);
+  assert.equal(a.unit, "SOL");
+  assert.deepEqual([b.mint, b.tokens, b.cost, b.value, b.gainPct], ["B", 5, 0.5, null, null]);
+  assert.equal(priceInSol(150, 150), 1);
+  assert.equal(priceInSol(null, 150), null);
+  assert.equal(priceInSol(1, 0), null);
+});
+
+test("the instruction that carries the signature points only at itself", async () => {
+  const { ed25519Instruction } = await import("../src/lib/paper/ed25519.ts");
+  const signer = priceSignerFromSeed(Buffer.alloc(32, 5).toString("base64"))!;
+  const message = buildQuoteMessage({ programId: PAPER_PROGRAM_ID, trader: addr(1), mint: addr(2), side: "buy", decimals: 6, priceLamports: 1n, tradeNumber: 0n, expiresAt: 1n });
+  const signature = signer.sign(message);
+  const ix = ed25519Instruction({ signer: signer.address, signature, message });
+  assert.equal(ix.programAddress, "Ed25519SigVerify111111111111111111111111111");
+  const data = ix.data!;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  assert.equal(data[0], 1);
+  const [sigAt, sigIx, keyAt, keyIx, msgAt, msgLen, msgIx] = [2, 4, 6, 8, 10, 12, 14].map((o) => view.getUint16(o, true));
+  assert.deepEqual([sigIx, keyIx, msgIx], [0xffff, 0xffff, 0xffff]);
+  assert.equal(hex(data.slice(keyAt, keyAt + 32)), hex(decodeBase58(signer.address)!));
+  assert.equal(hex(data.slice(sigAt, sigAt + 64)), hex(signature));
+  assert.equal(hex(data.slice(msgAt, msgAt + msgLen)), hex(message));
+  assert.throws(() => ed25519Instruction({ signer: signer.address, signature: signature.slice(1), message }), /couldn't be used/);
+});

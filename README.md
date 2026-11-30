@@ -14,6 +14,7 @@ It is the app side of [Replay](https://replay.money), which looks back at past t
 | Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. |
 | Trades | `/trades` | Open positions and trade history as tables, with token names, entry price and market cap, and links to trade sites. Dead tokens and dust are hidden unless asked for. **Buy** and **Sell** (priced by Jupiter), and a three-dot menu on each position (sell, transfer, hide), are done from a wallet connected to sign, which shows and approves each transaction. |
 | Alerts | `/alerts` | Every alert the rules have raised. |
+| Paper trading | `/paper` | Practice with paper SOL: open a paper account from a connected wallet (100 paper SOL), buy and sell at the market's real prices, see positions and the result, and start over. It runs on Solana's test network, so nothing is real money; each trade is approved in the wallet. |
 | Agents | `/agents` | Create up to five CoTraders: give each a name and a picture (a generated avatar, or your own), choose how it speaks, change or delete it, and chat with it. It can look at your wallets, positions, trades and alerts. |
 | Call scorecard | `/calls` | Upload a Telegram chat export and see how each token called in it turned out, and who calls well. |
 | Token | `/token/<mint>` | Chart (DexScreener), details, and links to Axiom, GMGN and Pump.fun. |
@@ -66,6 +67,14 @@ The Agents screen creates CoTraders (several per account, kept in the `agents` t
 The model sits behind any chat-completions service that supports tools. The default is a free model on OpenRouter (NVIDIA Nemotron; the free Hermes there was withdrawn), so it costs nothing per message; it needs `AGENT_API_KEY` (or `OPENROUTER_API_KEY`), and without one the chat says it is not available. `AGENT_BASE_URL` and `AGENT_MODEL` switch it to another provider, for example the Nous Portal. A free model is shared with many people and is sometimes busy or slow.
 
 A person can connect their own model account under Agents: "Connect OpenRouter" (OAuth with PKCE, so they sign in or sign up on OpenRouter and approve) or any provider with a key, address and model. Their key is sealed with `AGENT_KEY_SECRET`, never sent back to the page, and used only for their own chats, which then have no daily limit and are billed by their provider. The address must be a public https one (checked when saved and again on each chat), because the server calls it.
+
+### Paper trading
+
+A small Anchor program (`anchor/programs/paper-trading`, on devnet only) keeps each wallet's paper account: a balance and up to 32 open lots, one per buy, which a sell uses oldest first. The balance is a number in the account, not real SOL; the wallet only needs a little test SOL for network fees.
+
+Devnet has no real markets, so a trade's price comes from outside: `POST /api/paper/price` reads the real mainnet price, and signs it (ed25519, with `PAPER_PRICE_SIGNER_SEED`) for one wallet, one token, one side and one trade number, good for a minute. The trade carries that signature in the instruction right before it, and the program checks that the signer is the one it was given, that every field matches the trade being made, and that the price has not expired. A price therefore works once, for that trade. The signed bytes are laid out the same in Rust (`quote.rs`) and TypeScript (`src/lib/paper/message.ts`), and a test in each pins them to the same bytes.
+
+The TypeScript client is generated from the program's IDL (`pnpm paper:client`) and committed under `src/lib/paper/generated`. The program's own tests run with `cargo test` in `anchor/`.
 
 ### Data
 

@@ -1,0 +1,239 @@
+"use client";
+
+import { ArrowDownUp, Check, ExternalLink } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Modal } from "@/components/kit/Modal";
+import { MarkLoader } from "@/components/MarkLoader";
+import { fmtAmount } from "@/components/TradeDialog";
+import { TokenLogo } from "@/components/TokenLogo";
+import { Input } from "@/components/ui/input";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { shortMint } from "@/lib/format.ts";
+import { PAPER_CHAIN, buildTradeTx } from "@/lib/paper/tx";
+import { waitForChange } from "@/lib/paper/account";
+import { paperError } from "@/lib/paper/messages.ts";
+import type { PaperSide } from "@/lib/paper/message.ts";
+import type { PaperAccountView } from "@/lib/paper/positions.ts";
+import { fetchSignedPrice, stillGood, type SignedPrice } from "@/lib/paper/signedPrice.ts";
+import { buyCost, rawToText, rawToWhole, sellProceeds, tokensForSpend, wholeToRaw } from "@/lib/paper/trade.ts";
+import { LAMPORTS_PER_SOL } from "@/lib/paper/program.ts";
+import { isMint, type TokenHit } from "@/lib/tokens/search.ts";
+import { cn } from "@/lib/utils";
+import type { WalletSigner } from "@/lib/wallet/standard.ts";
+
+interface Chosen {
+  mint: string;
+  symbol: string;
+  name: string;
+  logo: string | null;
+}
+
+const MAX_LOTS = 32;
+const sol = (lamports: bigint) => Number(lamports) / LAMPORTS_PER_SOL;
+const chip = "h-8 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground";
+
+/**
+ * Buying or selling in the paper account: the same steps as a real trade (choose the token, how much, see what it would give, approve in your wallet), at the market's real
+ * price, with practice SOL. The price is signed by the server for this one trade; the program on the test network checks it.
+ */
+export function PaperTradeDialog({ side, open, onClose, onDone, account, trader, signer }: { side: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null) => void; account: PaperAccountView; trader: string; signer: WalletSigner }) {
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [text, setText] = useState("");
+  const [hits, setHits] = useState<TokenHit[]>([]);
+  const [amount, setAmount] = useState("");
+  const [price, setPrice] = useState<SignedPrice | null>(null);
+  const [problem, setProblem] = useState<{ mint: string; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const mint = chosen?.mint ?? null;
+  const heldMints = useMemo(() => [...new Set(account.lots.map((l) => l.mint))], [account.lots]);
+  const briefs = useTokenBriefs(heldMints);
+  const live = price && price.mint === mint ? price : null;
+  const problemText = problem && problem.mint === mint ? problem.text : null;
+  const label = chosen ? chosen.symbol || chosen.name || shortMint(chosen.mint) : "";
+
+  // Buying: a pasted address is the token, and anything else is searched for.
+  useEffect(() => {
+    const q = text.trim();
+    if (side !== "buy" || q.length < 2 || isMint(q)) return;
+    let alive = true;
+    const id = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/tokens/search?q=${encodeURIComponent(q)}`);
+        const j = (await res.json().catch(() => null)) as { hits?: TokenHit[] } | null;
+        if (alive) setHits(res.ok ? (j?.hits ?? []).slice(0, 5) : []);
+      } catch {
+        if (alive) setHits([]);
+      }
+    }, 280);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [text, side]);
+
+  // The signed price for this token and this trade number: read when the token is chosen, and again before it runs out.
+  useEffect(() => {
+    if (!open || !mint) return;
+    let alive = true;
+    const load = async () => {
+      try {
+        const p = await fetchSignedPrice({ mint, side, trader, tradeNumber: account.tradeCount });
+        if (alive) {
+          setPrice(p);
+          setProblem(null);
+        }
+      } catch (e) {
+        if (alive) setProblem({ mint, text: e instanceof Error ? e.message : "The price couldn't be read. Try again." });
+      }
+    };
+    void load();
+    const id = setInterval(load, 30_000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [open, mint, side, trader, account.tradeCount]);
+
+  const held = useMemo(() => {
+    const lots = account.lots.filter((l) => l.mint === mint);
+    return { raw: lots.reduce((n, l) => n + l.tokenAmount, 0n), decimals: lots[0]?.decimals ?? live?.decimals ?? 0 };
+  }, [account.lots, mint, live]);
+
+  // What the typed amount would do at the signed price.
+  const preview = useMemo(() => {
+    if (!live) return null;
+    if (side === "buy") {
+      const spend = wholeToRaw(amount, 9);
+      if (!spend) return null;
+      const tokens = tokensForSpend(spend, live.priceLamports, live.decimals);
+      const cost = buyCost(tokens, live.priceLamports, live.decimals);
+      return { tokens, lamports: cost, tooMuch: cost > account.balanceLamports, tooSmall: tokens === 0n };
+    }
+    const raw = wholeToRaw(amount, held.decimals);
+    if (!raw) return null;
+    const proceeds = sellProceeds(raw, live.priceLamports, held.decimals);
+    return { tokens: raw, lamports: proceeds, tooMuch: raw > held.raw, tooSmall: proceeds === 0n };
+  }, [live, amount, side, account.balanceLamports, held]);
+
+  const tooManyLots = side === "buy" && account.lots.length >= MAX_LOTS;
+  const canApprove = Boolean(preview && !preview.tooMuch && !preview.tooSmall && !tooManyLots && !busy);
+
+  const approve = async () => {
+    if (!preview || !mint) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const p = live && stillGood(live, 20) ? live : await fetchSignedPrice({ mint, side, trader, tradeNumber: account.tradeCount });
+      // Priced again if it was read afresh: a buy spends the same SOL at the new price.
+      const tokenAmount = side === "buy" ? tokensForSpend(wholeToRaw(amount, 9) ?? 0n, p.priceLamports, p.decimals) : preview.tokens;
+      const tx = await buildTradeTx({ trader, side, tokenAmount, price: p });
+      const signature = await signer.signAndSendTransaction(tx, { chain: PAPER_CHAIN });
+      const next = await waitForChange(trader, (a) => !!a && a.tradeCount > account.tradeCount);
+      setDone(signature);
+      onDone(next);
+    } catch (e) {
+      setError(paperError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const title = done ? (side === "buy" ? "Bought" : "Sold") : side === "buy" ? `Buy ${label}`.trim() : `Sell ${label}`.trim();
+  const pick = (c: Chosen) => {
+    setChosen(c);
+    setAmount("");
+    setHits([]);
+    setError(null);
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title={title} className="sm:max-w-lg">
+      {done ? (
+        <div className="flex flex-col gap-4">
+          <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it, and the trade is in your paper account.</p>
+          <a href={`https://solscan.io/tx/${done}?cluster=devnet`} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-4">
+            See it on Solscan <ExternalLink className="size-4" aria-hidden />
+          </a>
+          <div className="flex justify-end">
+            <button type="button" onClick={onClose} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">Done</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {side === "buy" ? "Choose a token and how much paper SOL to spend." : "Choose a token you hold and how much to sell."} It trades at the market&apos;s price now, with practice SOL. Your wallet asks you to approve it.
+          </p>
+
+          {side === "sell" && (
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-bold">Token</span>
+              {heldMints.length === 0 ? <p className="text-xs text-muted-foreground">You hold nothing to sell yet.</p> : heldMints.map((m) => (
+                <button key={m} type="button" onClick={() => pick({ mint: m, symbol: briefs[m]?.symbol ?? "", name: briefs[m]?.name ?? "", logo: briefs[m]?.logo ?? null })} aria-pressed={mint === m} className={cn("flex h-11 items-center gap-3 border px-3 text-left text-sm font-bold transition-colors", mint === m ? "border-primary bg-primary/10" : "border-border hover:border-primary/50")}>
+                  <TokenLogo logo={briefs[m]?.logo ?? null} mint={m} size={24} /> {briefs[m]?.symbol || shortMint(m)} <span className="truncate text-xs font-normal text-muted-foreground">{briefs[m]?.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {side === "buy" && (
+            <div className="flex flex-col gap-2">
+              <label className="flex flex-col gap-2">
+                <span className="text-sm font-bold">Token</span>
+                <Input value={text} onChange={(e) => { const v = e.target.value; setText(v); setPrice(null); setChosen(isMint(v.trim()) ? { mint: v.trim(), name: shortMint(v.trim()), symbol: "", logo: null } : null); }} placeholder="Search by name or paste an address" autoComplete="off" spellCheck={false} className="h-11 rounded-none px-3 text-sm" />
+              </label>
+              {!chosen && text.trim().length >= 2 && hits.map((h) => (
+                <button key={h.mint} type="button" onClick={() => { pick({ mint: h.mint, symbol: h.symbol, name: h.name, logo: h.logo }); setText(h.symbol || h.name); }} className="flex h-11 items-center gap-3 border border-border px-3 text-left text-sm font-bold transition-colors hover:border-primary/50">
+                  <TokenLogo logo={h.logo} mint={h.mint} size={24} /> {h.symbol} <span className="truncate text-xs font-normal text-muted-foreground">{h.name} · {shortMint(h.mint)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {chosen && (
+            <div className="flex flex-col gap-2">
+              <label className="flex flex-col gap-2">
+                <span className="flex items-baseline justify-between gap-3 text-sm font-bold">
+                  {side === "buy" ? "Paper SOL to spend" : `Amount of ${label} to sell`}
+                  <span className="text-xs font-normal text-muted-foreground">{side === "buy" ? `You have ${fmtAmount(sol(account.balanceLamports))} paper SOL` : `You hold ${fmtAmount(rawToWhole(held.raw, held.decimals))} ${label}`}</span>
+                </span>
+                <div className="flex h-11">
+                  <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-label="Amount" className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
+                  <span className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground">{side === "buy" ? "SOL" : label.slice(0, 8)}</span>
+                </div>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {side === "sell"
+                  ? [25, 50, 75, 100].map((p) => <button key={p} type="button" onClick={() => setAmount(rawToText((held.raw * BigInt(p)) / 100n, held.decimals))} className={chip}>{p === 100 ? "Max" : `${p}%`}</button>)
+                  : [1, 5, 10].map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className={chip}>{v} SOL</button>)}
+              </div>
+              {preview?.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">{side === "buy" ? "That is more paper SOL than you have." : "That is more than you hold."}</p>}
+              {preview?.tooSmall && !preview.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">That amount is too small to trade.</p>}
+              {tooManyLots && <p role="alert" className="text-xs font-bold text-destructive">You hold the most positions the account can ({MAX_LOTS}). Sell one first.</p>}
+            </div>
+          )}
+
+          {chosen && !live && !problemText && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><MarkLoader className="size-4" /> Getting the price</p>}
+          {problemText && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{problemText}</p>}
+          {live && preview && !preview.tooMuch && !preview.tooSmall && (
+            <div className="flex flex-col gap-1.5 border border-border bg-background/40 p-3 text-sm">
+              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">{side === "buy" ? "You pay" : "You sell"}</span><strong className="tabular-nums">{side === "buy" ? `${fmtAmount(sol(preview.lamports))} SOL` : `${fmtAmount(rawToWhole(preview.tokens, held.decimals))} ${label}`}</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><ArrowDownUp className="size-3.5" aria-hidden /> You get</span><strong className="tabular-nums">{side === "buy" ? `${fmtAmount(rawToWhole(preview.tokens, live.decimals))} ${label}` : `${fmtAmount(sol(preview.lamports))} SOL`}</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Price</span><span className="tabular-nums">{fmtAmount(sol(live.priceLamports))} SOL each</span></div>
+            </div>
+          )}
+
+          {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+            <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">Cancel</button>
+            <button type="button" onClick={() => void approve()} disabled={!canApprove} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
+              {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Approve in your wallet"}
+            </button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}

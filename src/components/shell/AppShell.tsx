@@ -1,7 +1,7 @@
 "use client";
 
 import { UserAvatar } from "@/components/UserAvatar";
-import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight } from "lucide-react";
+import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -30,6 +30,7 @@ const PAGES: { href: string; label: string; Icon: IconComponent; motion: string 
   { href: "/agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
   { href: "/wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
+  { href: "/paper", label: "Paper trading", Icon: FlaskConical, motion: "ico-tilt" },
   { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
   { href: "/connections", label: "Connections", Icon: Plug, motion: "ico-plug" },

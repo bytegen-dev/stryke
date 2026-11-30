@@ -1,0 +1,197 @@
+"use client";
+
+import { Check, Coins, FlaskConical, TrendingUp, Wallet } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { EmptyState, Section, StatTile } from "@/components/kit/kit";
+import { Modal } from "@/components/kit/Modal";
+import { MarkLoader } from "@/components/MarkLoader";
+import { ConnectSigner } from "@/components/paper/ConnectSigner";
+import { PaperTradeDialog } from "@/components/paper/PaperTradeDialog";
+import { PositionRows } from "@/components/PositionRows";
+import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
+import { PaperSkeleton } from "@/components/skeletons";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { devnetSol, readPaperAccount, waitForChange } from "@/lib/paper/account";
+import { MIN_FEE_SOL, paperError } from "@/lib/paper/messages.ts";
+import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/positions.ts";
+import { LAMPORTS_PER_SOL, STARTING_BALANCE_LAMPORTS } from "@/lib/paper/program.ts";
+import { PAPER_CHAIN, buildInitAccountTx, buildResetTx } from "@/lib/paper/tx";
+import { shortMint } from "@/lib/format.ts";
+
+const START_SOL = Number(STARTING_BALANCE_LAMPORTS) / LAMPORTS_PER_SOL;
+const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
+const solid = "cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50";
+
+interface Read {
+  owner: string;
+  account: PaperAccountView | null;
+  /** The wallet's test SOL for network fees, or null when it could not be read. */
+  fee: number | null;
+  failed: boolean;
+}
+
+/** The Paper trading screen: connect a wallet, open a paper account with practice SOL, and buy and sell at real prices without risking anything. */
+export function PaperPanel() {
+  const { signer, disconnect } = useSigningWallet();
+  const fmt = useMoney();
+  const solUsd = useNativeUsd()("SOL");
+  const [read, setRead] = useState<Read | null>(null);
+  const [tries, setTries] = useState(0);
+  const [dialog, setDialog] = useState<"buy" | "sell" | "reset" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [now] = useState(() => Math.floor(Date.now() / 1000));
+
+  const owner = signer?.address ?? null;
+  const reading = Boolean(owner && read?.owner !== owner);
+
+  useEffect(() => {
+    if (!owner) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const [account, fee] = await Promise.all([readPaperAccount(owner), devnetSol(owner).catch(() => null)]);
+        if (alive) setRead({ owner, account, fee, failed: false });
+      } catch {
+        if (alive) setRead({ owner, account: null, fee: null, failed: true });
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [owner, tries]);
+
+  const account = read?.owner === owner ? read?.account ?? null : null;
+  const mints = useMemo(() => [...new Set((account?.lots ?? []).map((l) => l.mint))], [account]);
+  const briefs = useTokenBriefs(mints);
+  const positions = useMemo(() => paperPositions(account?.lots ?? [], (m) => priceInSol(briefs[m]?.priceUsd, solUsd)), [account, briefs, solUsd]);
+  const pricing = mints.length > 0 && mints.some((m) => !briefs[m]) && Object.keys(briefs).length === 0;
+
+  const balance = account ? Number(account.balanceLamports) / LAMPORTS_PER_SOL : 0;
+  const inPositions = positions.reduce((n, p) => n + (p.value ?? 0), 0);
+  const result = balance + inPositions - START_SOL;
+
+  /** Sends one transaction on the test network and waits for the account to show it. */
+  const send = useCallback(
+    async (build: (trader: string) => Promise<Uint8Array>, changed: (a: PaperAccountView | null) => boolean) => {
+      if (!signer) return;
+      setBusy(true);
+      setError(null);
+      try {
+        await signer.signAndSendTransaction(await build(signer.address), { chain: PAPER_CHAIN });
+        const next = await waitForChange(signer.address, changed);
+        setRead((r) => ({ owner: signer.address, account: next, fee: r?.fee ?? null, failed: false }));
+        setDialog(null);
+      } catch (e) {
+        setError(paperError(e));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [signer],
+  );
+
+  if (!signer) {
+    return (
+      <Section title="Paper account" icon={FlaskConical}>
+        <EmptyState icon={Wallet} title="Connect a wallet to practice" action={<ConnectSigner />}>
+          Your paper account belongs to the wallet you connect. It starts with {START_SOL} paper SOL, and every trade is approved in that wallet. The wallet needs its testnet mode on, and a little test SOL for fees.
+        </EmptyState>
+      </Section>
+    );
+  }
+  if (reading) return <PaperSkeleton />;
+  if (read?.failed) {
+    return (
+      <Section title="Paper account" icon={FlaskConical}>
+        <EmptyState icon={FlaskConical} title="Your paper account couldn't be read" action={<button type="button" onClick={() => { setRead(null); setTries((t) => t + 1); }} className={link}>Try again</button>}>
+          Check your connection, then try again.
+        </EmptyState>
+      </Section>
+    );
+  }
+
+  const lowFee = read?.fee !== null && read?.fee !== undefined && read.fee < MIN_FEE_SOL;
+  const feeNote = lowFee && (
+    <p role="status" className="border border-border bg-secondary px-4 py-3 text-sm leading-relaxed">
+      This wallet has no test SOL for network fees, so its trades will not go through. Get some at{" "}
+      <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline underline-offset-4">faucet.solana.com</a>, and choose Devnet.
+    </p>
+  );
+
+  if (!account) {
+    return (
+      <div className="flex flex-col gap-4">
+        {feeNote}
+        <Section title="Paper account" icon={FlaskConical}>
+          <EmptyState
+            icon={FlaskConical}
+            title="Open your paper account"
+            action={
+              <div className="flex flex-col items-center gap-2">
+                <button type="button" onClick={() => void send(buildInitAccountTx, (a) => a !== null)} disabled={busy} className={solid}>
+                  {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Open paper account"}
+                </button>
+                <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Use another wallet</button>
+                {error && <p role="alert" className="max-w-sm text-xs font-bold text-destructive">{error}</p>}
+              </div>
+            }
+          >
+            You start with {START_SOL} paper SOL. Trades use the market&apos;s real prices, and nothing you do here costs real money. Your wallet approves each one.
+          </EmptyState>
+        </Section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {feeNote}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <StatTile icon={Wallet} label="Paper SOL" value={fmt(balance, "SOL")} hint="Not in a position" />
+        <StatTile icon={Coins} label="In positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
+        <StatTile icon={TrendingUp} label="Result" value={fmt(result, "SOL")} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={`Since you started with ${START_SOL} SOL`} />
+      </div>
+
+      <Section
+        title="Positions"
+        icon={FlaskConical}
+        action={
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => setDialog("reset")} className={link}>Start over</button>
+            {positions.length > 0 && <button type="button" onClick={() => setDialog("sell")} className={link}>Sell</button>}
+            <button type="button" onClick={() => setDialog("buy")} className={solid}>Buy</button>
+          </div>
+        }
+      >
+        {positions.length === 0 ? (
+          <EmptyState icon={FlaskConical} title="No open positions" action={<button type="button" onClick={() => setDialog("buy")} className={link}>Buy your first token</button>}>
+            Buy a token with paper SOL to see how it does.
+          </EmptyState>
+        ) : (
+          <div className="px-4">
+            <PositionRows positions={positions} now={now} />
+          </div>
+        )}
+      </Section>
+      <p className="text-xs text-muted-foreground">Paper account {shortMint(account.address)} · {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"}</p>
+
+      {(dialog === "buy" || dialog === "sell") && (
+        <PaperTradeDialog key={dialog} side={dialog} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => setRead((r) => ({ owner: signer.address, account: next ?? account, fee: r?.fee ?? null, failed: false }))} />
+      )}
+      <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Start over" className="sm:max-w-md">
+        <div className="flex flex-col gap-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position at no price and gives you {START_SOL} paper SOL again. It cannot be undone. Your wallet asks you to approve it.</p>
+          {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <button type="button" onClick={() => setDialog(null)} disabled={busy} className={link}>Cancel</button>
+            <button type="button" onClick={() => void send(buildResetTx, (a) => (a?.resetCount ?? 0) > account.resetCount)} disabled={busy} className={solid}>
+              {busy ? <MarkLoader className="size-4" /> : <Check className="size-4" aria-hidden />} {busy ? "Waiting for your wallet" : "Start over"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
