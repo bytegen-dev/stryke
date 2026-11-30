@@ -33,7 +33,6 @@ async function waitForSol(address: string, sol: number, seconds = 30): Promise<v
   }
 }
 
-const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
 const solid = "cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 whitespace-nowrap px-6 text-sm font-bold disabled:opacity-50";
 
 /**
@@ -139,42 +138,52 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
         <div className="flex flex-col gap-5">
           <p className="text-sm leading-relaxed text-muted-foreground">
             {opening ? `Opening your paper account takes about ${needed} test SOL.` : "This wallet is nearly out of test SOL for network fees."}{" "}
-            {canClaim ? `Replay can give you ${sol} for free, once per wallet: you sign a message to ask for it.` : why}{" "}
+            {canClaim
+              ? `Replay gives you ${sol} for free, once per wallet: you sign a message to ask for it.`
+              : state === null
+                ? ""
+                : `${why || "Replay can't give out test SOL right now."} The public faucet has some, but it asks you to sign in with GitHub.`}{" "}
             Test SOL only works on the test network.
           </p>
-          <div className="flex flex-col gap-2">
-            <span id="test-sol-address-label" className="text-sm font-bold">Your wallet address</span>
-            {/* The box and the button meet with no gap, as in Replay's forms: the box has its bottom-left corner cut, the button its top-right. The whole address is shown, wrapped, so it can be checked where it is pasted. */}
-            <div className="flex">
-              <div className="cut-bl h-11 min-w-0 flex-1">
-                {/* One line that scrolls sideways (its scrollbar hidden): the line is as tall as the box so the address sits in the middle. The cut corner's element has no overflow of its own. */}
-                <p tabIndex={0} aria-labelledby="test-sol-address-label" className="h-full select-all overflow-x-auto whitespace-nowrap px-3 font-mono text-xs leading-[2.75rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{wallet}</p>
-              </div>
-              <Button type="button" onClick={() => void copy()} className="cut-tr cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
-                {copied ? <Check className="size-4" aria-hidden /> : null}
-                {copied ? "Copied" : "Copy"}
-              </Button>
-            </div>
-          </div>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
-          <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-            <p className="whitespace-nowrap">Public faucet: 2 requests every 8 hours.</p>
-            {faucet && <p>Paste your address there and choose Devnet.</p>}
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-            {state === null ? (
+
+          {state === null ? (
+            <div className="flex justify-end">
               <div className="h-11 w-44 animate-pulse bg-muted" role="status" aria-label="Checking" />
-            ) : canClaim ? (
-              <>
-                <button type="button" onClick={() => void openFaucet()} className={link}>Use the public faucet</button>
-                <button type="button" onClick={() => void claim()} disabled={busy} className={solid}>
-                  {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : `Get ${sol} test SOL`}
-                </button>
-              </>
-            ) : (
-              <button type="button" onClick={() => void openFaucet()} className={solid}>Open the public faucet</button>
-            )}
-          </div>
+            </div>
+          ) : canClaim ? (
+            // The way for nearly everyone: one button. The public faucet is not offered while this works.
+            <div className="flex justify-end">
+              <button type="button" onClick={() => void claim()} disabled={busy} className={solid}>
+                {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : `Get ${sol} test SOL`}
+              </button>
+            </div>
+          ) : (
+            // Only when Replay cannot give it: the wallet's address to paste into the public faucet, and its limit.
+            <>
+              <div className="flex flex-col gap-2">
+                <span id="test-sol-address-label" className="text-sm font-bold">Your wallet address</span>
+                {/* The box and the button meet with no gap, as in Replay's forms: the box has its bottom-left corner cut, the button its top-right. */}
+                <div className="flex">
+                  <div className="cut-bl h-11 min-w-0 flex-1">
+                    {/* One line that scrolls sideways (its scrollbar hidden): the line is as tall as the box so the address sits in the middle. The cut corner's element has no overflow of its own. */}
+                    <p tabIndex={0} aria-labelledby="test-sol-address-label" className="h-full select-all overflow-x-auto whitespace-nowrap px-3 font-mono text-xs leading-[2.75rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{wallet}</p>
+                  </div>
+                  <Button type="button" onClick={() => void copy()} className="cut-tr cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
+                    {copied ? <Check className="size-4" aria-hidden /> : null}
+                    {copied ? "Copied" : "Copy"}
+                  </Button>
+                </div>
+              </div>
+              <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                <p className="whitespace-nowrap">Public faucet: 2 requests every 8 hours.</p>
+                {faucet && <p>Paste your address there and choose Devnet.</p>}
+              </div>
+              <div className="flex justify-end">
+                <button type="button" onClick={() => void openFaucet()} className={solid}>Open the public faucet</button>
+              </div>
+            </>
+          )}
         </div>
       )}
     </Modal>
