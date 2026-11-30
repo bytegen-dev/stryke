@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins } from "lucide-react";
+import { Droplets } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { MarkLoader } from "@/components/MarkLoader";
 import { devnetSol } from "@/lib/paper/account";
@@ -94,48 +94,33 @@ export function TestSolCard({ signer, opening, needed, onGot }: { signer: Wallet
     setFaucet(copied ? "copied" : "opened");
   }, [wallet]);
 
-  const why = state === "claimed" ? `This wallet already had its ${sol} test SOL. ` : state === "empty" ? `The ${sol} test SOL Replay gives out is all taken for now. ` : "";
-  const button = "cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 whitespace-nowrap px-6 text-sm font-bold disabled:opacity-50";
-  const link = "text-sm font-bold underline underline-offset-4 hover:text-primary";
+  const why = state === "claimed" ? `This wallet already had its ${sol} test SOL.` : state === "empty" ? `The ${sol} test SOL Replay gives out is all taken for now.` : "";
+  const base = opening ? `Opening your paper account takes about ${needed} test SOL.` : "You're nearly out of test SOL for network fees.";
+  const text = canClaim ? `${base} Get ${sol} free: sign a message to ask, once per wallet.` : `${base} ${why || "It's free from the public faucet."}`.trim();
 
+  // The banner the app already uses to ask for something (notifications): the main action is the filled button, and anything else is a quiet link.
   return (
-    <section aria-label="Get test SOL" className="flex flex-col gap-4 border border-border bg-secondary p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <div className="grid size-10 shrink-0 place-items-center border border-border bg-background/60 text-primary">
-          <Coins className="size-5" strokeWidth={1.5} aria-hidden />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="font-heading text-lg font-medium">Get test SOL</h3>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {opening ? `Opening your paper account takes about ${needed} SOL, most of it rent that stays in the account. ` : "You're nearly out of test SOL for network fees. "}
-            Test SOL is free and only works on the test network.
-          </p>
-        </div>
+    <section aria-label="Get test SOL" className="flex flex-wrap items-center gap-x-4 gap-y-3 border border-primary/30 bg-primary/5 px-4 py-3.5">
+      <div className="grid size-9 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
+        <Droplets className="size-4" strokeWidth={1.75} aria-hidden />
       </div>
-
-      {state === null ? (
-        <div className="h-11 w-48 animate-pulse bg-muted" role="status" aria-label="Checking" />
-      ) : canClaim ? (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button type="button" onClick={() => void claim()} disabled={busy} className={button}>
-            {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : `Get ${sol} test SOL`}
-          </button>
-          <button type="button" onClick={() => void openFaucet()} className={link}>Use the public faucet instead</button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button type="button" onClick={() => void openFaucet()} className={button}>Open the public faucet</button>
-        </div>
+      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+        <p className="text-sm font-bold">Get test SOL</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{text}</p>
+        {error && <p role="alert" className="text-xs font-bold text-destructive">{error}</p>}
+      </div>
+      {state === null && <div className="h-10 w-36 animate-pulse bg-muted" role="status" aria-label="Checking" />}
+      {canClaim && (
+        <button type="button" onClick={() => void claim()} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap px-5 text-sm font-bold disabled:opacity-60">
+          {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : `Get ${sol} test SOL`}
+        </button>
       )}
-
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        {canClaim && `You sign a message to ask for it, and nothing is sent from your wallet. Each wallet can ask once. `}
-        {why}
-        {faucet === "copied" && "Your wallet address is copied: paste it on the faucet and choose Devnet. "}
-        {faucet === "opened" && "Enter your wallet address on the faucet and choose Devnet. "}
-        The public faucet gives test SOL up to 2 times every 8 hours.
+      <p className="basis-full text-xs leading-relaxed text-muted-foreground">
+        <button type="button" onClick={() => void openFaucet()} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">Use the public faucet</button>
+        {" "}· up to 2 requests every 8 hours.
+        {faucet === "copied" && " Your address is copied: paste it there and choose Devnet."}
+        {faucet === "opened" && " Enter your wallet address there and choose Devnet."}
       </p>
-      {error && <p role="alert" className="text-xs font-bold text-destructive">{error}</p>}
     </section>
   );
 }
