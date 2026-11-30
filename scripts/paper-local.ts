@@ -20,6 +20,8 @@ import { appendTransactionMessageInstructions, compileTransaction, createTransac
 
 const RPC_URL = process.env.RPC_URL ?? "http://127.0.0.1:8899";
 const SOL = 1_000_000_000n;
+// The relayer here has a well-known key, so this only ever runs against a chain on this machine.
+if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(RPC_URL)) throw new Error("scripts/paper-local.ts only runs against a local validator (RPC_URL must be localhost).");
 const rpc = createSolanaRpc(RPC_URL);
 
 // The app reads the chain through its own route; here that path is the local validator.

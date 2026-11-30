@@ -102,15 +102,14 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
   }, [tokens, paused, index]);
 
   if (failed) return null;
-  const shell = "@container tex-hover relative flex h-full min-h-48 flex-col overflow-hidden border border-border bg-secondary transition-colors duration-300 hover:border-primary/50";
+  const shell = "@container tex-hover relative flex h-full min-h-[6.75rem] flex-col overflow-hidden border border-border bg-secondary transition-colors duration-300 hover:border-primary/50";
   if (!tokens) {
     return (
-      <div className={cn(shell, "gap-3 p-4")} role="status" aria-busy="true">
+      <div className={cn(shell, "justify-between px-4 py-3")} role="status" aria-busy="true">
         <span className="sr-only">Loading</span>
-        <Skeleton className="h-3 w-20" />
-        <Skeleton className="h-6 w-28" />
-        <Skeleton className="h-7 w-24" />
-        <Skeleton className="mt-auto h-9 w-full" />
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-8 w-full" />
       </div>
     );
   }
@@ -122,7 +121,7 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
         const active = i === index;
         const name = brief?.name || t.symbol;
         const up = (t.change24h ?? 0) >= 0;
-        const label = t.symbol.length > 9 ? `${t.symbol.slice(0, 9)}…` : t.symbol;
+        const label = t.symbol.length > 7 ? `${t.symbol.slice(0, 7)}…` : t.symbol;
         return (
           <div
             key={t.mint}
@@ -130,47 +129,44 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
             // `inert` keeps a slide that is out of sight out of the tab order and away from screen readers
             inert={!active}
             className={cn(
-              "absolute inset-0 flex flex-col gap-1.5 px-4 pb-6 pt-4 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none",
+              "absolute inset-0 flex flex-col justify-between px-4 pb-4 pt-3 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none",
               active ? "translate-x-0 opacity-100" : i < index ? "pointer-events-none -translate-x-8 opacity-0" : "pointer-events-none translate-x-8 opacity-0",
             )}
           >
             <Backdrop spark={t.spark} up={up} active={active} id={`${gradient}-${i}`} />
-            <div className="relative flex items-start justify-between gap-3">
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> <span className="hidden @[14rem]:inline">Trending</span><span className="sr-only @[14rem]:hidden">Trending</span>
-                </div>
-                <div className="flex min-w-0 items-center gap-2">
-                  {/* On a card too narrow for it, the picture, the word "Trending" and the "24h" give way to the name and the price. */}
-                  <span className="hidden @[14rem]:inline-flex">
-                    <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={22} />
-                  </span>
-                  <span className="truncate text-sm font-bold">{name}</span>
-                </div>
-                {t.change24h !== null && (
-                  <span className={cn("text-xs font-bold tabular-nums", up ? "text-primary" : "text-destructive")}>
-                    {fmtChange(t.change24h)} <span className="hidden font-normal text-muted-foreground @[14rem]:inline">24h</span>
-                  </span>
-                )}
+            <div className="relative flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> <span className="hidden @[14rem]:inline">Trending</span>
+                <span className="sr-only @[14rem]:hidden">Trending</span>
               </div>
               {/* Price over market cap, top right. */}
-              <div className="flex shrink-0 flex-col items-end text-right">
-                <span className="font-heading text-lg font-bold leading-tight tabular-nums">{fmtPrice(t.priceUsd)}</span>
-                <span className="text-xs text-muted-foreground">MC {fmtCompactUsd(t.marketCap)}</span>
-              </div>
+              <span className="font-heading text-base font-bold leading-none tabular-nums">{fmtPrice(t.priceUsd)}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => onTrade({ mint: t.mint, symbol: t.symbol, name, logo: brief?.logo ?? null })}
-              className="relative mt-auto inline-flex h-9 w-full items-center justify-center border border-primary bg-primary px-3 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              Trade ${label}
-            </button>
+            <div className="relative flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                {/* On a card too narrow for it, the picture and the word "Trending" give way to the name and the price. */}
+                <span className="hidden @[14rem]:inline-flex">
+                  <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={18} />
+                </span>
+                <span className="truncate text-sm font-bold">{name}</span>
+              </div>
+              <span className="shrink-0 text-xs text-muted-foreground">MC {fmtCompactUsd(t.marketCap)}</span>
+            </div>
+            <div className="relative flex items-center justify-between gap-2">
+              {t.change24h !== null ? <span className={cn("text-xs font-bold tabular-nums", up ? "text-primary" : "text-destructive")}>{fmtChange(t.change24h)}</span> : <span />}
+              <button
+                type="button"
+                onClick={() => onTrade({ mint: t.mint, symbol: t.symbol, name, logo: brief?.logo ?? null })}
+                className="inline-flex h-8 min-w-0 items-center border border-primary bg-primary px-3 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                <span className="truncate">Trade ${label}</span>
+              </button>
+            </div>
           </div>
         );
       })}
       {tokens.length > 1 && (
-        <div className="absolute inset-x-4 bottom-2 z-10 flex gap-1">
+        <div className="absolute inset-x-4 bottom-1 z-10 flex gap-1">
           {tokens.map((t, i) => (
             <button key={t.mint} type="button" aria-label={`Show ${t.symbol}`} aria-current={i === index} onClick={() => setIndex(i)} className="group relative -my-1.5 flex h-4 flex-1 items-center">
               <span className="relative h-[3px] w-full overflow-hidden bg-border transition-colors group-hover:bg-muted-foreground/40">

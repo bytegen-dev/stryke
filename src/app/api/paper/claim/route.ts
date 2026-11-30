@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   if (!limit.ok) return NextResponse.json({ error: "You have asked for test SOL a few times today. Try again tomorrow, or use the public faucet." }, { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.resetSeconds) } });
 
   // And a few a day from one address, for someone who makes many accounts.
-  const ipLimit = await hitRateLimit(`paper-claim-ip:${hashSecret(callerIp(request)).slice(0, 16)}`, 10, 86_400);
+  const ipLimit = await hitRateLimit(`paper-claim-ip:${hashSecret(callerIp(request)).slice(0, 16)}`, 30, 86_400);
   if (!ipLimit.ok) return NextResponse.json({ error: "Too many requests for test SOL from here today. Try again tomorrow, or use the public faucet." }, { status: 429, headers: { ...NO_STORE, "retry-after": String(ipLimit.resetSeconds) } });
 
   const body = (await request.json().catch(() => null)) as { message?: unknown; signature?: unknown } | null;

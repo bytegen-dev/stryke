@@ -133,8 +133,9 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
       const tx = await buildTradeTx({ trader, side, tokenAmount, price: p });
       const signature = await signer.signAndSendTransaction(tx, { chain: PAPER_CHAIN });
       const next = await waitForChange(trader, (a) => !!a && a.tradeCount > account.tradeCount);
-      setDone(signature);
       onDone(next);
+      if (next && next.tradeCount > account.tradeCount) setDone(signature);
+      else setError("It was sent, but your account hasn't updated yet. Check again in a moment.");
     } catch (e) {
       setError(paperError(e));
     } finally {

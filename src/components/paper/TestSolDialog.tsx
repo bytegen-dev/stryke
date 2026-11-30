@@ -65,6 +65,16 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
   const [faucet, setFaucet] = useState(false);
   const enough = balance !== null && balance >= needed;
 
+  /** Asks again what a claim can do for this wallet, after something went wrong (it is not run from an effect). */
+  const check = useCallback(async () => {
+    try {
+      const j = await json<{ state: State; sol: number }>(await fetch(`/api/paper/claim?wallet=${wallet}`, { cache: "no-store" }), "");
+      setRead({ wallet, state: j.state, sol: j.sol });
+    } catch {
+      setRead({ wallet, state: "off", sol: 0.05 });
+    }
+  }, [wallet]);
+
   useEffect(() => {
     if (!open) return;
     let alive = true;
@@ -98,11 +108,11 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
     } catch (e) {
       setError(paperError(e, "The test SOL couldn't be sent. Try again."));
       // Whatever went wrong, things may have changed (the wallet claimed, or the vault ran out): look again.
-      setRead(null);
+      void check();
     } finally {
       setBusy(false);
     }
-  }, [signer, wallet, needed, onGot]);
+  }, [signer, wallet, needed, onGot, check]);
 
   /** Puts the wallet's address on the clipboard. Returns whether it worked: the address is in the box either way, to select and copy by hand. */
   const copy = useCallback(async () => {

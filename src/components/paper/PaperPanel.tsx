@@ -37,7 +37,7 @@ interface Read {
 
 /** The Paper trading screen: connect a wallet, open a paper account with practice SOL, and buy and sell at real prices without risking anything. */
 export function PaperPanel() {
-  const { signer, isReplayWallet, hasReplayWallet, disconnect } = useSigningWallet();
+  const { paperSigner: signer, isReplayWallet, hasReplayWallet, disconnect } = useSigningWallet();
   const fmt = useMoney();
   const ratesSolUsd = useNativeUsd()("SOL");
   const [read, setRead] = useState<Read | null>(null);
@@ -45,7 +45,11 @@ export function PaperPanel() {
   const [dialog, setDialog] = useState<"buy" | "sell" | "reset" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [now] = useState(() => Math.floor(Date.now() / 1000));
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 60_000);
+    return () => clearInterval(id);
+  }, []);
   const [choosing, setChoosing] = useState(false);
   /** The token the Buy dialog starts from, when it was opened from the trending card. */
   const [startWith, setStartWith] = useState<Chosen | null>(null);
@@ -95,6 +99,17 @@ export function PaperPanel() {
   const result = balance + inPositions - START_SOL;
 
   /** Sends one transaction on the test network and waits for the account to show it. */
+  /** After a transaction: the account as it is now, and the wallet's test SOL again (rent and fees have come out of it). */
+  const refresh = useCallback(
+    async (next: PaperAccountView | null, keep?: PaperAccountView | null) => {
+      if (!signer) return;
+      const fee = await devnetSol(signer.address).catch(() => null);
+      setRead((r) => ({ owner: signer.address, account: next ?? keep ?? null, fee: fee ?? r?.fee ?? null, failed: false }));
+    },
+    [signer],
+  );
+
+  /** Sends one transaction on the test network and waits for the account to show it. When it does not show, it says so rather than carrying on as if it had. */
   const send = useCallback(
     async (build: (trader: string) => Promise<Uint8Array>, changed: (a: PaperAccountView | null) => boolean) => {
       if (!signer) return;
@@ -103,15 +118,16 @@ export function PaperPanel() {
       try {
         await signer.signAndSendTransaction(await build(signer.address), { chain: PAPER_CHAIN });
         const next = await waitForChange(signer.address, changed);
-        setRead((r) => ({ owner: signer.address, account: next, fee: r?.fee ?? null, failed: false }));
-        setDialog(null);
+        await refresh(next);
+        if (changed(next)) setDialog(null);
+        else setError("It was sent, but your account hasn't updated yet. Check again in a moment.");
       } catch (e) {
         setError(paperError(e));
       } finally {
         setBusy(false);
       }
     },
-    [signer],
+    [signer, refresh],
   );
 
   if (!signer || choosing) {
@@ -248,7 +264,7 @@ export function PaperPanel() {
 
       {solDialog}
       {(dialog === "buy" || dialog === "sell") && (
-        <PaperTradeDialog key={`${dialog}-${startWith?.mint ?? ""}`} side={dialog} initial={dialog === "buy" ? startWith : null} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => setRead((r) => ({ owner: signer.address, account: next ?? account, fee: r?.fee ?? null, failed: false }))} />
+        <PaperTradeDialog key={`${dialog}-${startWith?.mint ?? ""}`} side={dialog} initial={dialog === "buy" ? startWith : null} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
       )}
       <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Start over" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
