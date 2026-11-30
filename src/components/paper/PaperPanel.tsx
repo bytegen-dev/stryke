@@ -217,7 +217,7 @@ export function PaperPanel() {
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => ask("reset")} className={link}>Start over</button>
             {positions.length > 0 && <button type="button" onClick={() => ask("sell")} className={link}>Sell</button>}
-            <button type="button" onClick={() => ask("buy")} className={solid}>Buy</button>
+            <button type="button" onClick={() => ask("buy")} className="cut-btn inline-flex h-10 items-center px-5 text-sm font-bold">Buy</button>
           </div>
         }
       >

@@ -230,7 +230,7 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
             <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">Cancel</button>
             <button type="button" onClick={() => void approve()} disabled={!canApprove} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
-              {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Approve in your wallet"}
+              {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Proceed"}
             </button>
           </div>
         </div>
