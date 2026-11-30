@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Ellipsis, Eye, EyeOff, Gift, Plus, Search, Send, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Ellipsis, Eye, EyeOff, Gift, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
 import { ScrollRow } from "@/components/kit/ScrollRow";
@@ -379,8 +379,8 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-40 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
-        <MenuItem onClick={run(actions.onSell)} disabled={!on || p.value === null} why={why(true)} icon={ArrowUpRight} className={cn(item, "font-bold text-destructive")}>Sell</MenuItem>
-        <MenuItem onClick={run(actions.onTransfer)} disabled={!on} why={why(false)} icon={Send} className={cn(item, "font-bold")}>Transfer</MenuItem>
+        <MenuItem onClick={run(actions.onSell)} disabled={!on || p.value === null} why={why(true)} className={cn(item, "font-bold text-destructive")}>Sell</MenuItem>
+        <MenuItem onClick={run(actions.onTransfer)} disabled={!on} why={why(false)} className={cn(item, "font-bold")}>Transfer</MenuItem>
         <button type="button" onClick={run(actions.onHide)} className={cn(item, "font-bold")}>
           {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
         </button>
@@ -389,12 +389,11 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
   );
 }
 
-/** A menu item with its icon at the right edge. When it is off, hovering the item says why in a tooltip above it (a disabled button gets no hover, so the tooltip sits on a wrapper around it). */
-function MenuItem({ onClick, disabled, why, className, icon: Icon, children }: { onClick: () => void; disabled: boolean; why: string; className: string; icon: typeof Eye; children: React.ReactNode }) {
+/** A menu item. When it is off, hovering the item says why in a tooltip above it (a disabled button gets no hover, so the tooltip sits on a wrapper around it). */
+function MenuItem({ onClick, disabled, why, className, children }: { onClick: () => void; disabled: boolean; why: string; className: string; children: React.ReactNode }) {
   const button = (
     <button type="button" onClick={onClick} disabled={disabled} className={className}>
       {children}
-      <Icon className="size-4 text-muted-foreground" aria-hidden />
     </button>
   );
   if (!disabled) return button;
