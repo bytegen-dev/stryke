@@ -13,7 +13,7 @@ import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { PaperSkeleton } from "@/components/skeletons";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { devnetSol, readPaperAccount, waitForChange } from "@/lib/paper/account";
-import { MIN_FEE_SOL, paperError } from "@/lib/paper/messages.ts";
+import { MIN_SOL_TO_OPEN, MIN_SOL_TO_TRADE, paperError } from "@/lib/paper/messages.ts";
 import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/positions.ts";
 import { LAMPORTS_PER_SOL, STARTING_BALANCE_LAMPORTS } from "@/lib/paper/program.ts";
 import { PAPER_CHAIN, buildInitAccountTx, buildResetTx } from "@/lib/paper/tx";
@@ -43,6 +43,7 @@ export function PaperPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
+  const [faucet, setFaucet] = useState<"copied" | "opened" | null>(null);
 
   const owner = signer?.address ?? null;
   const reading = Boolean(owner && read?.owner !== owner);
@@ -70,6 +71,30 @@ export function PaperPanel() {
   const solUsd = briefs[WSOL]?.priceUsd ?? ratesSolUsd;
   const positions = useMemo(() => paperPositions(account?.lots ?? [], (m) => priceInSol(briefs[m]?.priceUsd, solUsd)), [account, briefs, solUsd]);
   const pricing = mints.length > 0 && !mints.some((m) => briefs[m]) && !briefs[WSOL];
+
+  const fee = read?.owner === owner ? read?.fee ?? null : null;
+  const lowFee = fee !== null && fee < (account ? MIN_SOL_TO_TRADE : MIN_SOL_TO_OPEN);
+  // Back from the faucet's tab: look at the balance again.
+  useEffect(() => {
+    if (!lowFee) return;
+    const again = () => setTries((t) => t + 1);
+    window.addEventListener("focus", again);
+    return () => window.removeEventListener("focus", again);
+  }, [lowFee]);
+
+  /** The faucet cannot be asked from here (it signs people in and checks them), so this copies the address and opens it. */
+  const getTestSol = useCallback(async () => {
+    if (!signer) return;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(signer.address);
+      copied = true;
+    } catch {
+      /* the clipboard is not available: the address is typed there instead */
+    }
+    window.open("https://faucet.solana.com", "_blank", "noopener,noreferrer");
+    setFaucet(copied ? "copied" : "opened");
+  }, [signer]);
 
   const balance = account ? Number(account.balanceLamports) / LAMPORTS_PER_SOL : 0;
   const inPositions = positions.reduce((n, p) => n + (p.value ?? 0), 0);
@@ -115,12 +140,18 @@ export function PaperPanel() {
     );
   }
 
-  const lowFee = read?.fee !== null && read?.fee !== undefined && read.fee < MIN_FEE_SOL;
   const feeNote = lowFee && (
-    <p role="status" className="border border-border bg-secondary px-4 py-3 text-sm leading-relaxed">
-      This wallet has no test SOL for network fees, so its trades will not go through. Get some at{" "}
-      <a href="https://faucet.solana.com" target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline underline-offset-4">faucet.solana.com</a>, and choose Devnet.
-    </p>
+    <div role="status" className="flex flex-col gap-3 border border-border bg-secondary px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-1 text-sm leading-relaxed">
+        <p>{account ? "This wallet is nearly out of test SOL for network fees." : `This wallet needs about ${MIN_SOL_TO_OPEN} test SOL to open the account: most of it is kept as the account's rent, and the rest pays the network fee.`}</p>
+        <p className="text-xs text-muted-foreground">
+          {faucet === "copied" && "Your wallet address is copied: paste it on the faucet and choose Devnet. "}
+          {faucet === "opened" && "Enter your wallet address on the faucet and choose Devnet. "}
+          The faucet gives test SOL up to 2 times every 8 hours.
+        </p>
+      </div>
+      <button type="button" onClick={() => void getTestSol()} className="cut-btn cut-btn-solid inline-flex h-11 shrink-0 items-center self-start whitespace-nowrap px-6 sm:self-auto text-sm font-bold">Get test SOL</button>
+    </div>
   );
 
   if (!account) {

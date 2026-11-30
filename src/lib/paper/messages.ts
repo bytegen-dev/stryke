@@ -9,5 +9,9 @@ export function paperError(e: unknown, fallback = "That couldn't be completed. N
   return m && m.length < 160 ? m : fallback;
 }
 
-/** The least test SOL a wallet should hold to pay the network fees of paper trades, in SOL. */
-export const MIN_FEE_SOL = 0.005;
+/**
+ * Test SOL a wallet needs, in SOL. Opening the account pays its rent (about 0.0143 for its 1,921 bytes, kept in the account), and every trade pays about 0.00001 in network
+ * fees (two signatures: the wallet's and the price's). The limits leave some room above those.
+ */
+export const MIN_SOL_TO_OPEN = 0.02;
+export const MIN_SOL_TO_TRADE = 0.001;

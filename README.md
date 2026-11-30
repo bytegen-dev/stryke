@@ -70,7 +70,7 @@ A person can connect their own model account under Agents: "Connect OpenRouter" 
 
 ### Paper trading
 
-A small Anchor program (`anchor/programs/paper-trading`, on devnet only) keeps each wallet's paper account: a balance and up to 32 open lots, one per buy, which a sell uses oldest first. The balance is a number in the account, not real SOL; the wallet only needs a little test SOL for network fees.
+A small Anchor program (`anchor/programs/paper-trading`, on devnet only) keeps each wallet's paper account: a balance and up to 32 open lots, one per buy, which a sell uses oldest first. The balance is a number in the account, not real SOL; the wallet only needs a little test SOL (about 0.02 to open the account, whose rent is most of it, then a fraction of a cent per trade). The public devnet RPC no longer airdrops, and `faucet.solana.com` signs people in and cannot be called from here, so the screen offers a "Get test SOL" button that copies the wallet's address and opens the faucet, and says it gives test SOL up to 2 times every 8 hours.
 
 Devnet has no real markets, so a trade's price comes from outside: `POST /api/paper/price` reads the real mainnet price, and signs it (ed25519, with `PAPER_PRICE_SIGNER_SEED`) for one wallet, one token, one side and one trade number, good for a minute. The trade carries that signature in the instruction right before it, and the program checks that the signer is the one it was given, that every field matches the trade being made, and that the price has not expired. A price therefore works once, for that trade. The signed bytes are laid out the same in Rust (`quote.rs`) and TypeScript (`src/lib/paper/message.ts`), and a test in each pins them to the same bytes.
 
