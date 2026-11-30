@@ -560,8 +560,11 @@
             "type": "u64"
           },
           {
-            "name": "opened_slot",
-            "type": "u64"
+            "name": "opened_at",
+            "docs": [
+              "When it was bought, in seconds since 1970."
+            ],
+            "type": "i64"
           },
           {
             "name": "decimals",

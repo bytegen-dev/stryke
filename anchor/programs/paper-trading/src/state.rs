@@ -22,7 +22,8 @@ pub struct Lot {
     pub token_amount: u64,
     /// What the rest of this lot cost, in paper lamports.
     pub cost_lamports: u64,
-    pub opened_slot: u64,
+    /// When it was bought, in seconds since 1970.
+    pub opened_at: i64,
     /// The token's decimals, so an amount in the smallest unit can be shown as whole tokens. One value per token: a trade that says otherwise is refused.
     pub decimals: u8,
 }

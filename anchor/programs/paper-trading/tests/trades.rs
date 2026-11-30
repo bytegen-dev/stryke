@@ -20,7 +20,7 @@ fn a_buy_spends_paper_sol_and_opens_a_lot() {
     let a = paper(&w.svm, &trader.pubkey());
     assert_eq!(a.balance_lamports, STARTING_BALANCE_LAMPORTS - SOL);
     assert_eq!(a.trade_count, 1);
-    assert_eq!(a.lots, vec![Lot { mint: m, token_amount: 2_000_000, cost_lamports: SOL, opened_slot: 100, decimals: 6 }]);
+    assert_eq!(a.lots, vec![Lot { mint: m, token_amount: 2_000_000, cost_lamports: SOL, opened_at: NOW, decimals: 6 }]);
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn a_part_sold_lot_keeps_the_rest_of_its_cost_to_the_lamport() {
     let q = Quote { mint: m, decimals: 0, price_lamports: 10, expires_at: NOW + 60 };
     trade(&mut w.svm, &signer, &trader, Side::Buy, 1, q).unwrap();
     let mut a = paper(&w.svm, &trader.pubkey());
-    a.lots[0] = Lot { mint: m, token_amount: 3, cost_lamports: 10, opened_slot: 1, decimals: 0 };
+    a.lots[0] = Lot { mint: m, token_amount: 3, cost_lamports: 10, opened_at: 1, decimals: 0 };
     overwrite(&mut w.svm, &trader.pubkey(), &a);
 
     let sell = Quote { mint: m, decimals: 0, price_lamports: 5, expires_at: NOW + 60 };

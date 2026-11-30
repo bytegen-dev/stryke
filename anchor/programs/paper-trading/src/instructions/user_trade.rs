@@ -80,7 +80,7 @@ pub fn handle_user_buy_token(ctx: Context<UserTrade>, token_amount: u64, quote: 
     require!(same_decimals(&account.lots, &quote), PaperError::DecimalsMismatch);
 
     account.balance_lamports -= cost;
-    account.lots.push(Lot { mint: quote.mint, token_amount, cost_lamports: cost, opened_slot: Clock::get()?.slot, decimals: quote.decimals });
+    account.lots.push(Lot { mint: quote.mint, token_amount, cost_lamports: cost, opened_at: Clock::get()?.unix_timestamp, decimals: quote.decimals });
     let trade_number = account.trade_count;
     account.trade_count = trade_number.checked_add(1).ok_or(PaperError::MathOverflow)?;
 

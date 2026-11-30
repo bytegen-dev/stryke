@@ -107,7 +107,7 @@ fn a_reset_closes_the_lots_and_refills_the_balance() {
     let mut a = paper(&w.svm, &trader.pubkey());
     a.balance_lamports = 3;
     a.trade_count = 7;
-    a.lots.push(Lot { mint: Pubkey::new_unique(), token_amount: 10, cost_lamports: 20, opened_slot: 1, decimals: 0 });
+    a.lots.push(Lot { mint: Pubkey::new_unique(), token_amount: 10, cost_lamports: 20, opened_at: 1, decimals: 0 });
     overwrite(&mut w.svm, &trader.pubkey(), &a);
 
     send(&mut w.svm, reset_ix(&trader.pubkey(), paper_pda(&trader.pubkey())), &trader).unwrap();
