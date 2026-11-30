@@ -4,7 +4,7 @@ import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { callerIp } from "@/lib/server/auth.ts";
 import { cachedJson } from "@/lib/tokens/fetch.ts";
 import { BATCH_MAX, buildBriefs } from "@/lib/tokens/batch.ts";
-import { briefsFromAssets, fetchAssets } from "@/lib/tokens/metadata.ts";
+import { briefsFromAssets, fetchAssets, fetchMetadataJson } from "@/lib/tokens/metadata.ts";
 import type { DexPair } from "@/lib/tokens/info.ts";
 import { isMint } from "@/lib/tokens/search.ts";
 
@@ -23,10 +23,30 @@ export async function GET(request: Request) {
   try {
     const pairs = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/solana/${mints.join(",")}`, 20_000);
     const tokens = buildBriefs(Array.isArray(pairs) ? pairs : pairs.pairs, mints);
-    // A token with no pool is unknown to DexScreener: its own metadata still gives it a name, ticker and picture.
+    // A token with no pool is unknown to DexScreener, and one it knows may have no picture: the token's own metadata (Helius) gives the name, ticker and picture of the first
+    // and the picture of the second. If that has no picture either, the metadata file it points to is read, for a few tokens at a time.
     const apiKey = process.env.HELIUS_API_KEY;
     const missing = mints.filter((m) => !tokens[m]);
-    if (apiKey && missing.length > 0) Object.assign(tokens, briefsFromAssets(await fetchAssets(missing, apiKey)));
+    const noLogo = mints.filter((m) => tokens[m] && !tokens[m].logo);
+    if (apiKey && missing.length + noLogo.length > 0) {
+      const assets = await fetchAssets([...missing, ...noLogo], apiKey);
+      const found = briefsFromAssets(assets);
+      for (const m of missing) if (found[m]) tokens[m] = found[m];
+      for (const m of noLogo) if (found[m]?.logo) Object.assign(tokens[m], { logo: found[m].logo, ...(found[m].altLogos ? { altLogos: found[m].altLogos } : {}) });
+      const uris = new Map((assets ?? []).map((a) => [a?.id, a?.content?.json_uri] as const));
+      const bare = [...missing, ...noLogo].filter((m) => !tokens[m]?.logo && uris.get(m)).slice(0, 8);
+      await Promise.all(
+        bare.map(async (m) => {
+          const meta = await fetchMetadataJson(uris.get(m));
+          if (!meta) return;
+          if (tokens[m]) {
+            if (meta.image) tokens[m].logo = meta.image;
+          } else if (meta.name || meta.symbol) {
+            tokens[m] = { name: meta.name || meta.symbol, symbol: meta.symbol, logo: meta.image, priceUsd: null, marketCap: null, change24h: null, liquidityUsd: 0, pool: null };
+          }
+        }),
+      );
+    }
     return NextResponse.json({ tokens }, { headers: { "cache-control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Token details are unavailable right now." }, { status: 502 });

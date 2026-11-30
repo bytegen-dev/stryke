@@ -1,10 +1,11 @@
 "use client";
 
-import { Activity, Coins, Gift, Skull, TrendingDown, TrendingUp, RotateCcw, type LucideIcon } from "lucide-react";
+import { Activity, Coins, Gift, Skull, Sparkles, TrendingDown, TrendingUp, RotateCcw, type LucideIcon } from "lucide-react";
 import { Modal } from "@/components/kit/Modal";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { CHAINS, type ChainId } from "@/lib/chain/chains.ts";
-import { DEFAULT_TRADES_VIEW, deadCount, tradesFilterCount, type PositionRow, type TradesFilter, type TradesSort, type TradesView } from "@/lib/watch/tradesView.ts";
+import { DEFAULT_TRADES_VIEW, DUST_USD, deadCount, dustCount, tradesFilterCount, type PositionRow, type TradesFilter, type TradesSort, type TradesView } from "@/lib/watch/tradesView.ts";
+import type { Unit } from "@/lib/cotrader/rules.ts";
 import { cn } from "@/lib/utils";
 
 const SORTS: { id: TradesSort; label: string; text: string; Icon: LucideIcon }[] = [
@@ -27,6 +28,7 @@ export function TradesOptions({
   onChange,
   chains,
   positions,
+  nativeUsd,
 }: {
   open: boolean;
   onClose: () => void;
@@ -34,10 +36,11 @@ export function TradesOptions({
   onChange: (v: TradesView) => void;
   chains: ChainId[];
   positions: PositionRow[];
+  nativeUsd: (unit: Unit) => number | null;
 }) {
   const toggleChain = (c: ChainId) => onChange({ ...view, chains: view.chains.includes(c) ? view.chains.filter((x) => x !== c) : [...view.chains, c] });
   const toggleFilter = (f: TradesFilter) => onChange({ ...view, filters: view.filters.includes(f) ? view.filters.filter((x) => x !== f) : [...view.filters, f] });
-  const changed = view.chains.length > 0 || view.filters.length > 0 || view.showDead || view.sort !== DEFAULT_TRADES_VIEW.sort;
+  const changed = view.chains.length > 0 || view.filters.length > 0 || view.showDead || view.showDust || view.sort !== DEFAULT_TRADES_VIEW.sort;
 
   return (
     <Modal open={open} onClose={onClose} title="Sort and filter">
@@ -94,8 +97,12 @@ export function TradesOptions({
               <Skull className="size-4" aria-hidden /> Show dead tokens
               <span className="border border-border px-1.5 text-[10px] tabular-nums text-muted-foreground">{deadCount(positions, view)}</span>
             </button>
+            <button type="button" aria-pressed={view.showDust} onClick={() => onChange({ ...view, showDust: !view.showDust })} className={cn("inline-flex h-10 items-center gap-2 border px-3 text-sm font-bold transition-colors", view.showDust ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
+              <Sparkles className="size-4" aria-hidden /> Show dust
+              <span className="border border-border px-1.5 text-[10px] tabular-nums text-muted-foreground">{dustCount(positions, nativeUsd, view)}</span>
+            </button>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">A dead token has no recent price: no pool holding real liquidity. They are hidden by default.</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">A dead token has no recent price: no pool holding real liquidity. Dust is a position worth under ${DUST_USD.toFixed(2)}, such as a leftover after a sell. Both are hidden by default.</p>
         </fieldset>
 
         <div className="flex items-center justify-between gap-3 pt-1">
