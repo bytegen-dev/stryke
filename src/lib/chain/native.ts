@@ -19,7 +19,9 @@ export async function inNative(trades: Trade[], nativeUsd: (time: number) => Pro
       continue;
     }
     const { usd, ...rest } = t;
-    out.push({ ...rest, amount: usd / price });
+    const fromUsd = usd / price;
+    // With a SOL leg as well, the SOL is added unless it is worth under a tenth of the dollars (account rent, a tip, a refund for a closed account: not the price).
+    out.push({ ...rest, amount: rest.amount * price < usd * 0.1 ? fromUsd : rest.amount + fromUsd });
   }
   return out;
 }

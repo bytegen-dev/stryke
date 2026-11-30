@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { inNative } from "../src/lib/chain/native.ts";
 import { parseTrades, type HeliusTx } from "../src/lib/chain/trades.ts";
 import { SOL_MINT, type PriceSeries } from "../src/lib/prices/prices.ts";
 import { checkWallet, type CheckDeps } from "../src/lib/watch/check.ts";
@@ -224,4 +225,43 @@ test("a token the quotes do not know has no price, and its candles are not asked
   const out = await checkWallet(newWatch(), d, { minBought: 0.001 });
   assert.equal(out.view[0].value, null);
   assert.ok(!m.calls.includes(COIN));
+});
+
+// A swap paid in USDC also moves a little SOL (account rent, a tip, a refund for a closed account). That is not the price.
+const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const sol = async () => 100; // SOL is 100 dollars
+const none = () => ({ noTokenMove: 0, multiToken: 0, noSolLeg: 0 });
+
+test("a buy paid in USDC costs the USDC, not the few cents of SOL that moved with it", async () => {
+  const parsed = parseTrades(W, [tx("b", NOW, { [COIN]: 1000, [USDC]: -20 }, -6_000_000)]);
+  assert.equal(parsed.trades.length, 1);
+  assert.deepEqual([parsed.trades[0].side, parsed.trades[0].amount, parsed.trades[0].usd], ["buy", 0.006, 20]);
+  const [t] = await inNative(parsed.trades, sol, none());
+  assert.ok(Math.abs(t.amount - 0.2) < 1e-9, `cost ${t.amount} SOL, expected 0.2`);
+  assert.equal(t.usd, undefined);
+});
+
+test("a sell paid out in USDC receives the USDC, not the SOL refunded for closing the account", async () => {
+  const parsed = parseTrades(W, [tx("s", NOW, { [COIN]: -1000, [USDC]: 20 }, 2_040_000)]);
+  assert.deepEqual([parsed.trades[0].side, parsed.trades[0].usd], ["sell", 20]);
+  const [t] = await inNative(parsed.trades, sol, none());
+  assert.ok(Math.abs(t.amount - 0.2) < 1e-9, `received ${t.amount} SOL, expected 0.2`);
+});
+
+test("a buy paid in USDC with no SOL moving, and a buy paid in SOL alone, are read as before", async () => {
+  const usdOnly = parseTrades(W, [tx("u", NOW, { [COIN]: 1000, [USDC]: -20 })]);
+  assert.deepEqual([usdOnly.trades[0].amount, usdOnly.trades[0].usd], [0, 20]);
+  assert.ok(Math.abs((await inNative(usdOnly.trades, sol, none()))[0].amount - 0.2) < 1e-9);
+  const solOnly = parseTrades(W, [tx("o", NOW, { [COIN]: 1000 }, -2e9)]);
+  assert.deepEqual([solOnly.trades[0].amount, solOnly.trades[0].usd], [2, undefined]);
+  assert.equal((await inNative(solOnly.trades, sol, none()))[0].amount, 2);
+});
+
+test("a payment in both SOL and USDC adds the two, and a price that cannot be found leaves the trade out", async () => {
+  const both = parseTrades(W, [tx("m", NOW, { [COIN]: 1000, [USDC]: -20 }, -5e8)]); // half a SOL (50 dollars) and 20 dollars
+  const [t] = await inNative(both.trades, sol, none());
+  assert.ok(Math.abs(t.amount - 0.7) < 1e-9, `cost ${t.amount} SOL, expected 0.7`);
+  const dropped = none();
+  assert.deepEqual(await inNative(both.trades, async () => null, dropped), []);
+  assert.equal(dropped.noSolLeg, 1);
 });

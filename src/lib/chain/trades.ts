@@ -87,11 +87,14 @@ export function parseTrades(wallet: string, txs: HeliusTx[]): ParsedHistory {
     }
     const [mint, delta] = tokens[0];
     const base = { mint, tokens: Math.abs(delta), time: t.timestamp, signature: t.signature, source: t.source };
-    if (delta < 0 && native > MIN_NATIVE_MOVE) trades.push({ ...base, side: "sell", amount: native });
-    else if (delta > 0 && native < -MIN_NATIVE_MOVE) trades.push({ ...base, side: "buy", amount: -native });
-    // Paid for, or paid out, in a stablecoin: the native amount is worked out later, once its price at that time is known (see native.ts).
-    else if (delta < 0 && usd > MIN_USD_MOVE) trades.push({ ...base, side: "sell", amount: 0, usd });
-    else if (delta > 0 && usd < -MIN_USD_MOVE) trades.push({ ...base, side: "buy", amount: 0, usd: -usd });
+    // The money side of the swap can be in SOL, in a stablecoin, or (rarely) both. A wallet that pays in USDC also moves a little SOL: account rent, a tip, a refund for a closed
+    // account. That is not the price, so both legs are kept and `inNative` decides, once it knows the price of SOL, whether the SOL part is only that.
+    const solLeg = delta < 0 ? native > MIN_NATIVE_MOVE : native < -MIN_NATIVE_MOVE;
+    const usdLeg = delta < 0 ? usd > MIN_USD_MOVE : usd < -MIN_USD_MOVE;
+    if (solLeg || usdLeg) {
+      const side = delta < 0 ? "sell" : "buy";
+      trades.push({ ...base, side, amount: solLeg ? Math.abs(native) : 0, ...(usdLeg ? { usd: Math.abs(usd) } : {}) });
+    }
     // Tokens that arrived with no money paid: a transfer in or an airdrop. Kept, to give any sell of them a cost (valued when they arrived). Tokens that left, or a
     // move too small to count either way, are dropped as before.
     else if (delta > 0) receives.push({ mint, tokens: delta, time: t.timestamp, signature: t.signature });
