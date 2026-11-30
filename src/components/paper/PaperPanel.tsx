@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Coins, FlaskConical, TrendingUp, Wallet } from "lucide-react";
+import { Check, Coins, FlaskConical, Target, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -207,7 +207,7 @@ export function PaperPanel() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatTile icon={Wallet} label="Paper balance" value={fmt(balance, "SOL")} hint="Not in a position" />
         <StatTile icon={Coins} label="In positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
-        <StatTile icon={TrendingUp} label="Result" value={fmt(result, "SOL")} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={`Since you started with ${START_SOL} SOL`} />
+        <StatTile icon={Target} label="P&L" value={fmt(result, "SOL")} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={`Since you started with ${START_SOL} SOL`} />
       </div>
 
       <Section
@@ -217,7 +217,7 @@ export function PaperPanel() {
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => ask("reset")} className={link}>Start over</button>
             {positions.length > 0 && <button type="button" onClick={() => ask("sell")} className={link}>Sell</button>}
-            <button type="button" onClick={() => ask("buy")} className="cut-btn inline-flex h-10 items-center px-5 text-sm font-bold">Buy</button>
+            <button type="button" onClick={() => ask("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">Buy</button>
           </div>
         }
       >
