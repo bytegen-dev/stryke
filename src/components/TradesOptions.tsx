@@ -1,10 +1,10 @@
 "use client";
 
-import { Activity, Coins, Gift, TrendingDown, TrendingUp, RotateCcw, type LucideIcon } from "lucide-react";
+import { Activity, Coins, Gift, Skull, TrendingDown, TrendingUp, RotateCcw, type LucideIcon } from "lucide-react";
 import { Modal } from "@/components/kit/Modal";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { CHAINS, type ChainId } from "@/lib/chain/chains.ts";
-import { DEFAULT_TRADES_VIEW, tradesFilterCount, type PositionRow, type TradesFilter, type TradesSort, type TradesView } from "@/lib/watch/tradesView.ts";
+import { DEFAULT_TRADES_VIEW, deadCount, tradesFilterCount, type PositionRow, type TradesFilter, type TradesSort, type TradesView } from "@/lib/watch/tradesView.ts";
 import { cn } from "@/lib/utils";
 
 const SORTS: { id: TradesSort; label: string; text: string; Icon: LucideIcon }[] = [
@@ -37,7 +37,7 @@ export function TradesOptions({
 }) {
   const toggleChain = (c: ChainId) => onChange({ ...view, chains: view.chains.includes(c) ? view.chains.filter((x) => x !== c) : [...view.chains, c] });
   const toggleFilter = (f: TradesFilter) => onChange({ ...view, filters: view.filters.includes(f) ? view.filters.filter((x) => x !== f) : [...view.filters, f] });
-  const changed = view.chains.length > 0 || view.filters.length > 0 || view.sort !== DEFAULT_TRADES_VIEW.sort;
+  const changed = view.chains.length > 0 || view.filters.length > 0 || view.showDead || view.sort !== DEFAULT_TRADES_VIEW.sort;
 
   return (
     <Modal open={open} onClose={onClose} title="Sort and filter">
@@ -89,7 +89,13 @@ export function TradesOptions({
                 </button>
               );
             })}
+            {/* Dead tokens are left out of the list unless this is on, so it widens the list where the others narrow it. */}
+            <button type="button" aria-pressed={view.showDead} onClick={() => onChange({ ...view, showDead: !view.showDead })} className={cn("inline-flex h-10 items-center gap-2 border px-3 text-sm font-bold transition-colors", view.showDead ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
+              <Skull className="size-4" aria-hidden /> Show dead tokens
+              <span className="border border-border px-1.5 text-[10px] tabular-nums text-muted-foreground">{deadCount(positions, view)}</span>
+            </button>
           </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">A dead token has no recent price: no pool holding real liquidity. They are hidden by default.</p>
         </fieldset>
 
         <div className="flex items-center justify-between gap-3 pt-1">

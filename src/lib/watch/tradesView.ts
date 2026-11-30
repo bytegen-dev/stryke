@@ -18,9 +18,14 @@ export interface TradesView {
   chains: ChainId[];
   sort: TradesSort;
   filters: TradesFilter[];
+  /** Dead tokens (no recent price found) are left out of the open positions unless this is on. */
+  showDead: boolean;
 }
 
-export const DEFAULT_TRADES_VIEW: TradesView = { query: "", chains: [], sort: "value", filters: [] };
+export const DEFAULT_TRADES_VIEW: TradesView = { query: "", chains: [], sort: "value", filters: [], showDead: false };
+
+/** A position whose token has no recent price: nothing is known about what it is worth. */
+export const isDead = (p: { value: number | null }): boolean => p.value === null;
 
 /** A position joined with the wallet and chain it belongs to. */
 export type PositionRow = PositionView & { unit: Unit; wallet: string; walletName: string; chain: ChainId };
@@ -44,6 +49,7 @@ const matchesQuery = (mint: string, briefs: Record<string, TokenBrief>, q: strin
 
 const posPasses = (p: PositionRow, v: TradesView): boolean => {
   if (v.chains.length && !v.chains.includes(p.chain)) return false;
+  if (!v.showDead && isDead(p)) return false;
   for (const f of v.filters) {
     if (f === "profit" && !(p.gainPct !== null && p.gainPct > 0)) return false;
     if (f === "loss" && !(p.gainPct !== null && p.gainPct < 0)) return false;
@@ -71,10 +77,13 @@ export function applyHistory(history: TradeRow[], v: TradesView, briefs: Record<
 }
 
 /** How many things in the view differ from the plain list, for the badge on the filter button. */
-export const tradesActiveCount = (v: TradesView): number => v.chains.length + v.filters.length + (v.sort !== DEFAULT_TRADES_VIEW.sort ? 1 : 0) + (v.query.trim() !== "" ? 1 : 0);
+export const tradesActiveCount = (v: TradesView): number => v.chains.length + v.filters.length + (v.showDead ? 1 : 0) + (v.sort !== DEFAULT_TRADES_VIEW.sort ? 1 : 0) + (v.query.trim() !== "" ? 1 : 0);
 
 /** How many positions pass one filter, so the dialog can say what each would leave. */
 export const tradesFilterCount = (positions: PositionRow[], f: TradesFilter): number => positions.filter((p) => posPasses(p, { ...DEFAULT_TRADES_VIEW, filters: [f] })).length;
+
+/** How many dead tokens there are among the positions (in the chains chosen), for the filter that shows them. */
+export const deadCount = (positions: PositionRow[], v: TradesView = DEFAULT_TRADES_VIEW): number => positions.filter((p) => isDead(p) && (v.chains.length === 0 || v.chains.includes(p.chain))).length;
 
 /** Reads a saved view back, ignoring anything that is not one of ours. */
 export function parseTradesView(raw: unknown): TradesView {
@@ -86,5 +95,6 @@ export function parseTradesView(raw: unknown): TradesView {
     chains: Array.isArray(o.chains) ? (o.chains as unknown[]).filter((x): x is ChainId => typeof x === "string") : [],
     sort: sorts.includes(o.sort as TradesSort) ? (o.sort as TradesSort) : DEFAULT_TRADES_VIEW.sort,
     filters: Array.isArray(o.filters) ? filters.filter((f) => (o.filters as unknown[]).includes(f)) : [],
+    showDead: o.showDead === true,
   };
 }
