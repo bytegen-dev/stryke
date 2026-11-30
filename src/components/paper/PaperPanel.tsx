@@ -1,13 +1,14 @@
 "use client";
 
-import { Check, Coins, FlaskConical, Target, Wallet } from "lucide-react";
+import { Check, Coins, FlaskConical, RotateCcw, Target, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ConnectSigner } from "@/components/paper/ConnectSigner";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
-import { PaperTradeDialog } from "@/components/paper/PaperTradeDialog";
+import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDialog";
+import { TrendingTile } from "@/components/paper/TrendingTile";
 import { PositionRows } from "@/components/PositionRows";
 import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
@@ -46,6 +47,8 @@ export function PaperPanel() {
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   const [choosing, setChoosing] = useState(false);
+  /** The token the Buy dialog starts from, when it was opened from the trending card. */
+  const [startWith, setStartWith] = useState<Chosen | null>(null);
   /** Set while the Get test SOL dialog is up, with what to carry on with once the wallet has enough. */
   const [sol, setSol] = useState<"open" | "buy" | "sell" | "reset" | null>(null);
 
@@ -204,10 +207,16 @@ export function PaperPanel() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Paper balance" value={fmt(balance, "SOL")} hint="Not in a position" />
-        <StatTile icon={Coins} label="In positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
+        <StatTile icon={Coins} label="Positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
         <StatTile icon={Target} label="P&L" value={fmt(result, "SOL")} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={`Since you started with ${START_SOL} SOL`} />
+        <TrendingTile
+          onTrade={(token) => {
+            setStartWith(token);
+            ask("buy");
+          }}
+        />
       </div>
 
       <Section
@@ -215,14 +224,18 @@ export function PaperPanel() {
         icon={FlaskConical}
         action={
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => ask("reset")} className={link}>Start over</button>
             {positions.length > 0 && <button type="button" onClick={() => ask("sell")} className={link}>Sell</button>}
-            <button type="button" onClick={() => ask("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">Buy</button>
+            {/* Starting over means something to start over from: not before the first trade. */}
+            {account.tradeCount > 0n && (
+              <button type="button" onClick={() => ask("reset")} className="inline-flex h-9 items-center gap-2 border border-border px-4 text-sm font-bold transition-colors hover:border-primary/50">
+                <RotateCcw className="size-4" aria-hidden /> Start over
+              </button>
+            )}
           </div>
         }
       >
         {positions.length === 0 ? (
-          <EmptyState icon={FlaskConical} title="No open positions" action={<button type="button" onClick={() => ask("buy")} className={link}>Buy your first token</button>}>
+          <EmptyState icon={FlaskConical} title="No open positions" action={<button type="button" onClick={() => { setStartWith(null); ask("buy"); }} className={solid}>Buy</button>}>
             Buy a token with paper SOL to start.
           </EmptyState>
         ) : (
@@ -235,7 +248,7 @@ export function PaperPanel() {
 
       {solDialog}
       {(dialog === "buy" || dialog === "sell") && (
-        <PaperTradeDialog key={dialog} side={dialog} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => setRead((r) => ({ owner: signer.address, account: next ?? account, fee: r?.fee ?? null, failed: false }))} />
+        <PaperTradeDialog key={`${dialog}-${startWith?.mint ?? ""}`} side={dialog} initial={dialog === "buy" ? startWith : null} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => setRead((r) => ({ owner: signer.address, account: next ?? account, fee: r?.fee ?? null, failed: false }))} />
       )}
       <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Start over" className="sm:max-w-md">
         <div className="flex flex-col gap-4">

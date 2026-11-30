@@ -22,7 +22,7 @@ import { isMint, type TokenHit } from "@/lib/tokens/search.ts";
 import { cn } from "@/lib/utils";
 import type { WalletSigner } from "@/lib/wallet/standard.ts";
 
-interface Chosen {
+export interface Chosen {
   mint: string;
   symbol: string;
   name: string;
@@ -37,9 +37,9 @@ const chip = "h-8 border border-border px-3 text-xs font-bold text-muted-foregro
  * Buying or selling in the paper account: the same steps as a real trade (choose the token, how much, see what it would give, approve in your wallet), at the market's real
  * price, with practice SOL. The price is signed by the server for this one trade; the program on the test network checks it.
  */
-export function PaperTradeDialog({ side, open, onClose, onDone, account, trader, signer }: { side: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null) => void; account: PaperAccountView; trader: string; signer: WalletSigner }) {
-  const [chosen, setChosen] = useState<Chosen | null>(null);
-  const [text, setText] = useState("");
+export function PaperTradeDialog({ side, open, onClose, onDone, account, trader, signer, initial }: { side: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null) => void; account: PaperAccountView; trader: string; signer: WalletSigner; /** A token to start with (the trending card's). */ initial?: Chosen | null }) {
+  const [chosen, setChosen] = useState<Chosen | null>(initial ?? null);
+  const [text, setText] = useState(initial ? initial.symbol || initial.name : "");
   const [hits, setHits] = useState<TokenHit[]>([]);
   const [amount, setAmount] = useState("");
   const [price, setPrice] = useState<SignedPrice | null>(null);
@@ -58,7 +58,7 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
   // Buying: a pasted address is the token, and anything else is searched for.
   useEffect(() => {
     const q = text.trim();
-    if (side !== "buy" || q.length < 2 || isMint(q)) return;
+    if (side !== "buy" || chosen || q.length < 2 || isMint(q)) return;
     let alive = true;
     const id = setTimeout(async () => {
       try {
@@ -73,7 +73,7 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
       alive = false;
       clearTimeout(id);
     };
-  }, [text, side]);
+  }, [text, side, chosen]);
 
   // The signed price for this token and this trade number: read when the token is chosen, and again before it runs out.
   useEffect(() => {
