@@ -1,10 +1,10 @@
 "use client";
 
-import { Activity, Coins, Gift, Skull, Sparkles, TrendingDown, TrendingUp, RotateCcw, type LucideIcon } from "lucide-react";
+import { Activity, Coins, EyeOff, Gift, Skull, Sparkles, TrendingDown, TrendingUp, RotateCcw, type LucideIcon } from "lucide-react";
 import { Modal } from "@/components/kit/Modal";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { CHAINS, type ChainId } from "@/lib/chain/chains.ts";
-import { DEFAULT_TRADES_VIEW, DUST_USD, deadCount, dustCount, tradesFilterCount, type PositionRow, type TradesFilter, type TradesSort, type TradesView } from "@/lib/watch/tradesView.ts";
+import { DEFAULT_TRADES_VIEW, DUST_USD, deadCount, dustCount, hiddenCount, tradesFilterCount, type PositionRow, type TradesFilter, type TradesSort, type TradesView } from "@/lib/watch/tradesView.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +40,7 @@ export function TradesOptions({
 }) {
   const toggleChain = (c: ChainId) => onChange({ ...view, chains: view.chains.includes(c) ? view.chains.filter((x) => x !== c) : [...view.chains, c] });
   const toggleFilter = (f: TradesFilter) => onChange({ ...view, filters: view.filters.includes(f) ? view.filters.filter((x) => x !== f) : [...view.filters, f] });
-  const changed = view.chains.length > 0 || view.filters.length > 0 || view.showDead || view.showDust || view.sort !== DEFAULT_TRADES_VIEW.sort;
+  const changed = view.chains.length > 0 || view.filters.length > 0 || view.showDead || view.showDust || view.showHidden || view.sort !== DEFAULT_TRADES_VIEW.sort;
 
   return (
     <Modal open={open} onClose={onClose} title="Sort and filter">
@@ -101,8 +101,12 @@ export function TradesOptions({
               <Sparkles className="size-4" aria-hidden /> Show dust
               <span className="border border-border px-1.5 text-[10px] tabular-nums text-muted-foreground">{dustCount(positions, nativeUsd, view)}</span>
             </button>
+            <button type="button" aria-pressed={view.showHidden} onClick={() => onChange({ ...view, showHidden: !view.showHidden })} className={cn("inline-flex h-10 items-center gap-2 border px-3 text-sm font-bold transition-colors", view.showHidden ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
+              <EyeOff className="size-4" aria-hidden /> Show hidden
+              <span className="border border-border px-1.5 text-[10px] tabular-nums text-muted-foreground">{hiddenCount(positions, view)}</span>
+            </button>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">A dead token has no recent price: no pool holding real liquidity. Dust is a position worth under ${DUST_USD.toFixed(2)}, such as a leftover after a sell. Both are hidden by default.</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">A dead token has no recent price: no pool holding real liquidity. Dust is a position worth under ${DUST_USD.toFixed(2)}, such as a leftover after a sell. Both are hidden by default, and so is any token you hide yourself.</p>
         </fieldset>
 
         <div className="flex items-center justify-between gap-3 pt-1">

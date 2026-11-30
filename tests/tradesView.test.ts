@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyPositions, DEFAULT_TRADES_VIEW, deadCount, dustCount, DUST_USD, isDead, isDust, parseTradesView, tradesActiveCount, type PositionRow } from "../src/lib/watch/tradesView.ts";
+import { applyPositions, DEFAULT_TRADES_VIEW, deadCount, dustCount, DUST_USD, hiddenCount, isDead, isDust, positionKey, parseTradesView, tradesActiveCount, type PositionRow } from "../src/lib/watch/tradesView.ts";
 
 const row = (mint: string, value: number | null, extra: Partial<PositionRow> = {}): PositionRow => ({ mint, tokens: 1, cost: 1, openedAt: 1, free: false, value, gainPct: value === null ? null : 10, unit: "SOL", wallet: "w", walletName: "w", chain: "solana", ...extra });
 const rows = [row("A", 5), row("B", null), row("C", 2), row("D", null, { chain: "ethereum", unit: "ETH" })];
@@ -47,4 +47,26 @@ test("with no price for the coin a position cannot be called dust, and showing d
   assert.equal(parseTradesView({ showDust: true }).showDust, true);
   assert.equal(parseTradesView({ showDust: 1 }).showDust, false);
   assert.equal(parseTradesView({ showDead: true }).showDust, false); // a view saved before dust existed keeps it hidden
+});
+
+test("a position the person hides is left out until they ask for hidden ones, per wallet", () => {
+  const a = row("A", 5, { wallet: "w1" });
+  const a2 = row("A", 5, { wallet: "w2" });
+  const b = row("B", 3, { wallet: "w1" });
+  const all = [a, a2, b];
+  const v = { ...DEFAULT_TRADES_VIEW, hidden: [positionKey(a)] };
+  assert.equal(positionKey(a), "w1:A");
+  assert.deepEqual(applyPositions(all, v, {}, usd).map(positionKey), ["w2:A", "w1:B"]); // the same token in another wallet stays
+  assert.deepEqual(applyPositions(all, { ...v, showHidden: true }, {}, usd).map(positionKey).sort(), ["w1:A", "w1:B", "w2:A"]);
+  assert.equal(hiddenCount(all, v), 1);
+  assert.equal(tradesActiveCount({ ...DEFAULT_TRADES_VIEW, showHidden: true }), 1);
+  assert.equal(tradesActiveCount(v), 0); // hiding one is not a filter being on
+});
+
+test("hidden positions are kept safely in a saved view", () => {
+  assert.deepEqual(parseTradesView({ hidden: ["w:A", "w:A", 5, null, "w:B"] }).hidden, ["w:A", "w:B"]);
+  assert.deepEqual(parseTradesView({ hidden: "nope" }).hidden, []);
+  assert.deepEqual(parseTradesView({ filters: ["profit"] }).hidden, []); // a view saved before this existed
+  assert.equal(parseTradesView({ showHidden: true }).showHidden, true);
+  assert.equal(parseTradesView({ showHidden: 1 }).showHidden, false);
 });
