@@ -2,7 +2,7 @@
 //
 //   solana-test-validator --reset &
 //   solana program deploy anchor/target/deploy/paper_trading.so --program-id anchor/target/deploy/paper_trading-keypair.json --keypair <deployer.json> -u localhost
-//   PAPER_PRICE_SIGNER_SEED=<seed from `pnpm paper:key`> bun scripts/paper-local.ts setup <deployer.json>   # once: the program's config
+//   PAPER_PRICE_SIGNER_SEED=<seed from `pnpm paper:key`> bun scripts/paper-local.ts setup <deployer.json>   # once: the program's config (RPC_URL=<devnet address> for a real deployment)
 //   PAPER_PRICE_SIGNER_SEED=<same seed>                  bun scripts/paper-local.ts e2e                     # a trader's whole flow, and the ways it must fail
 //
 // The app's own functions build every transaction (src/lib/paper/tx.ts), and this signs them the way a wallet would. RPC_URL changes the validator's address.
@@ -20,8 +20,8 @@ import { appendTransactionMessageInstructions, compileTransaction, createTransac
 
 const RPC_URL = process.env.RPC_URL ?? "http://127.0.0.1:8899";
 const SOL = 1_000_000_000n;
-// The relayer here has a well-known key, so this only ever runs against a chain on this machine.
-if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(RPC_URL)) throw new Error("scripts/paper-local.ts only runs against a local validator (RPC_URL must be localhost).");
+// The e2e run uses a relayer with a well-known key, so it only ever runs against a chain on this machine. (`setup` makes the program's config and uses no such key: it is also how a real deployment is set up.)
+const local = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(RPC_URL);
 const rpc = createSolanaRpc(RPC_URL);
 
 // The app reads the chain through its own route; here that path is the local validator.
@@ -202,5 +202,6 @@ async function claimFlow() {
 
 const [mode, arg] = process.argv.slice(2);
 if (mode === "setup" && arg) await setup(arg);
+else if (mode === "e2e" && !local) throw new Error("`e2e` only runs against a local validator (RPC_URL must be localhost).");
 else if (mode === "e2e") await e2e();
 else throw new Error("Usage: bun scripts/paper-local.ts setup <deployer.json> | e2e");
