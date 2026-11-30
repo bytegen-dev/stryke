@@ -12,7 +12,7 @@ test("the first look announces nothing and only notes the newest alert", () => {
   assert.deepEqual(b.toasts, []);
   assert.equal(b.tone, null);
   assert.equal(b.newestId, 7);
-  assert.deepEqual(newAlertsToShow([], null, NOW), { toasts: [], tone: null, newestId: null });
+  assert.deepEqual(newAlertsToShow([], null, NOW), { toasts: [], tone: null, newestId: null, opened: [] });
 });
 
 test("only alerts newer than the last seen, and recent, are announced, oldest first", () => {
@@ -52,4 +52,12 @@ test("volume maps to a gain that is silent at zero, rises with the setting, and 
   assert.equal(gainFor(500), 0.25);
   assert.equal(gainFor(-10), 0);
   assert.ok(Object.values(CHIMES).every((notes) => notes.length >= 1 && notes.every((hz) => hz > 100 && hz < 2000)));
+});
+
+test("a position that has just opened is handed on to the CoTrader once, and an old or unrelated alert is not", () => {
+  const opened = (id: number, at: number, mint?: string): StoredAlert => alert(id, { at, kind: "opened", ...(mint ? { mint } : {}) });
+  const b = newAlertsToShow([opened(4, NOW - 10, "MintA"), opened(5, NOW - 10), opened(6, NOW - 9999, "MintB"), alert(7, { at: NOW - 5 })], 3, NOW);
+  assert.deepEqual(b.opened.map((a) => a.id), [4]); // the one with a token and a recent time
+  assert.deepEqual(newAlertsToShow([opened(4, NOW - 10, "MintA")], 4, NOW).opened, []); // already seen
+  assert.deepEqual(newAlertsToShow([opened(4, NOW - 10, "MintA")], null, NOW).opened, []); // the first look announces nothing
 });

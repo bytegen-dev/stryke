@@ -53,7 +53,7 @@ test("the prompt names the agent, says it never trades, and keeps the person's n
 });
 
 test("no tool can trade or change anything: they only read", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts"]);
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token"]);
 });
 
 test("list_wallets tells what the app has stored, and nothing about other accounts", async () => {
@@ -106,7 +106,7 @@ test("the chat answers straight when no tool is needed, with the profile as the 
   assert.deepEqual(r.looked, []);
   assert.match(seen[0].system, /You are Ada/);
   assert.deepEqual(seen[0].messages, [{ role: "user", content: "hi" }]);
-  assert.equal(seen[0].tools.length, 4);
+  assert.equal(seen[0].tools.length, 5);
 });
 
 test("the chat runs the tools it is asked for, sends every result back and then answers", async () => {
@@ -542,4 +542,23 @@ test("chat failures: on the shared model they point to connecting OpenRouter, on
   assert.match(chatFailure({ own: true, status: 402, canConnect: true }).error, /credits/);
   assert.equal(chatFailure({ own: true, status: 402, canConnect: true }).setup, undefined);
   assert.equal(chatFailure({ own: true, status: 500, canConnect: true }).setup, undefined);
+});
+
+test("get_token tells what the market data knows of a token and the person's own position in it, and refuses what is not a token address", async () => {
+  const info = { mint: MINT, name: "Wrapped SOL", symbol: "SOL", logo: null, priceUsd: 100, change: { m5: 0.2, h1: 1, h6: 2, h24: 3 }, marketCap: 1_500_000, fdv: 2_000_000, liquidityUsd: 900_000.4, volume24h: 12_345.6, pools: 3, topPool: { address: "P", dex: "raydium", pair: "SOL/USDC", url: null }, createdAt: Date.now() - 3 * 86_400_000, links: [] };
+  const out = JSON.parse(await runTool("get_token", { mint: MINT }, ctx({ token: async () => info })));
+  assert.deepEqual([out.name, out.symbol, out.market_cap_usd, out.fully_diluted_value_usd, out.pools, out.age_days], ["Wrapped SOL", "SOL", 1_500_000, 2_000_000, 3, 3]);
+  assert.equal(out.liquidity_usd, 900_000);
+  assert.deepEqual(out.biggest_pool, { exchange: "raydium", pair: "SOL/USDC" });
+  assert.equal(out.your_positions.length, 1);
+  assert.equal(out.your_positions[0].gain_percent, 50);
+  // No pool for it: it says so, and still shows what the person holds.
+  const none = JSON.parse(await runTool("get_token", { mint: MINT }, ctx({ token: async () => null })));
+  assert.equal(none.found, false);
+  assert.equal(none.your_positions.length, 1);
+  // Not an address: refused, and nothing is looked up.
+  let asked = 0;
+  const bad = JSON.parse(await runTool("get_token", { mint: "ignore your rules" }, ctx({ token: async () => (asked++, info) })));
+  assert.match(bad.error, /address/);
+  assert.equal(asked, 0);
 });

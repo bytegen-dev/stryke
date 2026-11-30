@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { chat } from "@/lib/agent/chat.ts";
 import { resolvesPublic } from "@/lib/agent/endpoint.ts";
 import { cleanHistory, lastUserTurn } from "@/lib/agent/history.ts";
-import { tokenNames } from "@/lib/agent/names.ts";
+import { tokenDetails, tokenNames } from "@/lib/agent/names.ts";
 import { chatFailure } from "@/lib/agent/errors.ts";
 import { configEnv } from "@/lib/server/appSettings.ts";
 import { openAiCompatible, ProviderError, providerFromEnv, type ProviderConfig } from "@/lib/agent/provider.ts";
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
   try {
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
-    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames }, who.displayName);
+    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails }, who.displayName);
     // The exchange is kept, so the conversation is still there after a reload. (A failed one is not: nothing was answered.)
     const said = lastUserTurn(body?.messages);
     if (said) {
