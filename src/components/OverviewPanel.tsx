@@ -185,21 +185,28 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const toUnit = (amount: number, from: Unit): number | null => (unit === from ? amount : usdWorth(amount, from, rates));
   const lastChecked = data.watches.reduce<number | null>((m, w) => (w.checkedAt === null ? m : Math.max(m ?? 0, w.checkedAt)), null);
   const alertsToday = data.alerts.filter((a) => now - a.at < 86_400).length;
-  const balances = data.watches
+  // A wallet counts toward the totals only when its coin can be turned into the shared unit. The rates arrive a moment after the page does (and a coin's price can be missing),
+  // so a wallet that cannot be counted yet is left out and said so, never added as zero and never allowed to blank the whole total.
+  const ratesLoading = rates === null;
+  const counted = data.watches.filter((w) => unit === w.unit || usdWorth(1, w.unit, rates) !== null);
+  const left = data.watches.filter((w) => !counted.includes(w));
+  const leftCoins = [...new Set(left.map((w) => w.unit))].join(" and ");
+  const leftNote = left.length === 0 ? null : ratesLoading ? "Reading prices" : `No ${leftCoins} price yet, so ${left.length} wallet${left.length === 1 ? "" : "s"} not counted`;
+  const balances = counted
     .map((w) => {
       const v = walletValue(w.nativeBalance, w.stableBalance, nativeUsd(w.unit));
       return v === null ? null : toUnit(v, w.unit);
     })
     .filter((b): b is number => b !== null);
   const balance = balances.reduce((a, b) => a + b, 0);
-  const pnlValues = data.watches.map((w) => {
-    const value = w.pnl[pnlRange];
-    return Number.isFinite(value) ? toUnit(value, w.unit) : null;
-  });
-  const pnlAvailable = pnlValues.every((value) => value !== null && Number.isFinite(value));
-  const pnl = pnlAvailable ? pnlValues.reduce<number>((sum, value) => sum + (value ?? 0), 0) : 0;
+  // A wallet's P&L that is not a number is counted as nothing, not as a reason to show no total.
+  const pnl = counted.reduce((sum, w) => {
+    const v = toUnit(Number.isFinite(w.pnl[pnlRange]) ? w.pnl[pnlRange] : 0, w.unit);
+    return sum + (v ?? 0);
+  }, 0);
+  const pnlAvailable = counted.length > 0;
   const pnlFigure = figure(pnl, unit);
-  const coins = positions.reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
+  const coins = positions.filter((p) => counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
   const portfolioFigure = figure(balance + coins, unit);
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
   const portfolioSub = (sameUnit && unit !== "USD" && settings.second === NATIVE && !settings.hideBalances ? nativeAndStable(balance + coins, stable, nativeUsd(unit), unit) : null) ?? portfolioFigure.sub;
@@ -210,8 +217,8 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" href="/wallets" loading={hasWallets && lastChecked === null} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null ? DASHES : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
-        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} loading={hasWallets && lastChecked === null} value={!hasWallets || lastChecked === null ? DASHES : pnlAvailable ? pnlFigure.main : "Rates unavailable"} tone={!hasWallets || !pnlAvailable || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [pnlAvailable ? pnlFigure.sub : "Couldn't convert every wallet to a shared currency", lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Wallet} label="Portfolio" href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? "No price yet" : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlAvailable ? pnlFigure.sub : null, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
         <StatTile icon={Layers} label="Open positions" href="/trades" value={hasWallets ? positions.length : DASHES} hint={hasWallets ? undefined : ADD} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} />
         <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
       </dl>
