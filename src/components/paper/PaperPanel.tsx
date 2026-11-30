@@ -6,7 +6,7 @@ import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ConnectSigner } from "@/components/paper/ConnectSigner";
-import { TestSolCard } from "@/components/paper/TestSolCard";
+import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { PaperTradeDialog } from "@/components/paper/PaperTradeDialog";
 import { PositionRows } from "@/components/PositionRows";
 import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
@@ -45,6 +45,8 @@ export function PaperPanel() {
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   const [choosing, setChoosing] = useState(false);
+  /** Set while the Get test SOL dialog is up, with what to carry on with once the wallet has enough. */
+  const [sol, setSol] = useState<"open" | "buy" | "sell" | "reset" | null>(null);
 
   const owner = signer?.address ?? null;
   const reading = Boolean(owner && read?.owner !== owner);
@@ -74,7 +76,8 @@ export function PaperPanel() {
   const pricing = mints.length > 0 && !mints.some((m) => briefs[m]) && !briefs[WSOL];
 
   const fee = read?.owner === owner ? read?.fee ?? null : null;
-  const lowFee = fee !== null && fee < (account ? MIN_SOL_TO_TRADE : MIN_SOL_TO_OPEN);
+  const needed = account ? MIN_SOL_TO_TRADE : MIN_SOL_TO_OPEN;
+  const lowFee = fee !== null && fee < needed;
   // Back from the faucet's tab: look at the balance again.
   useEffect(() => {
     if (!lowFee) return;
@@ -136,7 +139,6 @@ export function PaperPanel() {
     );
   }
 
-  const feeNote = lowFee && <TestSolCard signer={signer} opening={!account} needed={MIN_SOL_TO_OPEN} onGot={() => setTries((t) => t + 1)} />;
   // Which wallet is signing, and how to change it.
   const walletLine = (
     <>
@@ -151,17 +153,38 @@ export function PaperPanel() {
     </>
   );
 
+  /** Carries on with what was asked, once the wallet has what it needs. */
+  const run = (next: "open" | "buy" | "sell" | "reset") => (next === "open" ? void send(buildInitAccountTx, (a) => a !== null) : setDialog(next));
+  /** Asks for something that costs a network fee. When the wallet has too little test SOL, the Get test SOL dialog comes first. */
+  const ask = (next: "open" | "buy" | "sell" | "reset") => (lowFee ? setSol(next) : run(next));
+  const solDialog = (
+    <TestSolDialog
+      open={sol !== null}
+      onClose={() => setSol(null)}
+      signer={signer}
+      balance={fee}
+      needed={needed}
+      opening={!account}
+      continueLabel={{ open: "Open paper account", buy: "Buy", sell: "Sell", reset: "Start over" }[sol ?? "open"]}
+      onContinue={() => {
+        const next = sol;
+        setSol(null);
+        if (next) run(next);
+      }}
+      onGot={() => setTries((t) => t + 1)}
+    />
+  );
+
   if (!account) {
     return (
       <div className="flex flex-col gap-4">
-        {feeNote}
         <Section title="Paper account" icon={FlaskConical}>
           <EmptyState
             icon={FlaskConical}
             title="Open your paper account"
             action={
               <div className="flex flex-col items-center gap-2">
-                <button type="button" onClick={() => void send(buildInitAccountTx, (a) => a !== null)} disabled={busy} className={solid}>
+                <button type="button" onClick={() => ask("open")} disabled={busy} className={solid}>
                   {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Open paper account"}
                 </button>
                 <p className="text-xs text-muted-foreground">{walletLine}</p>
@@ -172,13 +195,13 @@ export function PaperPanel() {
             You start with {START_SOL} paper SOL. Trades use the market&apos;s real prices, and nothing you do here costs real money. Your wallet approves each one.
           </EmptyState>
         </Section>
+        {solDialog}
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-6">
-      {feeNote}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatTile icon={Wallet} label="Paper balance" value={fmt(balance, "SOL")} hint="Not in a position" />
         <StatTile icon={Coins} label="In positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
@@ -190,14 +213,14 @@ export function PaperPanel() {
         icon={FlaskConical}
         action={
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => setDialog("reset")} className={link}>Start over</button>
-            {positions.length > 0 && <button type="button" onClick={() => setDialog("sell")} className={link}>Sell</button>}
-            <button type="button" onClick={() => setDialog("buy")} className={solid}>Buy</button>
+            <button type="button" onClick={() => ask("reset")} className={link}>Start over</button>
+            {positions.length > 0 && <button type="button" onClick={() => ask("sell")} className={link}>Sell</button>}
+            <button type="button" onClick={() => ask("buy")} className={solid}>Buy</button>
           </div>
         }
       >
         {positions.length === 0 ? (
-          <EmptyState icon={FlaskConical} title="No open positions" action={<button type="button" onClick={() => setDialog("buy")} className={link}>Buy your first token</button>}>
+          <EmptyState icon={FlaskConical} title="No open positions" action={<button type="button" onClick={() => ask("buy")} className={link}>Buy your first token</button>}>
             Buy a token with paper SOL to see how it does.
           </EmptyState>
         ) : (
@@ -208,6 +231,7 @@ export function PaperPanel() {
       </Section>
       <p className="text-xs text-muted-foreground">Paper account {shortMint(account.address)} · {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</p>
 
+      {solDialog}
       {(dialog === "buy" || dialog === "sell") && (
         <PaperTradeDialog key={dialog} side={dialog} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => setRead((r) => ({ owner: signer.address, account: next ?? account, fee: r?.fee ?? null, failed: false }))} />
       )}
