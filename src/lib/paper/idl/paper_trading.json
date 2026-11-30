@@ -487,6 +487,11 @@
       "code": 6014,
       "name": "MathOverflow",
       "msg": "The numbers are too large"
+    },
+    {
+      "code": 6015,
+      "name": "DecimalsMismatch",
+      "msg": "This token is already held with a different number of decimals"
     }
   ],
   "types": [
@@ -557,6 +562,13 @@
           {
             "name": "opened_slot",
             "type": "u64"
+          },
+          {
+            "name": "decimals",
+            "docs": [
+              "The token's decimals, so an amount in the smallest unit can be shown as whole tokens. One value per token: a trade that says otherwise is refused."
+            ],
+            "type": "u8"
           }
         ]
       }

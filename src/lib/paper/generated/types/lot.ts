@@ -6,27 +6,31 @@
  * @see https://github.com/codama-idl/codama
  */
 
-import { combineCodec, getAddressDecoder, getAddressEncoder, getStructDecoder, getStructEncoder, getU64Decoder, getU64Encoder, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder } from '@solana/kit';
+import { combineCodec, getAddressDecoder, getAddressEncoder, getStructDecoder, getStructEncoder, getU64Decoder, getU64Encoder, getU8Decoder, getU8Encoder, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder } from '@solana/kit';
 
 /** One buy that is still (partly) open. A sell uses the oldest lots first (first in, first out), as Replay does for a real wallet. */
 export type Lot = { mint: Address; 
 /** What is left of this lot, in the token's smallest unit. */
 tokenAmount: bigint; 
 /** What the rest of this lot cost, in paper lamports. */
-costLamports: bigint; openedSlot: bigint;  };
+costLamports: bigint; openedSlot: bigint; 
+/** The token's decimals, so an amount in the smallest unit can be shown as whole tokens. One value per token: a trade that says otherwise is refused. */
+decimals: number;  };
 
 export type LotArgs = { mint: Address; 
 /** What is left of this lot, in the token's smallest unit. */
 tokenAmount: number | bigint; 
 /** What the rest of this lot cost, in paper lamports. */
-costLamports: number | bigint; openedSlot: number | bigint;  };
+costLamports: number | bigint; openedSlot: number | bigint; 
+/** The token's decimals, so an amount in the smallest unit can be shown as whole tokens. One value per token: a trade that says otherwise is refused. */
+decimals: number;  };
 
 export function getLotEncoder(): FixedSizeEncoder<LotArgs> {
-    return getStructEncoder([['mint', getAddressEncoder()], ['tokenAmount', getU64Encoder()], ['costLamports', getU64Encoder()], ['openedSlot', getU64Encoder()]]);
+    return getStructEncoder([['mint', getAddressEncoder()], ['tokenAmount', getU64Encoder()], ['costLamports', getU64Encoder()], ['openedSlot', getU64Encoder()], ['decimals', getU8Encoder()]]);
 }
 
 export function getLotDecoder(): FixedSizeDecoder<Lot> {
-    return getStructDecoder([['mint', getAddressDecoder()], ['tokenAmount', getU64Decoder()], ['costLamports', getU64Decoder()], ['openedSlot', getU64Decoder()]]);
+    return getStructDecoder([['mint', getAddressDecoder()], ['tokenAmount', getU64Decoder()], ['costLamports', getU64Decoder()], ['openedSlot', getU64Decoder()], ['decimals', getU8Decoder()]]);
 }
 
 export function getLotCodec(): FixedSizeCodec<LotArgs, Lot> {

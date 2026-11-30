@@ -36,6 +36,7 @@ pub const INVALID_AMOUNT: u32 = 6010;
 pub const INSUFFICIENT_BALANCE: u32 = 6011;
 pub const INSUFFICIENT_TOKENS: u32 = 6012;
 pub const TOO_MANY_LOTS: u32 = 6013;
+pub const DECIMALS_MISMATCH: u32 = 6015;
 // Anchor's own: a PDA that is not at its seeds.
 pub const CONSTRAINT_SEEDS: u32 = 2006;
 

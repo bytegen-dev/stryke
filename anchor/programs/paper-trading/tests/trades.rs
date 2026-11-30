@@ -20,7 +20,7 @@ fn a_buy_spends_paper_sol_and_opens_a_lot() {
     let a = paper(&w.svm, &trader.pubkey());
     assert_eq!(a.balance_lamports, STARTING_BALANCE_LAMPORTS - SOL);
     assert_eq!(a.trade_count, 1);
-    assert_eq!(a.lots, vec![Lot { mint: m, token_amount: 2_000_000, cost_lamports: SOL, opened_slot: 100 }]);
+    assert_eq!(a.lots, vec![Lot { mint: m, token_amount: 2_000_000, cost_lamports: SOL, opened_slot: 100, decimals: 6 }]);
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn a_part_sold_lot_keeps_the_rest_of_its_cost_to_the_lamport() {
     let q = Quote { mint: m, decimals: 0, price_lamports: 10, expires_at: NOW + 60 };
     trade(&mut w.svm, &signer, &trader, Side::Buy, 1, q).unwrap();
     let mut a = paper(&w.svm, &trader.pubkey());
-    a.lots[0] = Lot { mint: m, token_amount: 3, cost_lamports: 10, opened_slot: 1 };
+    a.lots[0] = Lot { mint: m, token_amount: 3, cost_lamports: 10, opened_slot: 1, decimals: 0 };
     overwrite(&mut w.svm, &trader.pubkey(), &a);
 
     let sell = Quote { mint: m, decimals: 0, price_lamports: 5, expires_at: NOW + 60 };
@@ -169,6 +169,18 @@ fn a_trade_needs_an_account() {
     let msg = message(&paper_trading::id(), &stranger.pubkey(), Side::Buy, &q, 0);
     let ixs = vec![ed25519_ix(&signer, &msg), trade_ix(&stranger.pubkey(), Side::Buy, 1, q)];
     assert!(send_all(&mut w.svm, &ixs, &stranger).is_err());
+}
+
+#[test]
+fn a_token_keeps_one_number_of_decimals() {
+    let (mut w, signer) = world_with_config();
+    let trader = trader_with_account(&mut w.svm);
+    let m = mint();
+    trade(&mut w.svm, &signer, &trader, Side::Buy, 10_000_000, quote(m, 6, 0.001)).unwrap();
+    // Held with 6 decimals: a buy or a sell that says 9 would read the same raw amount as a thousand times less, so both are refused.
+    expect_err(trade(&mut w.svm, &signer, &trader, Side::Buy, 10_000_000, quote(m, 9, 0.001)), DECIMALS_MISMATCH);
+    expect_err(trade(&mut w.svm, &signer, &trader, Side::Sell, 10_000_000, quote(m, 9, 0.001)), DECIMALS_MISMATCH);
+    trade(&mut w.svm, &signer, &trader, Side::Sell, 10_000_000, quote(m, 6, 0.001)).unwrap();
 }
 
 // ---- the signed price ----

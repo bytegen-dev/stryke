@@ -23,6 +23,8 @@ pub struct Lot {
     /// What the rest of this lot cost, in paper lamports.
     pub cost_lamports: u64,
     pub opened_slot: u64,
+    /// The token's decimals, so an amount in the smallest unit can be shown as whole tokens. One value per token: a trade that says otherwise is refused.
+    pub decimals: u8,
 }
 
 /// One person's paper trading account, at the `paper` + trader seeds. The balance is a number in this account, not real SOL.

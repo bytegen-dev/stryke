@@ -32,4 +32,6 @@ pub enum PaperError {
     TooManyLots,
     #[msg("The numbers are too large")]
     MathOverflow,
+    #[msg("This token is already held with a different number of decimals")]
+    DecimalsMismatch,
 }

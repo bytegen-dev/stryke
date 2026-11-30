@@ -50,6 +50,11 @@ fn value(token_amount: u64, quote: &Quote, round_up: bool) -> Result<u64> {
     u64::try_from(lamports).map_err(|_| error!(PaperError::MathOverflow))
 }
 
+/// Every lot already held of the quote's token has the quote's decimals.
+fn same_decimals(lots: &[Lot], quote: &Quote) -> bool {
+    lots.iter().filter(|l| l.mint == quote.mint).all(|l| l.decimals == quote.decimals)
+}
+
 fn check_quote(ctx: &Context<UserTrade>, side: Side, quote: &Quote) -> Result<()> {
     let trader = ctx.accounts.trader.key();
     let trade = quote::Trade {
@@ -72,9 +77,10 @@ pub fn handle_user_buy_token(ctx: Context<UserTrade>, token_amount: u64, quote: 
     let account = &mut ctx.accounts.paper_account;
     require!(account.balance_lamports >= cost, PaperError::InsufficientBalance);
     require!(account.lots.len() < MAX_LOTS as usize, PaperError::TooManyLots);
+    require!(same_decimals(&account.lots, &quote), PaperError::DecimalsMismatch);
 
     account.balance_lamports -= cost;
-    account.lots.push(Lot { mint: quote.mint, token_amount, cost_lamports: cost, opened_slot: Clock::get()?.slot });
+    account.lots.push(Lot { mint: quote.mint, token_amount, cost_lamports: cost, opened_slot: Clock::get()?.slot, decimals: quote.decimals });
     let trade_number = account.trade_count;
     account.trade_count = trade_number.checked_add(1).ok_or(PaperError::MathOverflow)?;
 
@@ -99,6 +105,7 @@ pub fn handle_user_sell_token(ctx: Context<UserTrade>, token_amount: u64, quote:
     require!(proceeds > 0, PaperError::InvalidAmount);
 
     let account = &mut ctx.accounts.paper_account;
+    require!(same_decimals(&account.lots, &quote), PaperError::DecimalsMismatch);
     let held: u128 = account.lots.iter().filter(|l| l.mint == quote.mint).map(|l| l.token_amount as u128).sum();
     require!(held >= token_amount as u128, PaperError::InsufficientTokens);
 
