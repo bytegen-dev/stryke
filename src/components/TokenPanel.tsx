@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, FlaskConical, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { LineChart, DOWN, UP } from "@/components/LineChart";
@@ -18,6 +19,7 @@ import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
+import { paperBuyHref } from "@/lib/paper/link.ts";
 import { walletLabel } from "@/lib/watch/name.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
@@ -115,7 +117,7 @@ export function TokenPanel({ mint }: { mint: string }) {
   const [copied, setCopied] = useState(false);
   /** The buy or sell dialog, when it is open: which side it starts on. */
   const [swap, setSwap] = useState<Side | null>(null);
-  /** The wallet chosen in "You hold this", when the person has picked one. */
+  /** The wallet chosen in "Your position", when the person has picked one. */
   const [walletId, setWalletId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   // The token's own metadata (and its other picture addresses) back up the picture the market data has, or fills it in when that has none.
@@ -233,7 +235,7 @@ export function TokenPanel({ mint }: { mint: string }) {
 
       {me && (
         <Section
-          title="You hold this"
+          title="Your position"
           icon={Wallet}
           action={
             solWallets.length > 0 && chosen ? (
@@ -261,6 +263,10 @@ export function TokenPanel({ mint }: { mint: string }) {
           </div>
           {/* Buying and selling are done from the wallet the person connects to sign, and approved there: nothing moves without their signature. */}
           <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+            {/* Practice instead: the paper trading screen, with the Buy dialog open for this token when the person has set that up. */}
+            <Link href={paperBuyHref({ mint: t.mint, symbol: t.symbol, name: t.name })} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+              <FlaskConical className="size-4 text-primary" aria-hidden /> Paper trade
+            </Link>
             <button type="button" onClick={() => setSwap("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
               Buy
             </button>
