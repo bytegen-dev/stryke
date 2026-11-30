@@ -223,7 +223,7 @@ export function PaperPanel() {
       >
         {positions.length === 0 ? (
           <EmptyState icon={FlaskConical} title="No open positions" action={<button type="button" onClick={() => ask("buy")} className={link}>Buy your first token</button>}>
-            Buy a token with paper SOL to see how it does.
+            Buy a token with paper SOL to start.
           </EmptyState>
         ) : (
           <div className="px-4">
