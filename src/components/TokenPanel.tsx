@@ -185,9 +185,9 @@ export function TokenPanel({ mint }: { mint: string }) {
             </div>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-start gap-1 sm:items-end">
           <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(t.priceUsd)}</span>
-          <Pill tone={toneOf(t.change.h24)}>{fmtChange(t.change.h24)} today</Pill>
+          <Pill tone={toneOf(t.change.h24)} className="w-fit">{fmtChange(t.change.h24)} today</Pill>
         </div>
       </div>
 
