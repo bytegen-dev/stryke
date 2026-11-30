@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, BellRing, BookOpen, Coins, Eye, EyeOff, KeyRound, LayoutDashboard, type LucideIcon, Palette, Plug, Scissors, ScanSearch, Search, Settings, ShieldAlert, Target, UserRound, Wallet, Webhook, CircleHelp, TrendingDown, ArrowLeftRight, Bot, MessagesSquare } from "lucide-react";
+import { ArrowDownRight, BellRing, BookOpen, Coins, Eye, EyeOff, KeyRound, LayoutDashboard, type LucideIcon, Palette, Plug, Scissors, ScanSearch, Search, Settings, ShieldAlert, Target, UserRound, Wallet, Webhook, CircleHelp, TrendingDown, ArrowLeftRight, FlaskConical, Bot, MessagesSquare } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,7 +20,7 @@ import { isMint, type TokenHit } from "@/lib/tokens/search.ts";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
-  overview: LayoutDashboard, swap: ArrowLeftRight, watch: Eye, alerts: BellRing, scan: ScanSearch, plug: Plug, user: UserRound, settings: Settings, palette: Palette, coins: Coins, eyeoff: EyeOff, bell: BellRing,
+  overview: LayoutDashboard, swap: ArrowLeftRight, flask: FlaskConical, watch: Eye, alerts: BellRing, scan: ScanSearch, plug: Plug, user: UserRound, settings: Settings, palette: Palette, coins: Coins, eyeoff: EyeOff, bell: BellRing,
   wallet: Wallet, bot: Bot, chat: MessagesSquare, help: CircleHelp, down: ArrowDownRight, target: Target, shield: ShieldAlert, scissors: Scissors, key: KeyRound, webhook: Webhook, book: BookOpen, trend: TrendingDown,
 };
 

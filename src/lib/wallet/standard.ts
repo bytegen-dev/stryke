@@ -17,8 +17,13 @@ export interface SignedIn {
 /** A wallet kept connected so the page can ask it to sign and send transactions (transfers and trades). */
 export interface WalletSigner {
   address: string;
-  /** Signs and sends a transaction, returning its signature. Throws if the wallet declines. */
-  signAndSendTransaction(transaction: Uint8Array): Promise<string>;
+  /**
+   * Signs and sends a transaction, returning its signature. Throws if the wallet declines. `chain` ("solana:devnet") names the network to send it on; without it the
+   * wallet uses the one it has selected.
+   */
+  signAndSendTransaction(transaction: Uint8Array, options?: { chain?: string }): Promise<string>;
+  /** Signs a message (it sends nothing and costs nothing), returning the signature. Throws if the wallet declines. */
+  signMessage?(message: Uint8Array): Promise<Uint8Array>;
 }
 
 export interface WalletOption {
@@ -97,16 +102,24 @@ export function standardOption(w: StandardWallet): WalletOption | null {
       }
     },
     async connectSigner() {
-      const signSend = w.features?.["solana:signAndSendTransaction"] as { signAndSendTransaction(input: { account: StandardAccount; transaction: Uint8Array }): Promise<readonly { signature: Uint8Array }[]> } | undefined;
+      const signSend = w.features?.["solana:signAndSendTransaction"] as { signAndSendTransaction(input: { account: StandardAccount; transaction: Uint8Array; chain?: string }): Promise<readonly { signature: Uint8Array }[]> } | undefined;
       if (typeof signSend?.signAndSendTransaction !== "function") throw new Error("This wallet cannot sign and send transactions.");
       try {
         const res = await connect.connect();
         const account = res?.accounts?.[0] ?? w.accounts?.[0];
         if (!account?.address) throw new Error("The wallet did not give an address.");
+        const signMessage = w.features?.["solana:signMessage"] as { signMessage(input: { account: StandardAccount; message: Uint8Array }): Promise<readonly { signature: Uint8Array }[]> } | undefined;
         return {
           address: account.address,
-          async signAndSendTransaction(transaction) {
-            const out = await signSend.signAndSendTransaction({ account, transaction });
+          async signMessage(message) {
+            if (typeof signMessage?.signMessage !== "function") throw new Error("This wallet cannot sign messages.");
+            const out = await signMessage.signMessage({ account, message });
+            const sig = out?.[0]?.signature;
+            if (!sig) throw new Error("The wallet did not sign.");
+            return sig;
+          },
+          async signAndSendTransaction(transaction, options) {
+            const out = await signSend.signAndSendTransaction({ account, transaction, ...(options?.chain ? { chain: options.chain } : {}) });
             const sig = out?.[0]?.signature;
             if (!sig) throw new Error("The wallet did not return a signature.");
             return getBase58Decoder().decode(sig);

@@ -135,6 +135,8 @@ export const SCHEMA: string[] = [
     reply_to    text,
     created_at  timestamptz NOT NULL DEFAULT now()
   )`,
+  // The paper trades a CoTrader suggested in an answer (JSON), so the cards to review them are still there after a reload.
+  `ALTER TABLE agent_messages ADD COLUMN IF NOT EXISTS proposals text NOT NULL DEFAULT '[]'`,
   `CREATE INDEX IF NOT EXISTS agent_messages_chat_idx ON agent_messages (account_id, agent_id, id)`,
   // The earlier one-per-account table, if this database has it: its rows become agents once, and the table goes, so a deleted agent is never brought back.
   `DO $$ BEGIN

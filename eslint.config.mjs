@@ -14,6 +14,11 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Installed agent skills (third-party scripts), not app code.
     ".claude/**",
+    ".agents/**",
+    // Generated from the program's IDL by `pnpm paper:client`; regenerate it instead of editing.
+    "src/lib/paper/generated/**",
+    // The Anchor program's own workspace (Rust).
+    "anchor/**",
   ]),
 ]);
 

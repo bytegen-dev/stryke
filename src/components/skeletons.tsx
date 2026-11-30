@@ -246,3 +246,13 @@ export function ShellSkeleton() {
     </Status>
   );
 }
+
+/** The Paper trading screen: four tiles (balance, positions, P&L and trending), then the positions box with its title and rows. */
+export function PaperSkeleton() {
+  return (
+    <Status className="flex flex-col gap-6">
+      <TilesSkeleton count={4} />
+      <SectionSkeleton rows={3} titleWidth="w-24" />
+    </Status>
+  );
+}

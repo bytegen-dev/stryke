@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Query } from "../db/query.ts";
 import { ensureSchema } from "../db/schema.ts";
 import { cleanProfile, newSeed, type Agent, type AgentProfile } from "./profile.ts";
+import { readProposals, type PaperProposal } from "./paperTrade.ts";
 
 /**
  * The CoTraders each account has made, and how many messages the account has sent today. There is a version in memory (local runs without a database) and one on
@@ -28,6 +29,8 @@ export interface SavedTurn {
   content: string;
   /** What the CoTrader looked at to answer. */
   looked?: string[];
+  /** The paper trades it suggested in this answer, for the cards that open them for review. */
+  proposals?: PaperProposal[];
   /** The earlier message this one replies to (a short quote of it). */
   replyTo?: { from: "user" | "assistant"; text: string };
   at: number;
@@ -127,7 +130,12 @@ export function createMemoryAgentStore(): AgentStore {
     },
     async addMessages(accountId, agentId, turns) {
       if (!(agents.get(accountId) ?? []).some((x) => x.id === agentId)) return;
-      saved.set(key(accountId, agentId), [...(saved.get(key(accountId, agentId)) ?? []), ...turns.map((t) => ({ ...t }))].slice(-MAX_SAVED));
+      const clean = (t: SavedTurn): SavedTurn => {
+        const { proposals, ...rest } = t;
+        const kept = readProposals(proposals ?? []);
+        return kept.length ? { ...rest, proposals: kept } : { ...rest };
+      };
+      saved.set(key(accountId, agentId), [...(saved.get(key(accountId, agentId)) ?? []), ...turns.map(clean)].slice(-MAX_SAVED));
     },
     async clearMessages(accountId, agentId) {
       saved.delete(key(accountId, agentId));
@@ -207,8 +215,8 @@ export function createSqlAgentStore(query: Query): AgentStore {
       return gone;
     },
     async messages(accountId, agentId) {
-      const rows = await run<{ role: string; content: string; looked: string; reply_to: string | null; at: number | string }>(
-        `SELECT role, content, looked, reply_to, (extract(epoch FROM created_at) * 1000)::bigint AS at
+      const rows = await run<{ role: string; content: string; looked: string; proposals: string; reply_to: string | null; at: number | string }>(
+        `SELECT role, content, looked, proposals, reply_to, (extract(epoch FROM created_at) * 1000)::bigint AS at
          FROM (SELECT * FROM agent_messages WHERE account_id = $1 AND agent_id = $2 ORDER BY id DESC LIMIT ${MAX_SAVED}) m ORDER BY id`,
         [accountId, agentId],
       );
@@ -217,6 +225,8 @@ export function createSqlAgentStore(query: Query): AgentStore {
         try {
           const looked = JSON.parse(r.looked) as unknown;
           if (Array.isArray(looked) && looked.length) turn.looked = looked.filter((x): x is string => typeof x === "string");
+          const proposals = readProposals(JSON.parse(r.proposals) as unknown);
+          if (proposals.length) turn.proposals = proposals;
           const q = r.reply_to ? (JSON.parse(r.reply_to) as { from?: unknown; text?: unknown }) : null;
           if (q && (q.from === "user" || q.from === "assistant") && typeof q.text === "string") turn.replyTo = { from: q.from, text: q.text };
         } catch {
@@ -229,9 +239,9 @@ export function createSqlAgentStore(query: Query): AgentStore {
       if (turns.length === 0) return;
       for (const t of turns) {
         await run(
-          `INSERT INTO agent_messages (account_id, agent_id, role, content, looked, reply_to, created_at)
-           SELECT $1, $2, $3, $4, $5, $6, to_timestamp($7::double precision / 1000) WHERE EXISTS (SELECT 1 FROM agents WHERE account_id = $1 AND id = $2)`,
-          [accountId, agentId, t.role, t.content, JSON.stringify(t.looked ?? []), t.replyTo ? JSON.stringify(t.replyTo) : null, t.at],
+          `INSERT INTO agent_messages (account_id, agent_id, role, content, looked, proposals, reply_to, created_at)
+           SELECT $1, $2, $3, $4, $5, $6, $7, to_timestamp($8::double precision / 1000) WHERE EXISTS (SELECT 1 FROM agents WHERE account_id = $1 AND id = $2)`,
+          [accountId, agentId, t.role, t.content, JSON.stringify(t.looked ?? []), JSON.stringify(readProposals(t.proposals ?? [])), t.replyTo ? JSON.stringify(t.replyTo) : null, t.at],
         );
       }
       await run(`DELETE FROM agent_messages WHERE account_id = $1 AND agent_id = $2 AND id NOT IN (SELECT id FROM agent_messages WHERE account_id = $1 AND agent_id = $2 ORDER BY id DESC LIMIT ${MAX_SAVED})`, [accountId, agentId]);

@@ -64,7 +64,7 @@ export function buildTokenInfo(pairs: DexPair[] | null | undefined, mint: string
     }
     for (const s of p.info?.socials ?? []) {
       const url = httpsUrl(s.url);
-      const label = s.type === "twitter" ? "X" : s.type === "telegram" ? "Telegram" : s.type === "discord" ? "Discord" : null;
+      const label = s.type === "twitter" ? "X" : s.type === "telegram" ? "Telegram" : s.type === "discord" ? "Discord" : s.type === "github" ? "GitHub" : null;
       if (url && label && !links.has(label)) links.set(label, url);
     }
   }

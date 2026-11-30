@@ -53,3 +53,20 @@ test("a watch message from another site or that has expired is refused", async (
   const m = issue(w.address, "watch");
   assert.deepEqual(await proveWallet({ message: m, signature: w.sign(m) }, { ...deps(), now: NOW + 3600 }), { ok: false, status: 400, error: "That took too long. Try again." });
 });
+
+test("a claim message proves the wallet for a claim and for nothing else, and no other message proves it for a claim", async () => {
+  const w = wallet();
+  const claim = issue(w.address, "claim");
+  assert.deepEqual(await proveWallet({ message: claim, signature: w.sign(claim) }, deps(), "claim"), { ok: true, wallet: w.address });
+  // The same message is no proof for watching, no sign-in, and a watch or sign-in message is no claim.
+  assert.equal((await proveWallet({ message: issue(w.address, "claim"), signature: w.sign(claim) }, deps())).ok, false);
+  assert.equal(checkChallenge(claim, { domain: DOMAIN, secret: SECRET, now: NOW }).ok, false);
+  for (const other of ["signin", "watch"] as const) {
+    const m = issue(w.address, other);
+    assert.equal((await proveWallet({ message: m, signature: w.sign(m) }, deps(), "claim")).ok, false, other);
+  }
+  // It works once.
+  const d = deps();
+  assert.equal((await proveWallet({ message: claim, signature: w.sign(claim) }, d, "claim")).ok, true);
+  assert.equal((await proveWallet({ message: claim, signature: w.sign(claim) }, d, "claim")).ok, false);
+});

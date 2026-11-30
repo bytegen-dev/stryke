@@ -24,7 +24,7 @@ export interface TradeToken {
 const SOL_RESERVE = 0.01;
 
 const num = (s: string): number => (s.trim() === "" ? NaN : Number(s));
-const fmtAmount = (n: number): string => (n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n >= 1 ? n.toFixed(4).replace(/\.?0+$/, "") : n.toPrecision(3).replace(/\.?0+$/, ""));
+export const fmtAmount = (n: number): string => (n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n >= 1 ? n.toFixed(4).replace(/\.?0+$/, "") : n.toPrecision(3).replace(/\.?0+$/, ""));
 
 /**
  * Buying or selling one token from the wallet the person has connected to sign. They choose Buy or Sell and how much, see what it would give (priced by Jupiter), and approve one
