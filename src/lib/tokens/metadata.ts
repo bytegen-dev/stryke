@@ -5,7 +5,12 @@ import type { TokenBrief } from "./batch.ts";
 /** One answer of Helius's `getAssetBatch`: for each token, the name, ticker and picture its own metadata gives. A token it does not know comes back null. */
 export interface HeliusAsset {
   id?: string;
-  content?: { json_uri?: unknown; metadata?: { name?: unknown; symbol?: unknown }; links?: { image?: unknown }; files?: { uri?: unknown; cdn_uri?: unknown }[] };
+  content?: { json_uri?: unknown; metadata?: { name?: unknown; symbol?: unknown; description?: unknown }; links?: { image?: unknown }; files?: { uri?: unknown; cdn_uri?: unknown }[] };
+  creators?: { address?: unknown; verified?: unknown }[];
+  /** For a fungible token: its supply and who can still create or freeze it, as the provider read them from the chain. */
+  token_info?: { supply?: unknown; token_program?: unknown; mint_authority?: unknown; freeze_authority?: unknown } | null;
+  /** The Token-2022 extensions on the token, by name. */
+  mint_extensions?: unknown;
 }
 
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");

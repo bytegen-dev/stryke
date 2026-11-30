@@ -1,7 +1,9 @@
 import { buildBriefs } from "../tokens/batch.ts";
 import { cachedJson } from "../tokens/fetch.ts";
 import { buildTokenInfo, type DexPair, type TokenInfo } from "../tokens/info.ts";
-import { briefsFromAssets, fetchAssets } from "../tokens/metadata.ts";
+import { briefsFromAssets, fetchAssets, type HeliusAsset } from "../tokens/metadata.ts";
+import { buildProject, parseMintAccount, type TokenProject } from "../tokens/project.ts";
+import { rpcEndpoint } from "../server/solanaRpcProxy.ts";
 import { isMint } from "../tokens/search.ts";
 import type { TokenName } from "./tools.ts";
 
@@ -27,6 +29,50 @@ export async function tokenDetails(mint: string): Promise<TokenInfo | null> {
   try {
     const pairs = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/solana/${mint}`, 20_000);
     return buildTokenInfo(Array.isArray(pairs) ? pairs : pairs.pairs, mint);
+  } catch {
+    return null;
+  }
+}
+
+const projectMemory = new Map<string, { at: number; value: TokenProject }>();
+
+/** One call to the mainnet RPC, or null on any failure. */
+async function rpc<T>(method: string, params: unknown[]): Promise<T | null> {
+  try {
+    const res = await fetch(rpcEndpoint("mainnet"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(6_000), cache: "no-store" });
+    if (!res.ok) return null;
+    return ((await res.json()) as { result?: T }).result ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What is known of a token beyond its market, for the CoTrader to say what it is: its own metadata and links, who can still create or freeze it, its Token-2022 extensions and how
+ * much of it the ten biggest accounts hold. Each part comes from a different source (the market data's links, Helius's copy of the metadata, the mint account itself, the largest
+ * accounts) and one that fails leaves its part empty. Kept for a minute. Never throws.
+ */
+export async function tokenProject(mint: string, info: TokenInfo | null): Promise<TokenProject | null> {
+  if (!isMint(mint)) return null;
+  const hit = projectMemory.get(mint);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  try {
+    const key = process.env.HELIUS_API_KEY;
+    const [assets, account, largest] = await Promise.all([
+      key ? fetchAssets([mint], key).catch(() => null) : Promise.resolve(null),
+      rpc<{ value?: { owner?: string; data?: [string, string] } | null }>("getAccountInfo", [mint, { encoding: "base64", commitment: "confirmed" }]),
+      rpc<{ value?: { amount?: string }[] }>("getTokenLargestAccounts", [mint, { commitment: "confirmed" }]),
+    ]);
+    const value = buildProject({
+      links: info?.links ?? [],
+      asset: (assets?.[0] ?? null) as HeliusAsset | null,
+      account: parseMintAccount(account?.value?.data?.[0]),
+      owner: account?.value?.owner ?? null,
+      largest: largest?.value ?? null,
+    });
+    if (projectMemory.size > 200) projectMemory.clear();
+    projectMemory.set(mint, { at: Date.now(), value });
+    return value;
   } catch {
     return null;
   }
