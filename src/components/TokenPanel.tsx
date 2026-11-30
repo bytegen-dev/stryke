@@ -14,6 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { TradeDialog } from "@/components/TradeDialog";
 import { useNativeUsd } from "@/components/SettingsProvider";
 import { useMe } from "@/components/useMe";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
