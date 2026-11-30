@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Gift, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Ellipsis, Eye, EyeOff, Gift, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
+import { TradeDialog, type Sellable } from "@/components/TradeDialog";
+import { TransferDialog } from "@/components/TransferDialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { TradesOptions } from "@/components/TradesOptions";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -15,7 +20,6 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { entryPriceUsd, marketCapAt } from "@/lib/watch/entry.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
-import { venues } from "@/lib/tokens/venues.ts";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { TradesSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
@@ -29,7 +33,8 @@ import type { PositionView } from "@/lib/watch/types.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import type { ChainId } from "@/lib/chain/chains.ts";
-import { enrich, applyPositions, applyHistory, deadCount, dustCount, DEFAULT_TRADES_VIEW, parseTradesView, tradesActiveCount, type TradesView } from "@/lib/watch/tradesView.ts";
+import type { Side } from "@/lib/wallet/swap.ts";
+import { enrich, applyPositions, applyHistory, deadCount, dustCount, hiddenCount, positionKey, DEFAULT_TRADES_VIEW, parseTradesView, tradesActiveCount, type TradesView } from "@/lib/watch/tradesView.ts";
 
 /** How many trades or positions a list shows at a time. */
 const PAGE = 50;
@@ -75,6 +80,10 @@ export function TradesPanel() {
   const [count, setCount] = useState({ positions: PAGE, history: PAGE });
   const [view, setViewState] = useState<TradesView>(DEFAULT_TRADES_VIEW);
   const [options, setOptions] = useState(false);
+  const { signer } = useSigningWallet();
+  /** The buy or sell dialog, when it is open: which, and the token it started from. */
+  const [trade, setTrade] = useState<{ side: Side; target: Sellable | null } | null>(null);
+  const [transfer, setTransfer] = useState<Sellable | null>(null);
   const pick = (id: string) => {
     setWhich(id);
     setCount({ positions: PAGE, history: PAGE });
@@ -137,9 +146,25 @@ export function TradesPanel() {
   const briefs = useTokenBriefs(visible);
   const positions = useMemo(() => applyPositions(allPositions, view, briefs, nativeUsd), [allPositions, view, briefs, nativeUsd]);
   // What the list leaves out by default, said above it with a way to bring it back.
+  const hiddenMine = view.showHidden ? 0 : hiddenCount(allPositions, view);
   const hiddenDead = view.showDead ? 0 : deadCount(allPositions, view);
   const hiddenDust = view.showDust ? 0 : dustCount(allPositions, nativeUsd, view);
-  const hiddenNote = [hiddenDead > 0 ? `${hiddenDead} dead token${hiddenDead === 1 ? "" : "s"}` : null, hiddenDust > 0 ? `${hiddenDust} dust position${hiddenDust === 1 ? "" : "s"}` : null].filter(Boolean).join(" and ");
+    const hiddenNote = [hiddenDead > 0 ? `${hiddenDead} dead token${hiddenDead === 1 ? "" : "s"}` : null, hiddenDust > 0 ? `${hiddenDust} dust position${hiddenDust === 1 ? "" : "s"}` : null, hiddenMine > 0 ? `${hiddenMine} hidden by you` : null].filter(Boolean).join(", ");
+  // What can be sold from here: priced Solana positions. A row is sold from the wallet that holds it, so the Sell button shows only when that wallet is the one connected.
+  const sellable = useMemo<Sellable[]>(() => allPositions.filter((p) => p.chain === "solana" && p.value !== null).map((p) => ({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", logo: briefs[p.mint]?.logo ?? null })), [allPositions, briefs]);
+  const targetFor = (p: { mint: string; wallet: string }): Sellable => ({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", logo: briefs[p.mint]?.logo ?? null });
+  const actions: ActionProps = {
+    connected: (p) => Boolean(signer && p.chain === "solana" && signer.address === p.wallet),
+    onSell: (p) => setTrade({ side: "sell", target: targetFor(p) }),
+    onTransfer: (p) => setTransfer(targetFor(p)),
+    isHidden: (p) => view.hidden.includes(positionKey(p)),
+    onHide: (p) => setView({ ...view, hidden: view.hidden.includes(positionKey(p)) ? view.hidden.filter((k) => k !== positionKey(p)) : [...view.hidden, positionKey(p)] }),
+  };
+  // After a swap the wallet's history is read again (it takes a few seconds to reach the provider), so the positions follow.
+  const afterTrade = () =>
+    setTimeout(() => {
+      void fetch("/api/watch/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ utcOffsetMinutes: -new Date().getTimezoneOffset() }) }).finally(() => void load());
+    }, 8_000);
   const history = useMemo(() => applyHistory(allHistory, view, briefs), [allHistory, view, briefs]);
 
   // The line under the open tab is one bar that slides to the tab that is chosen, and follows it if the tabs change size (their counts do).
@@ -209,7 +234,8 @@ export function TradesPanel() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex h-11 min-w-0 items-center border border-border bg-background/40 transition-colors focus-within:border-primary/60 sm:max-w-md">
+      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex h-11 min-w-0 flex-1 items-center border border-border bg-background/40 transition-colors focus-within:border-primary/60 sm:max-w-md">
         <Search className="ml-3 size-4 shrink-0 text-muted-foreground" aria-hidden />
         <Input value={view.query} onChange={(e) => setView({ ...view, query: e.target.value })} placeholder="Search by token" aria-label="Search tokens" className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-0" />
         {view.query && (
@@ -221,6 +247,16 @@ export function TradesPanel() {
           <SlidersHorizontal className="size-4" aria-hidden />
           {tradesActiveCount(view) > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground">{tradesActiveCount(view)}</span>}
         </button>
+      </div>
+      {/* Buying and selling are done from the wallet the person connects to sign, and approved there. */}
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => setTrade({ side: "buy", target: null })} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-5 text-sm font-bold">
+          Buy
+        </button>
+        <button type="button" onClick={() => setTrade({ side: "sell", target: null })} className="cut-btn inline-flex h-11 items-center px-5 text-sm font-bold">
+          Sell
+        </button>
+      </div>
       </div>
 
       {wallets.length > 1 && (
@@ -256,17 +292,17 @@ export function TradesPanel() {
             <>
               {hiddenNote && (
                 <p className="text-sm text-muted-foreground">
-                  {hiddenNote} hidden.{" "}
-                  <button type="button" onClick={() => setView({ ...view, showDead: view.showDead || hiddenDead > 0, showDust: view.showDust || hiddenDust > 0 })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                  Not shown: {hiddenNote}.{" "}
+                  <button type="button" onClick={() => setView({ ...view, showDead: view.showDead || hiddenDead > 0, showDust: view.showDust || hiddenDust > 0, showHidden: view.showHidden || hiddenMine > 0 })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
                     Show them
                   </button>
                 </p>
               )}
               <div className="md:hidden">
-                <PositionCards rows={positions.slice(0, count.positions)} slant={positions.length <= PAGE} briefs={briefs} nativeUsd={nativeUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+                <PositionCards actions={actions} rows={positions.slice(0, count.positions)} slant={positions.length <= PAGE} briefs={briefs} nativeUsd={nativeUsd} now={now} fmt={fmt} several={wallets.length > 1} />
               </div>
               <div className="hidden md:block">
-                <PositionsTable rows={positions.slice(0, count.positions)} slant={positions.length <= PAGE} briefs={briefs} nativeUsd={nativeUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+                <PositionsTable actions={actions} rows={positions.slice(0, count.positions)} slant={positions.length <= PAGE} briefs={briefs} nativeUsd={nativeUsd} now={now} fmt={fmt} several={wallets.length > 1} />
               </div>
               <LoadMore shown={Math.min(count.positions, positions.length)} total={positions.length} onMore={() => setCount((c) => ({ ...c, positions: c.positions + PAGE }))} />
             </>
@@ -288,6 +324,8 @@ export function TradesPanel() {
         {tab === "history" && history.length > 0 && <LoadMore shown={Math.min(count.history, history.length)} total={history.length} onMore={() => setCount((c) => ({ ...c, history: c.history + PAGE }))} />}
       </section>
 
+      {transfer && <TransferDialog key={`${transfer.wallet}-${transfer.mint}`} open onClose={() => setTransfer(null)} onDone={afterTrade} target={transfer} />}
+      {trade && <TradeDialog key={`${trade.side}-${trade.target?.mint ?? ""}`} side={trade.side} open onClose={() => setTrade(null)} onDone={afterTrade} target={trade.target} sellable={sellable} solUsd={nativeUsd("SOL")} />}
       <TradesOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} chains={chains} positions={allPositions} nativeUsd={nativeUsd} />
     </div>
   );
@@ -316,8 +354,60 @@ function DragBox({ min, slant, children }: { min: string; slant: boolean; childr
 const head = "sticky top-0 z-10 bg-card text-sm text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]";
 const firstHead = cn(head, "left-0 z-20 shadow-[inset_0_-1px_0_var(--border),inset_-1px_0_0_var(--border)]");
 const firstCell = "sticky left-0 z-[5] max-w-[9rem] bg-card whitespace-nowrap shadow-[inset_-1px_0_0_var(--border)] sm:max-w-[14rem]";
+const lastHead = cn(head, "right-0 z-20 w-12 shadow-[inset_0_-1px_0_var(--border),inset_1px_0_0_var(--border)]");
+const lastCell = "sticky right-0 z-[5] w-12 bg-card whitespace-nowrap shadow-[inset_1px_0_0_var(--border)]";
 const compact = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(n);
 const Dash = () => <span className="text-muted-foreground">&mdash;</span>;
+
+/** The three dots on a position: sell it, send it somewhere, or hide it from the list. Selling and sending need the position's own wallet connected, and say so when it is not. */
+function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | undefined; actions: ActionProps }) {
+  const [open, setOpen] = useState(false);
+  const name = brief?.symbol || shortMint(p.mint);
+  const on = actions.connected(p);
+  const why = (needsPrice: boolean) => (p.chain !== "solana" ? "Solana wallets only" : needsPrice && p.value === null ? "No price, so it can't be sold here" : "Connect this wallet to use it");
+  const item = "flex h-9 w-full items-center justify-between gap-3 px-3 text-left text-sm transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-50";
+  const run = (f: (p: PosRow) => void) => () => {
+    setOpen(false);
+    f(p);
+  };
+  const hidden = actions.isHidden(p);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={`Actions for ${name}`} className="grid size-8 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
+          <Ellipsis className="size-5" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-40 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+        <MenuItem onClick={run(actions.onSell)} disabled={!on || p.value === null} why={why(true)} className={cn(item, "font-bold text-destructive")}>Sell</MenuItem>
+        <MenuItem onClick={run(actions.onTransfer)} disabled={!on} why={why(false)} className={cn(item, "font-bold")}>Transfer</MenuItem>
+        <button type="button" onClick={run(actions.onHide)} className={cn(item, "font-bold")}>
+          {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
+        </button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** A menu item. When it is off, hovering the item says why in a tooltip above it (a disabled button gets no hover, so the tooltip sits on a wrapper around it). */
+function MenuItem({ onClick, disabled, why, className, children }: { onClick: () => void; disabled: boolean; why: string; className: string; children: React.ReactNode }) {
+  const button = (
+    <button type="button" onClick={onClick} disabled={disabled} className={className}>
+      {children}
+    </button>
+  );
+  if (!disabled) return button;
+  return (
+    <TooltipProvider delayDuration={100}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span tabIndex={0} aria-label={why} className="block w-full cursor-not-allowed">{button}</span>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="pointer-events-none z-[120]">{why}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 /** A token as a table cell: its picture, then its ticker (a link to its page) over its name. Without a name or ticker it shows the shortened address. */
 function TokenCell({ mint, brief }: { mint: string; brief: TokenBrief | undefined }) {
@@ -329,20 +419,6 @@ function TokenCell({ mint, brief }: { mint: string; brief: TokenBrief | undefine
         <span className="truncate text-xs text-muted-foreground">{brief?.name ?? (brief === undefined ? "" : "No name found")}</span>
       </span>
     </Link>
-  );
-}
-
-/** The trade sites as small round logos, one link each. */
-function TradeLinks({ mint, pool }: { mint: string; pool: string | null | undefined }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      {venues(mint, pool).map((v) => (
-        <a key={v.label} href={v.url} target="_blank" rel="noopener noreferrer" title={`Trade on ${v.label}`} aria-label={`Trade on ${v.label} (opens in a new tab)`} className="grid size-7 shrink-0 place-items-center transition-transform hover:scale-110">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed icon from /public, nothing for the image optimiser to do */}
-          <img src={v.logo} alt="" width={24} height={24} className="size-6 rounded-full border border-border object-cover" />
-        </a>
-      ))}
-    </span>
   );
 }
 
@@ -370,7 +446,17 @@ interface TableProps<T extends Row> {
 }
 
 /** What the wallets hold now: the coin, what each was bought at (price and market cap) against now, how many are held and what they are worth. */
-function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several }: TableProps<PositionView & { unit: Unit; wallet: string; walletName: string }> & { several: boolean }) {
+type ActionProps = {
+  /** The connected wallet is this position's own (so it can sign for it). */
+  connected: (p: PosRow) => boolean;
+  onSell: (p: PosRow) => void;
+  onTransfer: (p: PosRow) => void;
+  isHidden: (p: PosRow) => boolean;
+  onHide: (p: PosRow) => void;
+};
+type PosRow = PositionView & { unit: Unit; wallet: string; walletName: string; chain: ChainId };
+
+function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several, actions }: TableProps<PosRow> & { several: boolean; actions: ActionProps }) {
   return (
     <DragBox min="min-w-[1000px]" slant={slant}>
         <TableHeader className="bg-card">
@@ -385,7 +471,7 @@ function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several }: T
             <TableHead className={cn(head, "text-right")}>P&amp;L</TableHead>
             {several && <TableHead className={head}>Wallet</TableHead>}
             <TableHead className={cn(head, "text-right")}>Opened</TableHead>
-            <TableHead className={head}>Trade</TableHead>
+            <TableHead className={lastHead}><span className="sr-only">Actions</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -413,8 +499,8 @@ function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several }: T
                 <TableCell className="text-right whitespace-nowrap">{p.free ? <Pill>Free</Pill> : p.gainPct !== null ? <GainPill pct={p.gainPct} /> : <Dash />}</TableCell>
                 {several && <TableCell className="whitespace-nowrap text-muted-foreground">{p.walletName}</TableCell>}
                 <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{ago(p.openedAt, now)}</TableCell>
-                <TableCell className="whitespace-nowrap">
-                  <TradeLinks mint={p.mint} pool={brief?.pool} />
+                <TableCell className={lastCell}>
+                  <ActionsMenu p={p} brief={brief} actions={actions} />
                 </TableCell>
               </TableRow>
             );
@@ -480,7 +566,7 @@ function HistoryTable({ rows, slant, briefs, nativeUsd, now, fmt, several }: Tab
 
 
 /** On a phone the table is a list of compact rows instead: the token and what it is worth on top, the entry and how long ago underneath. Nothing has to scroll sideways. */
-function PositionCards({ rows, slant, briefs, nativeUsd, now, fmt, several }: TableProps<PositionView & { unit: Unit; wallet: string; walletName: string }> & { several: boolean }) {
+function PositionCards({ rows, slant, briefs, nativeUsd, now, fmt, several, actions }: TableProps<PosRow> & { several: boolean; actions: ActionProps }) {
   return (
     <ul className={boxed(slant)}>
       {rows.map((p) => {
@@ -497,6 +583,7 @@ function PositionCards({ rows, slant, briefs, nativeUsd, now, fmt, several }: Ta
                 {p.value === null ? <span className="text-sm text-muted-foreground">Dead</span> : <span className="font-bold tabular-nums">{fmt(p.value, p.unit)}</span>}
                 {p.free ? <Pill>Free</Pill> : p.gainPct !== null && <GainPill pct={p.gainPct} />}
               </div>
+              <ActionsMenu p={p} brief={brief} actions={actions} />
             </div>
             <p className="truncate text-xs text-muted-foreground">
               {p.free ? "Received free" : `Entry ${entry === null ? "n/a" : fmtPrice(entry)}${mcap === null ? "" : ` \u00b7 ${fmtCompactUsd(mcap)} mcap`}`} &middot; {compact(p.tokens)} held &middot; opened {ago(p.openedAt, now)}

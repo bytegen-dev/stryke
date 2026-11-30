@@ -1,6 +1,6 @@
 # Replay CoTrader
 
-Replay CoTrader watches a Solana wallet against its owner's own rules and tells them when one is met. It reads the wallet, works out what it holds and what each position cost, and sends an alert when a position or the day crosses a line the owner set. It only tells; it never trades and never moves anything.
+Replay CoTrader watches a Solana wallet against its owner's own rules and tells them when one is met. It reads the wallet, works out what it holds and what each position cost, and sends an alert when a position or the day crosses a line the owner set. The CoTrader itself only tells: it has no tool that trades or moves anything. Buying, selling and transferring are done by the person, from their own wallet, with each one approved there.
 
 It is the app side of [Replay](https://replay.money), which looks back at past trades, and it runs at [app.replay.money](https://app.replay.money). The two projects share their documentation: [replay.money/docs/cotrader](https://replay.money/docs/cotrader).
 
@@ -12,7 +12,7 @@ It is the app side of [Replay](https://replay.money), which looks back at past t
 | --- | --- | --- |
 | Overview | `/dashboard` | Portfolio, P&L over 24 hours, 7 days or 30 days, open positions, latest alerts. |
 | Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. |
-| Trades | `/trades` | Open positions and trade history as tables, with token names, entry price and market cap, and links to trade sites. |
+| Trades | `/trades` | Open positions and trade history as tables, with token names, entry price and market cap, and links to trade sites. Dead tokens and dust are hidden unless asked for. **Buy** and **Sell** (priced by Jupiter), and a three-dot menu on each position (sell, transfer, hide), are done from a wallet connected to sign, which shows and approves each transaction. |
 | Alerts | `/alerts` | Every alert the rules have raised. |
 | Agents | `/agents` | Create up to five CoTraders: give each a name and a picture (a generated avatar, or your own), choose how it speaks, change or delete it, and chat with it. It can look at your wallets, positions, trades and alerts. |
 | Call scorecard | `/calls` | Upload a Telegram chat export and see how each token called in it turned out, and who calls well. |
