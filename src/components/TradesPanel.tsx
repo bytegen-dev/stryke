@@ -7,7 +7,7 @@ import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
-import { TradeDialog, type Sellable } from "@/components/TradeDialog";
+import { TradeDialog, type TradeToken } from "@/components/TradeDialog";
 import { TransferDialog } from "@/components/TransferDialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -33,7 +33,6 @@ import type { PositionView } from "@/lib/watch/types.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import type { ChainId } from "@/lib/chain/chains.ts";
-import type { Side } from "@/lib/wallet/swap.ts";
 import { enrich, applyPositions, applyHistory, deadCount, dustCount, hiddenCount, positionKey, DEFAULT_TRADES_VIEW, parseTradesView, tradesActiveCount, type TradesView } from "@/lib/watch/tradesView.ts";
 
 /** How many trades or positions a list shows at a time. */
@@ -82,8 +81,8 @@ export function TradesPanel() {
   const [options, setOptions] = useState(false);
   const { signer } = useSigningWallet();
   /** The buy or sell dialog, when it is open: which, and the token it started from. */
-  const [trade, setTrade] = useState<{ side: Side; target: Sellable | null } | null>(null);
-  const [transfer, setTransfer] = useState<Sellable | null>(null);
+  const [trade, setTrade] = useState<TradeToken | null>(null);
+  const [transfer, setTransfer] = useState<(TradeToken & { wallet: string }) | null>(null);
   const pick = (id: string) => {
     setWhich(id);
     setCount({ positions: PAGE, history: PAGE });
@@ -150,12 +149,10 @@ export function TradesPanel() {
   const hiddenDead = view.showDead ? 0 : deadCount(allPositions, view);
   const hiddenDust = view.showDust ? 0 : dustCount(allPositions, nativeUsd, view);
     const hiddenNote = [hiddenDead > 0 ? `${hiddenDead} dead token${hiddenDead === 1 ? "" : "s"}` : null, hiddenDust > 0 ? `${hiddenDust} dust position${hiddenDust === 1 ? "" : "s"}` : null, hiddenMine > 0 ? `${hiddenMine} hidden by you` : null].filter(Boolean).join(", ");
-  // What can be sold from here: priced Solana positions. A row is sold from the wallet that holds it, so the Sell button shows only when that wallet is the one connected.
-  const sellable = useMemo<Sellable[]>(() => allPositions.filter((p) => p.chain === "solana" && p.value !== null).map((p) => ({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", logo: briefs[p.mint]?.logo ?? null })), [allPositions, briefs]);
-  const targetFor = (p: { mint: string; wallet: string }): Sellable => ({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", logo: briefs[p.mint]?.logo ?? null });
+  const targetFor = (p: { mint: string; wallet: string }): TradeToken & { wallet: string } => ({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "" });
   const actions: ActionProps = {
     connected: (p) => Boolean(signer && p.chain === "solana" && signer.address === p.wallet),
-    onSell: (p) => setTrade({ side: "sell", target: targetFor(p) }),
+    onTrade: (p) => setTrade(targetFor(p)),
     onTransfer: (p) => setTransfer(targetFor(p)),
     isHidden: (p) => view.hidden.includes(positionKey(p)),
     onHide: (p) => setView({ ...view, hidden: view.hidden.includes(positionKey(p)) ? view.hidden.filter((k) => k !== positionKey(p)) : [...view.hidden, positionKey(p)] }),
@@ -248,15 +245,6 @@ export function TradesPanel() {
           {tradesActiveCount(view) > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground">{tradesActiveCount(view)}</span>}
         </button>
       </div>
-      {/* Buying and selling are done from the wallet the person connects to sign, and approved there. */}
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setTrade({ side: "buy", target: null })} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-5 text-sm font-bold">
-          Buy
-        </button>
-        <button type="button" onClick={() => setTrade({ side: "sell", target: null })} className="cut-btn inline-flex h-11 items-center px-5 text-sm font-bold">
-          Sell
-        </button>
-      </div>
       </div>
 
       {wallets.length > 1 && (
@@ -325,7 +313,7 @@ export function TradesPanel() {
       </section>
 
       {transfer && <TransferDialog key={`${transfer.wallet}-${transfer.mint}`} open onClose={() => setTransfer(null)} onDone={afterTrade} target={transfer} />}
-      {trade && <TradeDialog key={`${trade.side}-${trade.target?.mint ?? ""}`} side={trade.side} open onClose={() => setTrade(null)} onDone={afterTrade} target={trade.target} sellable={sellable} solUsd={nativeUsd("SOL")} />}
+      {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}`} open onClose={() => setTrade(null)} onDone={afterTrade} token={trade} startSide="sell" solUsd={nativeUsd("SOL")} />}
       <TradesOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} chains={chains} positions={allPositions} nativeUsd={nativeUsd} />
     </div>
   );
@@ -364,7 +352,7 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
   const [open, setOpen] = useState(false);
   const name = brief?.symbol || shortMint(p.mint);
   const on = actions.connected(p);
-  const why = (needsPrice: boolean) => (p.chain !== "solana" ? "Solana wallets only" : needsPrice && p.value === null ? "No price, so it can't be sold here" : "Connect this wallet to use it");
+  const why = (what: "trading" | "transfers") => (p.chain !== "solana" ? (what === "trading" ? "Trading is for Solana wallets only" : "Transfers are for Solana wallets only") : what === "trading" && p.value === null ? "No price, so it can't be traded here" : `Connect this wallet to enable ${what}`);
   const item = "flex h-9 w-full items-center justify-between gap-3 px-3 text-left text-sm transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-50";
   const run = (f: (p: PosRow) => void) => () => {
     setOpen(false);
@@ -379,8 +367,8 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-40 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
-        <MenuItem onClick={run(actions.onSell)} disabled={!on || p.value === null} why={why(true)} className={cn(item, "font-bold text-destructive")}>Sell</MenuItem>
-        <MenuItem onClick={run(actions.onTransfer)} disabled={!on} why={why(false)} className={cn(item, "font-bold")}>Transfer</MenuItem>
+        <MenuItem onClick={run(actions.onTrade)} disabled={!on || p.value === null} why={why("trading")} className={cn(item, "font-bold")}>Trade</MenuItem>
+        <MenuItem onClick={run(actions.onTransfer)} disabled={!on} why={why("transfers")} className={cn(item, "font-bold")}>Transfer</MenuItem>
         <button type="button" onClick={run(actions.onHide)} className={cn(item, "font-bold")}>
           {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
         </button>
@@ -449,7 +437,7 @@ interface TableProps<T extends Row> {
 type ActionProps = {
   /** The connected wallet is this position's own (so it can sign for it). */
   connected: (p: PosRow) => boolean;
-  onSell: (p: PosRow) => void;
+  onTrade: (p: PosRow) => void;
   onTransfer: (p: PosRow) => void;
   isHidden: (p: PosRow) => boolean;
   onHide: (p: PosRow) => void;

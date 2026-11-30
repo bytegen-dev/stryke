@@ -87,3 +87,19 @@ test("prices keep enough digits to be read, and big numbers are short", () => {
   assert.equal(fmtChange(-4.5), "-4.50%");
   assert.equal(fmtChange(250.4), "+250%");
 });
+
+import { capOf } from "../src/lib/tokens/info.ts";
+
+test("market cap and fully diluted value are the deepest pool's, not the biggest figure any pool reports", () => {
+  const pool = (address: string, liq: number, cap: number | undefined, fdv: number | undefined): DexPair => ({ chainId: "solana", baseToken: { address: A, name: "Ant", symbol: "ANT" }, quoteToken: { symbol: "USDC" }, dexId: "x", pairAddress: address, priceUsd: "100", liquidity: { usd: liq }, marketCap: cap, fdv });
+  // The deepest pool says 1.57M; one odd small pool says 3.52M. The odd one must not win.
+  const t = buildTokenInfo([pool("odd", 100, 3_520_000, 3_520_000), pool("deep", 2_800_000, 1_567_000, 1_567_000), pool("mid", 800_000, 1_565_000, 1_565_000)], A)!;
+  assert.equal(t.marketCap, 1_567_000);
+  assert.equal(t.fdv, 1_567_000);
+  // The deepest pool gives a market cap but no fully diluted figure: the middle one across the others stands in for it.
+  const u = buildTokenInfo([pool("deep", 9, 5, undefined), pool("a", 2, undefined, 40), pool("b", 1, undefined, 60), pool("c", 1, undefined, 50)], A)!;
+  assert.deepEqual([u.marketCap, u.fdv], [5, 50]);
+  assert.equal(capOf(undefined, []), null);
+  assert.equal(capOf(0, [0, undefined]), null);
+  assert.equal(capOf(7, [1, 2]), 7);
+});

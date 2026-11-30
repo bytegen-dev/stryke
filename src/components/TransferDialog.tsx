@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
-import type { Sellable } from "@/components/TradeDialog";
 import { Input } from "@/components/ui/input";
 import { useWallets } from "@/components/useWallets";
 import { isAddressFor } from "@/lib/chain/chains.ts";
@@ -21,7 +20,7 @@ const fmtAmount = (n: number): string => (n >= 1000 ? n.toLocaleString("en-US", 
  * Sending a token the wallet holds to another address. The person types where and how much, checks the address, and approves one transaction in their own wallet. A send cannot
  * be undone, so the address is shown back to them and has to be confirmed.
  */
-export function TransferDialog({ open, onClose, onDone, target }: { open: boolean; onClose: () => void; onDone: () => void; target: Sellable }) {
+export function TransferDialog({ open, onClose, onDone, target }: { open: boolean; onClose: () => void; onDone: () => void; target: { mint: string; wallet: string; symbol: string; name: string } }) {
   const { signer, connect, disconnect } = useSigningWallet();
   const { wallets } = useWallets();
   const [to, setTo] = useState("");

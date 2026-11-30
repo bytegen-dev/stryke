@@ -42,6 +42,14 @@ export interface TokenInfo {
 const clip = (s: unknown, n: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, n) : "");
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+/** A pool's own figure when it has one, else the middle of the figures the other pools give, else null. */
+export function capOf(own: unknown, all: unknown[]): number | null {
+  const mine = num(own);
+  if (mine !== null && mine > 0) return mine;
+  const found = all.map(num).filter((n): n is number => n !== null && n > 0).sort((a, b) => a - b);
+  return found.length ? found[Math.floor(found.length / 2)] : null;
+}
+
 /** The token's details, or null when no pool for this mint on the chain was found. */
 export function buildTokenInfo(pairs: DexPair[] | null | undefined, mint: string, chainId = "solana"): TokenInfo | null {
   const mine = (pairs ?? []).filter((p) => p.chainId === chainId && p.baseToken?.address === mint);
@@ -68,8 +76,9 @@ export function buildTokenInfo(pairs: DexPair[] | null | undefined, mint: string
     logo: mine.map((p) => httpsUrl(p.info?.imageUrl)).find((u) => u) ?? null,
     priceUsd: Number.isFinite(price) && price > 0 ? price : null,
     change: { m5: num(deepest.priceChange?.m5), h1: num(deepest.priceChange?.h1), h6: num(deepest.priceChange?.h6), h24: num(deepest.priceChange?.h24) },
-    marketCap: mine.map((p) => num(p.marketCap) ?? 0).reduce((a, b) => Math.max(a, b), 0) || null,
-    fdv: mine.map((p) => num(p.fdv) ?? 0).reduce((a, b) => Math.max(a, b), 0) || null,
+    // Market cap and fully diluted value are the deepest pool's, as DexScreener shows them (one odd pool can report a wildly different figure). When that pool gives none, the middle one across pools.
+    marketCap: capOf(deepest.marketCap, mine.map((p) => p.marketCap)),
+    fdv: capOf(deepest.fdv, mine.map((p) => p.fdv)),
     liquidityUsd: mine.reduce((sum, p) => sum + (p.liquidity?.usd ?? 0), 0),
     volume24h: mine.reduce((sum, p) => sum + (p.volume?.h24 ?? 0), 0),
     pools: mine.length,
