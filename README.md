@@ -109,6 +109,7 @@ Without any keys the app starts, and each feature says plainly when it is not se
 | `AGENT_API_KEY`, `AGENT_BASE_URL`, `AGENT_MODEL` | The CoTrader's chat. The key is free from OpenRouter; the other two switch provider or model. Without a key the chat is off. |
 | `AGENT_KEY_SECRET` | Turns on "connect your own account" for the chat: people's own provider keys are stored encrypted with it (24+ characters, keep it the same). Without it the option is hidden. |
 | `BIRDEYE_API_KEY`, `PYTH_API_KEY` | Optional price fallbacks. |
+| `PAPER_PRICE_SIGNER_SEED`, `NEXT_PUBLIC_PAPER_PROGRAM_ID` | Paper trading (devnet): the key that signs each paper trade's price (`pnpm paper:key` makes one), and the program's address if it is not the default. |
 
 Privy's dashboard needs Email and Google login on, embedded Solana wallets on, and this app's address (and `http://localhost:3200` for development) as an allowed origin.
 

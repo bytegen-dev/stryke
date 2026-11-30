@@ -92,3 +92,20 @@ pub fn verify(instructions: &AccountInfo, trade: &Trade, quote: &Quote) -> Resul
     require!(signed == message(program_id, trader, side, quote, trade_number).as_slice(), PaperError::QuoteMismatch);
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The app's server builds these bytes in TypeScript (src/lib/paper/message.ts, tested against the same hex), so the two must never drift apart.
+    #[test]
+    fn the_signed_message_is_laid_out_as_the_server_builds_it() {
+        let quote = Quote { mint: Pubkey::new_from_array([2; 32]), decimals: 6, price_lamports: 123_456_789, expires_at: 1_700_000_000 };
+        let m = message(&crate::id(), &Pubkey::new_from_array([1; 32]), Side::Buy, &quote, 7);
+        assert_eq!(m.len(), MESSAGE_LEN);
+        let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hex, EXPECTED_HEX);
+    }
+
+    pub const EXPECTED_HEX: &str = "7265706c61792d70617065722d71756f74652d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101010202020202020202020202020202020202020202020202020202020202020202000615cd5b0700000000070000000000000000f1536500000000";
+}

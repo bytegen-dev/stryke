@@ -1,0 +1,87 @@
+import { NextResponse } from "next/server";
+import { isAddressFor } from "../chain/chains.ts";
+import { accountFor } from "./auth.ts";
+
+const NO_STORE = { "cache-control": "no-store" };
+const METHODS = new Set(["getAccountInfo", "getBalance", "getLatestBlockhash", "getTokenAccountsByOwner"]);
+const COMMITMENTS = new Set(["processed", "confirmed", "finalized"]);
+
+interface RpcRequest {
+  id?: string | number | null;
+  jsonrpc?: string;
+  method?: string;
+  params?: unknown[];
+}
+
+/** Which network a proxied request goes to. Paper trading runs on devnet only; everything else is mainnet. */
+export type SolanaCluster = "mainnet" | "devnet";
+
+/** Authenticated, method-limited Solana RPC proxy; provider credentials stay on the server. */
+export async function proxySolanaRpc(request: Request, cluster: SolanaCluster = "mainnet") {
+  const account = await accountFor(request);
+  if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
+
+  const length = Number(request.headers.get("content-length") ?? 0);
+  if (length > 16_384) return NextResponse.json({ error: "RPC request is too large." }, { status: 413, headers: NO_STORE });
+  const raw = await request.text();
+  if (raw.length > 16_384) return NextResponse.json({ error: "RPC request is too large." }, { status: 413, headers: NO_STORE });
+  let body: RpcRequest;
+  try {
+    body = JSON.parse(raw) as RpcRequest;
+  } catch {
+    return NextResponse.json({ error: "Invalid RPC request." }, { status: 400, headers: NO_STORE });
+  }
+  const params = Array.isArray(body.params) ? body.params : [];
+  if (!body.method || !METHODS.has(body.method) || !validParams(body.method, params)) {
+    return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32600, message: "Unsupported Solana RPC request." } }, { status: 400, headers: NO_STORE });
+  }
+
+  const apiKey = process.env.HELIUS_API_KEY;
+  const endpoint = apiKey
+    ? `https://${cluster}.helius-rpc.com/?api-key=${encodeURIComponent(apiKey)}`
+    : `https://api.${cluster === "devnet" ? "devnet" : "mainnet-beta"}.solana.com`;
+  try {
+    const upstream = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: raw,
+      cache: "no-store",
+    });
+    if (!upstream.ok) {
+      return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32000, message: "The Solana RPC provider is unavailable." } }, { status: 502, headers: NO_STORE });
+    }
+    return new Response(await upstream.text(), {
+      status: 200,
+      headers: { ...NO_STORE, "content-type": "application/json" },
+    });
+  } catch {
+    return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32000, message: "The Solana RPC provider is unavailable." } }, { status: 502, headers: NO_STORE });
+  }
+}
+
+function validParams(method: string, params: unknown[]): boolean {
+  if (method === "getLatestBlockhash") {
+    return params.length <= 1 && (!params[0] || isConfig(params[0]));
+  }
+  const owner = params[0];
+  if (typeof owner !== "string" || !isAddressFor("solana", owner)) return false;
+  if (method === "getBalance") return params.length <= 2 && (!params[1] || isConfig(params[1]));
+  if (method === "getAccountInfo") {
+    return params.length <= 2 && (!params[1] || (isConfig(params[1]) && (params[1] as Record<string, unknown>).encoding === "base64"));
+  }
+  if (method === "getTokenAccountsByOwner") {
+    const filter = params[1];
+    const options = params[2];
+    if (!filter || typeof filter !== "object" || Array.isArray(filter) || !options || typeof options !== "object" || Array.isArray(options)) return false;
+    const entries = Object.entries(filter);
+    const validFilter = entries.length === 1 && ["programId", "mint"].includes(entries[0][0]) && typeof entries[0][1] === "string" && isAddressFor("solana", entries[0][1]);
+    return params.length === 3 && validFilter && (options as Record<string, unknown>).encoding === "jsonParsed" && isConfig(options);
+  }
+  return false;
+}
+
+function isConfig(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const config = value as Record<string, unknown>;
+  return config.commitment === undefined || (typeof config.commitment === "string" && COMMITMENTS.has(config.commitment));
+}

@@ -1,0 +1,58 @@
+import { decodeBase58 } from "../base58.ts";
+
+export type PaperSide = "buy" | "sell";
+
+export interface QuoteFields {
+  /** The program that will check it. */
+  programId: string;
+  /** The wallet that trades. */
+  trader: string;
+  /** The token's mainnet mint: the price comes from mainnet, and nothing on devnet is read at this address. */
+  mint: string;
+  side: PaperSide;
+  decimals: number;
+  /** Paper lamports for one whole token. */
+  priceLamports: bigint;
+  /** The trader's trade number this price is for. It works once, for that trade. */
+  tradeNumber: bigint;
+  /** When the price stops being usable, in seconds since 1970. */
+  expiresAt: bigint;
+}
+
+const DOMAIN = new TextEncoder().encode("replay-paper-quote-v1");
+export const MESSAGE_LENGTH = 143;
+
+function key(name: string, value: string): Uint8Array {
+  const bytes = decodeBase58(value);
+  if (bytes?.length !== 32) throw new Error(`${name} is not an address.`);
+  return bytes;
+}
+
+/**
+ * The exact bytes the program expects the price signer to have signed (anchor/programs/paper-trading/src/quote.rs, `message`): a tag, the program, the trader, the
+ * token, buy or sell, the decimals, the price, the trade number and the expiry, numbers little-endian. The program builds the same bytes from the trade it is asked
+ * to make and requires an exact match, so any difference here makes the trade fail.
+ */
+export function buildQuoteMessage(q: QuoteFields): Uint8Array {
+  if (!Number.isInteger(q.decimals) || q.decimals < 0 || q.decimals > 18) throw new Error("The token's decimals are not usable.");
+  const out = new Uint8Array(MESSAGE_LENGTH);
+  const view = new DataView(out.buffer);
+  let at = 0;
+  const put = (bytes: Uint8Array) => {
+    out.set(bytes, at);
+    at += bytes.length;
+  };
+  put(DOMAIN);
+  put(key("The program", q.programId));
+  put(key("The trader", q.trader));
+  put(key("The token", q.mint));
+  out[at++] = q.side === "buy" ? 0 : 1;
+  out[at++] = q.decimals;
+  view.setBigUint64(at, q.priceLamports, true);
+  at += 8;
+  view.setBigUint64(at, q.tradeNumber, true);
+  at += 8;
+  view.setBigInt64(at, q.expiresAt, true);
+  at += 8;
+  return out;
+}
