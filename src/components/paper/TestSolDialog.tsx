@@ -125,7 +125,6 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
   }, [copy]);
 
   const why = state === "claimed" ? `This wallet already had its ${sol} test SOL.` : state === "empty" ? `The test SOL Replay gives out is all taken for now.` : "";
-  const faucetNote = `The public faucet gives test SOL up to 2 times every 8 hours.${faucet ? " Paste your address there and choose Devnet." : ""}`;
 
   return (
     <Modal open={open} onClose={onClose} title={enough ? "You have test SOL" : "Get test SOL"} className="sm:max-w-md">
@@ -147,17 +146,21 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
             <span id="test-sol-address-label" className="text-sm font-bold">Your wallet address</span>
             {/* The box and the button meet with no gap, as in Replay's forms: the box has its bottom-left corner cut, the button its top-right. The whole address is shown, wrapped, so it can be checked where it is pasted. */}
             <div className="flex">
-              <div className="cut-bl min-h-11 min-w-0 flex-1">
-                <p aria-labelledby="test-sol-address-label" className="select-all break-all px-3 py-2.5 font-mono text-xs leading-relaxed">{wallet}</p>
+              <div className="cut-bl h-11 min-w-0 flex-1">
+                {/* One line that scrolls sideways (its scrollbar hidden): the line is as tall as the box so the address sits in the middle. The cut corner's element has no overflow of its own. */}
+                <p tabIndex={0} aria-labelledby="test-sol-address-label" className="h-full select-all overflow-x-auto whitespace-nowrap px-3 font-mono text-xs leading-[2.75rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{wallet}</p>
               </div>
-              <Button type="button" onClick={() => void copy()} className="cut-tr cut-primary h-auto min-h-11 shrink-0 gap-2 self-stretch rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
+              <Button type="button" onClick={() => void copy()} className="cut-tr cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
                 {copied ? <Check className="size-4" aria-hidden /> : null}
                 {copied ? "Copied" : "Copy"}
               </Button>
             </div>
           </div>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
-          <p className="text-xs leading-relaxed text-muted-foreground">{faucetNote}</p>
+          <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <p className="whitespace-nowrap">Public faucet: 2 requests every 8 hours.</p>
+            {faucet && <p>Paste your address there and choose Devnet.</p>}
+          </div>
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
             {state === null ? (
               <div className="h-11 w-44 animate-pulse bg-muted" role="status" aria-label="Checking" />
