@@ -1,5 +1,6 @@
 "use client";
 
+import { AGENT_EVENT, analysisAsk, useDefaultAgent } from "@/components/AgentChat";
 import { BellRing } from "lucide-react";
 import Link from "next/link";
 import { Settings } from "lucide-react";
@@ -32,6 +33,7 @@ function dayLabel(at: number, now: number): string {
 }
 
 function AlertRow({ a, now, symbol }: { a: StoredAlert; now: number; symbol?: string }) {
+  const agent = useDefaultAgent();
   const kind = ALERT_KINDS[a.kind] ?? ALERT_KINDS.opened;
   const tone = a.severity === "alert" && kind.tone === "muted" ? "bad" : kind.tone;
   // Old alerts store the coin's shortened address in the title. When we know its ticker, swap it in so the row reads "BONK is down 30%" instead of "7xK2…aB3d is down 30%".
@@ -50,6 +52,12 @@ function AlertRow({ a, now, symbol }: { a: StoredAlert; now: number; symbol?: st
           <span className="shrink-0 text-xs text-muted-foreground">{ago(a.at, now)}</span>
         </div>
         <p className="text-sm leading-relaxed text-muted-foreground">{a.body}</p>
+        {/* A new position can be put to the default CoTrader: it opens the chat and analyses the token. */}
+        {a.kind === "opened" && a.mint && agent && (
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: agent.id, ask: analysisAsk(symbol || shortMint(a.mint!), a.mint!) } }))} className="w-fit text-sm font-bold text-primary underline-offset-4 hover:underline">
+            Ask {agent.name}
+          </button>
+        )}
       </div>
     </li>
   );

@@ -1,4 +1,6 @@
 import { shortMint } from "../format.ts";
+import type { TokenInfo } from "../tokens/info.ts";
+import { isMint } from "../tokens/search.ts";
 import { tradeHistory } from "../watch/history.ts";
 import { toPublic } from "../watch/public.ts";
 import type { StoredAlert, Watch } from "../watch/types.ts";
@@ -19,6 +21,8 @@ export interface ToolContext {
   alerts: StoredAlert[];
   /** Names and tickers for token addresses; one it does not know is simply missing. */
   names: (mints: string[]) => Promise<Record<string, TokenName>>;
+  /** What the market data knows of one token, for an analysis. Missing where there is no source. */
+  token?: (mint: string) => Promise<TokenInfo | null>;
 }
 
 export interface ToolDefinition {
@@ -49,6 +53,11 @@ export const TOOLS: ToolDefinition[] = [
     name: "get_alerts",
     description: "The latest alerts the person's rules have raised, newest first.",
     input_schema: { type: "object", properties: { limit: { type: "integer", description: "How many alerts, 1 to 25. Default 10." } }, additionalProperties: false },
+  },
+  {
+    name: "get_token",
+    description: "What the market data says about one Solana token, to analyse it: name, ticker, price, market cap, fully diluted value, liquidity, 24 hour volume, how the price moved over 5 minutes, 1, 6 and 24 hours, how many pools it trades in, how old it is, and the person's own positions in it. Needs the token's address (from get_positions or get_alerts).",
+    input_schema: { type: "object", properties: { mint: { type: "string", description: "The token's address." } }, additionalProperties: false, required: ["mint"] },
   },
 ];
 
@@ -113,6 +122,29 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       const list = ctx.alerts.slice(0, clampInt(args.limit, 10));
       const tok = await tokenLabels(ctx, list.flatMap((a) => (a.mint ? [a.mint] : [])));
       return list.map((a) => ({ kind: a.kind, severity: a.severity, title: a.title, body: a.body, at: iso(a.at), ...(a.mint ? tok(a.mint) : {}) }));
+    }
+    if (name === "get_token") {
+      const mint = typeof args.mint === "string" ? args.mint.trim() : "";
+      if (!isMint(mint)) return { error: "Give the token's address (get_positions has it)." };
+      const info = ctx.token ? await ctx.token(mint) : null;
+      const mine = ctx.watches.flatMap((w) => w.view.filter((v) => v.mint === mint).map((v) => ({ wallet: label(w), unit: w.unit, tokens: round(v.tokens, 2), cost: round(v.cost), value: round(v.value), gain_percent: round(v.gainPct, 1), received_free: v.free, opened: iso(v.openedAt) })));
+      if (!info) return { mint, found: false, note: "The market data has no pool for this token (it may be dead or brand new).", your_positions: mine };
+      const age = info.createdAt ? Math.max(0, Math.floor((Date.now() - info.createdAt) / 86_400_000)) : null;
+      return {
+        mint,
+        name: info.name,
+        symbol: info.symbol,
+        price_usd: info.priceUsd,
+        market_cap_usd: info.marketCap,
+        fully_diluted_value_usd: info.fdv,
+        liquidity_usd: round(info.liquidityUsd, 0),
+        volume_24h_usd: round(info.volume24h, 0),
+        change_percent: info.change,
+        pools: info.pools,
+        biggest_pool: info.topPool ? { exchange: info.topPool.dex, pair: info.topPool.pair } : null,
+        age_days: age,
+        your_positions: mine,
+      };
     }
     return { error: `There is no tool called ${name}.` };
   };

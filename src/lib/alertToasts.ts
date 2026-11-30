@@ -15,6 +15,8 @@ export interface Batch {
   tone: Tone | null;
   /** The highest alert id now seen, to remember. */
   newestId: number | null;
+  /** The new, recent alerts about a position that has just opened, for the CoTrader to ask about. */
+  opened: StoredAlert[];
 }
 
 const toneOf = (a: StoredAlert): Tone => {
@@ -31,11 +33,11 @@ const RANK: Record<Tone, number> = { bad: 3, warn: 2, good: 1, muted: 0 };
  */
 export function newAlertsToShow(alerts: StoredAlert[], seenId: number | null, now: number): Batch {
   const newest = alerts.reduce<number | null>((m, a) => (m === null || a.id > m ? a.id : m), null);
-  if (seenId === null) return { toasts: [], tone: null, newestId: newest };
+  if (seenId === null) return { toasts: [], tone: null, newestId: newest, opened: [] };
   const fresh = alerts.filter((a) => a.id > seenId && now - a.at <= RECENT_SECONDS).sort((a, b) => a.id - b.id);
   const shown = fresh.length > MAX_TOASTS ? fresh.slice(0, MAX_TOASTS - 1) : fresh;
   const toasts: ToastItem[] = shown.map((a) => ({ id: `alert:${a.id}`, title: a.title, body: a.body, tone: toneOf(a), kind: a.kind, href: "/alerts", silent: true }));
   if (fresh.length > MAX_TOASTS) toasts.push({ id: `alerts:${fresh[MAX_TOASTS - 1].id}`, title: `${fresh.length - shown.length} more alerts`, body: "Open Alerts to see them.", tone: "muted", kind: "info", href: "/alerts", silent: true });
   const tone = fresh.length ? fresh.map(toneOf).sort((a, b) => RANK[b] - RANK[a])[0] : null;
-  return { toasts, tone, newestId: newest !== null && seenId !== null ? Math.max(newest, seenId) : newest };
+  return { toasts, tone, newestId: newest !== null && seenId !== null ? Math.max(newest, seenId) : newest, opened: fresh.filter((a) => a.kind === "opened" && !!a.mint) };
 }

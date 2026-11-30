@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSettings } from "@/components/SettingsProvider";
 import { ALERT_KINDS } from "@/lib/alertKinds.ts";
+import { shortMint } from "@/lib/format.ts";
+import { NEW_POSITION_EVENT } from "@/components/AgentChat";
 import { newAlertsToShow } from "@/lib/alertToasts.ts";
 import { playChime, unlockAudio } from "@/lib/sound.ts";
 import { onToast, pushToast, type ToastItem } from "@/lib/toasts.ts";
@@ -158,6 +160,8 @@ export function ToastHost() {
             /* not remembered: the next page load treats it as the first look */
           }
         }
+        // A position that has just opened: the default CoTrader asks about it (its own message, apart from the pop-ups below).
+        for (const a of batch.opened) window.dispatchEvent(new CustomEvent(NEW_POSITION_EVENT, { detail: { id: a.id, mint: a.mint, label: a.title.replace(/^Watching\s+/i, "") || shortMint(a.mint!) } }));
         // Switched off in Settings: the alerts are still marked as seen, so switching it on later does not announce old ones.
         if (!latest.current.popups || batch.toasts.length === 0) return;
         batch.toasts.forEach((t) => pushToast(t));

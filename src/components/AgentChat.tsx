@@ -3,6 +3,8 @@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
+import { useMe } from "@/components/useMe";
+import { shortMint } from "@/lib/format.ts";
 import { useScrollLock } from "@/components/useScrollLock";
 import { pushToast } from "@/lib/toasts.ts";
 import { usePathname, useRouter } from "next/navigation";
@@ -21,6 +23,38 @@ import { cn } from "@/lib/utils";
 
 /** The event that opens the chat from anywhere (the Agent screen, search). */
 export const AGENT_EVENT = "replay:agent";
+/** Told by the alerts poll when a new position has opened (detail: `{ id, mint, label }`), so the default CoTrader can offer an analysis. */
+export const NEW_POSITION_EVENT = "replay:new-position";
+
+/** A question put to a CoTrader from outside the chat (the Ask button on an alert, the floating button on a token's page): it opens the chat and sends it. */
+export interface AgentAsk {
+  agentId: string;
+  text: string;
+  nonce: number;
+}
+
+/** The question that asks for an analysis of one token. */
+export const analysisAsk = (label: string, mint: string): string => `Analyse ${label} (${mint}) for me: what it is, how deep its liquidity is, how the price has moved, how my position is doing, and what is worth watching.`;
+
+// The CoTrader a question goes to when none is named: the default one (not asleep), shared so the alerts can offer "Ask {name}".
+let defaultAgent: { id: string; name: string } | null = null;
+const defaultListeners = new Set<() => void>();
+function setDefaultAgent(next: { id: string; name: string } | null) {
+  if (defaultAgent?.id === next?.id && defaultAgent?.name === next?.name) return;
+  defaultAgent = next;
+  defaultListeners.forEach((l) => l());
+}
+/** The default CoTrader, or null when there is none to ask. */
+export function useDefaultAgent(): { id: string; name: string } | null {
+  return useSyncExternalStore(
+    (l) => {
+      defaultListeners.add(l);
+      return () => defaultListeners.delete(l);
+    },
+    () => defaultAgent,
+    () => null,
+  );
+}
 
 // Which CoTrader chats are on the screen now (a dialog or a pinned window), so the CoTraders list can switch off the Chat button of one that is already open.
 let openChats: readonly string[] = [];
@@ -84,6 +118,8 @@ export interface Turn {
   setup?: "connect" | "reconnect" | "model";
   /** The earlier message this one replies to (a short quote of it), so the CoTrader knows which one the person means. */
   replyTo?: Quote;
+  /** An offer the CoTrader made on its own (an analysis of a new position): Yes and No under it until one is chosen. */
+  offer?: { mint: string; label: string; answered?: "yes" | "no" };
 }
 
 /** A short quote of an earlier message: who said it, and the start of it in plain text. */
@@ -98,6 +134,8 @@ const SHOW_LATEST = 160;
 
 /** The time now, in milliseconds (the page asks through this when an answer arrives). */
 const clock = () => Date.now();
+/** The alerts a CoTrader has already offered an analysis for, kept in this browser so a reload does not offer them again. */
+const OFFERED_KEY = "replay:offered-alerts";
 const NONE: Turn[] = [];
 
 /** A CoTrader as the chat needs it. */
@@ -108,14 +146,14 @@ interface Mine {
   isDefault: boolean;
   asleep?: boolean;
 }
-const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts" };
+const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts", get_token: "market data" };
 const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
 
 /**
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
  * same. The turns live with whoever holds this, so the panel can keep one conversation for each CoTrader.
  */
-export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void }) {
+export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [replyTo, setReplyTo] = useState<Quote | null>(null);
   const [away, setAway] = useState(false);
@@ -123,6 +161,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   const [copied, setCopied] = useState<number | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const lastAsk = useRef(0);
   // Whether the conversation is at its end: new words keep it in view then, and leave the person alone when they have scrolled up to read.
   const atEnd = useRef(true);
 
@@ -138,6 +177,15 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   useEffect(() => {
     if (atEnd.current) end.current?.scrollIntoView({ block: "end" });
   }, [turns, busy]);
+
+  // A question put from outside (the Ask button on an alert) is sent once, as soon as the chat is ready for it.
+  useEffect(() => {
+    if (!ask || ask.agentId !== agentId || ask.nonce === lastAsk.current || busy) return;
+    lastAsk.current = ask.nonce;
+    onAsked?.();
+    void send(ask.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `send` is rebuilt on every render; this runs once for each question
+  }, [ask, agentId, busy]);
 
   /** Copies one message as text to paste: an answer without its formatting marks, what the person typed as typed. */
   async function copy(i: number, t: Turn) {
@@ -166,11 +214,20 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     input.current?.focus();
   }
 
-  async function send(message: string) {
+  /** Answers an offer the CoTrader made: Yes asks for the analysis, No just closes the offer. */
+  function answerOffer(i: number, yes: boolean) {
+    const t = turns[i];
+    if (!t?.offer || t.offer.answered) return;
+    const marked = turns.map((x, n) => (n === i ? { ...x, offer: { ...x.offer!, answered: yes ? ("yes" as const) : ("no" as const) } } : x));
+    if (!yes) return onTurns(marked);
+    void send(analysisAsk(t.offer.label, t.offer.mint), marked);
+  }
+
+  async function send(message: string, base: Turn[] = turns) {
     const content = message.trim();
     if (!content || busy) return;
     const quote = replyTo ?? undefined;
-    const next: Turn[] = [...turns, { role: "user", content, ...(quote ? { replyTo: quote } : {}) }];
+    const next: Turn[] = [...base, { role: "user", content, ...(quote ? { replyTo: quote } : {}) }];
     atEnd.current = true;
     onTurns(next);
     onText("");
@@ -223,6 +280,16 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
                 {t.replyTo && <div className="mb-1.5 line-clamp-2 border-l-2 border-primary/60 pl-2 text-xs text-muted-foreground">{t.replyTo.text}</div>}
                 {t.role === "assistant" && !t.failed ? <TypedAnswer text={t.content} at={t.at ?? 0} onGrow={follow} /> : t.content}
               </div>
+              {t.offer && !t.offer.answered && i === turns.length - 1 && !busy && (
+                <div className="flex items-center gap-2 px-1">
+                  <button type="button" onClick={() => answerOffer(i, true)} className="inline-flex h-8 items-center border border-primary bg-primary px-4 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
+                    Yes
+                  </button>
+                  <button type="button" onClick={() => answerOffer(i, false)} className="inline-flex h-8 items-center border border-border px-4 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                    No
+                  </button>
+                </div>
+              )}
               {t.setup && onSetup && (
                 <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
                   {t.setup === "connect" ? "Connect OpenRouter" : t.setup === "model" ? "Choose another model" : "Reconnect your account"}
@@ -359,6 +426,9 @@ interface WindowProps {
   onLeft: (left: number) => void;
   onReply: (reply: string) => void;
   onSetup: () => void;
+  /** A question waiting to be sent in this chat, and how to say it has been taken. */
+  ask: AgentAsk | null;
+  onAsked: () => void;
   onClear: () => void;
   onExpand: () => void;
 }
@@ -384,7 +454,7 @@ function Tip({ text, children }: { text: string; children: React.ReactNode }) {
  * to drag and resize it. The same window is a dialog over the dimmed page until it is pinned, and then stays on the screen over the page without dimming it, so the app can
  * be used while it is open. Its place and size come from, and go back to, the one that holds the windows.
  */
-function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, onClear, onExpand }: WindowProps) {
+function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, ask, onAsked, onClear, onExpand }: WindowProps) {
   const [switching, setSwitching] = useState(false);
   // A drag or a resize in progress: what was taken hold of, where the pointer was, and the window then. The new size and place are worked out from these, not from the last one.
   const gesture = useRef<{ kind: "move" | Edge; px: number; py: number; start: Rect; last: Rect } | null>(null);
@@ -501,7 +571,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLev
         </Tip>
       </div>
 
-      <ChatThread key={agent.id} agentId={agent.id} name={agent.name} turns={turns} onTurns={onTurns} text={draft} onText={onText} left={left} onLeft={onLeft} onReply={onReply} onSetup={onSetup} />
+      <ChatThread key={agent.id} agentId={agent.id} name={agent.name} turns={turns} onTurns={onTurns} text={draft} onText={onText} left={left} onLeft={onLeft} onReply={onReply} onSetup={onSetup}  ask={ask} onAsked={onAsked} />
 
       {wide && HANDLES.map((h) => <div key={h.edge} aria-hidden onPointerDown={(e) => begin(h.edge, e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("absolute z-10 touch-none", h.className)} />)}
     </div>
@@ -519,6 +589,9 @@ export function AgentChat() {
   // The dialog dims and blurs the page; the page does not scroll behind it. (A pinned chat does neither.)
   useScrollLock(open);
   const [agents, setAgents] = useState<Mine[]>([]);
+  /** A question waiting for its chat to open (see `AgentAsk`). */
+  const [pendingAsk, setPendingAsk] = useState<AgentAsk | null>(null);
+  const me = useMe();
   const [activeId, setActiveId] = useState<string | null>(null);
   // The chats pinned to the screen, in the order they were last used: the last is on top.
   const [pinned, setPinned] = useState<string[]>([]);
@@ -605,9 +678,11 @@ export function AgentChat() {
   const show = useCallback(
     (e: Event) => {
       if (agents.length === 0) return router.push("/agents");
-      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      const detail = (e as CustomEvent<{ id?: string; ask?: string }>).detail;
+      const id = detail?.id && agents.some((a) => a.id === detail.id) ? detail.id : (activeId ?? active?.id ?? agents[0].id);
       origin.current = null;
-      openFor(id && agents.some((a) => a.id === id) ? id : (activeId ?? active?.id ?? agents[0].id));
+      if (detail?.ask) setPendingAsk({ agentId: id, text: detail.ask, nonce: Date.now() });
+      openFor(id);
     },
     [agents, router, openFor, activeId, active],
   );
@@ -646,7 +721,10 @@ export function AgentChat() {
         .then((j: { agents?: Mine[]; left?: number; provider?: unknown } | null) => {
           if (j?.agents) {
             // A sleeping CoTrader does not answer, so it is not offered here at all.
-            setAgents(j.agents.filter((a) => !a.asleep));
+            const awake = j.agents.filter((a) => !a.asleep);
+            setAgents(awake);
+            const first = awake.find((a) => a.isDefault) ?? awake[0];
+            setDefaultAgent(first ? { id: first.id, name: first.name } : null);
             // What was said before is brought back, once for each CoTrader (never over what has been said since this page opened).
             for (const a of j.agents) {
               if (restored.current.has(a.id)) continue;
@@ -687,11 +765,11 @@ export function AgentChat() {
   useEffect(() => () => setChatLog(NO_LOG), []);
 
   /** An answer that comes while its chat is not on the screen is announced, and tapping the message brings the chat back. */
-  const announce = (a: Mine, reply: string) => {
+  const announce = (a: Mine, reply: string, title = `${a.name} replied`) => {
     if (visible.current.has(a.id) || !settings.popups) return;
     pushToast({
       id: `reply:${a.id}:${clock()}`,
-      title: `${a.name} replied`,
+      title,
       body: reply,
       tone: "good",
       kind: "info",
@@ -702,6 +780,36 @@ export function AgentChat() {
       },
     });
   };
+
+  // The default CoTrader starts the conversation about a new position on its own: a short question with Yes and No under it. Each alert is offered once.
+  const offerNow = useRef<(d: { id: number; mint: string; label: string }) => void>(() => {});
+  useEffect(() => {
+    offerNow.current = (d) => {
+      const def = agents.find((a) => a.isDefault) ?? agents[0];
+      if (!def) return;
+      let seen: number[] = [];
+      try {
+        seen = JSON.parse(localStorage.getItem(OFFERED_KEY) ?? "[]") as number[];
+      } catch {
+        /* nothing remembered: the offer is made */
+      }
+      if (seen.includes(d.id)) return;
+      try {
+        localStorage.setItem(OFFERED_KEY, JSON.stringify([...seen, d.id].slice(-200)));
+      } catch {
+        /* the same alert could be offered again after a reload */
+      }
+      const who = me?.account.displayName?.trim();
+      const text = `${who ? `Hi ${who}, new` : "New"} position detected: ${d.label}. Do you want an analysis on this token?`;
+      setTalks((all) => ({ ...all, [def.id]: [...(all[def.id] ?? NONE), { role: "assistant", content: text, at: clock(), offer: { mint: d.mint, label: d.label } }] }));
+      announce(def, text, `${def.name} has a question`);
+    };
+  });
+  useEffect(() => {
+    const on = (e: Event) => offerNow.current((e as CustomEvent<{ id: number; mint: string; label: string }>).detail);
+    window.addEventListener(NEW_POSITION_EVENT, on);
+    return () => window.removeEventListener(NEW_POSITION_EVENT, on);
+  }, []);
 
   /** The box the chat grows out of and shrinks back into: the button that was clicked, else the corner where the button sits. */
   const cornerRect = () => {
@@ -800,6 +908,10 @@ export function AgentChat() {
     }
   };
 
+  // On a token's page the button asks about that token: its text says so, and pressing it sends the question.
+  const tokenMint = /^\/token\/([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(pathname)?.[1] ?? null;
+  const fabText = tokenMint ? `Ask ${name}?` : `Chat with ${name}`;
+
   // The button's width is whole pixels (the words are measured and rounded up, and every margin is in pixels), so the picture's edges fall on pixel rows and columns and its
   // 1px border is drawn at full strength. A fraction of a pixel anywhere puts it between two columns of pixels, and it looks dull.
   useLayoutEffect(() => {
@@ -807,7 +919,7 @@ export function AgentChat() {
     if (!el) return;
     el.style.width = "";
     el.style.width = `${Math.ceil(el.scrollWidth)}px`;
-  }, [name, open, fab]);
+  }, [name, open, fab, fabText]);
 
   // Nothing floats over the page until the person has created a CoTrader.
   if (!active || !fab) return null;
@@ -847,6 +959,8 @@ export function AgentChat() {
         onText={(t) => setDrafts((all) => ({ ...all, [id]: t }))}
         onLeft={setLeft}
         onReply={(r) => announce(agent, r)}
+        ask={pendingAsk?.agentId === id ? pendingAsk : null}
+        onAsked={() => setPendingAsk(null)}
         onSetup={() => {
           closeChat(id);
           // Already on the Agents screen: just ask the card. Anywhere else: go there, and it opens on arrival.
@@ -889,7 +1003,7 @@ export function AgentChat() {
           >
             <X className="size-3.5" aria-hidden />
           </button>
-          <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); openFor(fab.id); }} aria-label={`Chat with ${name}`} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+          <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(fab.id); }} aria-label={fabText} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
             {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
             {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
                 clipped to the button's cut corners. */}
@@ -904,7 +1018,7 @@ export function AgentChat() {
                 <AgentLogo logo={fab.logo} size={52} fill className="border-0" />
               </span>
             </span>
-            <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>Chat with {name}</span>
+            <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>{fabText}</span>
           </button>
         </div>
       )}
