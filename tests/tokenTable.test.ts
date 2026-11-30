@@ -56,3 +56,31 @@ test("a quote is the deepest pool's price, and a pool with no real liquidity is 
   assert.equal(q.get(A), 0.5);
   assert.equal(q.has(B), false);
 });
+
+import { imageCandidates, readMetadataJson, webUrl } from "../src/lib/tokens/metadata.ts";
+
+const CID = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi";
+
+test("token pictures given as ipfs or arweave addresses are loaded through a gateway, and anything else unsafe is refused", () => {
+  assert.equal(webUrl("https://example.com/a.png"), "https://example.com/a.png");
+  assert.equal(webUrl(`ipfs://${CID}/1.png`), `https://ipfs.io/ipfs/${CID}/1.png`);
+  assert.equal(webUrl(`ipfs://ipfs/${CID}`), `https://ipfs.io/ipfs/${CID}`);
+  assert.equal(webUrl("ar://abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG"), "https://arweave.net/abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG");
+  for (const bad of ["http://example.com/a.png", "javascript:alert(1)", "data:image/png;base64,AAAA", "ipfs://x", "", null, 5]) assert.equal(webUrl(bad), null, String(bad));
+});
+
+test("a token's pictures are listed best first, without repeats, with the gateway ones usable", () => {
+  const list = imageCandidates({ content: { links: { image: `ipfs://${CID}` }, files: [{ uri: `ipfs://${CID}`, cdn_uri: "https://cdn.helius-rpc.com/x.png" }, { uri: "https://example.com/b.png" }] } });
+  assert.deepEqual(list, [`https://ipfs.io/ipfs/${CID}`, "https://cdn.helius-rpc.com/x.png", "https://example.com/b.png"]);
+  assert.deepEqual(imageCandidates(null), []);
+  const brief = briefsFromAssets([{ id: A, content: { metadata: { name: "Coin", symbol: "C" }, links: { image: `ipfs://${CID}` }, files: [{ cdn_uri: "https://cdn.helius-rpc.com/x.png" }] } }])[A];
+  assert.equal(brief.logo, `https://ipfs.io/ipfs/${CID}`);
+  assert.deepEqual(brief.altLogos, ["https://cdn.helius-rpc.com/x.png"]);
+});
+
+test("a token's metadata file gives a name, ticker and picture, and nothing odd gets through", () => {
+  assert.deepEqual(readMetadataJson({ name: " Odd  Coin ", symbol: "ODD", image: `ipfs://${CID}` }), { name: "Odd Coin", symbol: "ODD", image: `https://ipfs.io/ipfs/${CID}` });
+  assert.equal(readMetadataJson({ properties: { files: [{ uri: "https://example.com/p.png" }] } }).image, "https://example.com/p.png");
+  assert.deepEqual(readMetadataJson("nope"), { name: "", symbol: "", image: null });
+  assert.equal(readMetadataJson({ image: "http://insecure.example/a.png" }).image, null);
+});

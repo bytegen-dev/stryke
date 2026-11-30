@@ -29,7 +29,7 @@ export function PositionRows({
             key={p.mint}
             className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 border-b border-border/60 py-3.5 last:border-b-0"
           >
-            <TokenLogo logo={brief?.logo ?? null} mint={p.mint} size={36} />
+            <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={p.mint} size={36} />
             <div className="flex min-w-0 flex-col gap-0.5">
               <Link
                 href={`/token/${p.mint}`}

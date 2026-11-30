@@ -5,6 +5,8 @@ export interface TokenBrief {
   name: string;
   symbol: string;
   logo: string | null;
+  /** Other places the picture can be loaded from, tried in order if `logo` does not load. */
+  altLogos?: string[];
   priceUsd: number | null;
   marketCap: number | null;
   /** Percent change over 24 hours, or null. */

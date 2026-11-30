@@ -17,6 +17,7 @@ import { SyncButton } from "@/components/SyncButton";
 import { SignInGate } from "@/components/SignInGate";
 import { useMe } from "@/components/useMe";
 import { useWatchData, type WatchData } from "@/components/useWatchData";
+import { isDust } from "@/lib/watch/tradesView.ts";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ago } from "@/lib/ago.ts";
 import type { Agent } from "@/lib/agent/profile.ts";
@@ -177,8 +178,11 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const hasWallets = data.watches.length > 0;
   const everyPosition = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit })));
   // Dead tokens (no recent price) are left out of the Overview; the Trades screen can show them.
-  const positions = everyPosition.filter((p) => p.value !== null);
-  const deadHidden = everyPosition.length - positions.length;
+  const live = everyPosition.filter((p) => p.value !== null);
+  const positions = live.filter((p) => !isDust(p, nativeUsd));
+  const deadHidden = everyPosition.length - live.length;
+  const dustHidden = live.length - positions.length;
+  const hiddenNote = [deadHidden > 0 ? `${deadHidden} dead token${deadHidden === 1 ? "" : "s"}` : null, dustHidden > 0 ? `${dustHidden} dust position${dustHidden === 1 ? "" : "s"}` : null].filter(Boolean).join(" and ");
   const sameUnit = data.watches.every((w) => w.unit === data.watches[0].unit);
   // The totals are shown in the one unit they share, or in dollars when the wallets count in different coins (there is no adding SOL to ETH).
   const unit: Unit = hasWallets && sameUnit ? data.watches[0].unit : "USD";
@@ -230,15 +234,15 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
               A watched wallet&apos;s open positions show here.
             </EmptyState>
           ) : positions.length === 0 ? (
-            <EmptyState icon={Radar} title={deadHidden > 0 ? "Nothing with a price" : "Waiting for the next trade"}>
-              {deadHidden > 0 ? `${deadHidden} dead token${deadHidden === 1 ? "" : "s"} (no recent price) hidden. They can be shown on the Trades screen.` : "When a watched wallet buys a token, it shows here."}
+            <EmptyState icon={Radar} title={hiddenNote ? "Nothing worth showing" : "Waiting for the next trade"}>
+              {hiddenNote ? `${hiddenNote} hidden. They can be shown on the Trades screen.` : "When a watched wallet buys a token, it shows here."}
             </EmptyState>
           ) : (
             <div className="px-4">
               <PositionRows positions={positions.slice(0, SHOWN)} now={now} />
-              {deadHidden > 0 && (
+              {hiddenNote && (
                 <p className="border-t border-border/60 py-3.5 text-sm text-muted-foreground">
-                  {deadHidden} dead token{deadHidden === 1 ? "" : "s"} hidden. Show {deadHidden === 1 ? "it" : "them"} on the{" "}
+                  {hiddenNote} hidden. Show them on the{" "}
                   <Link href="/trades" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
                     Trades page
                   </Link>

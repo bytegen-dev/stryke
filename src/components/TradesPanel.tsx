@@ -29,7 +29,7 @@ import type { PositionView } from "@/lib/watch/types.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import type { ChainId } from "@/lib/chain/chains.ts";
-import { enrich, applyPositions, applyHistory, deadCount, DEFAULT_TRADES_VIEW, parseTradesView, tradesActiveCount, type TradesView } from "@/lib/watch/tradesView.ts";
+import { enrich, applyPositions, applyHistory, deadCount, dustCount, DEFAULT_TRADES_VIEW, parseTradesView, tradesActiveCount, type TradesView } from "@/lib/watch/tradesView.ts";
 
 /** How many trades or positions a list shows at a time. */
 const PAGE = 50;
@@ -135,7 +135,11 @@ export function TradesPanel() {
   // Names, pictures and market caps are fetched for the rows that are on screen.
   const visible = useMemo(() => [...allPositions.slice(0, count.positions).map((p) => p.mint), ...allHistory.slice(0, count.history).map((h) => h.mint)], [allPositions, allHistory, count]);
   const briefs = useTokenBriefs(visible);
-  const positions = useMemo(() => applyPositions(allPositions, view, briefs), [allPositions, view, briefs]);
+  const positions = useMemo(() => applyPositions(allPositions, view, briefs, nativeUsd), [allPositions, view, briefs, nativeUsd]);
+  // What the list leaves out by default, said above it with a way to bring it back.
+  const hiddenDead = view.showDead ? 0 : deadCount(allPositions, view);
+  const hiddenDust = view.showDust ? 0 : dustCount(allPositions, nativeUsd, view);
+  const hiddenNote = [hiddenDead > 0 ? `${hiddenDead} dead token${hiddenDead === 1 ? "" : "s"}` : null, hiddenDust > 0 ? `${hiddenDust} dust position${hiddenDust === 1 ? "" : "s"}` : null].filter(Boolean).join(" and ");
   const history = useMemo(() => applyHistory(allHistory, view, briefs), [allHistory, view, briefs]);
 
   // The line under the open tab is one bar that slides to the tab that is chosen, and follows it if the tabs change size (their counts do).
@@ -246,15 +250,15 @@ export function TradesPanel() {
         {tab === "positions" ? (
           positions.length === 0 ? (
             <EmptyState icon={ArrowLeftRight} title="Nothing open">
-              {tradesActiveCount(view) > 0 ? "No open positions match your search or filters. Try a different token or clear them." : deadCount(allPositions) > 0 ? `Every open position here is a dead token (no recent price), and dead tokens are hidden. Turn on "Show dead tokens" under Sort and filter to see them.` : "When a watched wallet buys a token it shows up here."}
+              {tradesActiveCount(view) > 0 ? "No open positions match your search or filters. Try a different token or clear them." : (deadCount(allPositions) > 0 || dustCount(allPositions, nativeUsd) > 0) ? `Every open position here is a dead token (no recent price) or dust (under half a dollar), and those are hidden. Turn them on under Sort and filter to see them.` : "When a watched wallet buys a token it shows up here."}
             </EmptyState>
           ) : (
             <>
-              {!view.showDead && deadCount(allPositions, view) > 0 && (
+              {hiddenNote && (
                 <p className="text-sm text-muted-foreground">
-                  {deadCount(allPositions, view)} dead token{deadCount(allPositions, view) === 1 ? "" : "s"} hidden.{" "}
-                  <button type="button" onClick={() => setView({ ...view, showDead: true })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
-                    Show {deadCount(allPositions, view) === 1 ? "it" : "them"}
+                  {hiddenNote} hidden.{" "}
+                  <button type="button" onClick={() => setView({ ...view, showDead: view.showDead || hiddenDead > 0, showDust: view.showDust || hiddenDust > 0 })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                    Show them
                   </button>
                 </p>
               )}
@@ -284,7 +288,7 @@ export function TradesPanel() {
         {tab === "history" && history.length > 0 && <LoadMore shown={Math.min(count.history, history.length)} total={history.length} onMore={() => setCount((c) => ({ ...c, history: c.history + PAGE }))} />}
       </section>
 
-      <TradesOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} chains={chains} positions={allPositions} />
+      <TradesOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} chains={chains} positions={allPositions} nativeUsd={nativeUsd} />
     </div>
   );
 }
@@ -319,7 +323,7 @@ const Dash = () => <span className="text-muted-foreground">&mdash;</span>;
 function TokenCell({ mint, brief }: { mint: string; brief: TokenBrief | undefined }) {
   return (
     <Link href={`/token/${mint}`} title={`Open ${brief?.symbol || shortMint(mint)}`} className="group/token flex min-w-0 items-center gap-2.5">
-      <TokenLogo logo={brief?.logo ?? null} mint={mint} size={32} />
+      <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={mint} size={32} />
       <span className="flex min-w-0 flex-col">
         <span className="w-fit font-bold underline-offset-4 group-hover/token:text-primary group-hover/token:underline">{brief?.symbol || shortMint(mint)}</span>
         <span className="truncate text-xs text-muted-foreground">{brief?.name ?? (brief === undefined ? "" : "No name found")}</span>
