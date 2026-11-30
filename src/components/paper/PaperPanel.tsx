@@ -257,6 +257,12 @@ export function PaperPanel() {
                 <RotateCcw className="size-4" aria-hidden /> Start over
               </button>
             )}
+            {/* With positions there is no empty state to buy from, so Buy sits here: the flat button the token page uses. */}
+            {positions.length > 0 && (
+              <button type="button" onClick={() => { setStartWith(null); ask("buy"); }} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
+                Buy
+              </button>
+            )}
           </div>
         }
       >
