@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Ellipsis, Eye, EyeOff, Gift, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Ellipsis, Eye, EyeOff, Gift, Info, Plus, Search, Send, SlidersHorizontal, X } from "lucide-react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
 import { ScrollRow } from "@/components/kit/ScrollRow";
@@ -10,6 +10,7 @@ import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { TradeDialog, type Sellable } from "@/components/TradeDialog";
 import { TransferDialog } from "@/components/TransferDialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { TradesOptions } from "@/components/TradesOptions";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
@@ -19,7 +20,6 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { entryPriceUsd, marketCapAt } from "@/lib/watch/entry.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
-import { venues } from "@/lib/tokens/venues.ts";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { TradesSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
@@ -365,7 +365,7 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
   const name = brief?.symbol || shortMint(p.mint);
   const on = actions.connected(p);
   const why = (needsPrice: boolean) => (p.chain !== "solana" ? "Solana wallets only" : needsPrice && p.value === null ? "No price, so it can't be sold here" : "Connect this wallet to use it");
-  const item = "flex h-10 w-full items-center justify-between gap-3 px-3 text-left text-sm transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
+  const item = "flex h-9 w-full items-center justify-between gap-3 px-3 text-left text-sm transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-50";
   const run = (f: (p: PosRow) => void) => () => {
     setOpen(false);
     f(p);
@@ -378,18 +378,38 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
           <Ellipsis className="size-5" aria-hidden />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-56 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
-        <button type="button" onClick={run(actions.onSell)} disabled={!on || p.value === null} title={on && p.value !== null ? undefined : why(true)} className={cn(item, "font-bold text-destructive")}>
-          Sell {on && p.value !== null ? null : <span className="text-xs font-normal text-muted-foreground">{why(true)}</span>}
-        </button>
-        <button type="button" onClick={run(actions.onTransfer)} disabled={!on} title={on ? undefined : why(false)} className={cn(item, "font-bold")}>
-          Transfer {on ? null : <span className="text-xs font-normal text-muted-foreground">{why(false)}</span>}
-        </button>
+      <PopoverContent align="end" className="w-40 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+        <MenuItem onClick={run(actions.onSell)} disabled={!on || p.value === null} why={why(true)} icon={ArrowUpRight} className={cn(item, "font-bold text-destructive")}>Sell</MenuItem>
+        <MenuItem onClick={run(actions.onTransfer)} disabled={!on} why={why(false)} icon={Send} className={cn(item, "font-bold")}>Transfer</MenuItem>
         <button type="button" onClick={run(actions.onHide)} className={cn(item, "font-bold")}>
           {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
         </button>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** A menu item with its icon at the right edge. When it is off the icon becomes an info mark, and that mark (not the whole item) carries a tooltip saying why. */
+function MenuItem({ onClick, disabled, why, className, icon: Icon, children }: { onClick: () => void; disabled: boolean; why: string; className: string; icon: typeof Eye; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <button type="button" onClick={onClick} disabled={disabled} className={className}>
+        {children}
+        {!disabled && <Icon className="size-4 text-muted-foreground" aria-hidden />}
+      </button>
+      {disabled && (
+        <TooltipProvider delayDuration={100}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span tabIndex={0} aria-label={why} className="absolute right-3 top-1/2 grid size-5 -translate-y-1/2 cursor-help place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none">
+                <Info className="size-4" aria-hidden />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="z-[120]">{why}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+    </div>
   );
 }
 
@@ -403,20 +423,6 @@ function TokenCell({ mint, brief }: { mint: string; brief: TokenBrief | undefine
         <span className="truncate text-xs text-muted-foreground">{brief?.name ?? (brief === undefined ? "" : "No name found")}</span>
       </span>
     </Link>
-  );
-}
-
-/** The trade sites as small round logos, one link each. */
-function TradeLinks({ mint, pool }: { mint: string; pool: string | null | undefined }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      {venues(mint, pool).map((v) => (
-        <a key={v.label} href={v.url} target="_blank" rel="noopener noreferrer" title={`Trade on ${v.label}`} aria-label={`Trade on ${v.label} (opens in a new tab)`} className="grid size-7 shrink-0 place-items-center transition-transform hover:scale-110">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed icon from /public, nothing for the image optimiser to do */}
-          <img src={v.logo} alt="" width={24} height={24} className="size-6 rounded-full border border-border object-cover" />
-        </a>
-      ))}
-    </span>
   );
 }
 
@@ -469,7 +475,6 @@ function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several, act
             <TableHead className={cn(head, "text-right")}>P&amp;L</TableHead>
             {several && <TableHead className={head}>Wallet</TableHead>}
             <TableHead className={cn(head, "text-right")}>Opened</TableHead>
-            <TableHead className={head}>Trade</TableHead>
             <TableHead className={lastHead}><span className="sr-only">Actions</span></TableHead>
           </TableRow>
         </TableHeader>
@@ -498,9 +503,6 @@ function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several, act
                 <TableCell className="text-right whitespace-nowrap">{p.free ? <Pill>Free</Pill> : p.gainPct !== null ? <GainPill pct={p.gainPct} /> : <Dash />}</TableCell>
                 {several && <TableCell className="whitespace-nowrap text-muted-foreground">{p.walletName}</TableCell>}
                 <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{ago(p.openedAt, now)}</TableCell>
-                <TableCell className="whitespace-nowrap">
-                  <TradeLinks mint={p.mint} pool={brief?.pool} />
-                </TableCell>
                 <TableCell className={lastCell}>
                   <ActionsMenu p={p} brief={brief} actions={actions} />
                 </TableCell>
