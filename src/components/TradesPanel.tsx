@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Ellipsis, Eye, EyeOff, Gift, Info, Plus, Search, Send, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Ellipsis, Eye, EyeOff, Gift, Plus, Search, Send, SlidersHorizontal, X } from "lucide-react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
 import { ScrollRow } from "@/components/kit/ScrollRow";
@@ -389,27 +389,24 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
   );
 }
 
-/** A menu item with its icon at the right edge. When it is off the icon becomes an info mark, and that mark (not the whole item) carries a tooltip saying why. */
+/** A menu item with its icon at the right edge. When it is off, hovering the item says why in a tooltip above it (a disabled button gets no hover, so the tooltip sits on a wrapper around it). */
 function MenuItem({ onClick, disabled, why, className, icon: Icon, children }: { onClick: () => void; disabled: boolean; why: string; className: string; icon: typeof Eye; children: React.ReactNode }) {
+  const button = (
+    <button type="button" onClick={onClick} disabled={disabled} className={className}>
+      {children}
+      <Icon className="size-4 text-muted-foreground" aria-hidden />
+    </button>
+  );
+  if (!disabled) return button;
   return (
-    <div className="relative">
-      <button type="button" onClick={onClick} disabled={disabled} className={className}>
-        {children}
-        {!disabled && <Icon className="size-4 text-muted-foreground" aria-hidden />}
-      </button>
-      {disabled && (
-        <TooltipProvider delayDuration={100}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span tabIndex={0} aria-label={why} className="absolute right-3 top-1/2 grid size-5 -translate-y-1/2 cursor-help place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none">
-                <Info className="size-4" aria-hidden />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="z-[120]">{why}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      )}
-    </div>
+    <TooltipProvider delayDuration={100}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span tabIndex={0} aria-label={why} className="block w-full cursor-not-allowed">{button}</span>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="z-[120]">{why}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
