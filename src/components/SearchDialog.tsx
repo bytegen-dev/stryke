@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AGENT_EVENT, useChatLog } from "@/components/AgentChat";
 import { Kbd, Pill } from "@/components/kit/kit";
 import { TokenLogo } from "@/components/TokenLogo";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWatchData } from "@/components/useWatchData";
 import { TONE_TEXT } from "@/components/AgentPanel";
@@ -97,6 +98,9 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
       clearTimeout(id);
     };
   }, [text]);
+
+  // A found token's own metadata backs up the picture the market data has, or fills it in when that has none.
+  const briefs = useTokenBriefs(tokens?.hits.map((h) => h.mint) ?? []);
 
   const rows = useMemo<Row[]>(() => {
     const app: Row[] = (text ? ENTRIES : ENTRIES.filter((e) => BROWSE.includes(e.group))).map((e: Entry) => ({ key: e.id, group: e.group, title: e.title, text: e.text, keywords: e.keywords, icon: e.icon, href: e.href, external: e.external, action: e.action }));
@@ -203,7 +207,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
                         <li key={r.key} role="option" aria-selected={i === at} ref={(el) => void (el && i === at && el.scrollIntoView({ block: "nearest" }))}>
                           <button type="button" onClick={() => choose(r)} onMouseEnter={() => setActive(i)} className={cn("no-press flex w-full items-center gap-3 border-l-2 px-2.5 py-2 text-left transition-colors", i === at ? "border-l-primary bg-primary/10" : "border-l-transparent")}>
                             {r.token ? (
-                              <TokenLogo logo={r.token.logo} mint={r.token.mint} size={32} />
+                              <TokenLogo logo={r.token.logo ?? briefs[r.token.mint]?.logo ?? null} alt={[briefs[r.token.mint]?.logo, ...(briefs[r.token.mint]?.altLogos ?? [])].filter((u): u is string => !!u && u !== r.token?.logo)} mint={r.token.mint} size={32} />
                             ) : (
                               <div className="grid size-8 shrink-0 place-items-center border border-border text-muted-foreground">
                                 <Icon className="size-4" strokeWidth={1.75} aria-hidden />

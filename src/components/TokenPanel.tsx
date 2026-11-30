@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowLeftRight, Check, Copy, ExternalLink, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { LineChart, DOWN, UP } from "@/components/LineChart";
@@ -9,14 +9,21 @@ import { TokenSkeleton } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PositionRows } from "@/components/PositionRows";
 import { TokenLogo } from "@/components/TokenLogo";
+import { WalletAvatar } from "@/components/kit/WalletAvatar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { TradeDialog } from "@/components/TradeDialog";
+import { useNativeUsd } from "@/components/SettingsProvider";
 import { useMe } from "@/components/useMe";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
+import { walletLabel } from "@/lib/watch/name.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 import { venues } from "@/lib/tokens/venues.ts";
 import type { TokenInfo } from "@/lib/tokens/info.ts";
+import type { Side } from "@/lib/wallet/swap.ts";
 import { cn } from "@/lib/utils";
 
 type Load<T> = { state: "loading" } | { state: "ok"; value: T } | { state: "none"; message: string } | { state: "error"; message: string };
@@ -100,12 +107,20 @@ function PriceChart({ mint, symbol }: { mint: string; symbol: string }) {
   );
 }
 
-/** A token's page: who it is and what it costs, its chart, the numbers behind it, where it is traded, what you hold of it, and (coming soon) a way to trade it. */
+/** A token's page: who it is and what it costs, its chart, the numbers behind it, where it is traded, what you hold of it, and a way to trade it. */
 export function TokenPanel({ mint }: { mint: string }) {
   const me = useMe();
   const router = useRouter();
   const [info, setInfo] = useState<Load<TokenInfo>>({ state: "loading" });
   const [copied, setCopied] = useState(false);
+  /** The buy or sell dialog, when it is open: which side it starts on. */
+  const [swap, setSwap] = useState<Side | null>(null);
+  /** The wallet chosen in "You hold this", when the person has picked one. */
+  const [walletId, setWalletId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  // The token's own metadata (and its other picture addresses) back up the picture the market data has, or fills it in when that has none.
+  const brief = useTokenBriefs([mint])[mint];
+  const nativeUsd = useNativeUsd();
   const { data, now } = useWatchData(Boolean(me));
   const [tries, setTries] = useState(0);
 
@@ -158,7 +173,10 @@ export function TokenPanel({ mint }: { mint: string }) {
     );
 
   const t = info.value;
-  const held = (data?.watches ?? []).flatMap((w) => w.view.filter((p) => p.mint === mint).map((p) => ({ ...p, unit: w.unit })));
+  // The Solana wallets the person watches: the one chosen, else the first that holds this token, else the first.
+  const solWallets = (data?.watches ?? []).filter((w) => w.chain === "solana");
+  const chosen = solWallets.find((w) => w.id === walletId) ?? solWallets.find((w) => w.view.some((p) => p.mint === mint)) ?? solWallets[0] ?? null;
+  const heldHere = (chosen?.view ?? []).filter((p) => p.mint === mint).map((p) => ({ ...p, unit: chosen!.unit }));
   const trade = venues(mint, t.topPool?.address);
   const links = [...t.links, ...(t.topPool?.url ? [{ label: "DexScreener", url: t.topPool.url }] : [])];
 
@@ -185,11 +203,13 @@ export function TokenPanel({ mint }: { mint: string }) {
             </div>
           </div>
         </div>
-        <div className="flex flex-col items-start gap-1 sm:items-end">
+        <div className="flex flex-col items-end gap-1">
           <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(t.priceUsd)}</span>
-          <Pill tone={toneOf(t.change.h24)} className="w-fit">{fmtChange(t.change.h24)} today</Pill>
+          <Pill tone={toneOf(t.change.h24)}>{fmtChange(t.change.h24)} today</Pill>
         </div>
       </div>
+
+      {swap && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
 
       {t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} /> : <PriceChart mint={mint} symbol={t.symbol} />}
 
@@ -201,40 +221,57 @@ export function TokenPanel({ mint }: { mint: string }) {
       </dl>
 
       <Section title="Moves" icon={TrendingUp}>
-        <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 divide-x divide-y divide-border/60 sm:grid-cols-4 sm:divide-y-0">
           {([["5 minutes", t.change.m5], ["1 hour", t.change.h1], ["6 hours", t.change.h6], ["24 hours", t.change.h24]] as const).map(([label, v]) => (
-            <div key={label} className="flex flex-col gap-1">
-              <span className="text-xs text-muted-foreground">{label}</span>
-              <Pill tone={toneOf(v)} className="w-fit">
-                {fmtChange(v)}
-              </Pill>
+            <div key={label} className="flex flex-col gap-1 px-4 py-3.5">
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className={cn("font-heading text-xl font-bold tabular-nums", v === null || v === 0 ? "text-muted-foreground" : v > 0 ? "text-primary" : "text-destructive")}>{fmtChange(v)}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </Section>
 
-      {held.length > 0 && (
-        <Section title="You hold this" icon={Wallet}>
+      {me && (
+        <Section
+          title="You hold this"
+          icon={Wallet}
+          action={
+            solWallets.length > 0 && chosen ? (
+              <Popover open={picking} onOpenChange={setPicking}>
+                <PopoverTrigger asChild>
+                  <button type="button" aria-label="Choose a wallet" className="inline-flex h-8 max-w-[14rem] items-center gap-2 border border-border px-2.5 text-sm font-bold transition-colors hover:border-primary/50 aria-expanded:border-primary/50">
+                    <WalletAvatar address={chosen.wallet} size={18} /> <span className="truncate">{walletLabel(chosen)}</span> <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-60 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+                  {solWallets.map((w) => (
+                    <button key={w.id} type="button" onClick={() => { setWalletId(w.id); setPicking(false); }} aria-pressed={w.id === chosen.id} className={cn("flex h-10 w-full items-center gap-2 px-3 text-left text-sm transition-colors hover:bg-secondary", w.id === chosen.id && "bg-secondary")}>
+                      <WalletAvatar address={w.wallet} size={20} />
+                      <span className="min-w-0 flex-1 truncate font-bold">{walletLabel(w)}</span>
+                      {w.id === chosen.id && <Check className="size-4 shrink-0 text-primary" aria-hidden />}
+                    </button>
+                  ))}
+                </PopoverContent>
+              </Popover>
+            ) : undefined
+          }
+        >
           <div className="px-4">
-            <PositionRows positions={held} now={now} />
+            {heldHere.length > 0 ? <PositionRows positions={heldHere} now={now} /> : <p className="py-4 text-sm text-muted-foreground">{chosen ? `${walletLabel(chosen)} doesn't hold ${t.symbol}.` : `You don't hold ${t.symbol} in a wallet you watch.`}</p>}
+          </div>
+          {/* Buying and selling are done from the wallet the person connects to sign, and approved there: nothing moves without their signature. */}
+          <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+            <button type="button" onClick={() => setSwap("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
+              Buy
+            </button>
+            <button type="button" onClick={() => setSwap("sell")} className="inline-flex h-9 items-center border border-destructive bg-destructive/10 px-5 text-sm font-bold text-destructive transition-colors hover:bg-destructive hover:text-white">
+              Sell
+            </button>
           </div>
         </Section>
       )}
 
-      {/* Trading from here is not built yet. It will need a connected wallet and the person's own approval of each trade; until then this says so rather than offering a button that does nothing. */}
-      <section aria-label="Trade" className="flex gap-3 border border-border bg-secondary p-4 opacity-60">
-        <div className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground">
-          <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-bold">Trade {t.symbol}</h2>
-            <Pill>Coming soon</Pill>
-          </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">Soon you will be able to trade from here with the wallet you connect. Every trade is approved by you in your wallet; nothing moves without your signature.</p>
-        </div>
-      </section>
-
+      <div className="grid items-start gap-6 lg:grid-cols-2">
       <Section title="Trade on" icon={ArrowLeftRight}>
         <ul className="flex flex-wrap gap-2 p-4">
           {trade.map((v) => (
@@ -263,6 +300,7 @@ export function TokenPanel({ mint }: { mint: string }) {
           ))}
         </ul>
       </Section>
+      </div>
     </div>
   );
 }
