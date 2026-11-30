@@ -16,7 +16,7 @@ export const USER_CLAIM_TEST_SOL_DISCRIMINATOR = new Uint8Array([223, 246, 146, 
 export function getUserClaimTestSolDiscriminatorBytes() { return fixEncoderSize(getBytesEncoder(), 8).encode(USER_CLAIM_TEST_SOL_DISCRIMINATOR); }
 
 export type UserClaimTestSolInstruction<TProgram extends string = typeof PAPER_TRADING_PROGRAM_ADDRESS, TAccountPayer extends string | AccountMeta<string> = string, TAccountTrader extends string | AccountMeta<string> = string, TAccountClaimRecord extends string | AccountMeta<string> = string, TAccountVault extends string | AccountMeta<string> = string, TAccountConfig extends string | AccountMeta<string> = string, TAccountInstructions extends string | AccountMeta<string> = "Sysvar1nstructions1111111111111111111111111", TAccountSystemProgram extends string | AccountMeta<string> = "11111111111111111111111111111111", TRemainingAccounts extends readonly AccountMeta<string>[] = []> =
-Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array> & InstructionWithAccounts<[TAccountPayer extends string ? WritableSignerAccount<TAccountPayer> & AccountSignerMeta<TAccountPayer> : TAccountPayer, TAccountTrader extends string ? WritableAccount<TAccountTrader> : TAccountTrader, TAccountClaimRecord extends string ? WritableAccount<TAccountClaimRecord> : TAccountClaimRecord, TAccountVault extends string ? WritableAccount<TAccountVault> : TAccountVault, TAccountConfig extends string ? ReadonlyAccount<TAccountConfig> : TAccountConfig, TAccountInstructions extends string ? ReadonlyAccount<TAccountInstructions> : TAccountInstructions, TAccountSystemProgram extends string ? ReadonlyAccount<TAccountSystemProgram> : TAccountSystemProgram, ...TRemainingAccounts]>;
+Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array> & InstructionWithAccounts<[TAccountPayer extends string ? WritableSignerAccount<TAccountPayer> & AccountSignerMeta<TAccountPayer> : TAccountPayer, TAccountTrader extends string ? WritableAccount<TAccountTrader> : TAccountTrader, TAccountClaimRecord extends string ? WritableAccount<TAccountClaimRecord> : TAccountClaimRecord, TAccountVault extends string ? WritableAccount<TAccountVault> : TAccountVault, TAccountConfig extends string ? WritableAccount<TAccountConfig> : TAccountConfig, TAccountInstructions extends string ? ReadonlyAccount<TAccountInstructions> : TAccountInstructions, TAccountSystemProgram extends string ? ReadonlyAccount<TAccountSystemProgram> : TAccountSystemProgram, ...TRemainingAccounts]>;
 
 export type UserClaimTestSolInstructionData = { discriminator: ReadonlyUint8Array; expiresAt: bigint;  };
 
@@ -41,6 +41,7 @@ trader: Address<TAccountTrader>;
 claimRecord?: Address<TAccountClaimRecord>;
 /** The vault: a plain account at a fixed address that the program alone can send from. Anyone can add to it by sending SOL there. */
 vault?: Address<TAccountVault>;
+/** Written to: the daily window of claims lives here. */
 config?: Address<TAccountConfig>;
 instructions?: Address<TAccountInstructions>;
 systemProgram?: Address<TAccountSystemProgram>;
@@ -52,7 +53,7 @@ export async function getUserClaimTestSolInstructionAsync<TAccountPayer extends 
 const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
 
  // Original accounts.
-const originalAccounts = { payer: { value: input.payer ?? null, isWritable: true }, trader: { value: input.trader ?? null, isWritable: true }, claimRecord: { value: input.claimRecord ?? null, isWritable: true }, vault: { value: input.vault ?? null, isWritable: true }, config: { value: input.config ?? null, isWritable: false }, instructions: { value: input.instructions ?? null, isWritable: false }, systemProgram: { value: input.systemProgram ?? null, isWritable: false } }
+const originalAccounts = { payer: { value: input.payer ?? null, isWritable: true }, trader: { value: input.trader ?? null, isWritable: true }, claimRecord: { value: input.claimRecord ?? null, isWritable: true }, vault: { value: input.vault ?? null, isWritable: true }, config: { value: input.config ?? null, isWritable: true }, instructions: { value: input.instructions ?? null, isWritable: false }, systemProgram: { value: input.systemProgram ?? null, isWritable: false } }
 const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
 
 
@@ -88,6 +89,7 @@ trader: Address<TAccountTrader>;
 claimRecord: Address<TAccountClaimRecord>;
 /** The vault: a plain account at a fixed address that the program alone can send from. Anyone can add to it by sending SOL there. */
 vault: Address<TAccountVault>;
+/** Written to: the daily window of claims lives here. */
 config: Address<TAccountConfig>;
 instructions?: Address<TAccountInstructions>;
 systemProgram?: Address<TAccountSystemProgram>;
@@ -99,7 +101,7 @@ export function getUserClaimTestSolInstruction<TAccountPayer extends string, TAc
 const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
 
  // Original accounts.
-const originalAccounts = { payer: { value: input.payer ?? null, isWritable: true }, trader: { value: input.trader ?? null, isWritable: true }, claimRecord: { value: input.claimRecord ?? null, isWritable: true }, vault: { value: input.vault ?? null, isWritable: true }, config: { value: input.config ?? null, isWritable: false }, instructions: { value: input.instructions ?? null, isWritable: false }, systemProgram: { value: input.systemProgram ?? null, isWritable: false } }
+const originalAccounts = { payer: { value: input.payer ?? null, isWritable: true }, trader: { value: input.trader ?? null, isWritable: true }, claimRecord: { value: input.claimRecord ?? null, isWritable: true }, vault: { value: input.vault ?? null, isWritable: true }, config: { value: input.config ?? null, isWritable: true }, instructions: { value: input.instructions ?? null, isWritable: false }, systemProgram: { value: input.systemProgram ?? null, isWritable: false } }
 const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
 
 
@@ -127,6 +129,7 @@ trader: TAccountMetas[1];
 claimRecord: TAccountMetas[2];
 /** The vault: a plain account at a fixed address that the program alone can send from. Anyone can add to it by sending SOL there. */
 vault: TAccountMetas[3];
+/** Written to: the daily window of claims lives here. */
 config: TAccountMetas[4];
 instructions: TAccountMetas[5];
 systemProgram: TAccountMetas[6];

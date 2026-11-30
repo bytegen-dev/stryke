@@ -6,7 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
-import { assertAccountExists, assertAccountsExist, combineCodec, decodeAccount, fetchEncodedAccount, fetchEncodedAccounts, fixDecoderSize, fixEncoderSize, getAddressDecoder, getAddressEncoder, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, getU8Decoder, getU8Encoder, transformEncoder, type Account, type Address, type EncodedAccount, type FetchAccountConfig, type FetchAccountsConfig, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type MaybeAccount, type MaybeEncodedAccount, type ReadonlyUint8Array } from '@solana/kit';
+import { assertAccountExists, assertAccountsExist, combineCodec, decodeAccount, fetchEncodedAccount, fetchEncodedAccounts, fixDecoderSize, fixEncoderSize, getAddressDecoder, getAddressEncoder, getBytesDecoder, getBytesEncoder, getI64Decoder, getI64Encoder, getStructDecoder, getStructEncoder, getU32Decoder, getU32Encoder, getU8Decoder, getU8Encoder, transformEncoder, type Account, type Address, type EncodedAccount, type FetchAccountConfig, type FetchAccountsConfig, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type MaybeAccount, type MaybeEncodedAccount, type ReadonlyUint8Array } from '@solana/kit';
 
 export const GLOBAL_CONFIG_DISCRIMINATOR = new Uint8Array([149, 8, 156, 202, 160, 252, 176, 217]);
 
@@ -16,22 +16,32 @@ export type GlobalConfig = { discriminator: ReadonlyUint8Array;
 /** May change the price signer. Set once, to the program's upgrade authority, when the config is created. */
 admin: Address; 
 /** The key whose ed25519 signature a trade's price must carry (the app's server holds the private half). */
-priceSigner: Address; bump: number; reserved: ReadonlyUint8Array;  };
+priceSigner: Address; bump: number; 
+/**
+ * When the current claim window started (seconds since 1970), and how many claims it holds. The window is a day: a claim past the daily limit is refused until it
+ * ends, so a stolen approval key or a crowd of accounts can empty the vault only so fast. (These took the first 12 of the old 64 reserved bytes: the size is the same.)
+ */
+claimsWindowStart: bigint; claimsInWindow: number; reserved: ReadonlyUint8Array;  };
 
 export type GlobalConfigArgs = { 
 /** May change the price signer. Set once, to the program's upgrade authority, when the config is created. */
 admin: Address; 
 /** The key whose ed25519 signature a trade's price must carry (the app's server holds the private half). */
-priceSigner: Address; bump: number; reserved: ReadonlyUint8Array;  };
+priceSigner: Address; bump: number; 
+/**
+ * When the current claim window started (seconds since 1970), and how many claims it holds. The window is a day: a claim past the daily limit is refused until it
+ * ends, so a stolen approval key or a crowd of accounts can empty the vault only so fast. (These took the first 12 of the old 64 reserved bytes: the size is the same.)
+ */
+claimsWindowStart: number | bigint; claimsInWindow: number; reserved: ReadonlyUint8Array;  };
 
 /** Gets the encoder for {@link GlobalConfigArgs} account data. */
 export function getGlobalConfigEncoder(): FixedSizeEncoder<GlobalConfigArgs> {
-    return transformEncoder(getStructEncoder([['discriminator', fixEncoderSize(getBytesEncoder(), 8)], ['admin', getAddressEncoder()], ['priceSigner', getAddressEncoder()], ['bump', getU8Encoder()], ['reserved', fixEncoderSize(getBytesEncoder(), 64)]]), (value) => ({ ...value, discriminator: GLOBAL_CONFIG_DISCRIMINATOR }));
+    return transformEncoder(getStructEncoder([['discriminator', fixEncoderSize(getBytesEncoder(), 8)], ['admin', getAddressEncoder()], ['priceSigner', getAddressEncoder()], ['bump', getU8Encoder()], ['claimsWindowStart', getI64Encoder()], ['claimsInWindow', getU32Encoder()], ['reserved', fixEncoderSize(getBytesEncoder(), 52)]]), (value) => ({ ...value, discriminator: GLOBAL_CONFIG_DISCRIMINATOR }));
 }
 
 /** Gets the decoder for {@link GlobalConfig} account data. */
 export function getGlobalConfigDecoder(): FixedSizeDecoder<GlobalConfig> {
-    return getStructDecoder([['discriminator', fixDecoderSize(getBytesDecoder(), 8)], ['admin', getAddressDecoder()], ['priceSigner', getAddressDecoder()], ['bump', getU8Decoder()], ['reserved', fixDecoderSize(getBytesDecoder(), 64)]]);
+    return getStructDecoder([['discriminator', fixDecoderSize(getBytesDecoder(), 8)], ['admin', getAddressDecoder()], ['priceSigner', getAddressDecoder()], ['bump', getU8Decoder()], ['claimsWindowStart', getI64Decoder()], ['claimsInWindow', getU32Decoder()], ['reserved', fixDecoderSize(getBytesDecoder(), 52)]]);
 }
 
 /** Gets the codec for {@link GlobalConfig} account data. */

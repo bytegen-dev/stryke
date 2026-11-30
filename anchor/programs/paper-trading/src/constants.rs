@@ -31,3 +31,11 @@ pub const CLAIM_SEED: &[u8] = b"claim";
 /// What one wallet may claim from the vault, once: 0.05 test SOL. It covers opening the paper account (about 0.0143 of rent) and thousands of trades.
 #[constant]
 pub const CLAIM_LAMPORTS: u64 = 50_000_000_u64;
+
+/// The most claims in one window, across everyone.
+#[constant]
+pub const DAILY_CLAIM_LIMIT: u32 = 50;
+
+/// How long a window of claims is, in seconds: a day.
+#[constant]
+pub const CLAIM_WINDOW_SECS: i64 = 86_400;

@@ -9,7 +9,7 @@ pub use {
     },
     litesvm::LiteSVM,
     paper_trading::{
-        constants::{CLAIM_LAMPORTS, CLAIM_SEED, GLOBAL_CONFIG_SEED, PAPER_ACCOUNT_SEED, STARTING_BALANCE_LAMPORTS, VAULT_SEED},
+        constants::{CLAIM_LAMPORTS, CLAIM_WINDOW_SECS, DAILY_CLAIM_LIMIT, CLAIM_SEED, GLOBAL_CONFIG_SEED, PAPER_ACCOUNT_SEED, STARTING_BALANCE_LAMPORTS, VAULT_SEED},
         quote::{claim_message, message, Quote, Side},
         state::{ClaimRecord, GlobalConfig, Lot, PaperAccount},
     },
@@ -38,6 +38,7 @@ pub const INSUFFICIENT_TOKENS: u32 = 6012;
 pub const TOO_MANY_LOTS: u32 = 6013;
 pub const DECIMALS_MISMATCH: u32 = 6015;
 pub const VAULT_TOO_LOW: u32 = 6016;
+pub const CLAIM_LIMIT_REACHED: u32 = 6017;
 // Anchor's own: a PDA that is not at its seeds.
 pub const CONSTRAINT_SEEDS: u32 = 2006;
 
@@ -300,4 +301,11 @@ pub fn withdraw_ix(admin: &Pubkey, lamports: u64) -> Instruction {
 pub fn claim_record(svm: &LiteSVM, trader: &Pubkey) -> ClaimRecord {
     let a = svm.get_account(&claim_pda(trader)).expect("claim record exists");
     ClaimRecord::try_deserialize(&mut a.data.as_slice()).unwrap()
+}
+
+/// Moves the chain's clock to `unix_timestamp`.
+pub fn set_time(svm: &mut LiteSVM, unix_timestamp: i64) {
+    let mut clock = svm.get_sysvar::<anchor_lang::solana_program::clock::Clock>();
+    clock.unix_timestamp = unix_timestamp;
+    svm.set_sysvar(&clock);
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAddressFor } from "../chain/chains.ts";
 import { hitRateLimit } from "../rateLimit.ts";
+import { isPaperTransaction } from "./paperTx.ts";
 import { accountFor } from "./auth.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -46,6 +47,7 @@ export async function proxySolanaRpc(request: Request, cluster: SolanaCluster = 
   // A signed transaction is passed on for devnet only (a wallet that signs without sending, such as a Privy one, needs somewhere to send it), a limited number a minute.
   if (body.method === "sendTransaction") {
     if (cluster !== "devnet") return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32600, message: "Unsupported Solana RPC request." } }, { status: 400, headers: NO_STORE });
+    if (typeof params[0] !== "string" || !isPaperTransaction(params[0])) return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32600, message: "Only paper trading transactions can be sent here." } }, { status: 400, headers: NO_STORE });
     const limit = await hitRateLimit(`rpc-send:${account.id}`, 60, 60);
     if (!limit.ok) return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32005, message: "Too many transactions. Try again in a moment." } }, { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.resetSeconds) } });
   }

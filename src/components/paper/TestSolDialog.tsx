@@ -12,7 +12,7 @@ import type { WalletSigner } from "@/lib/wallet/standard.ts";
 const FAUCET = "https://faucet.solana.com";
 const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
-type State = "available" | "claimed" | "empty" | "off";
+type State = "available" | "claimed" | "empty" | "limit" | "off" | "other";
 
 async function json<T>(res: Response, fallback: string): Promise<T> {
   const j = (await res.json().catch(() => null)) as (T & { error?: unknown }) | null;
@@ -123,7 +123,12 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
     setFaucet(true);
   }, [copy]);
 
-  const why = state === "claimed" ? `This wallet already had its ${sol} test SOL.` : state === "empty" ? `The test SOL Replay gives out is all taken for now.` : "";
+  const why =
+    state === "claimed" ? `This wallet already had its ${sol} test SOL.`
+    : state === "empty" ? "The test SOL Replay gives out is all taken for now."
+    : state === "limit" ? "Today's test SOL is all given out. Try again tomorrow."
+    : state === "other" ? "Replay gives test SOL to the wallet you signed in with, and this isn't it."
+    : "";
 
   return (
     <Modal open={open} onClose={onClose} title={enough ? "You have test SOL" : "Get test SOL"} className="sm:max-w-md">

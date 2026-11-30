@@ -338,6 +338,10 @@
         },
         {
           "name": "config",
+          "docs": [
+            "Written to: the daily window of claims lives here."
+          ],
+          "writable": true,
           "pda": {
             "seeds": [
               {
@@ -687,6 +691,16 @@
       "code": 6016,
       "name": "VaultTooLow",
       "msg": "The vault does not hold enough test SOL for that"
+    },
+    {
+      "code": 6017,
+      "name": "ClaimLimitReached",
+      "msg": "All of today's test SOL has been given out. Try again tomorrow"
+    },
+    {
+      "code": 6018,
+      "name": "InvalidRecipient",
+      "msg": "Test SOL cannot be sent to the vault itself"
     }
   ],
   "types": [
@@ -747,11 +761,23 @@
             "type": "u8"
           },
           {
+            "name": "claims_window_start",
+            "docs": [
+              "When the current claim window started (seconds since 1970), and how many claims it holds. The window is a day: a claim past the daily limit is refused until it",
+              "ends, so a stolen approval key or a crowd of accounts can empty the vault only so fast. (These took the first 12 of the old 64 reserved bytes: the size is the same.)"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "claims_in_window",
+            "type": "u32"
+          },
+          {
             "name": "_reserved",
             "type": {
               "array": [
                 "u8",
-                64
+                52
               ]
             }
           }
@@ -969,6 +995,22 @@
       "name": "CLAIM_SEED",
       "type": "bytes",
       "value": "[99, 108, 97, 105, 109]"
+    },
+    {
+      "name": "CLAIM_WINDOW_SECS",
+      "docs": [
+        "How long a window of claims is, in seconds: a day."
+      ],
+      "type": "i64",
+      "value": "86400"
+    },
+    {
+      "name": "DAILY_CLAIM_LIMIT",
+      "docs": [
+        "The most claims in one window, across everyone."
+      ],
+      "type": "u32",
+      "value": "50"
     },
     {
       "name": "GLOBAL_CONFIG_SEED",

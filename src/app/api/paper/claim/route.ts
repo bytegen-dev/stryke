@@ -1,29 +1,35 @@
 import { NextResponse } from "next/server";
 import { getAuthSecret } from "@/lib/auth/secret.ts";
 import { isSolanaAddress } from "@/lib/base58.ts";
-import { CLAIM_LAMPORTS, claimState, sendClaim } from "@/lib/paper/relayer.ts";
+import { CLAIM_LAMPORTS, claimState, sendClaim, type ClaimState } from "@/lib/paper/relayer.ts";
+import { hashSecret } from "@/lib/hash.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
-import { accountFor, siteDomain } from "@/lib/server/auth.ts";
+import { accountFor, callerIp, siteDomain } from "@/lib/server/auth.ts";
 import { getStores } from "@/lib/server/stores.ts";
 import { proveWallet } from "@/lib/watch/proof.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
 const SOL = Number(CLAIM_LAMPORTS) / 1e9;
 
-const WHY: Record<"claimed" | "empty" | "off", { status: number; error: string }> = {
+const WHY: Record<Exclude<ClaimState, "available">, { status: number; error: string }> = {
   claimed: { status: 409, error: "This wallet has already had its test SOL." },
   empty: { status: 503, error: "The test SOL is all given out for now. Use the public faucet instead." },
+  limit: { status: 503, error: "Today's test SOL is all given out. Try again tomorrow, or use the public faucet." },
+  other: { status: 403, error: "Replay gives test SOL to the wallet you signed in with. Use the public faucet for this one." },
   off: { status: 503, error: "Test SOL isn't available right now. Use the public faucet instead." },
 };
 
 /**
  * Whether a wallet can ask for test SOL: GET /api/paper/claim?wallet=<address>   ->   { state: "available" | "claimed" | "empty" | "off", sol }.
- * "off" is the server without its keys, "empty" the vault out of test SOL, and "claimed" a wallet that has had its share.
+ * "off" is the server without its keys, "empty" the vault out of test SOL, "limit" the day's claims all taken, "claimed" a wallet that has had its share, and "other" a
+ * wallet that is not the one the account signed in with (Replay gives test SOL to that one only, so one person cannot claim for many wallets).
  */
 export async function GET(request: Request) {
-  if (!(await accountFor(request))) return NextResponse.json({ error: "Sign in first." }, { status: 401, headers: NO_STORE });
+  const account = await accountFor(request);
+  if (!account) return NextResponse.json({ error: "Sign in first." }, { status: 401, headers: NO_STORE });
   const wallet = new URL(request.url).searchParams.get("wallet") ?? "";
   if (!isSolanaAddress(wallet)) return NextResponse.json({ error: "Connect a wallet first." }, { status: 400, headers: NO_STORE });
+  if (wallet !== account.wallet) return NextResponse.json({ state: "other", sol: SOL }, { headers: NO_STORE });
   try {
     return NextResponse.json({ state: await claimState(wallet), sol: SOL }, { headers: NO_STORE });
   } catch {
@@ -49,9 +55,14 @@ export async function POST(request: Request) {
   const limit = await hitRateLimit(`paper-claim:${account.id}`, 3, 86_400);
   if (!limit.ok) return NextResponse.json({ error: "You have asked for test SOL a few times today. Try again tomorrow, or use the public faucet." }, { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.resetSeconds) } });
 
+  // And a few a day from one address, for someone who makes many accounts.
+  const ipLimit = await hitRateLimit(`paper-claim-ip:${hashSecret(callerIp(request)).slice(0, 16)}`, 10, 86_400);
+  if (!ipLimit.ok) return NextResponse.json({ error: "Too many requests for test SOL from here today. Try again tomorrow, or use the public faucet." }, { status: 429, headers: { ...NO_STORE, "retry-after": String(ipLimit.resetSeconds) } });
+
   const body = (await request.json().catch(() => null)) as { message?: unknown; signature?: unknown } | null;
   const proof = await proveWallet({ message: body?.message, signature: body?.signature }, { accounts: getStores().accounts, secret, domain: siteDomain(request), now: Math.floor(Date.now() / 1000) }, "claim");
   if (!proof.ok) return NextResponse.json({ error: proof.error }, { status: proof.status, headers: NO_STORE });
+  if (proof.wallet !== account.wallet) return NextResponse.json({ error: WHY.other.error }, { status: WHY.other.status, headers: NO_STORE });
 
   try {
     const state = await claimState(proof.wallet);

@@ -29,7 +29,8 @@ pub struct UserClaimTestSol<'info> {
     /// The vault: a plain account at a fixed address that the program alone can send from. Anyone can add to it by sending SOL there.
     #[account(mut, seeds = [VAULT_SEED], bump)]
     pub vault: SystemAccount<'info>,
-    #[account(seeds = [GLOBAL_CONFIG_SEED], bump = config.bump)]
+    /// Written to: the daily window of claims lives here.
+    #[account(mut, seeds = [GLOBAL_CONFIG_SEED], bump = config.bump)]
     pub config: Account<'info, GlobalConfig>,
     /// CHECK: the instructions sysvar, fixed by its address. The server's approval is read from it.
     #[account(address = solana_instructions_sysvar::ID)]
@@ -40,6 +41,18 @@ pub struct UserClaimTestSol<'info> {
 pub fn handle_user_claim_test_sol(ctx: Context<UserClaimTestSol>, expires_at: i64) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     quote::verify_claim(&ctx.accounts.instructions.to_account_info(), ctx.program_id, &ctx.accounts.config.price_signer, &ctx.accounts.trader.key(), expires_at, now)?;
+
+    // Not to the vault itself: nothing would move, but a record would be made for it.
+    require_keys_neq!(ctx.accounts.trader.key(), ctx.accounts.vault.key(), PaperError::InvalidRecipient);
+
+    // The day's limit, over everyone. A window that has run its day starts again from now.
+    let config = &mut ctx.accounts.config;
+    if now.saturating_sub(config.claims_window_start) >= CLAIM_WINDOW_SECS {
+        config.claims_window_start = now;
+        config.claims_in_window = 0;
+    }
+    require!(config.claims_in_window < DAILY_CLAIM_LIMIT, PaperError::ClaimLimitReached);
+    config.claims_in_window += 1;
 
     // An account holding no data may not be left with less than the rent minimum (but nothing): the vault keeps that much.
     let keep = Rent::get()?.minimum_balance(0);

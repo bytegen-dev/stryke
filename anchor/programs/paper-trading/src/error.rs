@@ -36,4 +36,8 @@ pub enum PaperError {
     DecimalsMismatch,
     #[msg("The vault does not hold enough test SOL for that")]
     VaultTooLow,
+    #[msg("All of today's test SOL has been given out. Try again tomorrow")]
+    ClaimLimitReached,
+    #[msg("Test SOL cannot be sent to the vault itself")]
+    InvalidRecipient,
 }

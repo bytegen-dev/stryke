@@ -5,7 +5,9 @@ import { buildClaimMessage } from "./message.ts";
 import { PAPER_PROGRAM_ID, QUOTE_TTL_SECONDS } from "./program.ts";
 import { priceSigner } from "./signer.ts";
 import { getUserClaimTestSolInstructionAsync } from "./generated/instructions/userClaimTestSol";
+import { fetchMaybeGlobalConfig } from "./generated/accounts/globalConfig";
 import { findClaimRecordPda } from "./generated/pdas/claimRecord";
+import { findConfigPda } from "./generated/pdas/config";
 import { findVaultPda } from "./generated/pdas/vault";
 
 /** What one wallet gets, in lamports (the program's CLAIM_LAMPORTS): 0.05 test SOL. */
@@ -23,7 +25,11 @@ export async function relayer(): Promise<KeyPairSigner | null> {
 }
 
 /** What asking for test SOL can do right now for a wallet. */
-export type ClaimState = "available" | "claimed" | "empty" | "off";
+export type ClaimState = "available" | "claimed" | "empty" | "limit" | "off" | "other";
+
+/** The program's day: this many claims in this many seconds, over everyone (DAILY_CLAIM_LIMIT and CLAIM_WINDOW_SECS in the program). */
+const DAILY_CLAIM_LIMIT = 50;
+const CLAIM_WINDOW_SECONDS = 86_400;
 
 const rpc = () => createSolanaRpc(rpcEndpoint("devnet"));
 
@@ -33,12 +39,18 @@ export async function claimState(wallet: string): Promise<ClaimState> {
   const r = rpc();
   const [record] = await findClaimRecordPda({ trader: address(wallet) }, { programAddress });
   const [vault] = await findVaultPda({ programAddress });
-  const [info, balance, keep] = await Promise.all([
+  const [configAddress] = await findConfigPda({ programAddress });
+  const [info, balance, keep, config] = await Promise.all([
     r.getAccountInfo(record, { encoding: "base64", commitment: "confirmed" }).send(),
     r.getBalance(vault, { commitment: "confirmed" }).send(),
     r.getMinimumBalanceForRentExemption(0n).send(),
+    fetchMaybeGlobalConfig(r, configAddress, { commitment: "confirmed" }),
   ]);
   if (info.value) return "claimed";
+  if (config.exists) {
+    const now = Math.floor(Date.now() / 1000);
+    if (now - Number(config.data.claimsWindowStart) < CLAIM_WINDOW_SECONDS && config.data.claimsInWindow >= DAILY_CLAIM_LIMIT) return "limit";
+  }
   return balance.value >= CLAIM_LAMPORTS + keep ? "available" : "empty";
 }
 
