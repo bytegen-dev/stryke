@@ -403,7 +403,7 @@ function MenuItem({ onClick, disabled, why, className, children }: { onClick: ()
         <TooltipTrigger asChild>
           <span tabIndex={0} aria-label={why} className="block w-full cursor-not-allowed">{button}</span>
         </TooltipTrigger>
-        <TooltipContent side="top" className="z-[120]">{why}</TooltipContent>
+        <TooltipContent side="top" className="pointer-events-none z-[120]">{why}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );
