@@ -4,6 +4,7 @@
 pub mod constants;
 pub mod error;
 pub mod instructions;
+pub mod quote;
 pub mod state;
 
 use anchor_lang::prelude::*;
@@ -28,6 +29,16 @@ pub mod paper_trading {
 
     pub fn user_init_account(ctx: Context<UserInitAccount>) -> Result<()> {
         instructions::user_init_account::handle_user_init_account(ctx)
+    }
+
+    /// Buys `token_amount` (in the token's smallest unit) at the signed price. The ed25519 instruction with the price comes right before this one.
+    pub fn user_buy_token(ctx: Context<UserTrade>, token_amount: u64, quote: quote::Quote) -> Result<()> {
+        instructions::user_trade::handle_user_buy_token(ctx, token_amount, quote)
+    }
+
+    /// Sells `token_amount` at the signed price, using the oldest lots first.
+    pub fn user_sell_token(ctx: Context<UserTrade>, token_amount: u64, quote: quote::Quote) -> Result<()> {
+        instructions::user_trade::handle_user_sell_token(ctx, token_amount, quote)
     }
 
     pub fn user_reset_account(ctx: Context<UserResetAccount>) -> Result<()> {

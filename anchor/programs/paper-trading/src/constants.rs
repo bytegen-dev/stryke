@@ -13,3 +13,11 @@ pub const STARTING_BALANCE_LAMPORTS: u64 = 100_000_000_000_u64;
 /// The most open lots (one per buy) an account can hold. It keeps the account a fixed size, and keeps a sell's work (and compute) bounded.
 #[constant]
 pub const MAX_LOTS: u32 = 32;
+
+/// How far ahead a signed price may expire, in seconds. A longer one is refused, so a price signed carelessly cannot be kept and used much later.
+#[constant]
+pub const MAX_QUOTE_TTL_SECS: i64 = 300;
+
+/// The most decimals a token may have in a quote.
+#[constant]
+pub const MAX_DECIMALS: u8 = 18;

@@ -22,10 +22,13 @@ custom-panic = []
 
 [dependencies]
 anchor-lang = "1.2.2"
+# Reading the transaction's own instructions (the signed price), and the ed25519 program's address.
+solana-instructions-sysvar = "3"
+solana-sdk-ids = "3"
 
 [dev-dependencies]
 # Cargo.lock pins LiteSVM's Rust-1.89-compatible dependency graph.
-litesvm = "0.15.0"
+litesvm = { version = "0.16.0", features = ["precompiles"] }
 solana-message = "4"
 solana-transaction = "4"
 solana-signer = "3"
