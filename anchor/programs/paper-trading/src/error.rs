@@ -34,4 +34,6 @@ pub enum PaperError {
     MathOverflow,
     #[msg("This token is already held with a different number of decimals")]
     DecimalsMismatch,
+    #[msg("The vault does not hold enough test SOL for that")]
+    VaultTooLow,
 }

@@ -44,3 +44,14 @@ pub struct PaperAccount {
     #[max_len(MAX_LOTS)]
     pub lots: Vec<Lot>,
 }
+
+/// That a wallet has claimed its test SOL, at the `claim` + wallet seeds. Its existence is the limit: a second claim cannot create it again.
+#[account]
+#[derive(InitSpace)]
+pub struct ClaimRecord {
+    pub trader: Pubkey,
+    /// When, in seconds since 1970.
+    pub claimed_at: i64,
+    pub lamports: u64,
+    pub bump: u8,
+}

@@ -21,3 +21,13 @@ pub const MAX_QUOTE_TTL_SECS: i64 = 300;
 /// The most decimals a token may have in a quote.
 #[constant]
 pub const MAX_DECIMALS: u8 = 18;
+
+#[constant]
+pub const VAULT_SEED: &[u8] = b"vault";
+
+#[constant]
+pub const CLAIM_SEED: &[u8] = b"claim";
+
+/// What one wallet may claim from the vault, once: 0.05 test SOL. It covers opening the paper account (about 0.0143 of rent) and thousands of trades.
+#[constant]
+pub const CLAIM_LAMPORTS: u64 = 50_000_000_u64;

@@ -8,7 +8,9 @@
 
 export * from './adminInitConfig';
 export * from './adminSetPriceSigner';
+export * from './adminWithdrawVault';
 export * from './userBuyToken';
+export * from './userClaimTestSol';
 export * from './userInitAccount';
 export * from './userResetAccount';
 export * from './userSellToken';

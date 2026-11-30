@@ -111,6 +111,78 @@
       ]
     },
     {
+      "name": "admin_withdraw_vault",
+      "docs": [
+        "Takes `lamports` back out of the vault, to the admin."
+      ],
+      "discriminator": [
+        104,
+        13,
+        82,
+        172,
+        52,
+        229,
+        136,
+        35
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "lamports",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "user_buy_token",
       "docs": [
         "Buys `token_amount` (in the token's smallest unit) at the signed price. The ed25519 instruction with the price comes right before this one."
@@ -190,6 +262,111 @@
               "name": "Quote"
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "user_claim_test_sol",
+      "docs": [
+        "Gives the wallet its test SOL from the vault, once. The server's approval (an ed25519 instruction naming the wallet and `expires_at`) comes right before this one."
+      ],
+      "discriminator": [
+        223,
+        246,
+        146,
+        185,
+        184,
+        161,
+        2,
+        12
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "trader",
+          "docs": [
+            "The wallet that receives the test SOL, and that the approval names."
+          ],
+          "writable": true
+        },
+        {
+          "name": "claim_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  108,
+                  97,
+                  105,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "The vault: a plain account at a fixed address that the program alone can send from. Anyone can add to it by sending SOL there."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "expires_at",
+          "type": "i64"
         }
       ]
     },
@@ -371,6 +548,19 @@
   ],
   "accounts": [
     {
+      "name": "ClaimRecord",
+      "discriminator": [
+        57,
+        229,
+        0,
+        9,
+        65,
+        62,
+        96,
+        7
+      ]
+    },
+    {
       "name": "GlobalConfig",
       "discriminator": [
         149,
@@ -492,9 +682,44 @@
       "code": 6015,
       "name": "DecimalsMismatch",
       "msg": "This token is already held with a different number of decimals"
+    },
+    {
+      "code": 6016,
+      "name": "VaultTooLow",
+      "msg": "The vault does not hold enough test SOL for that"
     }
   ],
   "types": [
+    {
+      "name": "ClaimRecord",
+      "docs": [
+        "That a wallet has claimed its test SOL, at the `claim` + wallet seeds. Its existence is the limit: a second claim cannot create it again."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "claimed_at",
+            "docs": [
+              "When, in seconds since 1970."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "lamports",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
     {
       "name": "GlobalConfig",
       "docs": [
@@ -733,6 +958,19 @@
   ],
   "constants": [
     {
+      "name": "CLAIM_LAMPORTS",
+      "docs": [
+        "What one wallet may claim from the vault, once: 0.05 test SOL. It covers opening the paper account (about 0.0143 of rent) and thousands of trades."
+      ],
+      "type": "u64",
+      "value": "50000000"
+    },
+    {
+      "name": "CLAIM_SEED",
+      "type": "bytes",
+      "value": "[99, 108, 97, 105, 109]"
+    },
+    {
       "name": "GLOBAL_CONFIG_SEED",
       "type": "bytes",
       "value": "[99, 111, 110, 102, 105, 103]"
@@ -773,6 +1011,11 @@
       ],
       "type": "u64",
       "value": "100000000000"
+    },
+    {
+      "name": "VAULT_SEED",
+      "type": "bytes",
+      "value": "[118, 97, 117, 108, 116]"
     }
   ]
 }

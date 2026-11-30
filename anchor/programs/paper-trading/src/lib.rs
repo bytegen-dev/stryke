@@ -27,6 +27,16 @@ pub mod paper_trading {
         instructions::admin_set_price_signer::handle_admin_set_price_signer(ctx, price_signer)
     }
 
+    /// Takes `lamports` back out of the vault, to the admin.
+    pub fn admin_withdraw_vault(ctx: Context<AdminWithdrawVault>, lamports: u64) -> Result<()> {
+        instructions::admin_withdraw_vault::handle_admin_withdraw_vault(ctx, lamports)
+    }
+
+    /// Gives the wallet its test SOL from the vault, once. The server's approval (an ed25519 instruction naming the wallet and `expires_at`) comes right before this one.
+    pub fn user_claim_test_sol(ctx: Context<UserClaimTestSol>, expires_at: i64) -> Result<()> {
+        instructions::user_claim_test_sol::handle_user_claim_test_sol(ctx, expires_at)
+    }
+
     pub fn user_init_account(ctx: Context<UserInitAccount>) -> Result<()> {
         instructions::user_init_account::handle_user_init_account(ctx)
     }

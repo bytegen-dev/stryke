@@ -9,9 +9,9 @@ pub use {
     },
     litesvm::LiteSVM,
     paper_trading::{
-        constants::{GLOBAL_CONFIG_SEED, PAPER_ACCOUNT_SEED, STARTING_BALANCE_LAMPORTS},
-        quote::{message, Quote, Side},
-        state::{GlobalConfig, Lot, PaperAccount},
+        constants::{CLAIM_LAMPORTS, CLAIM_SEED, GLOBAL_CONFIG_SEED, PAPER_ACCOUNT_SEED, STARTING_BALANCE_LAMPORTS, VAULT_SEED},
+        quote::{claim_message, message, Quote, Side},
+        state::{ClaimRecord, GlobalConfig, Lot, PaperAccount},
     },
     solana_keypair::Keypair,
     solana_signer::Signer,
@@ -37,6 +37,7 @@ pub const INSUFFICIENT_BALANCE: u32 = 6011;
 pub const INSUFFICIENT_TOKENS: u32 = 6012;
 pub const TOO_MANY_LOTS: u32 = 6013;
 pub const DECIMALS_MISMATCH: u32 = 6015;
+pub const VAULT_TOO_LOW: u32 = 6016;
 // Anchor's own: a PDA that is not at its seeds.
 pub const CONSTRAINT_SEEDS: u32 = 2006;
 
@@ -235,4 +236,68 @@ pub fn signed_trade(svm: &LiteSVM, price_signer: &Keypair, trader: &Pubkey, side
 pub fn trade(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, side: Side, token_amount: u64, quote: Quote) -> Result<(), String> {
     let ixs = signed_trade(svm, price_signer, &trader.pubkey(), side, token_amount, quote);
     send_all(svm, &ixs, trader)
+}
+
+// ---- the vault and claims ----
+
+pub fn vault_pda() -> Pubkey {
+    Pubkey::find_program_address(&[VAULT_SEED], &paper_trading::id()).0
+}
+
+pub fn claim_pda(trader: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[CLAIM_SEED, trader.as_ref()], &paper_trading::id()).0
+}
+
+/// Puts test SOL in the vault, as anyone can: by sending it to the vault's address.
+pub fn fund_vault(svm: &mut LiteSVM, lamports: u64) {
+    svm.airdrop(&vault_pda(), lamports).unwrap();
+}
+
+pub fn vault_lamports(svm: &LiteSVM) -> u64 {
+    svm.get_account(&vault_pda()).map(|a| a.lamports).unwrap_or(0)
+}
+
+pub fn lamports_of(svm: &LiteSVM, key: &Pubkey) -> u64 {
+    svm.get_account(key).map(|a| a.lamports).unwrap_or(0)
+}
+
+/// The approval the server signs for one wallet's claim.
+pub fn claim_approval(signer: &Keypair, trader: &Pubkey, expires_at: i64) -> Instruction {
+    ed25519_ix(signer, &claim_message(&paper_trading::id(), trader, expires_at))
+}
+
+/// The claim instruction, paid for by `payer`.
+pub fn claim_ix(payer: &Pubkey, trader: &Pubkey, expires_at: i64) -> Instruction {
+    Instruction::new_with_bytes(
+        paper_trading::id(),
+        &paper_trading::instruction::UserClaimTestSol { expires_at }.data(),
+        paper_trading::accounts::UserClaimTestSol {
+            payer: *payer,
+            trader: *trader,
+            claim_record: claim_pda(trader),
+            vault: vault_pda(),
+            config: config_pda(),
+            instructions: solana_instructions_sysvar::ID,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    )
+}
+
+/// An approved claim: the server's approval, then the claim. `relayer` pays; the wallet signs nothing.
+pub fn claim(svm: &mut LiteSVM, approver: &Keypair, relayer: &Keypair, trader: &Pubkey, expires_at: i64) -> Result<(), String> {
+    send_all(svm, &[claim_approval(approver, trader, expires_at), claim_ix(&relayer.pubkey(), trader, expires_at)], relayer)
+}
+
+pub fn withdraw_ix(admin: &Pubkey, lamports: u64) -> Instruction {
+    Instruction::new_with_bytes(
+        paper_trading::id(),
+        &paper_trading::instruction::AdminWithdrawVault { lamports }.data(),
+        paper_trading::accounts::AdminWithdrawVault { admin: *admin, config: config_pda(), vault: vault_pda(), system_program: system_program::ID }.to_account_metas(None),
+    )
+}
+
+pub fn claim_record(svm: &LiteSVM, trader: &Pubkey) -> ClaimRecord {
+    let a = svm.get_account(&claim_pda(trader)).expect("claim record exists");
+    ClaimRecord::try_deserialize(&mut a.data.as_slice()).unwrap()
 }

@@ -6,5 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from './claimRecord';
 export * from './config';
 export * from './paperAccount';
+export * from './vault';

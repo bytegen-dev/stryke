@@ -63,14 +63,9 @@ pub struct Trade<'a> {
     pub now: i64,
 }
 
-/// Checks the ed25519 instruction right before this one: it holds one signature, by `price_signer`, over exactly the message for this trade; and the quote has not
-/// expired and does not run too long.
-pub fn verify(instructions: &AccountInfo, trade: &Trade, quote: &Quote) -> Result<()> {
-    let Trade { program_id, price_signer, trader, side, trade_number, now } = *trade;
-    require!(quote.price_lamports > 0 && quote.decimals <= MAX_DECIMALS, PaperError::InvalidQuote);
-    require!(now <= quote.expires_at, PaperError::QuoteExpired);
-    require!(quote.expires_at <= now.saturating_add(MAX_QUOTE_TTL_SECS), PaperError::QuoteTooLong);
-
+/// Checks that the instruction right before this one is the ed25519 program's, holding one signature by `signer` over exactly `expected`, with the signature, key and
+/// message all inside that instruction. (The ed25519 program itself fails the transaction if the signature is wrong; this checks it says what this instruction needs.)
+fn verify_signed(instructions: &AccountInfo, signer: &Pubkey, expected: &[u8]) -> Result<()> {
     let current = load_current_index_checked(instructions)? as usize;
     require!(current >= 1, PaperError::QuoteMissing);
     let ix = load_instruction_at_checked(current - 1, instructions).map_err(|_| error!(PaperError::QuoteMissing))?;
@@ -86,11 +81,42 @@ pub fn verify(instructions: &AccountInfo, trade: &Trade, quote: &Quote) -> Resul
     let _ = signature_at;
 
     let key = d.get(key_at as usize..key_at as usize + 32).ok_or(PaperError::QuoteMalformed)?;
-    require!(key == price_signer.as_ref(), PaperError::QuoteWrongSigner);
+    require!(key == signer.as_ref(), PaperError::QuoteWrongSigner);
 
     let signed = d.get(message_at..message_at.saturating_add(message_len)).ok_or(PaperError::QuoteMalformed)?;
-    require!(signed == message(program_id, trader, side, quote, trade_number).as_slice(), PaperError::QuoteMismatch);
+    require!(signed == expected, PaperError::QuoteMismatch);
     Ok(())
+}
+
+/// Checks the ed25519 instruction right before this one: it holds one signature, by `price_signer`, over exactly the message for this trade; and the quote has not
+/// expired and does not run too long.
+pub fn verify(instructions: &AccountInfo, trade: &Trade, quote: &Quote) -> Result<()> {
+    let Trade { program_id, price_signer, trader, side, trade_number, now } = *trade;
+    require!(quote.price_lamports > 0 && quote.decimals <= MAX_DECIMALS, PaperError::InvalidQuote);
+    require!(now <= quote.expires_at, PaperError::QuoteExpired);
+    require!(quote.expires_at <= now.saturating_add(MAX_QUOTE_TTL_SECS), PaperError::QuoteTooLong);
+    verify_signed(instructions, price_signer, &message(program_id, trader, side, quote, trade_number))
+}
+
+const CLAIM_DOMAIN: &[u8] = b"replay-paper-claim-v1";
+/// Domain tag, program, wallet, expiry.
+pub const CLAIM_MESSAGE_LEN: usize = 21 + 32 + 32 + 8;
+
+/// The exact bytes the server signs to approve one wallet's claim of test SOL. A different tag and length from a trade's price, so one can never stand in for the other.
+pub fn claim_message(program_id: &Pubkey, trader: &Pubkey, expires_at: i64) -> Vec<u8> {
+    let mut m = Vec::with_capacity(CLAIM_MESSAGE_LEN);
+    m.extend_from_slice(CLAIM_DOMAIN);
+    m.extend_from_slice(program_id.as_ref());
+    m.extend_from_slice(trader.as_ref());
+    m.extend_from_slice(&expires_at.to_le_bytes());
+    m
+}
+
+/// Checks the signed approval right before this instruction names this wallet, comes from `signer`, and is fresh.
+pub fn verify_claim(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pubkey, trader: &Pubkey, expires_at: i64, now: i64) -> Result<()> {
+    require!(now <= expires_at, PaperError::QuoteExpired);
+    require!(expires_at <= now.saturating_add(MAX_QUOTE_TTL_SECS), PaperError::QuoteTooLong);
+    verify_signed(instructions, signer, &claim_message(program_id, trader, expires_at))
 }
 
 #[cfg(test)]
@@ -106,6 +132,17 @@ mod tests {
         let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(hex, EXPECTED_HEX);
     }
+
+    /// The server builds these bytes in TypeScript too (src/lib/paper/message.ts), tested against the same hex.
+    #[test]
+    fn the_claim_message_is_laid_out_as_the_server_builds_it() {
+        let m = claim_message(&crate::id(), &Pubkey::new_from_array([1; 32]), 1_700_000_000);
+        assert_eq!(m.len(), CLAIM_MESSAGE_LEN);
+        let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hex, CLAIM_EXPECTED_HEX);
+    }
+
+    pub const CLAIM_EXPECTED_HEX: &str = "7265706c61792d70617065722d636c61696d2d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010100f1536500000000";
 
     pub const EXPECTED_HEX: &str = "7265706c61792d70617065722d71756f74652d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101010202020202020202020202020202020202020202020202020202020202020202000615cd5b0700000000070000000000000000f1536500000000";
 }
