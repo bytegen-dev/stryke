@@ -1,13 +1,15 @@
 import { shortMint } from "../format.ts";
 import type { TokenInfo } from "../tokens/info.ts";
 import { isMint } from "../tokens/search.ts";
+import { cleanProposal, type PaperProposal } from "./paperTrade.ts";
 import { tradeHistory } from "../watch/history.ts";
 import { toPublic } from "../watch/public.ts";
 import type { StoredAlert, Watch } from "../watch/types.ts";
 
 /**
- * What the CoTrader can look at. Every tool only reads what the app has already stored for the signed-in account: there is no tool that trades, moves anything, changes a
- * rule or touches another account. Tool results are plain JSON text, kept short.
+ * What the CoTrader can look at. Every tool only reads what the app has already stored for the signed-in account: none trades, moves anything, changes a rule or touches
+ * another account. The one that looks like an exception, `propose_paper_trade`, places nothing either: it suggests a practice trade, which the person is shown in the chat
+ * and has to approve in their own wallet. Tool results are plain JSON text, kept short.
  */
 
 export interface TokenName {
@@ -23,6 +25,8 @@ export interface ToolContext {
   names: (mints: string[]) => Promise<Record<string, TokenName>>;
   /** What the market data knows of one token, for an analysis. Missing where there is no source. */
   token?: (mint: string) => Promise<TokenInfo | null>;
+  /** Takes a paper trade proposal to show the person. Returns false when it cannot take another (too many in one reply). Missing where proposals cannot be shown. */
+  propose?: (proposal: PaperProposal) => boolean;
 }
 
 export interface ToolDefinition {
@@ -60,6 +64,21 @@ export const TOOLS: ToolDefinition[] = [
     input_schema: { type: "object", properties: { mint: { type: "string", description: "The token's address." } }, additionalProperties: false, required: ["mint"] },
   },
 ];
+
+TOOLS.push({
+  name: "propose_paper_trade",
+  description: "Suggests one paper (practice) trade for the person to review. It places nothing: the person is shown it in the chat and must approve it in their own wallet, at the price of that moment. Use it only when the person asks you to make a paper trade or says yes to your offer of one, with the token and the amount they want (ask if they have not said). Never for real money.",
+  input_schema: {
+    type: "object",
+    properties: {
+      side: { type: "string", enum: ["buy", "sell"], description: "buy or sell." },
+      mint: { type: "string", description: "The token's address." },
+      amount: { type: "string", description: 'For a buy: the paper SOL to spend, for example "5". For a sell: how many whole tokens to sell, or "all".' },
+    },
+    additionalProperties: false,
+    required: ["side", "mint", "amount"],
+  },
+});
 
 const MAX_RESULT_CHARS = 9000;
 const iso = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000).toISOString() : null);
@@ -145,6 +164,15 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         age_days: age,
         your_positions: mine,
       };
+    }
+    if (name === "propose_paper_trade") {
+      if (!ctx.propose) return { error: "Paper trades cannot be suggested here." };
+      const mint = typeof args.mint === "string" ? args.mint.trim() : "";
+      const known = isMint(mint) ? (await ctx.names([mint]).catch(() => ({}) as Record<string, TokenName>))[mint] : undefined;
+      const cleaned = cleanProposal(args, known);
+      if (!cleaned.ok) return { error: cleaned.error };
+      if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
+      return { suggested: true, note: "The person is being shown this to review. Nothing has been placed: they approve it in their own wallet, and you cannot see whether they do. Say it is ready for them to review, and do not say it was placed." };
     }
     return { error: `There is no tool called ${name}.` };
   };

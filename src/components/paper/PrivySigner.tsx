@@ -12,11 +12,11 @@ import { sendSignedPaperTx } from "@/lib/paper/send.ts";
  * which is also what lets a local chain stand in for devnet. It draws nothing. Mounted inside PrivyProvider, and only when Privy is set up.
  */
 export function PrivySigner() {
-  const { authenticated, user } = usePrivy();
+  const { authenticated, user, ready: privyReady } = usePrivy();
   const { wallets, ready } = useWallets();
   const { signMessage } = useSignMessage();
   const { signTransaction } = useSignTransaction();
-  const { setReplayWallet } = useSigningWallet();
+  const { setReplayWallet, setReplayChecked } = useSigningWallet();
 
   // The login's own embedded Solana wallet: a connected list can also hold external wallets, so it is matched to what this login owns.
   const embedded = useMemo(() => {
@@ -54,6 +54,12 @@ export function PrivySigner() {
     });
     return () => setReplayWallet(null);
   }, [address, setReplayWallet]);
+
+  // Known once Privy has started and, for someone logged in, has said which wallets they have: before that, "no Replay wallet" would only be a guess.
+  const checked = privyReady && (!authenticated || (ready && !!user));
+  useEffect(() => {
+    setReplayChecked(checked);
+  }, [checked, address, setReplayChecked]);
 
   return null;
 }

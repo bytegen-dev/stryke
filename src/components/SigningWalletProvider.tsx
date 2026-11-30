@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { privyEnabled } from "@/lib/privy/client.ts";
 import type { WalletOption, WalletSigner } from "@/lib/wallet/standard.ts";
 
 interface Ctx {
@@ -18,9 +19,12 @@ interface Ctx {
   disconnect: () => void;
   /** For the Privy bridge: the Replay wallet as a signer (null when there is none). */
   setReplayWallet: (signer: WalletSigner | null) => void;
+  /** Whether it is known yet if there is a Replay wallet. On a reload Privy takes a moment to say, and until then "no wallet" would be a guess. Always true where Privy is not set up. */
+  replayChecked: boolean;
+  setReplayChecked: (checked: boolean) => void;
 }
 
-const SigningWalletContext = createContext<Ctx>({ signer: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, disconnect: () => {}, setReplayWallet: () => {} });
+const SigningWalletContext = createContext<Ctx>({ signer: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, disconnect: () => {}, setReplayWallet: () => {}, replayChecked: true, setReplayChecked: () => {} });
 export const useSigningWallet = () => useContext(SigningWalletContext);
 
 /**
@@ -31,6 +35,7 @@ export const useSigningWallet = () => useContext(SigningWalletContext);
 export function SigningWalletProvider({ children }: { children: React.ReactNode }) {
   const [chosen, setChosen] = useState<WalletSigner | null>(null);
   const [replay, setReplay] = useState<WalletSigner | null>(null);
+  const [replayChecked, setReplayChecked] = useState(() => !privyEnabled());
 
   const connect = useCallback(async (option: WalletOption) => {
     const s = await option.connectSigner();
@@ -41,8 +46,8 @@ export function SigningWalletProvider({ children }: { children: React.ReactNode 
   const setReplayWallet = useCallback((s: WalletSigner | null) => setReplay((prev) => (prev?.address === s?.address ? (s ? prev : null) : s)), []);
 
   const value = useMemo<Ctx>(
-    () => ({ signer: chosen, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, connect, disconnect, setReplayWallet }),
-    [chosen, replay, connect, disconnect, setReplayWallet],
+    () => ({ signer: chosen, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, connect, disconnect, setReplayWallet, replayChecked, setReplayChecked }),
+    [chosen, replay, connect, disconnect, setReplayWallet, replayChecked],
   );
   return <SigningWalletContext.Provider value={value}>{children}</SigningWalletContext.Provider>;
 }

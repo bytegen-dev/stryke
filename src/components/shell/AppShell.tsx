@@ -23,6 +23,7 @@ import { shortMint } from "@/lib/format.ts";
 import { DOCS, REPO_URL } from "@/lib/links.ts";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 import { cn } from "@/lib/utils";
+import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
 
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
 const PAGES: { href: string; label: string; Icon: IconComponent; motion: string }[] = [
@@ -580,6 +581,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       </div>
 
       <AgentChat />
+      <PaperTradeHost />
       <ToastHost />
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} initialQuery={searchQuery} />
       <WelcomeDialog open={welcome} onClose={closeWelcome} onAutoOpen={openWelcome} />

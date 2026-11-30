@@ -14,7 +14,7 @@ import { getStores } from "@/lib/server/stores.ts";
 const NO_STORE = { "cache-control": "no-store" };
 
 /**
- * Asks a CoTrader something. `POST { "agentId": "...", "messages": [{ "role": "user", "content": "..." }] }` -> `{ reply, looked, left }`.
+ * Asks a CoTrader something. `POST { "agentId": "...", "messages": [{ "role": "user", "content": "..." }] }` -> `{ reply, looked, proposals, left }` (`proposals`: paper trades it suggested, to be reviewed and approved by the person: it places nothing).
  * The answer comes from the person's own model account when they have connected one (no daily limit, their provider bills them), else from the shared one (a daily limit).
  * An error that can be fixed by connecting an account carries `setup`: "connect" (nothing is behind the chat), "reconnect" (their own account was not accepted) or "model" (their provider no longer has the model they chose).
  * 401 not signed in, 400 nothing to answer, 404 no such CoTrader, 409 it is in sleep mode, 429 today's messages are used up, 503 the model is not set up, is busy or could not be reached.
@@ -64,10 +64,10 @@ export async function POST(request: Request) {
       const now = Date.now();
       await agent.addMessages(account.id, me.id, [
         { role: "user", content: said.content, ...(said.replyTo ? { replyTo: said.replyTo } : {}), at: now },
-        { role: "assistant", content: result.reply, looked: result.looked, at: now + 1 },
+        { role: "assistant", content: result.reply, looked: result.looked, ...(result.proposals.length ? { proposals: result.proposals } : {}), at: now + 1 },
       ]).catch((e) => console.error("agent chat not saved:", e instanceof Error ? e.message : e));
     }
-    return NextResponse.json({ reply: result.reply, looked: result.looked, ...left }, { headers: NO_STORE });
+    return NextResponse.json({ reply: result.reply, looked: result.looked, proposals: result.proposals, ...left }, { headers: NO_STORE });
   } catch (e) {
     const status = e instanceof ProviderError ? e.status : 0;
     // For whoever runs the server: what went wrong, in the provider's words. (Nothing the person wrote and no key is in it.)

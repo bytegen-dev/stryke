@@ -37,11 +37,17 @@ const chip = "h-8 border border-border px-3 text-xs font-bold text-muted-foregro
  * Buying or selling in the paper account: the same steps as a real trade (choose the token, how much, see what it would give, approve in your wallet), at the market's real
  * price, with practice SOL. The price is signed by the server for this one trade; the program on the test network checks it.
  */
-export function PaperTradeDialog({ side, open, onClose, onDone, account, trader, signer, initial }: { side: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null) => void; account: PaperAccountView; trader: string; signer: WalletSigner; /** A token to start with (the trending card's). */ initial?: Chosen | null }) {
+export function PaperTradeDialog({ side, open, onClose, onDone, account, trader, signer, initial, initialAmount }: { side: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null) => void; account: PaperAccountView; trader: string; signer: WalletSigner; /** A token to start with (the trending card's, or a CoTrader's suggestion). */ initial?: Chosen | null; /** An amount to start with: paper SOL for a buy; for a sell, whole tokens, or "all". */ initialAmount?: string }) {
   const [chosen, setChosen] = useState<Chosen | null>(initial ?? null);
   const [text, setText] = useState(initial ? initial.symbol || initial.name : "");
   const [hits, setHits] = useState<TokenHit[]>([]);
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(() => {
+    if (!initialAmount) return "";
+    if (initialAmount !== "all") return initialAmount;
+    // "All" of what is held of that token.
+    const lots = account.lots.filter((l) => l.mint === initial?.mint);
+    return lots.length ? rawToText(lots.reduce((n, l) => n + l.tokenAmount, 0n), lots[0].decimals) : "";
+  });
   const [price, setPrice] = useState<SignedPrice | null>(null);
   const [problem, setProblem] = useState<{ mint: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);

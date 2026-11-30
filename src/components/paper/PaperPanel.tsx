@@ -15,6 +15,7 @@ import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { PaperSkeleton } from "@/components/skeletons";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { devnetSol, readPaperAccount, waitForChange } from "@/lib/paper/account";
+import { PAPER_CHANGED_EVENT } from "@/lib/paper/events.ts";
 import { MIN_SOL_TO_OPEN, MIN_SOL_TO_TRADE, paperError } from "@/lib/paper/messages.ts";
 import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/positions.ts";
 import { LAMPORTS_PER_SOL, STARTING_BALANCE_LAMPORTS } from "@/lib/paper/program.ts";
@@ -37,7 +38,7 @@ interface Read {
 
 /** The Paper trading screen: connect a wallet, open a paper account with practice SOL, and buy and sell at real prices without risking anything. */
 export function PaperPanel() {
-  const { paperSigner: signer, isReplayWallet, hasReplayWallet, disconnect } = useSigningWallet();
+  const { paperSigner: signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked } = useSigningWallet();
   const fmt = useMoney();
   const ratesSolUsd = useNativeUsd()("SOL");
   const [read, setRead] = useState<Read | null>(null);
@@ -99,6 +100,13 @@ export function PaperPanel() {
   const result = balance + inPositions - START_SOL;
 
   /** Sends one transaction on the test network and waits for the account to show it. */
+  // A paper trade made from a CoTrader's suggestion, or an account opened, somewhere other than this screen.
+  useEffect(() => {
+    const again = () => setTries((t) => t + 1);
+    window.addEventListener(PAPER_CHANGED_EVENT, again);
+    return () => window.removeEventListener(PAPER_CHANGED_EVENT, again);
+  }, []);
+
   /** After a transaction: the account as it is now, and the wallet's test SOL again (rent and fees have come out of it). */
   const refresh = useCallback(
     async (next: PaperAccountView | null, keep?: PaperAccountView | null) => {
@@ -130,6 +138,8 @@ export function PaperPanel() {
     [signer, refresh],
   );
 
+  // Not "connect a wallet" until it is known that there is none to use: on a reload the Replay wallet is found a moment after the page.
+  if (!signer && !replayChecked) return <PaperSkeleton />;
   if (!signer || choosing) {
     return (
       <Section title="Paper account" icon={FlaskConical}>

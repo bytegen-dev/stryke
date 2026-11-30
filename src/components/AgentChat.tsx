@@ -20,6 +20,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, type Edge, type Rect, type Stored, type Viewport } from "@/lib/agent/windows.ts";
 import { motionReduced } from "@/lib/settings.ts";
 import { cn } from "@/lib/utils";
+import { ProposalCard } from "@/components/paper/ProposalCard";
+import type { PaperProposal } from "@/lib/agent/paperTrade.ts";
 
 /** The event that opens the chat from anywhere (the Agent screen, search). */
 export const AGENT_EVENT = "replay:agent";
@@ -111,6 +113,8 @@ export interface Turn {
   content: string;
   /** What it looked at to answer, for a small line under the answer. */
   looked?: string[];
+  /** Paper trades it suggested, shown under the answer with a button to review each. */
+  proposals?: PaperProposal[];
   failed?: boolean;
   /** When the answer arrived (ms), so it can be typed in from the right place. */
   at?: number;
@@ -235,10 +239,10 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setBusy(true);
     try {
       const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
-      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; left?: number; error?: string; setup?: string };
+      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; proposals?: PaperProposal[]; left?: number; error?: string; setup?: string };
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
-        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, at: clock() }]);
+        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, ...(j.proposals?.length ? { proposals: j.proposals } : {}), at: clock() }]);
         onReply?.(j.reply);
       }
       else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" || j.setup === "model" ? j.setup : undefined }]);
@@ -290,6 +294,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
                   </button>
                 </div>
               )}
+              {t.proposals?.map((p) => <ProposalCard key={`${p.side}-${p.mint}-${p.amount}`} proposal={p} />)}
               {t.setup && onSetup && (
                 <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
                   {t.setup === "connect" ? "Connect OpenRouter" : t.setup === "model" ? "Choose another model" : "Reconnect your account"}
