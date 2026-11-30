@@ -4,8 +4,8 @@ import { safeEqual } from "@/lib/server/safeEqual.ts";
 
 export const maxDuration = 60;
 
-/** Stop starting new checks after this long, so the run ends before the platform's limit. */
-const BUDGET_MS = 45_000;
+/** Stop starting new checks after this long, so the run ends before the platform's limit, and before an outside scheduler on a free plan (cron-job.org waits about 30 seconds) gives up on the answer. */
+const BUDGET_MS = 25_000;
 
 /**
  * The scheduler: checks the watched wallets that are due, whether or not anyone has the page open, so price-driven rules (a stop, a trim level, a give-back) alert

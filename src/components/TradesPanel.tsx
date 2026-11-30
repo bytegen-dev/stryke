@@ -34,6 +34,7 @@ import type { PublicWatch } from "@/lib/watch/public.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import type { ChainId } from "@/lib/chain/chains.ts";
 import { enrich, applyPositions, applyHistory, deadCount, dustCount, hiddenCount, positionKey, DEFAULT_TRADES_VIEW, parseTradesView, tradesActiveCount, type TradesView } from "@/lib/watch/tradesView.ts";
+import { SYNCED_EVENT } from "@/lib/watch/stale.ts";
 
 /** How many trades or positions a list shows at a time. */
 const PAGE = 50;
@@ -115,9 +116,13 @@ export function TradesPanel() {
     if (!signedIn) return;
     const first = setTimeout(() => void load(), 0);
     const timer = setInterval(() => document.visibilityState === "visible" && void load(), 60_000);
+    // The sync on opening the app has finished: read what it stored.
+    const synced = () => void load();
+    window.addEventListener(SYNCED_EVENT, synced);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
+      window.removeEventListener(SYNCED_EVENT, synced);
     };
   }, [signedIn, load]);
 

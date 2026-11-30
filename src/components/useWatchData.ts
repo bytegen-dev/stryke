@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { PublicWatch } from "@/lib/watch/public.ts";
+import { SYNCED_EVENT } from "@/lib/watch/stale.ts";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 
 export interface WatchData {
@@ -34,9 +35,13 @@ export function useWatchData(enabled: boolean): { data: WatchData | null; now: n
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void reload();
     }, 60_000);
+    // The sync on opening the app has finished: read what it stored.
+    const synced = () => void reload();
+    window.addEventListener(SYNCED_EVENT, synced);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
+      window.removeEventListener(SYNCED_EVENT, synced);
     };
   }, [enabled, reload]);
 
