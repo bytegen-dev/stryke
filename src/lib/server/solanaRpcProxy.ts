@@ -37,9 +37,11 @@ export async function proxySolanaRpc(request: Request, cluster: SolanaCluster = 
   }
 
   const apiKey = process.env.HELIUS_API_KEY;
-  const endpoint = apiKey
-    ? `https://${cluster}.helius-rpc.com/?api-key=${encodeURIComponent(apiKey)}`
-    : `https://api.${cluster === "devnet" ? "devnet" : "mainnet-beta"}.solana.com`;
+  // PAPER_RPC_URL points the paper trading (devnet) route at another chain, such as a local validator for trying the whole thing before it is deployed.
+  const override = cluster === "devnet" ? process.env.PAPER_RPC_URL : undefined;
+  const endpoint =
+    override ||
+    (apiKey ? `https://${cluster}.helius-rpc.com/?api-key=${encodeURIComponent(apiKey)}` : `https://api.${cluster === "devnet" ? "devnet" : "mainnet-beta"}.solana.com`);
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",

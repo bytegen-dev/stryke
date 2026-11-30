@@ -76,6 +76,8 @@ Devnet has no real markets, so a trade's price comes from outside: `POST /api/pa
 
 The TypeScript client is generated from the program's IDL (`pnpm paper:client`) and committed under `src/lib/paper/generated`. The program's own tests run with `cargo test` in `anchor/`.
 
+To try it before anything is deployed, run `solana-test-validator`, deploy the program to it, make a price signer with `pnpm paper:key`, and run `scripts/paper-local.ts` with bun (`setup` once, then `e2e`): it builds every transaction with the app's own code, signs them as a wallet would, and checks the trade, the replay and the ways a price can be wrong against a real validator. To use the screen against that chain, start the app with `PAPER_RPC_URL=http://127.0.0.1:8899` and the same `PAPER_PRICE_SIGNER_SEED`.
+
 ### Data
 
 Postgres. Production needs a [Neon](https://neon.tech) `DATABASE_URL`. In development without one, a local Postgres ([PGlite](https://pglite.dev)) keeps its data in `.data/postgres`, so it survives restarts, and a folder that will not open is set aside and replaced. Tests use memory.

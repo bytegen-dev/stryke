@@ -18,6 +18,7 @@ import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/p
 import { LAMPORTS_PER_SOL, STARTING_BALANCE_LAMPORTS } from "@/lib/paper/program.ts";
 import { PAPER_CHAIN, buildInitAccountTx, buildResetTx } from "@/lib/paper/tx";
 import { shortMint } from "@/lib/format.ts";
+import { WSOL } from "@/lib/wallet/swap.ts";
 
 const START_SOL = Number(STARTING_BALANCE_LAMPORTS) / LAMPORTS_PER_SOL;
 const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
@@ -35,7 +36,7 @@ interface Read {
 export function PaperPanel() {
   const { signer, disconnect } = useSigningWallet();
   const fmt = useMoney();
-  const solUsd = useNativeUsd()("SOL");
+  const ratesSolUsd = useNativeUsd()("SOL");
   const [read, setRead] = useState<Read | null>(null);
   const [tries, setTries] = useState(0);
   const [dialog, setDialog] = useState<"buy" | "sell" | "reset" | null>(null);
@@ -64,9 +65,11 @@ export function PaperPanel() {
 
   const account = read?.owner === owner ? read?.account ?? null : null;
   const mints = useMemo(() => [...new Set((account?.lots ?? []).map((l) => l.mint))], [account]);
-  const briefs = useTokenBriefs(mints);
+  const briefs = useTokenBriefs([...mints, WSOL]);
+  // Positions are valued with the same SOL price the server prices trades with (DexScreener's), so a position does not open already up or down by the gap between two sources.
+  const solUsd = briefs[WSOL]?.priceUsd ?? ratesSolUsd;
   const positions = useMemo(() => paperPositions(account?.lots ?? [], (m) => priceInSol(briefs[m]?.priceUsd, solUsd)), [account, briefs, solUsd]);
-  const pricing = mints.length > 0 && mints.some((m) => !briefs[m]) && Object.keys(briefs).length === 0;
+  const pricing = mints.length > 0 && !mints.some((m) => briefs[m]) && !briefs[WSOL];
 
   const balance = account ? Number(account.balanceLamports) / LAMPORTS_PER_SOL : 0;
   const inPositions = positions.reduce((n, p) => n + (p.value ?? 0), 0);
@@ -149,7 +152,7 @@ export function PaperPanel() {
     <div className="flex flex-col gap-6">
       {feeNote}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatTile icon={Wallet} label="Paper SOL" value={fmt(balance, "SOL")} hint="Not in a position" />
+        <StatTile icon={Wallet} label="Paper balance" value={fmt(balance, "SOL")} hint="Not in a position" />
         <StatTile icon={Coins} label="In positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
         <StatTile icon={TrendingUp} label="Result" value={fmt(result, "SOL")} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={`Since you started with ${START_SOL} SOL`} />
       </div>
@@ -182,7 +185,7 @@ export function PaperPanel() {
       )}
       <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Start over" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position at no price and gives you {START_SOL} paper SOL again. It cannot be undone. Your wallet asks you to approve it.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position without selling it, and gives you {START_SOL} paper SOL again. It cannot be undone. Your wallet asks you to approve it.</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button type="button" onClick={() => setDialog(null)} disabled={busy} className={link}>Cancel</button>

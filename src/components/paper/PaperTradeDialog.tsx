@@ -9,6 +9,7 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { Input } from "@/components/ui/input";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { shortMint } from "@/lib/format.ts";
+import { fmtPrice } from "@/lib/paper/format.ts";
 import { PAPER_CHAIN, buildTradeTx } from "@/lib/paper/tx";
 import { waitForChange } from "@/lib/paper/account";
 import { paperError } from "@/lib/paper/messages.ts";
@@ -221,7 +222,7 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
             <div className="flex flex-col gap-1.5 border border-border bg-background/40 p-3 text-sm">
               <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">{side === "buy" ? "You pay" : "You sell"}</span><strong className="tabular-nums">{side === "buy" ? `${fmtAmount(sol(preview.lamports))} SOL` : `${fmtAmount(rawToWhole(preview.tokens, held.decimals))} ${label}`}</strong></div>
               <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><ArrowDownUp className="size-3.5" aria-hidden /> You get</span><strong className="tabular-nums">{side === "buy" ? `${fmtAmount(rawToWhole(preview.tokens, live.decimals))} ${label}` : `${fmtAmount(sol(preview.lamports))} SOL`}</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Price</span><span className="tabular-nums">{fmtAmount(sol(live.priceLamports))} SOL each</span></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Price</span><span className="tabular-nums">{fmtPrice(sol(live.priceLamports))} SOL each</span></div>
             </div>
           )}
 

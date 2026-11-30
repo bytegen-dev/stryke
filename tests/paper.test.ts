@@ -150,3 +150,14 @@ test("the instruction that carries the signature points only at itself", async (
   assert.equal(hex(data.slice(msgAt, msgAt + msgLen)), hex(message));
   assert.throws(() => ed25519Instruction({ signer: signer.address, signature: signature.slice(1), message }), /couldn't be used/);
 });
+
+test("a token's price in SOL is written out, never in exponent form", async () => {
+  const { fmtPrice } = await import("../src/lib/paper/format.ts");
+  assert.equal(fmtPrice(2.9e-8), "0.000000029");
+  assert.equal(fmtPrice(0.000123456), "0.000123");
+  assert.equal(fmtPrice(0.5), "0.5");
+  assert.equal(fmtPrice(1234.56789), "1,234.5679");
+  assert.equal(fmtPrice(0), "0");
+  assert.equal(fmtPrice(NaN), "0");
+  for (const tiny of [1e-9, 3.3e-12, 7.77e-15]) assert.doesNotMatch(fmtPrice(tiny), /e/i, String(tiny));
+});
