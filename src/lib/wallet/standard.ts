@@ -19,7 +19,7 @@ export interface WalletSigner {
   address: string;
   /**
    * Signs and sends a transaction, returning its signature. Throws if the wallet declines. `chain` ("solana:devnet") names the network to send it on; without it the
-   * wallet uses the one it has selected.
+   * main network is used (a wallet needs a chain to be named, and answers "invalid chain" without one).
    */
   signAndSendTransaction(transaction: Uint8Array, options?: { chain?: string }): Promise<string>;
   /** Signs a message (it sends nothing and costs nothing), returning the signature. Throws if the wallet declines. */
@@ -119,7 +119,7 @@ export function standardOption(w: StandardWallet): WalletOption | null {
             return sig;
           },
           async signAndSendTransaction(transaction, options) {
-            const out = await signSend.signAndSendTransaction({ account, transaction, ...(options?.chain ? { chain: options.chain } : {}) });
+            const out = await signSend.signAndSendTransaction({ account, transaction, chain: options?.chain ?? "solana:mainnet" });
             const sig = out?.[0]?.signature;
             if (!sig) throw new Error("The wallet did not return a signature.");
             return getBase58Decoder().decode(sig);
