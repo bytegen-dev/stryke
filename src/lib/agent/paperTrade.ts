@@ -1,0 +1,65 @@
+import { shortMint } from "../format.ts";
+import { isMint } from "../tokens/search.ts";
+
+/**
+ * A paper trade the CoTrader suggests. It is only a suggestion: nothing is placed until the person reviews it in the chat and approves it in their own wallet, in the
+ * same dialog as any paper trade, at the price of that moment. A CoTrader has no way to sign, send or place anything.
+ */
+export interface PaperProposal {
+  side: "buy" | "sell";
+  /** The token's mainnet address. */
+  mint: string;
+  /** For showing. */
+  symbol: string;
+  name: string;
+  /** A buy: paper SOL to spend, as text. A sell: whole tokens to sell as text, or "all". */
+  amount: string;
+}
+
+/** The most proposals one reply may carry, and the most a buy may spend (the paper account starts with 100 SOL). */
+export const MAX_PROPOSALS = 3;
+export const MAX_PROPOSED_BUY_SOL = 100;
+
+export type Cleaned = { ok: true; proposal: PaperProposal } | { ok: false; error: string };
+
+/** A proposal from what the model sent, or a plain sentence for the model saying what is wrong. Never throws. */
+export function cleanProposal(input: unknown, known?: { name: string; symbol: string }): Cleaned {
+  const a = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const side = a.side === "buy" || a.side === "sell" ? a.side : null;
+  if (!side) return { ok: false, error: 'side must be "buy" or "sell".' };
+  const mint = typeof a.mint === "string" ? a.mint.trim() : "";
+  if (!isMint(mint)) return { ok: false, error: "Give the token's address (get_positions or get_token has it)." };
+
+  let amount: string;
+  if (side === "sell" && typeof a.amount === "string" && a.amount.trim().toLowerCase() === "all") amount = "all";
+  else {
+    const n = typeof a.amount === "number" ? a.amount : typeof a.amount === "string" ? Number(a.amount.trim()) : NaN;
+    if (!Number.isFinite(n) || n <= 0) return { ok: false, error: side === "buy" ? "amount is the paper SOL to spend: a number above zero." : 'amount is how many tokens to sell: a number above zero, or "all".' };
+    if (side === "buy" && n > MAX_PROPOSED_BUY_SOL) return { ok: false, error: `A paper buy is at most ${MAX_PROPOSED_BUY_SOL} SOL.` };
+    // Written out in full (no exponent), to at most nine decimals, which is what a SOL amount can hold.
+    amount = Number(n.toFixed(9)).toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 9 });
+    if (Number(amount) <= 0) return { ok: false, error: "That amount is too small." };
+  }
+  const symbol = known?.symbol || shortMint(mint);
+  return { ok: true, proposal: { side, mint, symbol, name: known?.name || symbol, amount } };
+}
+
+/** What a saved proposal must look like to be shown again: anything else in a stored message is left out. */
+export function readProposals(value: unknown): PaperProposal[] {
+  if (!Array.isArray(value)) return [];
+  const out: PaperProposal[] = [];
+  for (const v of value) {
+    const p = v as Partial<PaperProposal> | null;
+    if (!p || typeof p.mint !== "string" || typeof p.amount !== "string" || (p.side !== "buy" && p.side !== "sell") || !isMint(p.mint)) continue;
+    out.push({ side: p.side, mint: p.mint, symbol: typeof p.symbol === "string" ? p.symbol.slice(0, 24) : shortMint(p.mint), name: typeof p.name === "string" ? p.name.slice(0, 60) : "", amount: p.amount.slice(0, 24) });
+    if (out.length >= MAX_PROPOSALS) break;
+  }
+  return out;
+}
+
+/** The line that says what a proposal is, for the card: "Buy 5 SOL of Bonk", "Sell all Bonk", "Sell 1,000 Bonk". */
+export function describeProposal(p: PaperProposal): string {
+  const token = p.name || p.symbol;
+  if (p.side === "buy") return `Buy ${p.amount} SOL of ${token}`;
+  return p.amount === "all" ? `Sell all ${token}` : `Sell ${Number(p.amount).toLocaleString("en-US", { maximumFractionDigits: 9 })} ${token}`;
+}

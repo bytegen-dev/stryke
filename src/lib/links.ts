@@ -1,0 +1,32 @@
+/** This app's own repository (the GitHub link in the sidebar and the mobile header). */
+export const REPO_URL = "https://github.com/bytegen-dev/replay";
+
+/** Where Replay's own site is when nothing is set. */
+export const DEFAULT_LANDING_URL = "https://replay.money";
+
+/** The address of Replay's site (not this app's) from what was set: an http or https address without a trailing slash, else the default. */
+export function landingUrlFrom(raw: string | undefined): string {
+  const v = (raw ?? "").trim().replace(/\/+$/, "");
+  return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(v) ? v : DEFAULT_LANDING_URL;
+}
+
+/** Replay's site, where the docs and the recap live. Set NEXT_PUBLIC_LANDING_URL to change it (for example to a local copy). It is a different site from this app's own address (NEXT_PUBLIC_SITE_URL). */
+export const LANDING_URL = landingUrlFrom(process.env.NEXT_PUBLIC_LANDING_URL);
+
+/** Where Replay's documentation lives. The CoTrader and Replay share one set of docs; these are the pages the app points to. */
+export const DOCS = `${LANDING_URL}/docs`;
+export const docsUrl = (path = "") => `${DOCS}${path}`;
+
+/** Replay's recap for a wallet: it opens straight into that wallet's scan, what it made and what every sell left on the table. */
+export const recapUrl = (wallet: string) => `${LANDING_URL}/recap?wallet=${encodeURIComponent(wallet)}`;
+
+export const DOC_PAGES = {
+  overview: docsUrl("/cotrader"),
+  safety: docsUrl("/cotrader/safety"),
+  watching: docsUrl("/cotrader/watching"),
+  scorecard: docsUrl("/cotrader/call-scorecard"),
+  tokens: docsUrl("/cotrader/tokens"),
+  settings: docsUrl("/cotrader/settings"),
+  connections: docsUrl("/cotrader/connections"),
+  paper: docsUrl("/cotrader/paper-trading"),
+} as const;
