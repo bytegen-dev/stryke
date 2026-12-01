@@ -229,7 +229,7 @@ export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
   const stats: [string, string][] = [];
   if (d.put !== null && d.worth !== null) {
     const f = o.format ?? ((n: number, u: string) => `${n.toFixed(2)} ${u}`);
-    stats.push(["Put in", f(d.put, d.unit)]);
+    stats.push(["Invested", f(d.put, d.unit)]);
     stats.push([d.kind === "closed" ? "Sold for" : "Worth now", f(d.worth, d.unit)]);
   }
   const held = heldFor(d.openedAt, d.closedAt, now);
