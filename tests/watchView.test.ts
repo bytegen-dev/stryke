@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PublicWatch } from "../src/lib/watch/public.ts";
-import { activeCount, applyView, DEFAULT_VIEW, parseView, portfolioValue } from "../src/lib/watch/view.ts";
+import { activeCount, applyView, DEFAULT_VIEW, moveWallet, parseView, portfolioValue } from "../src/lib/watch/view.ts";
 
 const w = (id: string, o: Partial<PublicWatch> = {}): PublicWatch => ({ id, chain: "solana", wallet: `Wallet${id}1111111111111111111111111111111111`, name: "", unit: "SOL", rules: {}, view: [], resultToday: 0, pnl: { "24h": 0, "7d": 0, "30d": 0 }, checkedAt: 100, lastActivityAt: null, nativeBalance: 0, stableBalance: null, lastError: null, ...o });
 const ids = (l: PublicWatch[]) => l.map((x) => x.id).join(",");
@@ -38,4 +38,16 @@ test("the Options badge counts what differs from the plain list", () => {
 test("a saved view that is not ours is ignored", () => {
   assert.deepEqual(parseView({ sort: "nonsense", filters: ["up", "x"], hidden: ["a", 3] }), { ...DEFAULT_VIEW, filters: ["up"], hidden: ["a"] });
   assert.deepEqual(parseView(null), DEFAULT_VIEW);
+});
+
+test("the person's own order comes first, and a wallet added since goes last", () => {
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, order: ["c", "a"] })), "c,a,b");
+  assert.equal(ids(applyView(list, { ...DEFAULT_VIEW, order: ["b", "gone", "c"] })), "b,c,a");
+});
+
+test("moving a wallet puts it at the place and keeps the rest in order", () => {
+  assert.deepEqual(moveWallet(["a", "b", "c"], "c", 0), ["c", "a", "b"]);
+  assert.deepEqual(moveWallet(["a", "b", "c"], "a", 1), ["b", "a", "c"]);
+  assert.deepEqual(moveWallet(["a", "b", "c"], "a", 9), ["b", "c", "a"]);
+  assert.deepEqual(moveWallet(["a", "b"], "x", 0), ["a", "b"]);
 });

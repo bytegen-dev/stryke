@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { LineChart, DOWN, UP } from "@/components/LineChart";
+import { ScrollRow } from "@/components/kit/ScrollRow";
 import { Pill, Section, StatTile } from "@/components/kit/kit";
 import { TokenSkeleton } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -277,35 +278,31 @@ export function TokenPanel({ mint }: { mint: string }) {
         </Section>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-      <Section title="Trade on" icon={ArrowLeftRight}>
-        <ul className="flex flex-wrap gap-2 p-4">
-          {trade.map((v) => (
-            <li key={v.label}>
-              <a href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2.5 border border-border pl-1.5 pr-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Section title="Trade on" icon={ArrowLeftRight} className="h-full">
+          <ScrollRow label="Where to trade" hoverScroll className="flex-1 p-4">
+            {trade.map((v) => (
+              <a key={v.label} href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border pl-1.5 pr-2.5 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed icon from /public, nothing for the image optimiser to do */}
-                <img src={v.logo} alt="" width={28} height={28} className="size-7 shrink-0 rounded-full border border-border object-cover" />
+                <img src={v.logo} alt="" width={24} height={24} className="size-6 shrink-0 rounded-full border border-border object-cover" />
                 {v.label}
                 <ExternalLink className="size-3.5 opacity-60" aria-hidden />
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
-            </li>
-          ))}
-        </ul>
-      </Section>
+            ))}
+          </ScrollRow>
+        </Section>
 
-      <Section title="Links" icon={ExternalLink}>
-        <ul className="flex flex-wrap gap-2 p-4">
-          {links.map((l) => (
-            <li key={l.label}>
-              <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
+        <Section title="Links" icon={ExternalLink} className="h-full">
+          <ScrollRow label="Links" hoverScroll className="flex-1 p-4">
+            {links.map((l) => (
+              <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
                 {l.label} <ExternalLink className="size-3.5 opacity-60" aria-hidden />
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
-            </li>
-          ))}
-        </ul>
-      </Section>
+            ))}
+          </ScrollRow>
+        </Section>
       </div>
     </div>
   );

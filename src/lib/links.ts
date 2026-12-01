@@ -1,5 +1,5 @@
 /** This app's own repository (the GitHub link in the sidebar and the mobile header). */
-export const REPO_URL = "https://github.com/bytegen-dev/replay-cotrader";
+export const REPO_URL = "https://github.com/bytegen-dev/replay";
 
 /** Where Replay's own site is when nothing is set. */
 export const DEFAULT_LANDING_URL = "https://replay.money";

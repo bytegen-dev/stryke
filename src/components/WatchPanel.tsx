@@ -20,13 +20,13 @@ import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { ArrowDownRight, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { WalletOptions } from "@/components/WalletOptions";
-import { activeCount, applyView, DEFAULT_VIEW, parseView, type View } from "@/lib/watch/view.ts";
+import { activeCount, applyView, DEFAULT_VIEW, moveWallet, parseView, type View } from "@/lib/watch/view.ts";
 import { cn } from "@/lib/utils";
 
 /** How often the page re-reads what the server has stored, and how often while a wallet is still being read for the first time. */
@@ -73,11 +73,12 @@ export function WatchPanel() {
   const setView = useCallback((next: View) => {
     setViewState(next);
     try {
-      localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: next.sort, filters: next.filters, hidden: next.hidden, showHidden: next.showHidden }));
+      localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: next.sort, filters: next.filters, hidden: next.hidden, showHidden: next.showHidden, order: next.order }));
     } catch {
       /* not saved; it still applies for now */
     }
   }, []);
+  const [dragId, setDragId] = useState<string | null>(null);
   const [openIds, setOpenIds] = useState<string[] | undefined>(undefined);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
 
@@ -161,6 +162,11 @@ export function WatchPanel() {
   }
 
   const shown = useMemo(() => applyView(data?.watches ?? [], view), [data, view]);
+  /** Puts a wallet at a place in the list as shown, and keeps that as the person's own order. */
+  const moveTo = (id: string, to: number) => {
+    if (to < 0 || to >= shown.length) return;
+    setView({ ...view, sort: "added", order: moveWallet(shown.map((x) => x.id), id, to).concat((data?.watches ?? []).map((x) => x.id).filter((x) => !shown.some((s) => s.id === x))) });
+  };
   const hiddenOut = view.showHidden ? 0 : (data?.watches ?? []).filter((w) => view.hidden.includes(w.id)).length;
 
   if (me === undefined) return <WatchSkeleton />;
@@ -247,9 +253,22 @@ export function WatchPanel() {
       )}
 
       {shown.map((w, i) => (
-        <WatchCard
+        <div
           key={w.id}
+          draggable={dragId === w.id}
+          onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", w.id); }}
+          onDragOver={(e) => { if (dragId && dragId !== w.id) e.preventDefault(); }}
+          onDrop={(e) => { e.preventDefault(); if (dragId) moveTo(dragId, i); setDragId(null); }}
+          onDragEnd={() => setDragId(null)}
+          className={cn(dragId === w.id && "opacity-50")}
+        >
+        <WatchCard
           watch={w}
+          onGrabEnd={() => setDragId(null)}
+          onGrab={view.sort === "added" && shown.length > 1 ? () => setDragId(w.id) : undefined}
+          onMove={shown.length > 1 ? (d) => moveTo(w.id, i + d) : undefined}
+          first={i === 0}
+          last={i === shown.length - 1}
           now={now}
           checking={checking}
           hidden={view.hidden.includes(w.id)}
@@ -263,6 +282,7 @@ export function WatchPanel() {
           onStop={() => void stop(w.id)}
           onSaved={() => void load()}
         />
+        </div>
       ))}
 
       {hiddenOut > 0 && (
@@ -285,7 +305,7 @@ const RULES_TOTAL = 5;
 const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0);
 
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
-export function WatchCard({ watch, now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved }: { watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
+export function WatchCard({ watch, now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved, onGrab, onGrabEnd, onMove, first: isFirst, last: isLast }: { /** Starts a drag to rearrange (only while the list is in the person's own order). */ onGrab?: () => void; onGrabEnd?: () => void; /** Moves this wallet up (-1) or down (1). */ onMove?: (by: number) => void; first?: boolean; last?: boolean; watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -331,6 +351,11 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
     <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
       <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none">
+          {onGrab && (
+            <button type="button" aria-label="Drag to rearrange" title="Drag to rearrange" onMouseDown={onGrab} onMouseUp={onGrabEnd} className="-ml-2 hidden h-9 w-5 shrink-0 cursor-grab place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing sm:grid">
+              <GripVertical className="size-4" aria-hidden />
+            </button>
+          )}
           <WalletAvatar address={watch.wallet} size={52} />
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -430,10 +455,22 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               <Link href={`/trades?wallet=${watch.id}`} onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                 <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trades
               </Link>
+              {onMove && !isFirst && (
+                <button type="button" onClick={() => { setMenuOpen(false); onMove(-1); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
+                  <ArrowUp className="size-4 shrink-0" aria-hidden /> Move up
+                </button>
+              )}
+              {onMove && !isLast && (
+                <button type="button" onClick={() => { setMenuOpen(false); onMove(1); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
+                  <ArrowDown className="size-4 shrink-0" aria-hidden /> Move down
+                </button>
+              )}
+              {chain.id === "solana" && (
               <a href={recapUrl(watch.wallet)} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                 <Clapperboard className="size-4 shrink-0" aria-hidden /> Recap
                 <span className="sr-only">(opens Replay in a new tab)</span>
               </a>
+              )}
               <button type="button" onClick={() => { setMenuOpen(false); onCheck(); }} disabled={checking} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary disabled:opacity-60 focus-visible:outline-none focus-visible:bg-secondary">
                 {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4 shrink-0" aria-hidden />} {checking && !first ? "Syncing" : "Sync"}
               </button>
