@@ -13,7 +13,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { TradesOptions } from "@/components/TradesOptions";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
-import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
+import { PnlCardDialog } from "@/components/PnlCardDialog";
+import { useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { TokenLogo } from "@/components/TokenLogo";
@@ -71,6 +73,8 @@ const KIND = {
 export function TradesPanel() {
   const me = useMe();
   const fmt = useMoney();
+  const { settings } = useSettings();
+  const [card, setCard] = useState<PnlCardData | null>(null);
   const nativeUsd = useNativeUsd();
   const [wallets, setWallets] = useState<Wallet[] | null>(null);
   const [error, setError] = useState(false);
@@ -159,6 +163,8 @@ export function TradesPanel() {
     connected: (p) => Boolean(signer && p.chain === "solana" && signer.address === p.wallet),
     onTrade: (p) => setTrade(targetFor(p)),
     onTransfer: (p) => setTransfer(targetFor(p)),
+    cardFor: (p) => positionCard(p, briefs[p.mint], { paper: false, fmt: fmt as never, hide: settings.hideBalances }),
+    onShare: (p) => setCard(positionCard(p, briefs[p.mint], { paper: false, fmt: fmt as never, hide: settings.hideBalances })),
     isHidden: (p) => view.hidden.includes(positionKey(p)),
     onHide: (p) => setView({ ...view, hidden: view.hidden.includes(positionKey(p)) ? view.hidden.filter((k) => k !== positionKey(p)) : [...view.hidden, positionKey(p)] }),
   };
@@ -318,6 +324,7 @@ export function TradesPanel() {
       </section>
 
       {transfer && <TransferDialog key={`${transfer.wallet}-${transfer.mint}`} open onClose={() => setTransfer(null)} onDone={afterTrade} target={transfer} />}
+      <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}`} open onClose={() => setTrade(null)} onDone={afterTrade} token={trade} startSide="sell" solUsd={nativeUsd("SOL")} />}
       <TradesOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} chains={chains} positions={allPositions} nativeUsd={nativeUsd} />
     </div>
@@ -374,6 +381,7 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
       <PopoverContent align="end" className="w-40 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
         <MenuItem onClick={run(actions.onTrade)} disabled={!on || p.value === null} why={why("trading")} className={cn(item, "font-bold")}>Trade</MenuItem>
         <MenuItem onClick={run(actions.onTransfer)} disabled={!on} why={why("transfers")} className={cn(item, "font-bold")}>Transfer</MenuItem>
+        <MenuItem onClick={run(actions.onShare)} disabled={!actions.cardFor(p)} why="No gain to share yet: it needs a cost and a price" className={cn(item, "font-bold")}>Share P&amp;L</MenuItem>
         <button type="button" onClick={run(actions.onHide)} className={cn(item, "font-bold")}>
           {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
         </button>
@@ -444,6 +452,9 @@ type ActionProps = {
   connected: (p: PosRow) => boolean;
   onTrade: (p: PosRow) => void;
   onTransfer: (p: PosRow) => void;
+  /** The P&L card for a position, or null when it has no cost or no price to measure a gain by. */
+  cardFor: (p: PosRow) => PnlCardData | null;
+  onShare: (p: PosRow) => void;
   isHidden: (p: PosRow) => boolean;
   onHide: (p: PosRow) => void;
 };

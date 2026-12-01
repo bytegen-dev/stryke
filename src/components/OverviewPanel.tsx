@@ -12,7 +12,11 @@ import { EmptyState, Pill, Section, SplitStatTile, StatTile } from "@/components
 import { OverviewSkeleton } from "@/components/skeletons";
 import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
+import { PnlCardDialog } from "@/components/PnlCardDialog";
+import { PositionMenu } from "@/components/PositionMenu";
 import { PositionRows } from "@/components/PositionRows";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { SyncButton } from "@/components/SyncButton";
 import { SignInGate } from "@/components/SignInGate";
 import { useMe } from "@/components/useMe";
@@ -176,10 +180,12 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const { settings, rates } = useSettings();
   const nativeUsd = useNativeUsd();
   const hasWallets = data.watches.length > 0;
+  const [card, setCard] = useState<PnlCardData | null>(null);
   const everyPosition = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit })));
   // Dead tokens (no recent price) are left out of the Overview; the Trades screen can show them.
   const live = everyPosition.filter((p) => p.value !== null);
   const positions = live.filter((p) => !isDust(p, nativeUsd));
+  const briefs = useTokenBriefs(positions.slice(0, SHOWN).map((p) => p.mint));
   const deadHidden = everyPosition.length - live.length;
   const dustHidden = live.length - positions.length;
   const hiddenNote = [deadHidden > 0 ? `${deadHidden} dead token${deadHidden === 1 ? "" : "s"}` : null, dustHidden > 0 ? `${dustHidden} dust position${dustHidden === 1 ? "" : "s"}` : null].filter(Boolean).join(" and ");
@@ -239,7 +245,14 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
             </EmptyState>
           ) : (
             <div className="px-4">
-              <PositionRows positions={positions.slice(0, SHOWN)} now={now} />
+              <PositionRows
+                positions={positions.slice(0, SHOWN)}
+                now={now}
+                actions={(p) => {
+                  const card = positionCard(p, briefs[p.mint], { paper: false, fmt: fmt as never, hide: settings.hideBalances });
+                  return <PositionMenu name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)} href={`/token/${p.mint}`} onShare={card ? () => setCard(card) : null} />;
+                }}
+              />
               {positions.length > SHOWN && (
                 <p className="border-t border-border/60 py-3.5 text-sm text-muted-foreground">
                   Showing {SHOWN} of {positions.length}. Manage the rest on the{" "}
@@ -255,6 +268,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
 
         <AgentsAndAlerts agents={agents} alerts={data.alerts} now={now} />
       </div>
+      <PnlCardDialog card={card} onClose={() => setCard(null)} />
     </div>
   );
 }

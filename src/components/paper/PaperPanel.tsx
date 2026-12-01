@@ -1,29 +1,35 @@
 "use client";
 
-import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, MoreHorizontal, RotateCcw, Search, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, MoreHorizontal, RotateCcw, Search, Share2, Target, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ConnectSigner } from "@/components/paper/ConnectSigner";
+import { PaperHistoryRows, sellGain } from "@/components/paper/PaperHistoryRows";
 import { PaperSearchDialog } from "@/components/paper/PaperSearch";
+import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDialog";
 import { TrendingTile } from "@/components/paper/TrendingTile";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
 import { PositionRows } from "@/components/PositionRows";
-import { useFigure, useNativeUsd } from "@/components/SettingsProvider";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { SyncButton } from "@/components/SyncButton";
 import { PaperSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { readPaperAccount, waitForChange } from "@/lib/paper/account";
+import { fetchPaperHistory, type PaperTrade } from "@/lib/paper/history.ts";
+import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
 import { paperError } from "@/lib/paper/messages.ts";
 import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/positions.ts";
 import { LAMPORTS_PER_SOL, STARTING_BALANCE_LAMPORTS } from "@/lib/paper/program.ts";
 import { PAPER_CHAIN, buildInitAccountTx, buildResetTx } from "@/lib/paper/tx";
 import { shortMint } from "@/lib/format.ts";
+import { cn } from "@/lib/utils";
 import { DOC_PAGES } from "@/lib/links.ts";
 import { WSOL } from "@/lib/wallet/swap.ts";
 
@@ -38,6 +44,8 @@ export function PaperPanel() {
   const p = usePaperAccount();
   const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, account, fee, needed, lowFee, reading, refresh } = p;
   const figure = useFigure();
+  const fmtMoney = useMoney();
+  const { settings } = useSettings();
   const ratesSolUsd = useNativeUsd()("SOL");
   const [dialog, setDialog] = useState<"buy" | "reset" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,6 +65,26 @@ export function PaperPanel() {
   const [showHidden, setShowHidden] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
+  /** The section shows the open positions, or the trades made. */
+  const [view, setView] = useState<"positions" | "history">("positions");
+  /** The P&L card being shown, when one is. */
+  const [card, setCard] = useState<PnlCardData | null>(null);
+  /** The trades made, read from the chain when History is opened and again after each trade. */
+  const [history, setHistory] = useState<{ key: string; trades: PaperTrade[] | null; failed: boolean } | null>(null);
+  const [historyTries, setHistoryTries] = useState(0);
+  const historyKey = account ? `${account.address}:${account.tradeCount}` : null;
+  useEffect(() => {
+    if (view !== "history" || !account || !historyKey) return;
+    let alive = true;
+    void fetchPaperHistory(account.address, signer?.address ?? "").then(
+      (trades) => alive && setHistory({ key: historyKey, trades, failed: false }),
+      () => alive && setHistory({ key: historyKey, trades: null, failed: true }),
+    );
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when History is opened or the trade count changes, not for each new read of the account
+  }, [view, historyKey, historyTries, signer?.address]);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => {
@@ -206,6 +234,20 @@ export function PaperPanel() {
     );
   }
 
+  /** The card for an open position, or null when it has no cost or no price to measure a gain by. */
+  const cardFor = (mint: string): PnlCardData | null => {
+    const pos = positions.find((x) => x.mint === mint);
+    return pos ? positionCard(pos, briefs[mint], { paper: true, fmt: fmtMoney as never, hide: settings.hideBalances }) : null;
+  };
+  /** The card for a sale in the history. */
+  const cardForSale = (t: PaperTrade): PnlCardData | null => {
+    const gain = sellGain(t);
+    if (!gain) return null;
+    const brief = briefs[t.mint];
+    const proceeds = Number(t.lamports) / LAMPORTS_PER_SOL;
+    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: gain.pct, put: settings.hideBalances ? null : fmtMoney(gain.cost, "SOL"), worth: settings.hideBalances ? null : fmtMoney(proceeds, "SOL"), openedAt: null, closedAt: t.time };
+  };
+
   const rowMenu = (x: { mint: string }) => {
     const brief = briefs[x.mint];
     const isHidden = hidden.includes(x.mint);
@@ -228,6 +270,9 @@ export function PaperPanel() {
             className={item}
           >
             <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade
+          </button>
+          <button type="button" disabled={!cardFor(x.mint)} title={cardFor(x.mint) ? undefined : "No gain to share yet"} onClick={() => { setMenu(null); setCard(cardFor(x.mint)); }} className={cn(item, "disabled:pointer-events-none disabled:opacity-40")}>
+            <Share2 className="size-4 shrink-0" aria-hidden /> Share P&amp;L
           </button>
           <button type="button" onClick={() => { setMenu(null); hide(x.mint, !isHidden); }} className={item}>
             <EyeOff className="size-4 shrink-0" aria-hidden /> {isHidden ? "Show" : "Hide"}
@@ -259,17 +304,43 @@ export function PaperPanel() {
       </div>
 
       <Section
-        title="Positions"
+        title={view === "positions" ? "Positions" : "History"}
         icon={FlaskConical}
         action={
           <div className="flex items-center gap-2">
+            {/* Positions or history: the same section shows either. */}
+            <div role="tablist" aria-label="Positions or history" className="flex items-center border border-border">
+              {(["positions", "history"] as const).map((v) => (
+                <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("h-9 px-3 text-sm font-bold transition-colors", view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                  {v === "positions" ? "Positions" : "History"}
+                </button>
+              ))}
+            </div>
             <button type="button" onClick={() => setSearching(true)} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
               <Search className="size-4 text-primary" aria-hidden /> <span className="hidden sm:inline">Search for tokens to trade</span><span className="sm:hidden">Search</span>
             </button>
           </div>
         }
       >
-        {positions.length === 0 ? (
+        {view === "history" ? (
+          history === null || history.key !== historyKey ? (
+            <div className="flex flex-col gap-3 p-4" role="status" aria-label="Reading your trades">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          ) : history.failed || history.trades === null ? (
+            <EmptyState icon={FlaskConical} title="Your trades couldn't be read" action={<button type="button" onClick={() => { setHistory(null); setHistoryTries((t) => t + 1); }} className={link}>Try again</button>}>
+              Check your connection, then try again.
+            </EmptyState>
+          ) : history.trades.length === 0 ? (
+            <EmptyState icon={FlaskConical} title="No trades yet">Your buys and sells show here once you make one.</EmptyState>
+          ) : (
+            <div className="px-4">
+              <PaperHistoryRows trades={history.trades} now={now} onShare={(t) => setCard(cardForSale(t))} onTrade={(mint) => { const b = briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }} />
+            </div>
+          )
+        ) : positions.length === 0 ? (
           <EmptyState icon={FlaskConical} title="No open positions">
             Use the search button above to find a token and open your first position.
           </EmptyState>
@@ -314,6 +385,7 @@ export function PaperPanel() {
 
       {solDialog}
       <PaperSearchDialog open={searching} onClose={() => setSearching(false)} />
+      <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {dialog === "buy" && (
         <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
       )}
