@@ -333,7 +333,7 @@ export function PaperPanel() {
               Check your connection, then try again.
             </EmptyState>
           ) : history.trades.length === 0 ? (
-            <EmptyState icon={FlaskConical} title="No trades yet">Your buys and sells show here once you make one.</EmptyState>
+            <EmptyState icon={FlaskConical} title="No trades yet">Your trades will show here.</EmptyState>
           ) : (
             <div className="px-4">
               <PaperHistoryRows trades={history.trades} now={now} onShare={(t) => setCard(cardForSale(t))} onTrade={(mint) => { const b = briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }} />
