@@ -22,7 +22,7 @@ import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
@@ -352,6 +352,8 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   /** The chain this wallet is on, and where to look it up (null when that chain has no explorer yet). */
   const chain = chainOf(watch.chain);
   const explorer = addressUrl(chain, watch.wallet);
+  /** The explorer's name as people know it (solscan.io), for the tooltip. */
+  const explorerHost = explorer ? new URL(explorer).hostname.replace(/^www\./, "") : "";
 
   function copy() {
     void navigator.clipboard?.writeText(watch.wallet).then(() => {
@@ -411,15 +413,21 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                   </button>
                 </>
               )}
-              {/* Which chain this wallet is on, since watches on different chains sit side by side. */}
+              {/* Which chain this wallet is on, since watches on different chains sit side by side. Where the chain has a block explorer, the icon is the link to the wallet there. */}
               <TooltipProvider delayDuration={100}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span role="img" aria-label={`${chain.label} chain`} className="grid size-7 shrink-0 place-items-center">
-                      <ChainIcon chain={watch.chain} className="size-4" />
-                    </span>
+                    {explorer ? (
+                      <a href={explorer} target="_blank" rel="noopener noreferrer" aria-label={`${chain.label}: open this wallet on ${explorerHost}`} className="grid size-7 shrink-0 place-items-center transition-opacity hover:opacity-70 focus-visible:opacity-70">
+                        <ChainIcon chain={watch.chain} className="size-4" />
+                      </a>
+                    ) : (
+                      <span role="img" aria-label={`${chain.label} chain`} className="grid size-7 shrink-0 place-items-center">
+                        <ChainIcon chain={watch.chain} className="size-4" />
+                      </span>
+                    )}
                   </TooltipTrigger>
-                  <TooltipContent side="top">{chain.label}</TooltipContent>
+                  <TooltipContent side="top">{explorer ? `${chain.label}. Open on ${explorerHost}` : chain.label}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
               {/* A wallet that is only watched: Replay reads it, and cannot make a transaction from it. (Not shown for the wallet the person has connected to sign with.) */}
@@ -438,11 +446,6 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               <button type="button" onClick={copy} aria-label="Copy the address" className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
                 {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               </button>
-              {explorer && (
-                <a href={explorer} target="_blank" rel="noreferrer" aria-label={`Open on ${chain.label} explorer`} title={`Open on ${chain.label} explorer`} className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
-                  <ExternalLink className="size-4" aria-hidden />
-                </a>
-              )}
             </div>
             {shut && (
               <p className="text-xs text-muted-foreground sm:hidden">
