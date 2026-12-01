@@ -22,6 +22,7 @@ import { useUnseenAlerts } from "@/components/useUnseenAlerts";
 import { shortMint } from "@/lib/format.ts";
 import { DOCS, REPO_URL } from "@/lib/links.ts";
 import { motionReduced } from "@/lib/settings.ts";
+import { useSwipeClose } from "@/components/shell/useSwipeClose";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 import { cn } from "@/lib/utils";
 import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
@@ -91,7 +92,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
   return link;
 }
 
-function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, micro, onExpand, onCollapse }: { onNavigate: () => void; onHelp: () => void; onSearch: () => void; /** How many alerts have not been looked at: shown on the Alerts link. */ unseen?: number; /** When set, hovering the Alerts link opens the alerts dropdown. Only the desktop sidebar passes this. */ hoverAlerts?: { alerts: StoredAlert[]; now: number; onSeen: () => void }; /** True when the sidebar is in its icon-only micro form. */ micro: boolean; /** Expand the sidebar back to its full width (micro mode only). */ onExpand: () => void; /** Collapse the sidebar to its micro form (expanded mode only). When omitted (the drawer and overlay panels), the X button closes it instead, so the two controls do not collide. */ onCollapse?: () => void }) {
+function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, micro, onExpand, onCollapse, onClose }: { /** Closes the menu: set where the sidebar is a menu over the page (a phone), which puts an X in its header. */ onClose?: () => void; onNavigate: () => void; onHelp: () => void; onSearch: () => void; /** How many alerts have not been looked at: shown on the Alerts link. */ unseen?: number; /** When set, hovering the Alerts link opens the alerts dropdown. Only the desktop sidebar passes this. */ hoverAlerts?: { alerts: StoredAlert[]; now: number; onSeen: () => void }; /** True when the sidebar is in its icon-only micro form. */ micro: boolean; /** Expand the sidebar back to its full width (micro mode only). */ onExpand: () => void; /** Collapse the sidebar to its micro form (expanded mode only). When omitted (the drawer and overlay panels), the X button closes it instead, so the two controls do not collide. */ onCollapse?: () => void }) {
   const pathname = usePathname();
   const [soonOpen, setSoonOpen] = useState(false);
   // The shortcut is ⌘ K on a Mac and Ctrl K elsewhere; which one is known only in the browser.
@@ -316,13 +317,18 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   return (
     <div ref={root} className="flex min-h-full flex-col">
       {/* The header and the profile card stay at the top and bottom while the rest scrolls beneath them; a soft fade under and over them shows it. */}
-      <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-0 pt-4">
+      <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-0 pt-[calc(env(safe-area-inset-top)+1rem)]">
       <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-full h-8 bg-gradient-to-b from-card to-transparent transition-opacity duration-200", edge.top ? "opacity-0" : "opacity-100")} />
       <div className="flex items-center justify-between">
         <Link href="/dashboard" onClick={onNavigate} className="group/logo flex items-center gap-3 px-1" aria-label="Replay CoTrader overview">
           <BrandMark size={36} priority className="size-8 shrink-0 object-contain transition-transform duration-300 group-hover/logo:-rotate-6" />
           <span className="font-heading text-2xl font-bold tracking-tight">Replay</span>
         </Link>
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label="Close menu" className="grid size-9 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+            <X className="size-5" aria-hidden />
+          </button>
+        )}
         {onCollapse && (
           <button type="button" onClick={onCollapse} aria-label="Collapse sidebar" className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
             <PanelLeftClose className="size-4" aria-hidden />
@@ -424,6 +430,8 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const closeDrawer = useCallback(() => setDrawer(false), []);
+  // Swiping either menu to the left closes it.
+  const { panel: drawerPanel, backdrop: drawerBackdrop } = useSwipeClose<HTMLDivElement, HTMLButtonElement>(drawer, closeDrawer);
   const closeOverlay = useCallback(() => setOverlay(false), []);
   const openWelcome = useCallback(() => {
     setDrawer(false);
@@ -451,6 +459,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
   // It starts at 0 (cramped) on both the server and the first client render so they match; the real width is set in the effect below.
   const [viewport, setViewport] = useState<number>(0);
   const cramped = viewport < AUTO_COLLAPSE_BELOW;
+  const { panel: overlayPanel, backdrop: overlayBackdrop } = useSwipeClose<HTMLDivElement, HTMLButtonElement>(cramped && overlay, closeOverlay);
   // While a menu is open over the page, the page does not scroll behind it.
   useScrollLock(drawer || (cramped && overlay));
   const microOrCramped = micro || cramped;
@@ -622,12 +631,9 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       {/* The drawer is always there and slides in and out (and the dimming fades), so it moves instead of appearing. While shut it cannot be reached by keyboard or screen reader. */}
       <div className={cn("fixed inset-0 z-50 md:hidden", drawer ? "pointer-events-auto" : "pointer-events-none")} inert={!drawer} aria-hidden={!drawer}>
         {/* The dimmed backdrop is not pressed in like a button: it fills the screen, and shrinking it shows the page's edges behind it. */}
-        <button type="button" aria-label="Close menu" onClick={closeDrawer} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", drawer ? "opacity-100" : "opacity-0")} />
-        <div className={cn("relative h-full w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-r border-border bg-card pt-[env(safe-area-inset-top)] [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", drawer ? "translate-x-0" : "-translate-x-full")}>
-          <button type="button" onClick={closeDrawer} aria-label="Close menu" className="absolute right-2 top-3 z-30 grid size-9 place-items-center text-muted-foreground">
-            <X className="size-5" aria-hidden />
-          </button>
-          <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} micro={false} onExpand={expandSidebar} />
+        <button ref={drawerBackdrop} type="button" aria-label="Close menu" onClick={closeDrawer} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", drawer ? "opacity-100" : "opacity-0")} />
+        <div ref={drawerPanel} className={cn("relative h-full w-72 max-w-[85vw] touch-pan-y overflow-y-auto overscroll-contain border-r border-border bg-card [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", drawer ? "translate-x-0" : "-translate-x-full")}>
+          <SidebarBody onNavigate={closeDrawer} onClose={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} micro={false} onExpand={expandSidebar} />
         </div>
       </div>
 
@@ -635,12 +641,9 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           over the page — the same panel as the mobile drawer, but reached from the rail's expand button.
           Gated on `cramped && overlay` so widening the window past the threshold hides it at once. */}
       <div className={cn("fixed inset-0 z-50 hidden md:block", cramped && overlay ? "pointer-events-auto" : "pointer-events-none")} inert={!(cramped && overlay)} aria-hidden={!(cramped && overlay)}>
-        <button type="button" aria-label="Close menu" onClick={closeOverlay} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", cramped && overlay ? "opacity-100" : "opacity-0")} />
-        <div className={cn("relative h-full w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-r border-border bg-card pt-[env(safe-area-inset-top)] [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", cramped && overlay ? "translate-x-0" : "-translate-x-full")}>
-          <button type="button" onClick={closeOverlay} aria-label="Close menu" className="absolute right-2 top-3 z-30 grid size-9 place-items-center text-muted-foreground">
-            <X className="size-5" aria-hidden />
-          </button>
-          <SidebarBody onNavigate={closeOverlay} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} micro={false} onExpand={expandSidebar} />
+        <button ref={overlayBackdrop} type="button" aria-label="Close menu" onClick={closeOverlay} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", cramped && overlay ? "opacity-100" : "opacity-0")} />
+        <div ref={overlayPanel} className={cn("relative h-full w-72 max-w-[85vw] touch-pan-y overflow-y-auto overscroll-contain border-r border-border bg-card [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", cramped && overlay ? "translate-x-0" : "-translate-x-full")}>
+          <SidebarBody onNavigate={closeOverlay} onClose={closeOverlay} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} micro={false} onExpand={expandSidebar} />
         </div>
       </div>
 
