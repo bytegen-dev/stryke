@@ -9,12 +9,14 @@ import { ChainIcon } from "@/components/kit/ChainIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { useWallets } from "@/components/useWallets";
 import { DEFAULT_CHAIN, LIVE_CHAINS, SOON_CHAINS, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
 import { DOC_PAGES } from "@/lib/links.ts";
+import { rememberOwnWallet } from "@/lib/ownWallets.ts";
 import { cn } from "@/lib/utils";
-import { WalletCancelled, type WalletOption } from "@/lib/wallet/standard.ts";
+import { WalletCancelled, toBase64, type WalletOption, type WalletSigner } from "@/lib/wallet/standard.ts";
 
 /**
  * Adds a wallet to watch. The best way is to connect it and sign a short message, which shows it is yours (no transaction, no cost). A wallet can also be watched by its
@@ -23,6 +25,7 @@ import { WalletCancelled, type WalletOption } from "@/lib/wallet/standard.ts";
  */
 export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wallet I signed in with", watched, onAdded }: { open: boolean; onClose: () => void; /** What to call the account's own wallet in the button: "my Replay wallet" for an email or Google login. */ ownLabel?: string; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; watched: string[]; onAdded: () => void }) {
   const { wallets, refresh } = useWallets();
+  const { adopt } = useSigningWallet();
   const [chain, setChain] = useState<ChainId>(DEFAULT_CHAIN);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,18 +65,46 @@ export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wall
     }
   }
 
-  /** Connects a wallet, has it sign a message made for watching, and watches the wallet that signed. */
+  /** Asks the server for the text a wallet signs to show it is theirs, for watching. */
+  async function challengeFor(address: string): Promise<string> {
+    const res = await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address, purpose: "watch" }) });
+    const j = (await res.json().catch(() => null)) as { message?: unknown; error?: unknown } | null;
+    if (!res.ok || typeof j?.message !== "string") throw new Error(typeof j?.error === "string" ? j.error : "Couldn't start that.");
+    return j.message;
+  }
+
+  /**
+   * Connects a wallet, has it sign a message made for watching, and watches the wallet that signed. The wallet stays connected where it can sign transactions, and is
+   * remembered as the person's own, so its card offers Deposit and its positions can be traded and transferred.
+   */
   const proveAndWatch = (w: WalletOption) =>
     run(async () => {
+      let signer: WalletSigner | null = null;
+      try {
+        signer = await w.connectSigner();
+      } catch (e) {
+        if (e instanceof WalletCancelled) throw e;
+      }
       let message = "";
-      const { signature } = await w.signIn(async (a) => {
-        const res = await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: a, purpose: "watch" }) });
-        const j = (await res.json().catch(() => null)) as { message?: unknown; error?: unknown } | null;
-        if (!res.ok || typeof j?.message !== "string") throw new Error(typeof j?.error === "string" ? j.error : "Couldn't start that.");
-        message = j.message;
-        return message;
-      });
-      return post({ message, signature });
+      let address: string;
+      let signature: string;
+      if (signer?.signMessage) {
+        address = signer.address;
+        message = await challengeFor(address);
+        signature = toBase64(await signer.signMessage(new TextEncoder().encode(message)));
+      } else {
+        // A wallet that cannot send transactions can still prove it is theirs; it is then not kept connected.
+        signer = null;
+        const signed = await w.signIn(async (a) => (message = await challengeFor(a)));
+        address = signed.address;
+        signature = signed.signature;
+      }
+      const added = await post({ message, signature });
+      if (added) {
+        rememberOwnWallet(address);
+        if (signer) adopt(signer);
+      }
+      return added;
     });
 
   function connect() {

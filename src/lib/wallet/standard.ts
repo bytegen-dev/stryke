@@ -67,7 +67,7 @@ export interface StandardWallet {
   features: Record<string, unknown>;
 }
 
-const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+export const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
 /** A Wallet Standard wallet as an option, or null when it cannot connect, cannot sign a message, or is not a Solana wallet. */
 export function standardOption(w: StandardWallet): WalletOption | null {
