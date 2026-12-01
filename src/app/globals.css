@@ -185,6 +185,104 @@
   }
 }
 
+/* Accent colours: the data-accent on <html> (see settings.ts) swaps the brand's mint for another colour in buttons, highlights and glows. Mint, the default, is the tokens above. Before the
+   high contrast rules, so those still win in the light theme. */
+:root[data-accent="sky"] {
+  --primary: #4cc2ff;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(76, 194, 255, 0.085);
+  --cta-glow: rgba(76, 194, 255, 0.55);
+  --cta-ring: rgba(76, 194, 255, 0.18);
+  --selection: rgba(76, 194, 255, 0.28);
+}
+:root[data-theme="black"][data-accent="sky"] {
+  --glow-a: rgba(76, 194, 255, 0.035);
+}
+:root[data-theme="light"][data-accent="sky"] {
+  --primary: #0a7bbd;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(10, 123, 189, 0.075);
+  --cta-glow: rgba(10, 123, 189, 0.45);
+  --cta-ring: rgba(10, 123, 189, 0.18);
+  --selection: rgba(10, 123, 189, 0.25);
+}
+:root[data-accent="violet"] {
+  --primary: #a78bfa;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(167, 139, 250, 0.085);
+  --cta-glow: rgba(167, 139, 250, 0.55);
+  --cta-ring: rgba(167, 139, 250, 0.18);
+  --selection: rgba(167, 139, 250, 0.28);
+}
+:root[data-theme="black"][data-accent="violet"] {
+  --glow-a: rgba(167, 139, 250, 0.035);
+}
+:root[data-theme="light"][data-accent="violet"] {
+  --primary: #6d4fd6;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(109, 79, 214, 0.075);
+  --cta-glow: rgba(109, 79, 214, 0.45);
+  --cta-ring: rgba(109, 79, 214, 0.18);
+  --selection: rgba(109, 79, 214, 0.25);
+}
+:root[data-accent="pink"] {
+  --primary: #f472b6;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(244, 114, 182, 0.085);
+  --cta-glow: rgba(244, 114, 182, 0.55);
+  --cta-ring: rgba(244, 114, 182, 0.18);
+  --selection: rgba(244, 114, 182, 0.28);
+}
+:root[data-theme="black"][data-accent="pink"] {
+  --glow-a: rgba(244, 114, 182, 0.035);
+}
+:root[data-theme="light"][data-accent="pink"] {
+  --primary: #c2307f;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(194, 48, 127, 0.075);
+  --cta-glow: rgba(194, 48, 127, 0.45);
+  --cta-ring: rgba(194, 48, 127, 0.18);
+  --selection: rgba(194, 48, 127, 0.25);
+}
+:root[data-accent="amber"] {
+  --primary: #fbbf24;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(251, 191, 36, 0.085);
+  --cta-glow: rgba(251, 191, 36, 0.55);
+  --cta-ring: rgba(251, 191, 36, 0.18);
+  --selection: rgba(251, 191, 36, 0.28);
+}
+:root[data-theme="black"][data-accent="amber"] {
+  --glow-a: rgba(251, 191, 36, 0.035);
+}
+:root[data-theme="light"][data-accent="amber"] {
+  --primary: #a16207;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(161, 98, 7, 0.075);
+  --cta-glow: rgba(161, 98, 7, 0.45);
+  --cta-ring: rgba(161, 98, 7, 0.18);
+  --selection: rgba(161, 98, 7, 0.25);
+}
+:root[data-accent="ice"] {
+  --primary: #e6f1f5;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(230, 241, 245, 0.085);
+  --cta-glow: rgba(230, 241, 245, 0.55);
+  --cta-ring: rgba(230, 241, 245, 0.18);
+  --selection: rgba(230, 241, 245, 0.28);
+}
+:root[data-theme="black"][data-accent="ice"] {
+  --glow-a: rgba(230, 241, 245, 0.035);
+}
+:root[data-theme="light"][data-accent="ice"] {
+  --primary: #1f2f36;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(31, 47, 54, 0.075);
+  --cta-glow: rgba(31, 47, 54, 0.45);
+  --cta-ring: rgba(31, 47, 54, 0.18);
+  --selection: rgba(31, 47, 54, 0.25);
+}
+
 /* High contrast: brighter text, stronger borders, a plain background and a thick focus ring. */
 :root[data-contrast="high"] {
   --foreground: #ffffff;
