@@ -41,7 +41,7 @@ const chip = "h-8 border border-border px-3 text-xs font-bold text-muted-foregro
  * to approve in your wallet. It trades at the market's real price with practice SOL: the price is signed by the server for this one trade, and the program on the test network
  * checks it. With no token to start from it also has the search for one.
  */
-export function PaperTradeDialog({ startSide, open, onClose, onDone, account, trader, signer, initial, initialAmount }: { startSide: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null) => void; account: PaperAccountView; trader: string; signer: WalletSigner; /** A token to start with (the trending card's, or a CoTrader's suggestion). */ initial?: Chosen | null; /** An amount to start with: paper SOL for a buy; for a sell, whole tokens, or "all". */ initialAmount?: string }) {
+export function PaperTradeDialog({ startSide, open, onClose, onDone, account, trader, signer, initial, initialAmount }: { startSide: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null, result?: { side: PaperSide; tokens: number; sol: number }) => void; account: PaperAccountView; trader: string; signer: WalletSigner; /** A token to start with (the trending card's, or a CoTrader's suggestion). */ initial?: Chosen | null; /** An amount to start with: paper SOL for a buy; for a sell, whole tokens, or "all". */ initialAmount?: string }) {
   const [side, setSide] = useState<PaperSide>(startSide);
   const [chosen, setChosen] = useState<Chosen | null>(initial ?? null);
   const [text, setText] = useState(initial ? initial.symbol || initial.name : "");
@@ -169,7 +169,9 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
       const tx = await buildTradeTx({ trader, side, tokenAmount, price: p });
       const signature = await signer.signAndSendTransaction(tx, { chain: PAPER_CHAIN });
       const next = await waitForChange(trader, (a) => !!a && a.tradeCount > account.tradeCount);
-      onDone(next);
+      const sol = (lamports: bigint) => Number(lamports) / LAMPORTS_PER_SOL;
+      const decimals = side === "buy" ? p.decimals : held.decimals;
+      onDone(next, { side, tokens: rawToWhole(tokenAmount, decimals), sol: sol(side === "buy" ? buyCost(tokenAmount, p.priceLamports, p.decimals) : sellProceeds(tokenAmount, p.priceLamports, held.decimals)) });
       if (next && next.tradeCount > account.tradeCount) setDone(signature);
       else setError("It was sent, but your account hasn't updated yet. Check again in a moment.");
     } catch (e) {
