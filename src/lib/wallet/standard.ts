@@ -24,6 +24,8 @@ export interface WalletSigner {
   signAndSendTransaction(transaction: Uint8Array, options?: { chain?: string }): Promise<string>;
   /** Signs a message (it sends nothing and costs nothing), returning the signature. Throws if the wallet declines. */
   signMessage?(message: Uint8Array): Promise<Uint8Array>;
+  /** Signs a transaction without sending it, returning the signed bytes (for a transfer whose fee is paid by someone else, who sends it). Throws if the wallet declines. */
+  signTransaction?(transaction: Uint8Array): Promise<Uint8Array>;
 }
 
 export interface WalletOption {
@@ -117,6 +119,19 @@ export function standardOption(w: StandardWallet): WalletOption | null {
             const sig = out?.[0]?.signature;
             if (!sig) throw new Error("The wallet did not sign.");
             return sig;
+          },
+          async signTransaction(transaction) {
+            const sign = w.features?.["solana:signTransaction"] as { signTransaction(input: { account: StandardAccount; transaction: Uint8Array; chain?: string }): Promise<readonly { signedTransaction: Uint8Array }[]> } | undefined;
+            if (typeof sign?.signTransaction !== "function") throw new Error("This wallet cannot sign without sending.");
+            try {
+              const out = await sign.signTransaction({ account, transaction, chain: "solana:mainnet" });
+              const signed = out?.[0]?.signedTransaction;
+              if (!signed) throw new Error("The wallet did not sign.");
+              return signed;
+            } catch (e) {
+              if (declined(e)) throw new WalletCancelled();
+              throw e;
+            }
           },
           async signAndSendTransaction(transaction, options) {
             const out = await signSend.signAndSendTransaction({ account, transaction, chain: options?.chain ?? "solana:mainnet" });
