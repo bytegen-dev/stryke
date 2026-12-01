@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowDownUp, Check, ExternalLink } from "lucide-react";
+import { ArrowDownUp, Check, Copy, ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { fmtAmount } from "@/components/TradeDialog";
 import { TokenLogo } from "@/components/TokenLogo";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { shortMint } from "@/lib/format.ts";
 import { fmtPrice } from "@/lib/paper/format.ts";
@@ -18,6 +19,8 @@ import type { PaperAccountView } from "@/lib/paper/positions.ts";
 import { fetchSignedPrice, stillGood, type SignedPrice } from "@/lib/paper/signedPrice.ts";
 import { buyCost, rawToText, rawToWhole, sellProceeds, tokensForSpend, wholeToRaw } from "@/lib/paper/trade.ts";
 import { LAMPORTS_PER_SOL } from "@/lib/paper/program.ts";
+import { fmtCompactUsd, fmtPrice as fmtUsdPrice } from "@/lib/tokens/format.ts";
+import type { TokenInfo } from "@/lib/tokens/info.ts";
 import { isMint, type TokenHit } from "@/lib/tokens/search.ts";
 import { cn } from "@/lib/utils";
 import type { WalletSigner } from "@/lib/wallet/standard.ts";
@@ -55,6 +58,9 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  /** The token's own details (picture, price in dollars, market cap), read once it is chosen. */
+  const [info, setInfo] = useState<{ mint: string; value: TokenInfo | null } | null>(null);
 
   const mint = chosen?.mint ?? null;
   const heldMints = useMemo(() => [...new Set(account.lots.map((l) => l.mint))], [account.lots]);
@@ -82,6 +88,25 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
       clearTimeout(id);
     };
   }, [text, side, chosen]);
+
+  // Who the token is: its picture, price and market cap, for the card at the top of the trade.
+  useEffect(() => {
+    if (!open || !mint) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/tokens/${mint}`, { cache: "no-store" });
+        const j = (await res.json().catch(() => null)) as { info?: TokenInfo } | null;
+        if (alive) setInfo({ mint, value: res.ok ? (j?.info ?? null) : null });
+      } catch {
+        if (alive) setInfo({ mint, value: null });
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [open, mint]);
+  const details = info && info.mint === mint ? info : null;
 
   // The signed price for this token and this trade number: read when the token is chosen, and again before it runs out.
   useEffect(() => {
@@ -200,7 +225,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
             <span className="text-xs text-muted-foreground">Practice SOL</span>
           </div>
 
-          {side === "sell" && (
+          {side === "sell" && !chosen && (
             <div className="flex flex-col gap-2">
               <span className="text-sm font-bold">Token</span>
               {heldMints.length === 0 ? <p className="text-xs text-muted-foreground">You hold nothing to sell yet.</p> : heldMints.map((m) => (
@@ -211,7 +236,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
             </div>
           )}
 
-          {side === "buy" && (
+          {side === "buy" && !chosen && (
             <div className="flex flex-col gap-2">
               <label className="flex flex-col gap-2">
                 <span className="text-sm font-bold">Token</span>
@@ -222,6 +247,39 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
                   <TokenLogo logo={h.logo} mint={h.mint} size={24} /> {h.symbol} <span className="truncate text-xs font-normal text-muted-foreground">{h.name} · {shortMint(h.mint)}</span>
                 </button>
               ))}
+            </div>
+          )}
+
+          {chosen && (
+            <div className="flex flex-col gap-3 border border-border p-3">
+              <div className="flex items-center gap-3">
+                <TokenLogo logo={details?.value?.logo ?? chosen.logo} mint={chosen.mint} size={44} />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex min-w-0 items-baseline gap-2">
+                    <strong className="truncate text-base">{details?.value?.name || chosen.name || label}</strong>
+                    <span className="shrink-0 text-xs font-bold text-muted-foreground">{details?.value?.symbol || chosen.symbol}</span>
+                  </div>
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <span title={chosen.mint} className="font-mono">{shortMint(chosen.mint)}</span>
+                    <button type="button" onClick={() => void navigator.clipboard?.writeText(chosen.mint).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))} aria-label={copied ? "Address copied" : "Copy the token address"} title={copied ? "Copied" : chosen.mint} className="grid size-6 place-items-center transition-colors hover:text-foreground">
+                      {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+                    </button>
+                  </span>
+                </div>
+                {!initial && (
+                  <button type="button" onClick={() => { setChosen(null); setText(""); setPrice(null); setAmount(""); setInfo(null); }} className="shrink-0 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Change</button>
+                )}
+              </div>
+              <dl className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3 text-sm">
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-muted-foreground">Price</dt>
+                  <dd className="font-bold tabular-nums">{details === null ? <Skeleton className="h-5 w-20" role="status" aria-label="Reading the price" /> : details.value ? fmtUsdPrice(details.value.priceUsd) : "Not found"}</dd>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-muted-foreground">Market cap</dt>
+                  <dd className="font-bold tabular-nums">{details === null ? <Skeleton className="h-5 w-20" role="status" aria-label="Reading the market cap" /> : details.value ? fmtCompactUsd(details.value.marketCap) : "Not found"}</dd>
+                </div>
+              </dl>
             </div>
           )}
 
