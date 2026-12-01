@@ -66,3 +66,11 @@ test("in the same second a buy is applied before a sell, and positions come larg
   const two = openPositions([buy(A, 10, 1, 1), buy(B, 10, 3, 2)], []);
   assert.deepEqual(two.positions.map((p) => p.mint), [B, A]);
 });
+
+test("a buy whose amount is not a number is held as free tokens, never with a NaN cost", () => {
+  const { positions, realized } = openPositions([buy(A, 1000, Number.NaN, 100), buy(B, 10, 1, 100), sell(B, 10, Number.NaN, 200)], []);
+  assert.equal(positions.length, 1);
+  assert.equal(positions[0].cost, 0);
+  assert.equal(positions[0].free, true);
+  assert.ok(realized.every((r) => Number.isFinite(r.proceeds) && Number.isFinite(r.cost)));
+});

@@ -44,7 +44,8 @@ const EPS = 1e-9;
 export function openPositions(trades: Trade[], receives: Receive[]): { positions: OpenPosition[]; realized: Realized[] } {
   type Event = { time: number; kind: "buy" | "sell"; mint: string; tokens: number; amount: number; free: boolean; signature: string };
   const events: Event[] = [
-    ...trades.map((t) => ({ time: t.time, kind: t.side, mint: t.mint, tokens: t.tokens, amount: t.amount, free: false, signature: t.signature })),
+    // A trade whose amount could not be worked out (not a finite number) has no known cost: it is counted like tokens that were received, so a NaN never reaches a cost, a value or an alert.
+    ...trades.map((t) => ({ time: t.time, kind: t.side, mint: t.mint, tokens: t.tokens, amount: Number.isFinite(t.amount) ? t.amount : 0, free: t.side === "buy" && !Number.isFinite(t.amount), signature: t.signature })),
     ...receives.map((r) => ({ time: r.time, kind: "buy" as const, mint: r.mint, tokens: r.tokens, amount: 0, free: true, signature: r.signature })),
   ];
   // Oldest first; in the same second a buy comes before a sell.
