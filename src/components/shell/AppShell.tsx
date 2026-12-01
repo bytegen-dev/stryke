@@ -565,7 +565,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           aria-valuenow={width}
           aria-valuemin={COLLAPSE_AT}
           aria-valuemax={MAX_W}
-          className="absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-primary/40 active:bg-primary/60"
+          className="absolute right-0 top-0 z-30 h-full w-1 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-primary/40 active:bg-primary/60"
         />
       </div>
 
