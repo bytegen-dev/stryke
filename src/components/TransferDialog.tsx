@@ -193,14 +193,14 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
 
   return (
     // Depositing takes the dialog's place and going back brings the transfer back as it was (what was typed is kept above, in this component): one dialog, one backdrop.
-    <Modal open={open} onClose={depositing ? () => setDepositing(false) : onClose} title={depositing ? "Deposit to your wallet" : done ? "Transfer sent" : `Transfer ${label}`} className="sm:max-w-lg">
+    <Modal open={open} onClose={depositing ? () => setDepositing(false) : onClose} title={depositing ? "Deposit to your wallet" : done ? "Transfer sent" : `Transfer ${label}`} className={cn("sm:transition-[max-width] sm:data-[state=open]:duration-300", depositing ? "sm:max-w-sm" : "sm:max-w-lg")}>
       {depositing ? (
-        <div className="flex flex-col gap-4">
+        <div key="deposit" className="flex animate-in flex-col gap-4 fade-in-0 slide-in-from-right-3 duration-300 motion-reduce:animate-none">
           <DepositContent wallets={depositWallets} initial={signer?.address ?? first.wallet} />
           <button type="button" onClick={() => setDepositing(false)} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">Back to the transfer</button>
         </div>
       ) : done ? (
-        <div className="flex flex-col gap-4">
+        <div key="done" className="flex flex-col gap-4 animate-in fade-in-0 slide-in-from-left-3 duration-300 motion-reduce:animate-none">
           <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it and sent it to the network.</p>
           <a href={`https://solscan.io/tx/${done}`} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-4">
             See it on Solscan <ExternalLink className="size-4" aria-hidden />
@@ -210,7 +210,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-5">
+        <div key="form" className="flex flex-col gap-5 animate-in fade-in-0 slide-in-from-left-3 duration-300 motion-reduce:animate-none">
           <p className="text-sm leading-relaxed text-muted-foreground">Send {label} from {shortMint(target.wallet)} to another address. Your wallet shows the transfer and asks you to approve it. A transfer cannot be undone.</p>
           <div className={cn("flex flex-col gap-2 border p-3", right ? "border-primary/30 bg-primary/5" : "border-border")}>
             {right ? (
