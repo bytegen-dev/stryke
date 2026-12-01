@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
@@ -371,6 +371,18 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
 const RECTS_KEY = "replay:agent-rects";
 /** Which chats are pinned to the screen, kept in this browser so they are still there after a reload. */
 const PINNED_KEY = "replay:agent-pinned";
+/** The chat docked as a sidebar on the right (wide screens), kept in this browser. */
+const DOCK_KEY = "replay:agent-docked";
+/** How wide the docked chat is, and how much room the page leaves for it. */
+const DOCK_WIDTH = 400;
+function readDock(): string | null {
+  try {
+    const v = localStorage.getItem(DOCK_KEY);
+    return v && /^[\w-]{1,64}$/.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
 function readPinned(): string[] {
   try {
     return parsePinned(JSON.parse(localStorage.getItem(PINNED_KEY) ?? "null"));
@@ -412,6 +424,11 @@ interface WindowProps {
   rect: Rect;
   z: number;
   pinned: boolean;
+  /** The chat is the right sidebar: fixed to the right edge, full height, not moved or resized. */
+  docked: boolean;
+  /** The screen is wide enough to dock a chat. */
+  canDock: boolean;
+  onDock: () => void;
   /** Dim the window while the pointer is off it and nothing in it has focus (a pinned window, when the person has asked for it). */
   fade: boolean;
   /** How visible it is while faded, 0 to 1. */
@@ -459,13 +476,13 @@ function Tip({ text, children }: { text: string; children: React.ReactNode }) {
  * to drag and resize it. The same window is a dialog over the dimmed page until it is pinned, and then stays on the screen over the page without dimming it, so the app can
  * be used while it is open. Its place and size come from, and go back to, the one that holds the windows.
  */
-function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, ask, onAsked, onClear, onExpand }: WindowProps) {
+function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDock, onDock, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, ask, onAsked, onClear, onExpand }: WindowProps) {
   const [switching, setSwitching] = useState(false);
   // A drag or a resize in progress: what was taken hold of, where the pointer was, and the window then. The new size and place are worked out from these, not from the last one.
   const gesture = useRef<{ kind: "move" | Edge; px: number; py: number; start: Rect; last: Rect } | null>(null);
 
   const begin = (kind: "move" | Edge, e: React.PointerEvent<HTMLElement>) => {
-    if (!wide || e.button !== 0) return;
+    if (!wide || docked || e.button !== 0) return;
     if (kind === "move" && (e.target as HTMLElement).closest("button")) return;
     gesture.current = { kind, px: e.clientX, py: e.clientY, start: rect, last: rect };
     try {
@@ -498,18 +515,18 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLev
       aria-modal={modal || undefined}
       aria-label={`Chat with ${agent.name}`}
       onPointerDownCapture={onRaise}
-      style={wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
-      className={cn("fixed flex flex-col border border-primary/50 bg-card", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-4 top-20 z-[81]")}
+      style={docked ? { zIndex: z, width: DOCK_WIDTH } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
+      className={cn("fixed flex flex-col bg-card", docked ? "right-0 top-0 h-dvh border-l border-border" : "border border-primary/50", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-4 top-20 z-[81]")}
     >
-      {wide && (
+      {wide && !docked && (
         <div className="flex h-5 shrink-0 items-center justify-center">
           <div role="presentation" aria-label="Drag to move the chat" onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className="grid h-5 w-12 cursor-grab touch-none place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing">
             <GripHorizontal className="size-4" aria-hidden />
           </div>
         </div>
       )}
-      <div onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex items-center gap-2 border-b border-border px-4 pb-3", wide ? "pt-0" : "pt-3", wide && "cursor-grab touch-none active:cursor-grabbing")}>
-        {agents.length > 1 && !pinned ? (
+      <div onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex items-center gap-2 border-b border-border px-4 pb-3", wide && !docked ? "pt-0" : "pt-3", wide && !docked && "cursor-grab touch-none active:cursor-grabbing")}>
+        {agents.length > 1 && (!pinned || docked) ? (
           // With several CoTraders the name in the header is the way to change which one is talking (not in a pinned window: that one is its CoTrader's).
           <Popover open={switching} onOpenChange={setSwitching}>
             <PopoverTrigger asChild>
@@ -543,7 +560,14 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLev
             </div>
           </>
         )}
-        {wide && (
+        {canDock && (
+          <Tip text={docked ? "Undock: the chat goes back to a dialog" : "Dock: keep this chat as a sidebar on the right"}>
+            <button type="button" onClick={onDock} aria-pressed={docked} aria-label={docked ? "Undock this chat" : "Dock this chat to the right side"} className={cn(iconButton, docked && "text-primary")}>
+              {docked ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRight className="size-4" aria-hidden />}
+            </button>
+          </Tip>
+        )}
+        {wide && !docked && (
           <Tip text={pinned ? "Unpin: the chat goes back to a dialog over the page" : canPin ? "Pin: keep this chat on the screen while you use the app" : `You can pin up to ${MAX_PINNED} chats. Unpin one first.`}>
           <button
             type="button"
@@ -578,7 +602,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, fade, fadeLev
 
       <ChatThread key={agent.id} agentId={agent.id} name={agent.name} turns={turns} onTurns={onTurns} text={draft} onText={onText} left={left} onLeft={onLeft} onReply={onReply} onSetup={onSetup}  ask={ask} onAsked={onAsked} />
 
-      {wide && HANDLES.map((h) => <div key={h.edge} aria-hidden onPointerDown={(e) => begin(h.edge, e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("absolute z-10 touch-none", h.className)} />)}
+      {wide && !docked && HANDLES.map((h) => <div key={h.edge} aria-hidden onPointerDown={(e) => begin(h.edge, e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("absolute z-10 touch-none", h.className)} />)}
     </div>
   );
 }
@@ -623,6 +647,12 @@ export function AgentChat() {
   const origin = useRef<DOMRect | null>(null);
   const skipGrow = useRef(false);
   const [wide, setWide] = useState(false);
+  // The chat docked as the right sidebar: only on a screen wide enough to leave the page room beside it.
+  const [dockedId, setDockedId] = useState<string | null>(null);
+  const [canDock, setCanDock] = useState(false);
+  const [dockClosing, setDockClosing] = useState(false);
+  /** Where the chat was when it was docked: the dock fills out from there. */
+  const dockFrom = useRef<DOMRect | null>(null);
   const [rects, setRects] = useState<Record<string, Stored>>({});
   const rectsRef = useRef<Record<string, Stored>>({});
   // Set once the remembered pins are read, so the empty list the app starts with does not overwrite them.
@@ -651,12 +681,20 @@ export function AgentChat() {
   const livePinned = pinned.filter((id) => agents.some((a) => a.id === id));
   const isPinned = (id: string) => livePinned.includes(id);
 
+  const dockNow = wide && canDock && dockedId && agents.some((a) => a.id === dockedId) ? dockedId : null;
   /** Brings a pinned chat to the front. */
   const raise = useCallback((id: string) => setPinned((p) => (p[p.length - 1] === id ? p : [...p.filter((x) => x !== id), id])), []);
 
   /** Opens a CoTrader's chat: its pinned window comes to the front when it has one, else it opens as a dialog. */
   const openFor = useCallback(
     (id: string) => {
+      // With a chat docked, every chat opens there: the one already docked is simply on the screen.
+      if (dockNow) {
+        if (id !== dockNow) setDockedId(id);
+        setActiveId(id);
+        setOpen(false);
+        return;
+      }
       if (wide && pinned.includes(id)) {
         raise(id);
         setOpen(false);
@@ -676,7 +714,7 @@ export function AgentChat() {
       setActiveId(id);
       setOpen(true);
     },
-    [wide, pinned, raise, pinByDefault, agents],
+    [wide, pinned, raise, pinByDefault, agents, dockNow],
   );
 
   // Asking to chat (an id says which CoTrader) opens a chat, or leads to the Agents screen when there is none to talk to yet.
@@ -700,20 +738,26 @@ export function AgentChat() {
   useEffect(() => {
     const q = window.matchMedia("(min-width: 768px)");
     const sync = () => setWide(q.matches);
+    const q2 = window.matchMedia("(min-width: 1024px)");
+    const sync2 = () => setCanDock(q2.matches);
     const id = setTimeout(() => {
       sync();
+      sync2();
+      setDockedId(readDock());
       rectsRef.current = readRects();
       setRects(rectsRef.current);
       setPinned(readPinned());
       pinsRead.current = true;
     }, 0);
     q.addEventListener("change", sync);
+    q2.addEventListener("change", sync2);
     // A smaller window of the browser pulls the chats back onto the screen (what is remembered is not changed until one is moved).
     const onResize = () => setRects((r) => ({ ...r }));
     window.addEventListener("resize", onResize);
     return () => {
       clearTimeout(id);
       q.removeEventListener("change", sync);
+      q2.removeEventListener("change", sync2);
       window.removeEventListener("resize", onResize);
     };
   }, []);
@@ -756,8 +800,8 @@ export function AgentChat() {
   }, []);
 
   // The windows on the screen: the pinned ones (on a wide screen) in their order, and the dialog if one is open and not pinned.
-  const dialogId = open && active ? active.id : null;
-  const shown = [...(wide ? livePinned : []), ...(dialogId && !(wide && isPinned(dialogId)) ? [dialogId] : [])];
+  const dialogId = open && active && active.id !== dockNow ? active.id : null;
+  const shown = [...(wide ? livePinned.filter((id) => id !== dockNow) : []), ...(dialogId && !(wide && isPinned(dialogId)) ? [dialogId] : []), ...(dockNow ? [dockNow] : [])];
   useEffect(() => {
     visible.current = new Set(shown);
     setOpenChats([...shown].sort());
@@ -834,9 +878,68 @@ export function AgentChat() {
     el.animate([{ transform: flip(el.getBoundingClientRect(), origin.current ?? cornerRect()), opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- it runs when the dialog opens, not each time the rest changes
 
+  // The page leaves room for the docked chat (AppShell reads this), and gives it back when the chat goes.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--chat-dock", dockNow && !dockClosing ? `${DOCK_WIDTH}px` : "0px");
+  }, [dockNow, dockClosing]);
+  useEffect(() => () => document.documentElement.style.setProperty("--chat-dock", "0px"), []);
+  useEffect(() => {
+    if (!pinsRead.current) return;
+    try {
+      if (dockedId) localStorage.setItem(DOCK_KEY, dockedId);
+      else localStorage.removeItem(DOCK_KEY);
+    } catch {
+      /* the dock just is not remembered */
+    }
+  }, [dockedId]);
+  // Docking: the chat fills out from where it was (or from its button) into the sidebar, revealed rather than stretched, while the page makes room.
+  useLayoutEffect(() => {
+    const el = dockNow ? panels.current[dockNow] : null;
+    const from = dockFrom.current ?? origin.current ?? (dockNow ? cornerRect() : null);
+    dockFrom.current = null;
+    if (!el || !from || motionReduced()) return;
+    const to = el.getBoundingClientRect();
+    const start = `inset(${from.top - to.top}px ${to.right - from.right}px ${to.bottom - from.bottom}px ${from.left - to.left}px)`;
+    el.animate([{ clipPath: start, opacity: 0.4 }, { clipPath: "inset(0px 0px 0px 0px)", opacity: 1 }], { duration: 360, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+  }, [dockNow]); // eslint-disable-line react-hooks/exhaustive-deps -- it runs when a chat is docked, not each time the rest changes
+
+  /** Docks a chat as the right sidebar, or undocks it back into a dialog that grows out of the sidebar. */
+  function toggleDock(id: string) {
+    const el = panels.current[id];
+    if (dockNow === id) {
+      origin.current = el ? el.getBoundingClientRect() : null;
+      skipGrow.current = false;
+      setDockedId(null);
+      setActiveId(id);
+      setOpen(true);
+      return;
+    }
+    dockFrom.current = el ? el.getBoundingClientRect() : null;
+    setPinned((p) => p.filter((x) => x !== id));
+    setDockedId(id);
+    setActiveId(id);
+    setOpen(false);
+  }
+
   /** Closes a chat: a pinned one goes at once; the dialog shrinks back into the button first. */
   function closeChat(id: string) {
     setAsking(null);
+    if (dockNow === id) {
+      const el = panels.current[id];
+      if (!el || motionReduced()) return setDockedId(null);
+      setDockClosing(true);
+      el.animate([{ transform: "none" }, { transform: "translateX(100%)" }], { duration: 240, easing: "ease-in", fill: "forwards" }).finished.then(
+        () => {
+          setDockClosing(false);
+          setDockedId(null);
+        },
+        () => {
+          setDockClosing(false);
+          setDockedId(null);
+        },
+      );
+      return;
+    }
     if (isPinned(id)) {
       setPinned((p) => p.filter((x) => x !== id));
       if (dialogId === id) setOpen(false);
@@ -930,22 +1033,26 @@ export function AgentChat() {
   if (!active || !fab) return null;
   // On a CoTrader's own chat screen the button would only point at itself.
   // Nor when the default CoTrader's chat is already on the screen, pinned. (Other chats on the screen do not hide it: it opens the default one.)
-  const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(fab.id));
+  const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(fab.id)) && dockNow !== fab.id;
 
   const windowFor = (id: string, order: number) => {
     const agent = agents.find((a) => a.id === id);
     if (!agent) return null;
-    const pinnedNow = wide && isPinned(id);
+    const docked = dockNow === id;
+    const pinnedNow = wide && isPinned(id) && !docked;
     return (
       <ChatWindow
         key={id}
         agent={agent}
         agents={agents}
-        modal={!pinnedNow}
+        modal={!pinnedNow && !docked}
         wide={wide}
         rect={wide ? (rects[id] ? adapt(rects[id], viewport()) : defaultRect(order, viewport())) : { x: 0, y: 0, w: 0, h: 0 }}
-        z={pinnedNow ? 60 + livePinned.indexOf(id) : 81}
+        z={docked ? 58 : pinnedNow ? 60 + livePinned.indexOf(id) : 81}
         pinned={pinnedNow}
+        docked={docked}
+        canDock={wide && canDock}
+        onDock={() => toggleDock(id)}
         fade={pinnedNow && settings.fadePinned}
         fadeLevel={settings.fadeOpacity / 100}
         canPin={livePinned.length < MAX_PINNED}
@@ -959,7 +1066,7 @@ export function AgentChat() {
         onRaise={() => pinnedNow && raise(id)}
         onPin={() => togglePin(id)}
         onClose={() => requestClose(id)}
-        onChoose={(next) => (wide && isPinned(next) ? (raise(next), setOpen(false)) : setActiveId(next))}
+        onChoose={(next) => (docked ? ((dockFrom.current = panels.current[id]?.getBoundingClientRect() ?? null), setDockedId(next), setActiveId(next)) : wide && isPinned(next) ? (raise(next), setOpen(false)) : setActiveId(next))}
         onTurns={(t) => setTalks((all) => ({ ...all, [id]: t }))}
         onText={(t) => setDrafts((all) => ({ ...all, [id]: t }))}
         onLeft={setLeft}
