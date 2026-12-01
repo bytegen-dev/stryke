@@ -21,6 +21,7 @@ import { useScrollLock } from "@/components/useScrollLock";
 import { useUnseenAlerts } from "@/components/useUnseenAlerts";
 import { shortMint } from "@/lib/format.ts";
 import { DOCS, REPO_URL } from "@/lib/links.ts";
+import { motionReduced } from "@/lib/settings.ts";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 import { cn } from "@/lib/utils";
 import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
@@ -125,6 +126,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     };
   }, [micro]);
   const tipRef = useRef<HTMLDivElement>(null);
+  /** The label tooltip's box just before it turns into the alerts dropdown. */
+  const labelBox = useRef<DOMRect | null>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [tipWidth, setTipWidth] = useState(0);
   const alertsLeave = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -139,6 +142,18 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     if (alertsSwitch.current) { clearTimeout(alertsSwitch.current); alertsSwitch.current = null; }
   }, []);
   useEffect(() => () => { cancelAlertsLeave(); cancelAlertsSwitch(); }, [cancelAlertsLeave, cancelAlertsSwitch]);
+
+  // The label grows into the dropdown: the box animates from the label's size to the dropdown's, while the dropdown inside keeps its full width (so its text does not rewrap, which
+  // is what made it tall at first and then shrink) and is clipped by the growing box.
+  useLayoutEffect(() => {
+    if (hovered?.kind !== "alerts") return;
+    const el = tipRef.current;
+    const from = labelBox.current;
+    labelBox.current = null;
+    if (!el || !from || motionReduced()) return;
+    const to = el.getBoundingClientRect();
+    el.animate([{ width: `${from.width}px`, height: `${from.height}px` }, { width: `${to.width}px`, height: `${to.height}px` }], { duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+  }, [hovered]);
 
   useLayoutEffect(() => {
     if (hovered?.kind !== "label") return;
@@ -166,6 +181,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     // only changes the width — it looks like the same tooltip growing, not a new dialog popping in.
     setHovered({ kind: "label", label: "Alerts", top: r.top, left: r.right, center: false });
     alertsSwitch.current = setTimeout(() => {
+      // The size of the label box as it is now: the dropdown grows out of it.
+      labelBox.current = tipRef.current?.getBoundingClientRect() ?? null;
       setHovered({ kind: "alerts", top: r.top, left: r.right });
     }, ALERTS_SWITCH_DELAY);
   }, [cancelAlertsLeave, cancelAlertsSwitch]);
@@ -246,7 +263,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
             ref={tipRef}
             style={{ top: hovered.top, left: hovered.left + 14, width: hovered.kind === "alerts" ? undefined : tipWidth || undefined }}
             className={cn(
-              "fixed z-[60] border border-border bg-popover text-xs leading-relaxed text-popover-foreground shadow-md transition-[top,left,width] duration-200 ease-out",
+              "fixed z-[60] border border-border bg-popover text-xs leading-relaxed text-popover-foreground shadow-md duration-200 ease-out",
+              hovered.kind === "alerts" ? "transition-[top,left]" : "transition-[top,left,width]",
               hovered.kind === "label" && hovered.center ? "-translate-y-1/2" : "",
               hovered.kind === "alerts"
                 ? "pointer-events-auto w-[min(24rem,calc(100vw-1.5rem))]"
@@ -264,7 +282,11 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
               <line x1="0" y1="5" x2="10" y2="10" stroke="var(--border)" strokeWidth="1" />
             </svg>
             {hovered.kind === "alerts" && hoverAlerts ? (
-              <AlertsDropdownBody alerts={hoverAlerts.alerts} now={hoverAlerts.now} onSeen={hoverAlerts.onSeen} onClose={() => setHovered(null)} />
+              <div className="h-full overflow-hidden">
+                <div className="w-[min(24rem,calc(100vw-1.5rem))]">
+                  <AlertsDropdownBody alerts={hoverAlerts.alerts} now={hoverAlerts.now} onSeen={hoverAlerts.onSeen} onClose={() => setHovered(null)} />
+                </div>
+              </div>
             ) : (
               <span ref={labelRef} className="inline-block whitespace-nowrap">
                 {hovered.kind === "label" ? (
