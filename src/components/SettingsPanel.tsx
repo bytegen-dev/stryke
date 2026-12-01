@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, Bot, Coins, Palette, RotateCcw } from "lucide-react";
+import { Bell, BellRing, Bot, Check, Coins, Palette, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { playChime } from "@/lib/sound.ts";
@@ -8,7 +8,7 @@ import { pushToast } from "@/lib/toasts.ts";
 import { InstallButton } from "@/components/InstallButton";
 import { Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Slider } from "@/components/kit/Slider";
-import { FADE_MAX, FADE_MIN } from "@/lib/settings.ts";
+import { ACCENTS, FADE_MAX, FADE_MIN } from "@/lib/settings.ts";
 import { NotifyToggle } from "@/components/NotifyToggle";
 import { useMoney, useSettings } from "@/components/SettingsProvider";
 import { NATIVE } from "@/lib/displayMoney.ts";
@@ -47,6 +47,20 @@ export function SettingsPanel() {
       <Section title="Appearance" icon={Palette}>
         <SettingRow title="Theme" text="Light, dark, or follow your device.">
           <ThemeSelector className="w-full sm:w-[26rem]" />
+        </SettingRow>
+        <SettingRow title="Accent color" text="The color of buttons, highlights and gains.">
+          <div role="radiogroup" aria-label="Accent color" className="flex flex-wrap gap-2">
+            {ACCENTS.map((a) => {
+              const on = settings.accent === a.id;
+              return (
+                <button key={a.id} type="button" role="radio" aria-checked={on} aria-label={a.label} title={a.label} onClick={() => set({ accent: a.id })} className={cn("grid size-9 place-items-center border transition-colors", on ? "border-foreground" : "border-border hover:border-primary/50")}>
+                  <span className="grid size-6 place-items-center" style={{ background: a.swatch }}>
+                    {on && <Check className="size-4 text-black" aria-hidden />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </SettingRow>
         <SettingRow title="High contrast" text="Stronger text, borders and focus rings, and a plain background.">
           <Toggle on={settings.highContrast} onChange={(highContrast) => set({ highContrast })} label="High contrast" />

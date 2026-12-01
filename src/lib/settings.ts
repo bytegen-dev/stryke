@@ -11,8 +11,23 @@ export type ThemePref = "light" | "system" | "dark" | "black";
 /** What the page is actually drawn in (the value of data-theme). */
 export type Theme = "light" | "dark" | "black";
 
+/** The accent colours to choose from: the colour of buttons, highlights and gains. The first is the brand's own and the default. `swatch` is the colour on the dark themes (the stylesheet has the light theme's). */
+export const ACCENTS = [
+  { id: "mint", label: "Mint", swatch: "#39d6a3" },
+  { id: "sky", label: "Sky", swatch: "#4cc2ff" },
+  { id: "violet", label: "Violet", swatch: "#a78bfa" },
+  { id: "pink", label: "Pink", swatch: "#f472b6" },
+  { id: "amber", label: "Amber", swatch: "#fbbf24" },
+  { id: "ice", label: "Ice", swatch: "#e6f1f5" },
+] as const;
+export type AccentId = (typeof ACCENTS)[number]["id"];
+const ACCENT_IDS: string[] = ACCENTS.map((a) => a.id);
+export const DEFAULT_ACCENT: AccentId = "mint";
+
 export interface Settings {
   theme: ThemePref;
+  /** The accent colour: mint (the brand's) or one of the others. */
+  accent: AccentId;
   /** Turn off animations and transitions, whatever the system says. */
   reduceMotion: boolean;
   /** Stronger text, borders and focus rings, and no decorative backdrop. */
@@ -43,7 +58,7 @@ export interface Settings {
 export const FADE_MIN = 20;
 export const FADE_MAX = 90;
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", reduceMotion: false, highContrast: false, currency: "USD", second: NATIVE, hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, pinByDefault: false, fadePinned: true, fadeOpacity: 40 };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", accent: DEFAULT_ACCENT, reduceMotion: false, highContrast: false, currency: "USD", second: NATIVE, hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, pinByDefault: false, fadePinned: true, fadeOpacity: 40 };
 export const STORAGE_KEY = "replay-cotrader-settings";
 
 /** Reads stored settings, ignoring anything that is not a known value. */
@@ -53,6 +68,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
     const p = JSON.parse(raw) as Partial<Settings> | null;
     return {
       theme: p?.theme === "light" || p?.theme === "dark" || p?.theme === "black" || p?.theme === "system" ? p.theme : DEFAULT_SETTINGS.theme,
+      accent: typeof p?.accent === "string" && ACCENT_IDS.includes(p.accent) ? (p.accent as AccentId) : DEFAULT_ACCENT,
       reduceMotion: p?.reduceMotion === true,
       highContrast: p?.highContrast === true,
       currency: typeof p?.currency === "string" && currencyByCode(p.currency) ? p.currency.toUpperCase() : DEFAULT_SETTINGS.currency,
@@ -80,6 +96,8 @@ export function resolveTheme(pref: ThemePref, systemPrefersLight: boolean): Them
 /** Sets the attributes the stylesheet reads. */
 export function applySettings(s: Settings, systemPrefersLight: boolean, root: HTMLElement): void {
   root.dataset.theme = resolveTheme(s.theme, systemPrefersLight);
+  if (s.accent !== DEFAULT_ACCENT) root.dataset.accent = s.accent;
+  else delete root.dataset.accent;
   if (s.reduceMotion) root.dataset.motion = "reduce";
   else delete root.dataset.motion;
   if (s.highContrast) root.dataset.contrast = "high";
@@ -90,7 +108,7 @@ export function applySettings(s: Settings, systemPrefersLight: boolean, root: HT
  * Runs in <head> before the page paints, so the right theme is there from the first frame (no flash of dark on a light device). It does the same thing as
  * applySettings, written out as plain JavaScript.
  */
-export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="light"||s.theme==="dark"||s.theme==="black"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=t==="black"?"black":l?"light":"dark";if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
+export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="light"||s.theme==="dark"||s.theme==="black"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=t==="black"?"black":l?"light":"dark";if(${JSON.stringify(ACCENT_IDS)}.indexOf(s.accent)>0)r.dataset.accent=s.accent;if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
 
 /** True when animation should be skipped: the viewer's own toggle, or the system setting. (Replay's own helper.) */
 export function motionReduced(): boolean {

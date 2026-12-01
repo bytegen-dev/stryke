@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HIDDEN, NATIVE, nativeAndStable, showFigure, showMoney, walletValue, type Rates } from "../src/lib/displayMoney.ts";
 import { currencyByCode, filterCurrencies, flagFor } from "../src/lib/currencies.ts";
-import { DEFAULT_SETTINGS, FADE_MAX, FADE_MIN, parseSettings, resolveTheme } from "../src/lib/settings.ts";
+import { ACCENTS, DEFAULT_SETTINGS, FADE_MAX, FADE_MIN, parseSettings, resolveTheme } from "../src/lib/settings.ts";
 
 const rates: Rates = { native: { SOL: 200 }, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150, KRW: 1400 } };
 
 test("stored settings are read back, and anything unknown falls back to the defaults", () => {
   assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(parseSettings("not json"), DEFAULT_SETTINGS);
-  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true, fadeOpacity: 40 });
+  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", accent: "mint", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true, fadeOpacity: 40, accent: "mint" });
   assert.equal(parseSettings(JSON.stringify({ chatButton: false })).fadePinned, true); // on unless turned off
   assert.equal(parseSettings(JSON.stringify({ fadePinned: false })).fadePinned, false);
   assert.deepEqual([DEFAULT_SETTINGS.fadePinned, DEFAULT_SETTINGS.fadeOpacity], [true, 40]);
@@ -114,4 +114,11 @@ test("the small line splits out the stablecoins when there are some", () => {
   assert.equal(nativeAndStable(4, 0, 200, "SOL"), null);
   assert.equal(nativeAndStable(4, null, 200, "SOL"), null);
   assert.equal(nativeAndStable(4, 400, null, "SOL"), null);
+});
+
+test("the accent colour is one of the presets, mint unless chosen", () => {
+  assert.equal(DEFAULT_SETTINGS.accent, "mint");
+  assert.equal(ACCENTS[0].id, "mint");
+  for (const a of ACCENTS) assert.equal(parseSettings(JSON.stringify({ accent: a.id })).accent, a.id);
+  for (const bad of ["red", "", 3, null, "MINT", "violet; x"]) assert.equal(parseSettings(JSON.stringify({ accent: bad })).accent, "mint");
 });
