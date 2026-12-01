@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { BookUser, Check, ChevronDown, ExternalLink, LockKeyhole, Plus, Wallet, X } from "lucide-react";
+import { BookUser, Check, ChevronDown, ExternalLink, Ghost, LockKeyhole, Plus, QrCode, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DepositContent } from "@/components/DepositDialog";
 import { Modal } from "@/components/kit/Modal";
@@ -318,10 +318,14 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
                     <p role={needsSol ? "alert" : undefined} className={cn("font-bold", needsSol ? "text-destructive" : "text-muted-foreground")}>
                       {sponsored ? "This wallet has no SOL, so Ghost Gas covers the network fee. You sign a short message first." : "This wallet has no SOL for the network fee."}
                     </p>
-                    <span className="flex flex-wrap gap-x-4 gap-y-1">
-                      <button type="button" onClick={() => setDepositing(true)} className="font-bold underline underline-offset-4 hover:text-primary">Deposit SOL</button>
+                    <span className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setDepositing(true)} className="inline-flex h-8 items-center gap-2 border border-border px-3 text-xs font-bold text-foreground transition-colors hover:border-primary/50">
+                        <QrCode className="size-4 text-primary" aria-hidden /> Deposit SOL
+                      </button>
                       {canCover && (
-                        <button type="button" onClick={() => setCover((c) => !c)} className="font-bold underline underline-offset-4 hover:text-primary">{cover ? "Use SOL instead" : "Cover the fee with Ghost Gas"}</button>
+                        <button type="button" onClick={() => setCover((c) => !c)} className="inline-flex h-8 items-center gap-2 border border-border px-3 text-xs font-bold text-foreground transition-colors hover:border-primary/50">
+                          {cover ? <Wallet className="size-4 text-primary" aria-hidden /> : <Ghost className="size-4 text-primary" aria-hidden />} {cover ? "Use SOL instead" : "Cover the fee with Ghost Gas"}
+                        </button>
                       )}
                     </span>
                   </div>
