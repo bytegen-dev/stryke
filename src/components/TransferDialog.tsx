@@ -258,7 +258,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
               {rowsOk && !duplicates && !toSelf && (
                 <label className="flex items-start gap-2.5 text-sm leading-relaxed">
                   <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-primary" />
-                  <span>I checked {rows.length > 1 ? `these ${rows.length} addresses` : <strong className="font-mono">{shortMint(addresses[0])}</strong>}. Sent tokens cannot be taken back.</span>
+                  <span className="min-w-0">I checked {rows.length > 1 ? `these ${rows.length} addresses` : <strong className="font-mono">{shortMint(addresses[0])}</strong>}. This can’t be undone.</span>
                 </label>
               )}
             </>
