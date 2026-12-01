@@ -173,3 +173,32 @@ test("the claim approval is the same bytes the program builds, and is not shaped
   assert.notEqual(CLAIM_MESSAGE_LENGTH, MESSAGE_LENGTH);
   assert.throws(() => buildClaimMessage({ programId: PAPER_PROGRAM_ID, trader: "nope", expiresAt: 1n }), /not an address/);
 });
+
+import { forgetDecimals, mainnetDecimals } from "../src/lib/paper/mint.ts";
+
+/** A mint account's data in base64 with `decimals` at byte 44 (82 bytes long, as a token mint is). */
+const mintData = (decimals: number) => {
+  const b = new Uint8Array(82);
+  b[44] = decimals;
+  return Buffer.from(b).toString("base64");
+};
+const reply = (status: number, data?: string) => new Response(JSON.stringify({ result: { value: data ? { data: [data, "base64"] } : null } }), { status });
+
+test("a token's decimals are read from the key's RPC, kept, and read from the public RPC when the key is refused", async () => {
+  forgetDecimals();
+  process.env.HELIUS_API_KEY = "test-key";
+  const urls: string[] = [];
+  const refusing = (async (url: string | URL | Request) => {
+    urls.push(String(url));
+    return String(url).includes("helius") ? reply(429) : reply(200, mintData(6));
+  }) as unknown as typeof fetch;
+  assert.equal(await mainnetDecimals("MintA", refusing), 6);
+  assert.equal(urls.length, 2); // the key's RPC refused (429), the public one answered
+  assert.equal(await mainnetDecimals("MintA", refusing), 6);
+  assert.equal(urls.length, 2); // kept: no new request
+  const down = (async () => reply(500)) as unknown as typeof fetch;
+  await assert.rejects(() => mainnetDecimals("MintB", down)); // both refused: an error, not a wrong number
+  assert.equal(await mainnetDecimals("MintC", (async () => reply(200)) as unknown as typeof fetch), null); // no such account
+  delete process.env.HELIUS_API_KEY;
+  forgetDecimals();
+});
