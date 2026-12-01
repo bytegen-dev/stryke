@@ -1149,7 +1149,7 @@ export function AgentChat() {
   };
 
   // On a token's page the button asks about that token: its text says so, and pressing it sends the question.
-  const tokenMint = /^\/token\/([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(pathname)?.[1] ?? null;
+  const tokenMint = /^\/(?:paper\/)?token\/([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(pathname)?.[1] ?? null;
   const fabText = tokenMint ? `Ask ${name}?` : `Chat with ${name}`;
 
   // The button's width is whole pixels (the words are measured and rounded up, and every margin is in pixels), so the picture's edges fall on pixel rows and columns and its
