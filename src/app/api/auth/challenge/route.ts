@@ -9,9 +9,9 @@ import { accountFor, callerIp, siteDomain } from "@/lib/server/auth.ts";
 /**
  * Starts a sign-in.
  *
- *   POST { "address": "<Solana wallet address>", "purpose"?: "watch" | "claim" }   ->   { "message": "<text for the wallet to sign>" }
+ *   POST { "address": "<Solana wallet address>", "purpose"?: "watch" | "claim" | "sponsor" }   ->   { "message": "<text for the wallet to sign>" }
  *
- * With purpose "watch" the message is for proving a wallet to watch, and with "claim" for asking for test SOL; neither is for signing in, and only a signed-in account may ask for one.
+ * With purpose "watch" the message is for proving a wallet to watch, with "claim" for asking for test SOL, and with "sponsor" for asking for a transfer's network fee to be covered; neither is for signing in, and only a signed-in account may ask for one.
  *
  * The message expires in five minutes and works once. 400 a bad address, 429 too many tries, 503 sign-in is not set up (no AUTH_SECRET in production).
  */
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { address?: unknown; purpose?: unknown } | null;
   const address = typeof body?.address === "string" ? body.address.trim() : "";
   if (!isSolanaAddress(address)) return NextResponse.json({ error: "That doesn't look like a Solana wallet address." }, { status: 400 });
-  const purpose = body?.purpose === "watch" ? "watch" : body?.purpose === "claim" ? "claim" : "signin";
+  const purpose = body?.purpose === "watch" ? "watch" : body?.purpose === "claim" ? "claim" : body?.purpose === "sponsor" ? "sponsor" : "signin";
   if (purpose !== "signin" && !(await accountFor(request))) return NextResponse.json({ error: "Connect first." }, { status: 401 });
   const secret = getAuthSecret();
   if (!secret) return NextResponse.json({ error: "Sign-in isn't set up yet." }, { status: 503 });

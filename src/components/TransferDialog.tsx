@@ -3,11 +3,13 @@
 import Image from "next/image";
 import { BookUser, Check, ChevronDown, ExternalLink, LockKeyhole, Plus, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { DepositDialog } from "@/components/DepositDialog";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useDepositWallets } from "@/components/useDepositWallets";
 import { useWallets } from "@/components/useWallets";
 import { isAddressFor } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -57,6 +59,10 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
   const [picked, setPicked] = useState<TransferToken | null>(null);
   const [pickOpen, setPickOpen] = useState(false);
   const [feeCovered, setFeeCovered] = useState(false);
+  /** The person chose to have the fee covered instead of adding SOL. */
+  const [cover, setCover] = useState(false);
+  const [depositing, setDepositing] = useState(false);
+  const depositWallets = useDepositWallets();
   const [sol, setSol] = useState<number | null>(null);
   const [held, setHeld] = useState<{ mint: string; amount: number }[]>([]);
   const briefs = useTokenBriefs(held.map((h) => h.mint));
@@ -137,8 +143,9 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
   const rowsOk = rows.every((r, i) => isAddressFor("solana", addresses[i]) && amounts[i] > 0);
   const tooMuch = have !== null && total > have.balance;
   const lowSol = sol !== null && sol < LOW_SOL;
-  /** The network fee is paid for the person: a USDC transfer to one wallet, from a wallet that cannot pay it and can sign without sending. */
-  const sponsored = feeCovered && lowSol && target.mint === USDC_MINT && rows.length === 1 && typeof signer?.signTransaction === "function";
+  /** Having the fee covered can be offered: it is turned on, and this is the Replay wallet sending USDC to one wallet, able to sign a message and a transfer. */
+  const canCover = feeCovered && isReplayWallet && lowSol && target.mint === USDC_MINT && rows.length === 1 && typeof signer?.signTransaction === "function" && typeof signer?.signMessage === "function";
+  const sponsored = canCover && cover;
   const needsSol = target.mint !== "" && lowSol && !sponsored;
   const ready = right && have !== null && !needsSol && rowsOk && !duplicates && !toSelf && !tooMuch && checked;
   /** What the other rows leave of the balance, for the Max button on one row. */
@@ -154,15 +161,19 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
     setBusy(true);
     setError(null);
     try {
-      if (sponsored && signer.signTransaction) {
-        // The fee is covered: the wallet signs a transfer that someone else pays for and sends.
+      if (sponsored && signer.signTransaction && signer.signMessage) {
+        // The fee is covered. The wallet first signs a message asking for it (nothing is sent), then signs a transfer that someone else pays for and sends.
         const amount = toBaseUnits(rows[0].amount, have.decimals);
         if (!amount) throw new Error("That amount isn't valid.");
-        const prep = await fetch("/api/wallet/ghost/prepare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: signer.address, to: addresses[0], mint: target.mint, amount }) });
-        const prepared = (await prep.json().catch(() => null)) as { transaction?: string; error?: string } | null;
-        if (!prep.ok || !prepared?.transaction) throw new Error(prepared?.error ?? "The fee couldn't be covered for this transfer.");
+        const ask = await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: signer.address, purpose: "sponsor" }) });
+        const challenge = (await ask.json().catch(() => null)) as { message?: string; error?: string } | null;
+        if (!ask.ok || !challenge?.message) throw new Error(challenge?.error ?? "The fee couldn't be covered for this transfer.");
+        const signature = toBase64(await signer.signMessage(new TextEncoder().encode(challenge.message)));
+        const prep = await fetch("/api/wallet/ghost/prepare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: challenge.message, signature, to: addresses[0], mint: target.mint, amount }) });
+        const prepared = (await prep.json().catch(() => null)) as { transaction?: string; ticket?: string; error?: string } | null;
+        if (!prep.ok || !prepared?.transaction || !prepared.ticket) throw new Error(prepared?.error ?? "The fee couldn't be covered for this transfer.");
         const signed = await signer.signTransaction(toBytes(prepared.transaction));
-        const sent = await fetch("/api/wallet/ghost/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ transaction: toBase64(signed) }) });
+        const sent = await fetch("/api/wallet/ghost/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ transaction: toBase64(signed), ticket: prepared.ticket }) });
         const out = (await sent.json().catch(() => null)) as { signature?: string; error?: string } | null;
         if (!sent.ok || !out?.signature) throw new Error(out?.error ?? "The transfer couldn't be sent.");
         setDone(out.signature);
@@ -181,6 +192,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
   }
 
   return (
+    <>
     <Modal open={open} onClose={onClose} title={done ? "Transfer sent" : `Transfer ${label}`} className="sm:max-w-lg">
       {done ? (
         <div className="flex flex-col gap-4">
@@ -294,8 +306,19 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
                 {duplicates && <span role="alert" className="text-xs font-bold text-destructive">Each address can be used once.</span>}
                 {toSelf && <span role="alert" className="text-xs font-bold text-destructive">That is the wallet you are sending from.</span>}
                 {tooMuch && <span role="alert" className="text-xs font-bold text-destructive">That is more than the wallet holds.</span>}
-                {sponsored && <p className="text-xs leading-relaxed text-muted-foreground">This wallet has no SOL, so the network fee is covered for you.</p>}
-                {needsSol && <p role="alert" className="text-xs font-bold text-destructive">{feeCovered && target.mint === USDC_MINT ? "This wallet has no SOL. To send without it, send to one wallet at a time." : "This wallet needs a little SOL to pay the network fee."}</p>}
+                {lowSol && target.mint !== "" && (
+                  <div className="flex flex-col gap-1.5 text-xs leading-relaxed">
+                    <p role={needsSol ? "alert" : undefined} className={cn("font-bold", needsSol ? "text-destructive" : "text-muted-foreground")}>
+                      {sponsored ? "This wallet has no SOL, so the network fee will be covered. You sign a short message first." : "This wallet has no SOL for the network fee."}
+                    </p>
+                    <span className="flex flex-wrap gap-x-4 gap-y-1">
+                      <button type="button" onClick={() => setDepositing(true)} className="font-bold underline underline-offset-4 hover:text-primary">Deposit SOL</button>
+                      {canCover && (
+                        <button type="button" onClick={() => setCover((c) => !c)} className="font-bold underline underline-offset-4 hover:text-primary">{cover ? "Use SOL instead" : "Cover the fee instead"}</button>
+                      )}
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2.5 border border-border px-3 py-2.5 opacity-50" aria-disabled>
                 <LockKeyhole className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -320,5 +343,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
         </div>
       )}
     </Modal>
+    {depositing && <DepositDialog open onClose={() => setDepositing(false)} wallets={depositWallets} initial={signer?.address ?? first.wallet} />}
+    </>
   );
 }
