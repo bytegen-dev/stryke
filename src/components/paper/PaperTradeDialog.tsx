@@ -65,6 +65,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
   const mint = chosen?.mint ?? null;
   const heldMints = useMemo(() => [...new Set(account.lots.map((l) => l.mint))], [account.lots]);
   const briefs = useTokenBriefs(heldMints);
+  const chosenBrief = useTokenBriefs(mint ? [mint] : [])[mint ?? ""];
   const live = price && price.mint === mint ? price : null;
   const problemText = problem && problem.mint === mint ? problem.text : null;
   const label = chosen ? chosen.symbol || chosen.name || shortMint(chosen.mint) : "";
@@ -216,8 +217,8 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
               </button>
             ))}
           </div>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {side === "sell" ? (chosen ? `Sell ${label} for paper SOL.` : "Choose a token you hold, and sell it for paper SOL.") : chosen ? `Spend paper SOL to buy ${label} (${shortMint(chosen.mint)}). Check the address: anyone can make a token with any name.` : "Choose a token, and spend paper SOL on it."} It trades at the market&apos;s price now, with practice SOL. Your wallet asks you to approve it.
+          <p className="text-sm text-muted-foreground">
+            {side === "sell" ? (chosen ? `Sell ${label} for paper SOL.` : "Choose a token you hold.") : chosen ? `Spend paper SOL to buy ${label}.` : "Choose a token to buy."}
           </p>
 
           <div className="flex items-center justify-between gap-3 border border-primary/30 bg-primary/5 p-3 text-sm">
@@ -253,7 +254,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
           {chosen && (
             <div className="flex flex-col gap-3 border border-border p-3">
               <div className="flex items-center gap-3">
-                <TokenLogo logo={details?.value?.logo ?? chosen.logo} mint={chosen.mint} size={44} />
+                <TokenLogo logo={details?.value?.logo ?? chosen.logo ?? chosenBrief?.logo ?? null} alt={chosenBrief?.altLogos} mint={chosen.mint} size={44} />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex min-w-0 items-baseline gap-2">
                     <strong className="truncate text-base">{details?.value?.name || chosen.name || label}</strong>
