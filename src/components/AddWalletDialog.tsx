@@ -89,7 +89,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
 
   return (
     <Modal open={open} onClose={onClose} title="Add a wallet">
-      <p className="text-sm leading-relaxed text-muted-foreground">The CoTrader reads the wallet&apos;s trades and tells you when your rules are met. It never moves anything.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">The CoTrader reads the wallet&apos;s trades and tells you when your rules are met. It never moves anything without your permission.</p>
 
       <div className="flex flex-col gap-2">
         <h3 className="text-xs font-bold text-muted-foreground">Chain</h3>
