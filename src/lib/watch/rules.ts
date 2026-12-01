@@ -31,6 +31,7 @@ export function parseRules(input: unknown): Rules {
   if (target !== undefined) out.dailyTarget = target;
   const loss = number(r.dailyMaxLoss, 0.0001, 1_000_000);
   if (loss !== undefined) out.dailyMaxLoss = loss;
+  if (typeof r.depositAlerts === "boolean") out.depositAlerts = r.depositAlerts;
   if (Array.isArray(r.trims)) {
     const seen = new Set<number>();
     const trims: NonNullable<Rules["trims"]> = [];
