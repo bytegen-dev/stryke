@@ -20,7 +20,8 @@ import { cn } from "@/lib/utils";
 const complement = (code: string) => (code === NATIVE ? "USD" : NATIVE);
 
 /** Black or white, whichever reads better on a colour (`#rrggbb`), for a mark drawn on top of it. */
-const inkOn = (hex: string) => {
+const inkOn = (hex: string | undefined) => {
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return "text-white"; // not a colour (yet): the settings screen still opens
   const n = parseInt(hex.slice(1), 16);
   return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.55 ? "text-black" : "text-white";
 };
