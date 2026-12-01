@@ -583,7 +583,11 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
       onPointerDownCapture={onRaise}
       inert={docked && collapsed ? true : undefined}
       onPointerEnter={cancelAway}
-      onPointerLeave={away}
+      onPointerLeave={(e) => {
+        // Leaving through the right edge of the screen (the chat sits there) is not leaving it: it stays.
+        if (e.clientX >= window.innerWidth - 2) return;
+        away();
+      }}
       onFocus={cancelAway}
       onBlur={away}
       style={docked ? { zIndex: z, width: dockWidth, transform: collapsed ? "translateX(100%)" : undefined } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
