@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Ellipsis, Eye, EyeOff, Gift, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Ellipsis, Eye, EyeOff, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
 import { ScrollRow } from "@/components/kit/ScrollRow";
@@ -30,12 +30,12 @@ import { useDragScroll } from "@/lib/dragScroll.ts";
 import { shortMint } from "@/lib/format.ts";
 import { walletLabel } from "@/lib/watch/name.ts";
 import { cn } from "@/lib/utils";
-import type { HistoryRow } from "@/lib/watch/history.ts";
+import type { ClosedTrade, HistoryRow } from "@/lib/watch/history.ts";
 import type { PositionView } from "@/lib/watch/types.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import type { ChainId } from "@/lib/chain/chains.ts";
-import { enrich, applyPositions, applyHistory, deadCount, dustCount, hiddenCount, positionKey, DEFAULT_TRADES_VIEW, parseTradesView, tradesActiveCount, type TradesView } from "@/lib/watch/tradesView.ts";
+import { enrich, applyPositions, applyClosed, closedKey, hiddenClosedCount, type ClosedRow, deadCount, dustCount, hiddenCount, positionKey, DEFAULT_TRADES_VIEW, parseTradesView, tradesActiveCount, type TradesView } from "@/lib/watch/tradesView.ts";
 import { SYNCED_EVENT } from "@/lib/watch/stale.ts";
 
 /** How many trades or positions a list shows at a time. */
@@ -61,15 +61,9 @@ function LoadMore({ shown, total, onMore }: { shown: number; total: number; onMo
   );
 }
 
-type Wallet = PublicWatch & { history: HistoryRow[] };
+type Wallet = PublicWatch & { history: HistoryRow[]; closed: ClosedTrade[] };
 
-const KIND = {
-  buy: { label: "Bought", Icon: ArrowDownLeft },
-  sell: { label: "Sold", Icon: ArrowUpRight },
-  received: { label: "Received", Icon: Gift },
-} as const;
-
-/** The Trades screen: what your watched wallets hold now, and every buy and sell they have made. A wallet button narrows both to one wallet. */
+/** The Trades screen: what your watched wallets hold now, and the trades they have finished. A wallet button narrows both to one wallet. */
 export function TradesPanel() {
   const me = useMe();
   const fmt = useMoney();
@@ -86,7 +80,7 @@ export function TradesPanel() {
   const [options, setOptions] = useState(false);
   const { signer } = useSigningWallet();
   /** The buy or sell dialog, when it is open: which, and the token it started from. */
-  const [trade, setTrade] = useState<TradeToken | null>(null);
+  const [trade, setTrade] = useState<(TradeToken & { side: "buy" | "sell" }) | null>(null);
   const [transfer, setTransfer] = useState<(TradeToken & { wallet: string }) | null>(null);
   const pick = (id: string) => {
     setWhich(id);
@@ -148,9 +142,9 @@ export function TradesPanel() {
 
   const shown = useMemo(() => (wallets ?? []).filter((w) => which === "all" || w.id === which), [wallets, which]);
   const chains = useMemo<ChainId[]>(() => [...new Set((wallets ?? []).map((w) => w.chain))], [wallets]);
-  const { positions: allPositions, history: allHistory } = useMemo(() => enrich(shown), [shown]);
+  const { positions: allPositions, closed: allClosed } = useMemo(() => enrich(shown), [shown]);
   // Names, pictures and market caps are fetched for the rows that are on screen.
-  const visible = useMemo(() => [...allPositions.slice(0, count.positions).map((p) => p.mint), ...allHistory.slice(0, count.history).map((h) => h.mint)], [allPositions, allHistory, count]);
+  const visible = useMemo(() => [...allPositions.slice(0, count.positions).map((p) => p.mint), ...allClosed.slice(0, count.history).map((h) => h.mint)], [allPositions, allClosed, count]);
   const briefs = useTokenBriefs(visible);
   const positions = useMemo(() => applyPositions(allPositions, view, briefs, nativeUsd), [allPositions, view, briefs, nativeUsd]);
   // What the list leaves out by default, said above it with a way to bring it back.
@@ -161,7 +155,7 @@ export function TradesPanel() {
   const targetFor = (p: { mint: string; wallet: string }): TradeToken & { wallet: string } => ({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "" });
   const actions: ActionProps = {
     connected: (p) => Boolean(signer && p.chain === "solana" && signer.address === p.wallet),
-    onTrade: (p) => setTrade(targetFor(p)),
+    onTrade: (p) => setTrade({ ...targetFor(p), side: "sell" }),
     onTransfer: (p) => setTransfer(targetFor(p)),
     cardFor: (p) => positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances }),
     onShare: (p) => setCard(positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances })),
@@ -173,7 +167,17 @@ export function TradesPanel() {
     setTimeout(() => {
       void fetch("/api/watch/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ utcOffsetMinutes: -new Date().getTimezoneOffset() }) }).finally(() => void load());
     }, 8_000);
-  const history = useMemo(() => applyHistory(allHistory, view, briefs), [allHistory, view, briefs]);
+  // History is the finished trades, open to close: one row for a position from its first buy to the sell that closed it.
+  const history = useMemo(() => applyClosed(allClosed, view, briefs), [allClosed, view, briefs]);
+  const hiddenTrades = view.showHidden ? 0 : hiddenClosedCount(allClosed, view);
+  const closedActions: ClosedActionProps = {
+    connected: (c) => Boolean(signer && c.chain === "solana" && signer.address === c.wallet),
+    onTrade: (c) => setTrade({ ...targetFor(c), side: "buy" }),
+    cardFor: (c) => closedCard(c, briefs[c.mint], settings.hideBalances),
+    onShare: (c) => setCard(closedCard(c, briefs[c.mint], settings.hideBalances)),
+    isHidden: (c) => view.hidden.includes(closedKey(c)),
+    onHide: (c) => setView({ ...view, hidden: view.hidden.includes(closedKey(c)) ? view.hidden.filter((k) => k !== closedKey(c)) : [...view.hidden, closedKey(c)] }),
+  };
 
   // The line under the open tab is one bar that slides to the tab that is chosen, and follows it if the tabs change size (their counts do).
   // `ready` is true once the tabs are on the page (they are not while it loads, or when there are no wallets).
@@ -307,16 +311,22 @@ export function TradesPanel() {
             </>
           )
         ) : history.length === 0 ? (
-          <EmptyState icon={ArrowLeftRight} title="No trades read yet">
-            {tradesActiveCount(view) > 0 ? "No trades match your search or chain filter. Try a different token or clear them." : "Buys and sells from your wallets are listed here once they are read."}
+          <EmptyState icon={ArrowLeftRight} title="No finished trades yet">
+            {tradesActiveCount(view) > 0 ? "No trades match your search or chain filter. Try a different token or clear them." : "A trade shows here once you have bought a token and sold all of it."}
           </EmptyState>
         ) : (
           <>
+            {hiddenTrades > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {hiddenTrades} trade{hiddenTrades === 1 ? "" : "s"} hidden by you.{" "}
+                <button type="button" onClick={() => setView({ ...view, showHidden: true })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">Show</button>
+              </p>
+            )}
             <div className="md:hidden">
-              <HistoryCards rows={history.slice(0, count.history)} slant={history.length <= PAGE} briefs={briefs} nativeUsd={nativeUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+              <ClosedCards actions={closedActions} rows={history.slice(0, count.history)} slant={history.length <= PAGE} briefs={briefs} nativeUsd={nativeUsd} now={now} fmt={fmt} several={wallets.length > 1} />
             </div>
             <div className="hidden md:block">
-              <HistoryTable rows={history.slice(0, count.history)} slant={history.length <= PAGE} briefs={briefs} nativeUsd={nativeUsd} now={now} fmt={fmt} several={wallets.length > 1} />
+              <ClosedTable actions={closedActions} rows={history.slice(0, count.history)} slant={history.length <= PAGE} briefs={briefs} nativeUsd={nativeUsd} now={now} fmt={fmt} several={wallets.length > 1} />
             </div>
           </>
         )}
@@ -325,7 +335,7 @@ export function TradesPanel() {
 
       {transfer && <TransferDialog key={`${transfer.wallet}-${transfer.mint}`} open onClose={() => setTransfer(null)} onDone={afterTrade} target={transfer} />}
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
-      {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}`} open onClose={() => setTrade(null)} onDone={afterTrade} token={trade} startSide="sell" solUsd={nativeUsd("SOL")} />}
+      {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}`} open onClose={() => setTrade(null)} onDone={afterTrade} token={trade} startSide={trade.side} solUsd={nativeUsd("SOL")} />}
       <TradesOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} chains={chains} positions={allPositions} nativeUsd={nativeUsd} />
     </div>
   );
@@ -515,50 +525,92 @@ function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several, act
 }
 
 /** Every buy, sell and free receive: the coin, what it was, the price and market cap it happened at, the amount, and for a sell what it made. */
-function HistoryTable({ rows, slant, briefs, nativeUsd, now, fmt, several }: TableProps<HistoryRow & { unit: Unit; wallet: string; walletName: string }> & { several: boolean }) {
+/** How long a trade was held, in words ("3d", "5h"). */
+const heldText = (c: ClosedRow) => ago(c.openedAt, c.closedAt).replace(" ago", "");
+
+type ClosedActionProps = {
+  /** The connected wallet is this trade's own (so it can sign for it). */
+  connected: (c: ClosedRow) => boolean;
+  onTrade: (c: ClosedRow) => void;
+  /** The P&L card for a trade, or null when nothing was invested to measure a gain from. */
+  cardFor: (c: ClosedRow) => PnlCardData | null;
+  onShare: (c: ClosedRow) => void;
+  isHidden: (c: ClosedRow) => boolean;
+  onHide: (c: ClosedRow) => void;
+};
+
+/** The P&L card for a finished trade, or null when nothing was invested (the tokens arrived free). */
+function closedCard(c: ClosedRow, brief: TokenBrief | undefined, hide: boolean): PnlCardData | null {
+  if (c.pct === null || !Number.isFinite(c.pct)) return null;
+  return { symbol: brief?.symbol || c.mint.slice(0, 4), name: brief?.name || "", mint: c.mint, logo: brief?.logo ?? null, kind: "closed", paper: false, pct: c.pct, put: hide ? null : c.invested, worth: hide ? null : c.received, unit: c.unit, openedAt: c.openedAt, closedAt: c.closedAt };
+}
+
+/** The three dots on a finished trade: trade the token again, share its P&L card, or hide it from the list. */
+function ClosedMenu({ c, brief, actions }: { c: ClosedRow; brief: TokenBrief | undefined; actions: ClosedActionProps }) {
+  const [open, setOpen] = useState(false);
+  const name = brief?.symbol || shortMint(c.mint);
+  const on = actions.connected(c);
+  const why = c.chain !== "solana" ? "Trading is for Solana wallets only" : `Connect ${c.walletName} to trade`;
+  const item = "flex h-9 w-full items-center justify-between gap-3 px-3 text-left text-sm font-bold transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-50";
+  const run = (f: (c: ClosedRow) => void) => () => {
+    setOpen(false);
+    f(c);
+  };
+  const hidden = actions.isHidden(c);
+  const card = actions.cardFor(c);
   return (
-    <DragBox min="min-w-[820px]" slant={slant}>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={`Actions for ${name}`} className="grid size-8 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
+          <Ellipsis className="size-5" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-44 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+        <MenuItem onClick={run(actions.onTrade)} disabled={!on} why={why} className={item}>Trade</MenuItem>
+        <MenuItem onClick={run(actions.onShare)} disabled={!card} why="No gain to share: nothing was invested" className={item}>Share P&amp;L</MenuItem>
+        <button type="button" onClick={run(actions.onHide)} className={item}>
+          {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
+        </button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** What the wallets have finished: each trade from its first buy to the sell that closed it: what went in, what came out, what it made, and how long it was held. */
+function ClosedTable({ rows, slant, briefs, now, fmt, several, actions }: TableProps<ClosedRow> & { several: boolean; actions: ClosedActionProps }) {
+  return (
+    <DragBox min="min-w-[860px]" slant={slant}>
         <TableHeader className="bg-card">
           <TableRow className="hover:bg-transparent">
             <TableHead className={firstHead}>Token</TableHead>
-            <TableHead className={head}>Type</TableHead>
-            <TableHead className={cn(head, "text-right")}>Price</TableHead>
-            <TableHead className={cn(head, "text-right")}>Amount</TableHead>
-            <TableHead className={cn(head, "text-right")}>Result</TableHead>
-            <TableHead className={cn(head, "text-right")}>When</TableHead>
+            <TableHead className={cn(head, "text-right")}>Invested</TableHead>
+            <TableHead className={cn(head, "text-right")}>Received</TableHead>
+            <TableHead className={cn(head, "text-right")}>P&amp;L</TableHead>
+            <TableHead className={cn(head, "text-right")}>Held</TableHead>
+            {several && <TableHead className={head}>Wallet</TableHead>}
+            <TableHead className={cn(head, "text-right")}>Closed</TableHead>
+            <TableHead className={lastHead}><span className="sr-only">Actions</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((h) => {
-            const { label, Icon } = KIND[h.kind];
-            const brief = briefs[h.mint];
-            const price = h.kind === "received" ? null : entryPriceUsd(h.amount, h.tokens, nativeUsd(h.unit));
+          {rows.map((c) => {
+            const brief = briefs[c.mint];
             return (
-              <TableRow key={`${h.signature}-${h.mint}-${h.kind}`} className="align-top odd:bg-muted/40 hover:bg-muted/60">
+              <TableRow key={closedKey(c)} className={cn("align-top odd:bg-muted/40 hover:bg-muted/60", actions.isHidden(c) && "opacity-60")}>
                 <TableCell className={firstCell}>
-                  <TokenCell mint={h.mint} brief={brief} />
+                  <TokenCell mint={c.mint} brief={brief} />
                 </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  <span className="inline-flex items-center gap-1.5 font-bold">
-                    <Icon className={cn("size-4", h.kind === "sell" ? "text-destructive" : "text-primary")} aria-hidden /> {label}
-                  </span>
-                  {h.source && <span className="block text-xs text-muted-foreground">{h.source}</span>}
-                </TableCell>
+                <TableCell className="text-right whitespace-nowrap tabular-nums">{c.invested > 0 ? fmt(c.invested, c.unit) : <span className="text-muted-foreground">Free</span>}</TableCell>
+                <TableCell className="text-right whitespace-nowrap font-bold tabular-nums">{fmt(c.received, c.unit)}</TableCell>
                 <TableCell className="text-right whitespace-nowrap">
-                  <PriceCell price={price} mcap={marketCapAt(price, brief)} />
+                  {c.pct !== null ? <GainPill pct={c.pct} /> : <Dash />}
+                  <span className={cn("block text-xs tabular-nums", c.result >= 0 ? "text-primary" : "text-destructive")}>{c.result >= 0 ? "+" : "\u2212"}{fmt(Math.abs(c.result), c.unit)}</span>
                 </TableCell>
-                <TableCell className="text-right whitespace-nowrap">
-                  <span className="block font-bold tabular-nums">{h.kind === "received" ? "Free" : fmt(h.amount, h.unit)}</span>
-                  <span className="block text-xs text-muted-foreground tabular-nums">
-                    {compact(h.tokens)} {brief?.symbol ?? ""}
-                  </span>
-                </TableCell>
-                <TableCell className="text-right whitespace-nowrap">
-                  {h.kind === "sell" && h.result !== undefined ? <span className={cn("font-bold tabular-nums", h.result >= 0 ? "text-primary" : "text-destructive")}>{h.result >= 0 ? "+" : "\u2212"}{fmt(Math.abs(h.result), h.unit)}</span> : <Dash />}
-                </TableCell>
-                <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">
-                  {ago(h.time, now)}
-                  {several && <span className="block text-xs">{h.walletName}</span>}
+                <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{heldText(c)}</TableCell>
+                {several && <TableCell className="whitespace-nowrap text-muted-foreground">{c.walletName}</TableCell>}
+                <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{ago(c.closedAt, now)}</TableCell>
+                <TableCell className={lastCell}>
+                  <ClosedMenu c={c} brief={brief} actions={actions} />
                 </TableCell>
               </TableRow>
             );
@@ -567,7 +619,6 @@ function HistoryTable({ rows, slant, briefs, nativeUsd, now, fmt, several }: Tab
       </DragBox>
   );
 }
-
 
 /** On a phone the table is a list of compact rows instead: the token and what it is worth on top, the entry and how long ago underneath. Nothing has to scroll sideways. */
 function PositionCards({ rows, slant, briefs, nativeUsd, now, fmt, several, actions }: TableProps<PosRow> & { several: boolean; actions: ActionProps }) {
@@ -600,31 +651,26 @@ function PositionCards({ rows, slant, briefs, nativeUsd, now, fmt, several, acti
   );
 }
 
-function HistoryCards({ rows, slant, briefs, nativeUsd, now, fmt, several }: TableProps<HistoryRow & { unit: Unit; wallet: string; walletName: string }> & { several: boolean }) {
+function ClosedCards({ rows, slant, briefs, now, fmt, several, actions }: TableProps<ClosedRow> & { several: boolean; actions: ClosedActionProps }) {
   return (
     <ul className={boxed(slant)}>
-      {rows.map((h) => {
-        const { label, Icon } = KIND[h.kind];
-        const brief = briefs[h.mint];
-        const price = h.kind === "received" ? null : entryPriceUsd(h.amount, h.tokens, nativeUsd(h.unit));
-        const mcap = marketCapAt(price, brief);
+      {rows.map((c) => {
+        const brief = briefs[c.mint];
         return (
-          <li key={`${h.signature}-${h.mint}-${h.kind}`} className="flex flex-col gap-2 border-b border-border/60 p-3 last:border-b-0">
+          <li key={closedKey(c)} className={cn("flex flex-col gap-2 border-b border-border/60 p-3 last:border-b-0", actions.isHidden(c) && "opacity-60")}>
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <TokenCell mint={h.mint} brief={brief} />
+                <TokenCell mint={c.mint} brief={brief} />
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-                  <Icon className={cn("size-4", h.kind === "sell" ? "text-destructive" : "text-primary")} aria-hidden /> {label}
-                </span>
-                <span className="font-bold tabular-nums">{h.kind === "received" ? "Free" : fmt(h.amount, h.unit)}</span>
-                {h.kind === "sell" && h.result !== undefined && <span className={cn("text-xs font-bold tabular-nums", h.result >= 0 ? "text-primary" : "text-destructive")}>{h.result >= 0 ? "+" : "\u2212"}{fmt(Math.abs(h.result), h.unit)}</span>}
+                <span className="font-bold tabular-nums">{fmt(c.received, c.unit)}</span>
+                {c.pct !== null ? <GainPill pct={c.pct} /> : <Pill>Free</Pill>}
               </div>
+              <ClosedMenu c={c} brief={brief} actions={actions} />
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              {price === null ? "Received free" : `${fmtPrice(price)}${mcap === null ? "" : ` \u00b7 ${fmtCompactUsd(mcap)} mcap`}`} &middot; {compact(h.tokens)} {brief?.symbol ?? ""} &middot; {ago(h.time, now)}
-              {several && <> &middot; {h.walletName}</>}
+              {c.invested > 0 ? `Invested ${fmt(c.invested, c.unit)}` : "Received free"} &middot; held {heldText(c)} &middot; closed {ago(c.closedAt, now)}
+              {several && <> &middot; {c.walletName}</>}
             </p>
           </li>
         );
