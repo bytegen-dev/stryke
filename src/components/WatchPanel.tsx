@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { useMe } from "@/components/useMe";
 import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
@@ -312,6 +313,8 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  /** This is the wallet the person has connected to sign with, so it is more than watched. */
+  const connected = useSigningWallet().signer?.address === watch.wallet;
   async function saveName() {
     setRenaming(false);
     await fetch("/api/watch/rename", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: watch.id, name: draft }) });
@@ -408,6 +411,19 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                   <TooltipContent side="top">{chain.label}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
+              {/* A wallet that is only watched: Replay reads it, and cannot make a transaction from it. (Not shown for the wallet the person has connected to sign with.) */}
+              {!connected && (
+                <TooltipProvider delayDuration={100}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span role="img" aria-label="Watching this wallet" tabIndex={0} className="grid size-7 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary">
+                        <Eye className="size-4" aria-hidden />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">Watching this wallet. Replay only reads it and can&apos;t make transactions from it.</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
               <button type="button" onClick={copy} aria-label="Copy the address" className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
                 {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               </button>

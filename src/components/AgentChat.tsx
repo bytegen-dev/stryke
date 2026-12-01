@@ -153,7 +153,7 @@ interface Mine {
   isDefault: boolean;
   asleep?: boolean;
 }
-const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts", get_token: "market data" };
+const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts", get_token: "market data", get_paper_account: "paper account" };
 const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
 
 /**

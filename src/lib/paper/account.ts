@@ -9,8 +9,8 @@ export const PAPER_RPC = "/api/paper/rpc";
 const programAddress = address(PAPER_PROGRAM_ID);
 
 /** A wallet's paper account, or null when it has not opened one. */
-export async function readPaperAccount(trader: string): Promise<PaperAccountView | null> {
-  const rpc = createSolanaRpc(PAPER_RPC);
+export async function readPaperAccount(trader: string, rpcUrl: string = PAPER_RPC): Promise<PaperAccountView | null> {
+  const rpc = createSolanaRpc(rpcUrl);
   const [pda] = await findPaperAccountPda({ trader: address(trader) }, { programAddress });
   const account = await fetchMaybePaperAccount(rpc, pda, { commitment: "confirmed" });
   if (!account.exists) return null;
