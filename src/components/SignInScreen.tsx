@@ -18,8 +18,10 @@ export function SignInScreen() {
       />
       <section className="relative z-10 flex flex-1 items-center justify-center py-10">
         <div className="cut-card pulse-ring relative flex w-full max-w-md flex-col gap-8 border border-border bg-card px-6 py-9 sm:px-9 sm:py-11">
-          <div className="flex items-center justify-center gap-3 hover:scale-1">
-            <BrandMark size={56} priority className="size-12 object-contain" />
+          <div className="flex items-center justify-center">
+            <span className="group/logo inline-flex">
+              <BrandMark size={56} priority className="size-12 object-contain transition-transform duration-300 group-hover/logo:-rotate-6" />
+            </span>
           </div>
           <div className="flex flex-col gap-2 text-center">
             <h1 className="font-heading text-3xl font-medium tracking-tight">
