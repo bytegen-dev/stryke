@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddWalletDialog } from "@/components/AddWalletDialog";
 import { DepositDialog } from "@/components/DepositDialog";
+import { SOL_TOKEN, TransferDialog } from "@/components/TransferDialog";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useDepositWallets } from "@/components/useDepositWallets";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, Pill, StatTile, Toggle } from "@/components/kit/kit";
@@ -23,7 +25,7 @@ import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
@@ -299,7 +301,7 @@ export function WatchPanel() {
 
       <WalletOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} watches={data?.watches ?? []} />
 
-      <AddWalletDialog open={adding} onClose={() => setAdding(false)} ownWallet={me.account.wallet} ownLabel={me.account.login === null ? "the wallet I signed in with" : "my Replay wallet"} watched={(data?.watches ?? []).map((w) => w.wallet)} onAdded={() => void added()} />
+      <AddWalletDialog open={adding} onClose={() => setAdding(false)} ownWallet={me.account.wallet} ownLabel={me.account.login === null ? "the wallet I signed in with" : "my Replay wallet"} replayWallet={me.account.login !== null} taken={(data?.watches ?? []).map((w) => w.name)} watched={(data?.watches ?? []).map((w) => w.wallet)} onAdded={() => void added()} />
     </div>
   );
 }
@@ -317,6 +319,8 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const [menuOpen, setMenuOpen] = useState(false);
   const [depositing, setDepositing] = useState(false);
   const depositWallets = useDepositWallets();
+  const [sending, setSending] = useState(false);
+  const briefs = useTokenBriefs(useMemo(() => watch.view.filter((p) => p.tokens > 0).map((p) => p.mint), [watch.view]));
   /** This is a wallet of the person's own, so it is more than watched: the one they connected to sign with, or the one they signed in with (which stays theirs after a reload, when nothing is connected yet). */
   const connected = useSigningWallet().liveSigner?.address === watch.wallet || depositWallets.some((w) => w.address === watch.wallet);
   async function saveName() {
@@ -359,6 +363,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   return (
     <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
       <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={watch.wallet} />
+      {sending && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} target={{ ...SOL_TOKEN, wallet: watch.wallet }} choices={watch.view.filter((p) => p.tokens > 0).map((p) => ({ mint: p.mint, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "" }))} />}
       <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none">
           {onGrab && (
@@ -478,6 +483,11 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               <QrCode className="size-4 text-primary" aria-hidden /> Deposit
             </button>
           )}
+          {connected && chain.id === "solana" && (
+            <button type="button" onClick={() => setSending(true)} className="hidden h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 sm:inline-flex">
+              <Send className="size-4 text-primary" aria-hidden /> Transfer
+            </button>
+          )}
           <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger asChild>
               <button type="button" aria-label="Wallet actions" title="More" className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -502,6 +512,11 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               {connected && (
                 <button type="button" onClick={() => { setMenuOpen(false); setDepositing(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary sm:hidden">
                   <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
+                </button>
+              )}
+              {connected && chain.id === "solana" && (
+                <button type="button" onClick={() => { setMenuOpen(false); setSending(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary sm:hidden">
+                  <Send className="size-4 shrink-0" aria-hidden /> Transfer
                 </button>
               )}
               {chain.id === "solana" && (

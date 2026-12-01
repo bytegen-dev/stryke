@@ -8,6 +8,7 @@ import { syncWebhookNow } from "@/lib/server/webhook.ts";
 import { proveWallet } from "@/lib/watch/proof.ts";
 import { DEFAULT_RULES } from "@/lib/watch/rules.ts";
 import { MAX_WATCHES } from "@/lib/watch/store.ts";
+import { cleanWalletName } from "@/lib/watch/name.ts";
 import { toPublic } from "@/lib/watch/public.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -26,6 +27,7 @@ export async function GET(request: Request) {
  *
  *   POST {}                                          the account's own wallet, already proven when it signed in with it
  *   POST { "wallet": "<address>", "chain": "<id>" }  any wallet, by its address alone: it is only read, so no proof is asked
+ *   Any of these may also carry "name": what to call the wallet (the page names the Replay wallet and connected wallets by default).
  *   POST { "message": "...", "signature": "..." }    a Solana wallet the person proves they control: the message is one issued for watching (POST /api/auth/challenge with
  *                                                    purpose "watch") and the signature is that wallet's own. The wallet is the one named in the message.
  *
@@ -35,7 +37,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
-  const body = (await request.json().catch(() => null)) as { wallet?: unknown; message?: unknown; signature?: unknown; chain?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { wallet?: unknown; message?: unknown; signature?: unknown; chain?: unknown; name?: unknown } | null;
   const chain: ChainId = isChainId(body?.chain) ? body.chain : DEFAULT_CHAIN;
   let wallet = account.wallet;
   if (body?.message !== undefined || body?.signature !== undefined) {
@@ -51,6 +53,11 @@ export async function POST(request: Request) {
   const unit: Unit = chainOf(chain).native.symbol;
   const added = await getStores().watches.add(account.id, chain, wallet, DEFAULT_RULES, unit);
   if (!added.ok) return NextResponse.json({ error: added.reason === "exists" ? "You are already watching that wallet." : `You can watch up to ${MAX_WATCHES} wallets.` }, { status: 409, headers: NO_STORE });
+  const name = typeof body?.name === "string" ? cleanWalletName(body.name) : "";
+  if (name) {
+    await getStores().watches.update(account.id, added.watch.id, { name });
+    added.watch.name = name;
+  }
   after(syncWebhookNow); // tells Helius to watch the new wallet too (does nothing without a public address, and only Solana wallets are sent)
   return NextResponse.json({ watch: toPublic(added.watch) }, { status: 201, headers: NO_STORE });
 }
