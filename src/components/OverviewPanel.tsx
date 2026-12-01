@@ -1,0 +1,301 @@
+"use client";
+
+import { BellRing, Bot, Check, ChevronLeft, ChevronRight, Layers, MessagesSquare, Plus, Radar, Target, Wallet } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { AGENT_EVENT, useOpenChats } from "@/components/AgentChat";
+import { TONE_TEXT } from "@/components/AgentPanel";
+import { AgentLogo } from "@/components/AgentLogo";
+import { AlertList } from "@/components/AlertsPanel";
+import { CyclingIcon } from "@/components/kit/CyclingIcon";
+import { EmptyState, Pill, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
+import { OverviewSkeleton } from "@/components/skeletons";
+import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
+import { PositionRows } from "@/components/PositionRows";
+import { SyncButton } from "@/components/SyncButton";
+import { SignInGate } from "@/components/SignInGate";
+import { useMe } from "@/components/useMe";
+import { useWatchData, type WatchData } from "@/components/useWatchData";
+import { isDust } from "@/lib/watch/tradesView.ts";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ago } from "@/lib/ago.ts";
+import type { Agent } from "@/lib/agent/profile.ts";
+import { cn } from "@/lib/utils";
+import { pushToast } from "@/lib/toasts.ts";
+import { NATIVE, nativeAndStable, usdWorth, walletValue } from "@/lib/displayMoney.ts";
+import type { Unit } from "@/lib/cotrader/rules.ts";
+
+/** The person's CoTraders, or null until they are known. */
+function useAgents(signedIn: boolean): Agent[] | null {
+  const [agents, setAgents] = useState<Agent[] | null>(null);
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    fetch("/api/agent", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ agents?: Agent[] }>) : null))
+      .then((j) => alive && Array.isArray(j?.agents) && setAgents(j.agents))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [signedIn]);
+  return agents;
+}
+
+/** How many open positions the Overview lists. The rest are on the Trades page. */
+const SHOWN = 10;
+
+/** Stands in for a figure that has not been read yet. */
+const DASHES = "\u2013\u2013\u2013";
+
+/** The steps to get going, shown until both are done: a CoTrader, then a wallet. The next one has the main button; the other is a quiet link. */
+function GetStarted({ hasAgent, hasWallet }: { hasAgent: boolean; hasWallet: boolean }) {
+  const steps = [
+    { key: "agent", done: hasAgent, icon: Bot, title: "Create your CoTrader", text: "Give it a name and a picture. It explains what is going on in your wallets.", href: "/agents?create=1", cta: "Create a CoTrader" },
+    { key: "wallet", done: hasWallet, icon: Wallet, title: "Add a wallet", text: "The one you trade with, or one you wish to track. The CoTrader reads its history and tells you when your own rules are met.", href: "/wallets?add=1", cta: "Add a wallet" },
+  ];
+  const next = steps.find((x) => !x.done);
+  return (
+    <Section title="Get started" icon={Radar}>
+      <ol className="grid gap-px bg-border/60 md:grid-cols-2">
+        {steps.map((st, n) => (
+          <li key={st.key} className={cn("flex flex-col gap-3 bg-secondary p-4", st.done && "opacity-60")}>
+            <div className="flex items-center gap-3">
+              <span className={cn("grid size-8 shrink-0 place-items-center border text-sm font-bold", st.done ? "border-primary text-primary" : "border-border text-muted-foreground")}>{st.done ? <Check className="size-4" aria-hidden /> : n + 1}</span>
+              <h3 className="text-sm font-bold">{st.title}</h3>
+              {st.done && <span className="sr-only">(done)</span>}
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">{st.text}</p>
+            {!st.done &&
+              (st === next ? (
+                <Link href={st.href} className="cut-btn cut-btn-solid inline-flex h-11 w-fit items-center gap-2 px-5 text-sm font-bold">
+                  <Plus className="size-4" aria-hidden /> {st.cta}
+                </Link>
+              ) : (
+                <Link href={st.href} className="w-fit text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                  {st.cta}
+                </Link>
+              ))}
+          </li>
+        ))}
+      </ol>
+    </Section>
+  );
+}
+
+/** The CoTraders, one row each, with a button to talk to it. */
+function AgentRows({ agents }: { agents: Agent[] }) {
+  const opened = useOpenChats();
+  return (
+    <ul className="divide-y divide-border/60 px-4">
+      {agents.map((a) => {
+        const isOpen = opened.includes(a.id);
+        const off = a.asleep || isOpen;
+        return (
+          <li key={a.id} className="flex items-center gap-3 py-3">
+            <AgentLogo logo={a.logo} size={36} className={cn(a.asleep && "opacity-50 grayscale")} />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-sm font-bold">{a.name}</span>
+                {a.isDefault && <Pill tone="good">Default</Pill>}
+                {a.asleep && <Pill>Asleep</Pill>}
+              </div>
+              <span className="truncate text-xs text-muted-foreground">{TONE_TEXT[a.tone].label}</span>
+            </div>
+            <TooltipProvider delayDuration={100}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <button type="button" disabled={off} onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: a.id } }))} aria-label={`Chat with ${a.name}`} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent disabled:hover:text-muted-foreground">
+                      <MessagesSquare className="size-5" aria-hidden />
+                    </button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top">{a.asleep ? `${a.name} is in sleep mode` : isOpen ? `Your chat with ${a.name} is already open` : `Chat with ${a.name}`}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** One card that shows the CoTraders or the latest alerts: the arrows in its heading switch between the two, and the CoTraders come first. */
+function AgentsAndAlerts({ agents, alerts, now }: { agents: Agent[] | null; alerts: WatchData["alerts"]; now: number }) {
+  const [view, setView] = useState<"agents" | "alerts">("agents");
+  const showingAgents = view === "agents";
+  const flip = () => setView(showingAgents ? "alerts" : "agents");
+  const arrow = "grid size-8 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground";
+  return (
+    <Section
+      title={showingAgents ? "Your CoTraders" : "Latest alerts"}
+      icon={showingAgents ? Bot : BellRing}
+      action={
+        <div className="flex items-center gap-3">
+          <Link href={showingAgents ? "/agents" : "/alerts"} className="text-sm font-bold text-primary underline-offset-4 hover:underline">
+            {showingAgents ? "Manage" : "See all"}
+          </Link>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={flip} aria-label={showingAgents ? "Show latest alerts" : "Show your CoTraders"} className={arrow}>
+              <ChevronLeft className="size-4" aria-hidden />
+            </button>
+            <button type="button" onClick={flip} aria-label={showingAgents ? "Show latest alerts" : "Show your CoTraders"} className={arrow}>
+              <ChevronRight className="size-4" aria-hidden />
+            </button>
+          </div>
+        </div>
+      }
+    >
+      {showingAgents ? (
+        agents === null ? (
+          <div role="status" aria-label="Loading your CoTraders" className="flex flex-col gap-3 p-4">
+            <div className="h-9 animate-pulse bg-border/40" />
+            <div className="h-9 animate-pulse bg-border/40" />
+          </div>
+        ) : agents.length === 0 ? (
+          <EmptyState icon={Bot} title="No CoTraders yet" action={<Link href="/agents?create=1" className="text-sm font-bold text-primary underline underline-offset-4">Create a CoTrader</Link>}>
+            Give it a name and a picture, then ask it about your wallets.
+          </EmptyState>
+        ) : (
+          <AgentRows agents={agents} />
+        )
+      ) : (
+        <AlertList flat alerts={alerts.slice(0, 5)} now={now} empty="When one of your rules is met, or you open a new position, it shows here." />
+      )}
+    </Section>
+  );
+}
+
+/** The Overview, from data already in hand: the numbers that matter across every watched wallet, the open positions and the latest alerts. */
+export function OverviewView({ data, now, agents = null, onSync }: { data: WatchData; now: number; /** The CoTraders the person has, once known. */ agents?: Agent[] | null; /** Runs a sync of the wallets and reads the result. Without it there is no sync button. */ onSync?: () => Promise<void> }) {
+  const fmt = useMoney();
+  const figure = useFigure();
+  const [pnlRange] = usePnlRange();
+  const { settings, rates } = useSettings();
+  const nativeUsd = useNativeUsd();
+  const hasWallets = data.watches.length > 0;
+  const everyPosition = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit })));
+  // Dead tokens (no recent price) are left out of the Overview; the Trades screen can show them.
+  const live = everyPosition.filter((p) => p.value !== null);
+  const positions = live.filter((p) => !isDust(p, nativeUsd));
+  const deadHidden = everyPosition.length - live.length;
+  const dustHidden = live.length - positions.length;
+  const hiddenNote = [deadHidden > 0 ? `${deadHidden} dead token${deadHidden === 1 ? "" : "s"}` : null, dustHidden > 0 ? `${dustHidden} dust position${dustHidden === 1 ? "" : "s"}` : null].filter(Boolean).join(" and ");
+  const sameUnit = data.watches.every((w) => w.unit === data.watches[0].unit);
+  // The totals are shown in the one unit they share, or in dollars when the wallets count in different coins (there is no adding SOL to ETH).
+  const unit: Unit = hasWallets && sameUnit ? data.watches[0].unit : "USD";
+  const toUnit = (amount: number, from: Unit): number | null => (unit === from ? amount : usdWorth(amount, from, rates));
+  const lastChecked = data.watches.reduce<number | null>((m, w) => (w.checkedAt === null ? m : Math.max(m ?? 0, w.checkedAt)), null);
+  const alertsToday = data.alerts.filter((a) => now - a.at < 86_400).length;
+  // A wallet counts toward the totals only when its coin can be turned into the shared unit. The rates arrive a moment after the page does (and a coin's price can be missing),
+  // so a wallet that cannot be counted yet is left out and said so, never added as zero and never allowed to blank the whole total.
+  const ratesLoading = rates === null;
+  const counted = data.watches.filter((w) => unit === w.unit || usdWorth(1, w.unit, rates) !== null);
+  const left = data.watches.filter((w) => !counted.includes(w));
+  const leftCoins = [...new Set(left.map((w) => w.unit))].join(" and ");
+  const leftNote = left.length === 0 ? null : ratesLoading ? "Reading prices" : `No ${leftCoins} price yet, so ${left.length} wallet${left.length === 1 ? "" : "s"} not counted`;
+  const balances = counted
+    .map((w) => {
+      const v = walletValue(w.nativeBalance, w.stableBalance, nativeUsd(w.unit));
+      return v === null ? null : toUnit(v, w.unit);
+    })
+    .filter((b): b is number => b !== null);
+  const balance = balances.reduce((a, b) => a + b, 0);
+  // A wallet's P&L that is not a number is counted as nothing, not as a reason to show no total.
+  const pnl = counted.reduce((sum, w) => {
+    const v = toUnit(Number.isFinite(w.pnl[pnlRange]) ? w.pnl[pnlRange] : 0, w.unit);
+    return sum + (v ?? 0);
+  }, 0);
+  const pnlAvailable = counted.length > 0;
+  const pnlFigure = figure(pnl, unit);
+  const coins = positions.filter((p) => counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
+  const portfolioFigure = figure(balance + coins, unit);
+  const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
+  const portfolioSub = (sameUnit && unit !== "USD" && settings.second === NATIVE && !settings.hideBalances ? nativeAndStable(balance + coins, stable, nativeUsd(unit), unit) : null) ?? portfolioFigure.sub;
+
+  const ADD = "Add a wallet to see it";
+  return (
+    <div className="flex flex-col gap-6">
+      {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
+
+      <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Wallet} label="Portfolio" href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? "No price yet" : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlAvailable ? pnlFigure.sub : null, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Layers} label="Open positions" href="/trades" value={hasWallets ? positions.length : DASHES} hint={hasWallets ? undefined : ADD} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} />
+        <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
+      </dl>
+
+      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+        <Section title="Open positions" icon={Layers} action={<Link href="/trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">Manage</Link>}>
+          {!hasWallets ? (
+            <EmptyState icon={CyclingIcon} title="No wallet yet" action={<Link href="/wallets?add=1" className="text-sm font-bold text-primary underline underline-offset-4">Add a wallet</Link>}>
+              A watched wallet&apos;s open positions show here.
+            </EmptyState>
+          ) : positions.length === 0 ? (
+            <EmptyState icon={Radar} title={hiddenNote ? "Nothing worth showing" : "Waiting for the next trade"}>
+              {hiddenNote ? `${hiddenNote} hidden. They can be shown on the Trades screen.` : "When a watched wallet buys a token, it shows here."}
+            </EmptyState>
+          ) : (
+            <div className="px-4">
+              <PositionRows positions={positions.slice(0, SHOWN)} now={now} />
+              {hiddenNote && (
+                <p className="border-t border-border/60 py-3.5 text-sm text-muted-foreground">
+                  {hiddenNote} hidden. Show them on the{" "}
+                  <Link href="/trades" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                    Trades page
+                  </Link>
+                  .
+                </p>
+              )}
+              {positions.length > SHOWN && (
+                <p className="border-t border-border/60 py-3.5 text-sm text-muted-foreground">
+                  Showing {SHOWN} of {positions.length}. Manage the rest on the{" "}
+                  <Link href="/trades" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                    Trades page
+                  </Link>
+                  .
+                </p>
+              )}
+            </div>
+          )}
+        </Section>
+
+        <AgentsAndAlerts agents={agents} alerts={data.alerts} now={now} />
+      </div>
+    </div>
+  );
+}
+
+export function OverviewPanel() {
+  const me = useMe();
+  const { data, now, failed, reload } = useWatchData(me !== undefined && me !== null);
+  const agents = useAgents(me !== undefined && me !== null);
+
+  /** The same sync the Wallets screen runs: check every watched wallet now (this also tells the server the time zone, for "today"), then read what it stored. */
+  async function sync() {
+    try {
+      const res = await fetch("/api/watch/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ utcOffsetMinutes: -new Date().getTimezoneOffset() }), signal: AbortSignal.timeout(45_000) });
+      if (!res.ok) {
+        const j = (await res.json().catch(() => null)) as { error?: unknown } | null;
+        pushToast({ id: `sync-failed:${Date.now()}`, title: "Couldn't sync your wallets", body: typeof j?.error === "string" ? j.error : "Try again in a moment.", tone: "bad", kind: "info", silent: true });
+      }
+    } catch (e) {
+      // Slow is not broken: the server carries on, and what it has stored so far is read below.
+      if (!(e instanceof DOMException && e.name === "TimeoutError")) pushToast({ id: `sync-failed:${Date.now()}`, title: "Couldn't reach the server", body: "Check your connection and try again.", tone: "bad", kind: "info", silent: true });
+    }
+    await reload();
+  }
+
+  if (me === undefined) return <OverviewSkeleton />;
+  if (me === null) return <SignInGate text="Connect to see your wallets, positions and alerts in one place." />;
+  if (!data) {
+    return failed ? (
+      <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">Couldn&rsquo;t load your overview. Check your connection and reopen this screen.</p>
+    ) : (
+      <OverviewSkeleton />
+    );
+  }
+  return <OverviewView data={data} now={now} agents={agents} onSync={sync} />;
+}
