@@ -19,7 +19,7 @@ function qrCells(text: string): { size: number; path: string } | null {
 }
 
 /** The address to send to, as a picture to scan and as text to copy. For the person's own Replay wallet: money sent to it is theirs, in a wallet only they can sign for. */
-export function DepositDialog({ open, onClose, address, title = "Deposit" }: { open: boolean; onClose: () => void; address: string; title?: string }) {
+export function DepositDialog({ open, onClose, address, title = "Deposit", chain = "Solana" }: { open: boolean; onClose: () => void; address: string; title?: string; /** The chain the address is on, for the words under the code. */ chain?: string }) {
   const [copied, setCopied] = useState(false);
   const qr = useMemo(() => qrCells(address), [address]);
   const copy = () => void navigator.clipboard?.writeText(address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1600)));
@@ -38,7 +38,7 @@ export function DepositDialog({ open, onClose, address, title = "Deposit" }: { o
           <p role="alert" className="text-sm text-muted-foreground">The code couldn&apos;t be drawn. Copy the address instead.</p>
         )}
         <div className="flex w-full flex-col gap-2">
-          <span className="text-xs text-muted-foreground">Your Solana address</span>
+          <span className="text-xs text-muted-foreground">Your {chain} address</span>
           <div className="flex items-stretch">
             <code className="min-w-0 flex-1 break-all border border-input px-3 py-2 font-mono text-xs leading-relaxed">{address}</code>
             <button type="button" onClick={copy} aria-label={copied ? "Address copied" : "Copy the address"} className="grid w-11 shrink-0 place-items-center border border-l-0 border-input text-muted-foreground transition-colors hover:text-foreground">
@@ -46,7 +46,7 @@ export function DepositDialog({ open, onClose, address, title = "Deposit" }: { o
             </button>
           </div>
         </div>
-        <p className="text-center text-xs text-muted-foreground">Send SOL or Solana tokens only. Anything sent on another network is lost.</p>
+        <p className="text-center text-xs text-muted-foreground">Send {chain} assets only. Anything sent on another network is lost.</p>
       </div>
     </Modal>
   );
