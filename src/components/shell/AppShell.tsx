@@ -551,11 +551,11 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
 
   return (
     <div className="flex min-h-dvh w-full flex-1 md:flex-row">
-      <aside
-        style={{ width: renderedWidth }}
-        className={cn("sticky top-0 hidden h-dvh shrink-0 overflow-y-auto overscroll-contain border-r border-border bg-card [scrollbar-width:none] md:block [&::-webkit-scrollbar]:hidden", !isDragging && "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]")}
-      >
+      {/* The frame is the sidebar's full height and does not scroll, so the drag handle on its edge is as tall as the sidebar however far the sidebar itself is scrolled. */}
+      <div style={{ width: renderedWidth }} className={cn("sticky top-0 hidden h-dvh shrink-0 md:block", !isDragging && "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]")}>
+      <aside className="h-full w-full overflow-y-auto overscroll-contain border-r border-border bg-card [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} hoverAlerts={{ alerts: feed.unseen, now: feed.now, onSeen: feed.markSeen }} micro={microOrCramped} onExpand={expandSidebar} onCollapse={collapseSidebar} />
+      </aside>
         {/* The drag handle: a thin strip on the right edge the person can grab to resize the sidebar. */}
         <div
           onPointerDown={startDrag}
@@ -565,9 +565,9 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           aria-valuenow={width}
           aria-valuemin={COLLAPSE_AT}
           aria-valuemax={MAX_W}
-          className="absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-primary/40 active:bg-primary/60"
+          className="absolute right-0 top-0 z-30 h-full w-1 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-primary/40 active:bg-primary/60"
         />
-      </aside>
+      </div>
 
       {/* A chat docked on the right takes its width out of the page (AgentChat sets --chat-dock). */}
       <div className="flex min-w-0 flex-1 flex-col md:pr-[var(--chat-dock,0px)] md:transition-[padding-right] md:duration-300 md:[html[data-dock-drag]_&]:transition-none md:ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none">
