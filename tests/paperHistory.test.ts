@@ -40,3 +40,20 @@ test("only the wallet's own trades are read, and lines that are not trades are i
   assert.equal(decodeTradeEvents(["Program data: AAAA", "Program data: not base64!!", "Program log: hi"]).length, 0);
   assert.equal(decodeTradeEvents([event(sell).slice(0, 60)]).length, 0); // cut short
 });
+
+import { closedPaperTrades, type PaperTrade } from "../src/lib/paper/history.ts";
+
+const trade = (n: bigint, side: "buy" | "sell", tokens: bigint, lamports: bigint, mint = "MintA", time = 100 + Number(n)): PaperTrade => ({ signature: `sig${n}`, time, side, mint, tokenAmount: tokens, decimals: 6, priceLamports: 1n, lamports, pnlLamports: 0n, tradeNumber: n });
+
+test("a paper trade runs from the buy that opens a position to the sell that closes it, however many buys and sells are between", () => {
+  const [t] = closedPaperTrades([trade(0n, "buy", 1000n, 2_000_000_000n), trade(1n, "buy", 1000n, 3_000_000_000n), trade(2n, "sell", 500n, 1_000_000_000n), trade(3n, "sell", 1500n, 6_000_000_000n)]);
+  assert.deepEqual([t.invested, t.received, t.result, t.buys, t.sells, t.openedAt, t.closedAt], [5_000_000_000n, 7_000_000_000n, 2_000_000_000n, 2, 2, 100, 103]);
+  assert.ok(Math.abs((t.pct ?? NaN) - 40) < 1e-9);
+});
+
+test("a position still open is not a finished paper trade, a coin traded twice is two, and a sell without its buy is left out", () => {
+  assert.deepEqual(closedPaperTrades([trade(0n, "buy", 1000n, 1n), trade(1n, "sell", 400n, 1n)]), []);
+  const two = closedPaperTrades([trade(0n, "buy", 10n, 5n), trade(1n, "sell", 10n, 6n), trade(2n, "buy", 10n, 5n), trade(3n, "sell", 10n, 4n), trade(4n, "buy", 7n, 1n, "MintB")]);
+  assert.deepEqual(two.map((t) => [t.tradeNumber, t.result]), [[3n, -1n], [1n, 1n]]); // newest first
+  assert.deepEqual(closedPaperTrades([trade(5n, "sell", 10n, 6n)]), []);
+});
