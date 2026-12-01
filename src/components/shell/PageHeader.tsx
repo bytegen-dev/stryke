@@ -8,13 +8,18 @@ export function PageHeader({ title, children, action, learnMore }: { title: Reac
     <div className="flex flex-col gap-2">
       <h1 className="font-heading text-3xl font-medium tracking-tight sm:text-4xl">{typeof title === "string" ? <ScrambleText text={title} /> : title}</h1>
       {children && (
-        <div className="flex max-w-3xl flex-wrap items-baseline gap-x-2">
-          <SpotlightText text={children} className="text-sm leading-relaxed text-muted-foreground [text-wrap:balance]" />
-          {learnMore && (
-            <a href={learnMore} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-primary underline underline-offset-4 hover:opacity-80">
-              Learn more<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
+        <div className="flex max-w-3xl flex-col">
+          {/* A line break in the text starts a new line. */}
+          {children.split("\n").map((line, i, all) => (
+            <div key={i} className="flex flex-wrap items-baseline gap-x-2">
+              <SpotlightText text={line} className="text-sm leading-relaxed text-muted-foreground [text-wrap:balance]" />
+              {i === all.length - 1 && learnMore && (
+                <a href={learnMore} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-primary underline underline-offset-4 hover:opacity-80">
+                  Learn more<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>
