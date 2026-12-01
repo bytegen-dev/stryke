@@ -54,15 +54,15 @@ export function SettingsPanel() {
               const on = settings.accent === a.id;
               return (
                 <button key={a.id} type="button" role="radio" aria-checked={on} aria-label={a.label} title={a.label} onClick={() => set({ accent: a.id })} className={cn("grid size-9 place-items-center border transition-colors", on ? "border-foreground" : "border-border hover:border-primary/50")}>
-                  <span className="grid size-6 place-items-center" style={{ background: a.swatch }}>
-                    {on && <Check className="size-4 text-black" aria-hidden />}
+                  <span className="grid size-6 place-items-center bg-[var(--sw-dark)] ring-1 ring-inset ring-foreground/25 [[data-theme=light]_&]:bg-[var(--sw-light)]" style={{ "--sw-dark": a.swatch, "--sw-light": a.light } as React.CSSProperties}>
+                    {on && <Check className="size-4 text-white mix-blend-difference" aria-hidden />}
                   </span>
                 </button>
               );
             })}
             {/* One colour of their own: this swatch opens the colour picker, and the colour picked becomes the accent. */}
             <label title={settings.accent === "custom" ? "Edit your color" : "Pick your own color"} className={cn("relative grid size-9 cursor-pointer place-items-center border transition-colors focus-within:border-primary", settings.accent === "custom" ? "border-foreground" : "border-border hover:border-primary/50")}>
-              <span className="grid size-6 place-items-center" style={{ background: settings.accent === "custom" ? settings.customAccent : "conic-gradient(#f87171, #fbbf24, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171)" }}>
+              <span className="grid size-6 place-items-center ring-1 ring-inset ring-foreground/25" style={{ background: settings.accent === "custom" ? settings.customAccent : "conic-gradient(#f87171, #fbbf24, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171)" }}>
                 {settings.accent === "custom" ? <Pencil className="size-3.5 text-white mix-blend-difference" aria-hidden /> : <Pipette className="size-3.5 text-black" aria-hidden />}
               </span>
               <input type="color" aria-label="Custom accent color" value={settings.customAccent} onChange={(e) => set({ accent: "custom", customAccent: e.target.value.toLowerCase() })} className="absolute inset-0 size-full cursor-pointer opacity-0" />

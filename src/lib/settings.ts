@@ -11,14 +11,14 @@ export type ThemePref = "light" | "system" | "dark" | "black";
 /** What the page is actually drawn in (the value of data-theme). */
 export type Theme = "light" | "dark" | "black";
 
-/** The accent colours to choose from: the colour of buttons, highlights and gains. The first is the brand's own and the default. `swatch` is the colour on the dark themes (the stylesheet has the light theme's). */
+/** The accent colours to choose from: the colour of buttons, highlights and gains. The first is the brand's own and the default. `swatch` is the colour on the dark themes and `light` on the light theme (the same ones the stylesheet uses). */
 export const ACCENTS = [
-  { id: "mint", label: "Mint", swatch: "#39d6a3" },
-  { id: "sky", label: "Sky", swatch: "#4cc2ff" },
-  { id: "violet", label: "Violet", swatch: "#a78bfa" },
-  { id: "pink", label: "Pink", swatch: "#f472b6" },
-  { id: "amber", label: "Amber", swatch: "#fbbf24" },
-  { id: "ice", label: "Ice", swatch: "#e6f1f5" },
+  { id: "mint", label: "Mint", swatch: "#39d6a3", light: "#0c8f69" },
+  { id: "sky", label: "Sky", swatch: "#4cc2ff", light: "#0a7bbd" },
+  { id: "violet", label: "Violet", swatch: "#a78bfa", light: "#6d4fd6" },
+  { id: "pink", label: "Pink", swatch: "#f472b6", light: "#c2307f" },
+  { id: "amber", label: "Amber", swatch: "#fbbf24", light: "#a16207" },
+  { id: "ice", label: "Ice", swatch: "#e6f1f5", light: "#1f2f36" },
 ] as const;
 /** A preset, or the one colour the person picked themselves ("custom", with `customAccent`). */
 export type AccentId = (typeof ACCENTS)[number]["id"] | "custom";
