@@ -317,8 +317,8 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const [menuOpen, setMenuOpen] = useState(false);
   const [depositing, setDepositing] = useState(false);
   const depositWallets = useDepositWallets();
-  /** This is the wallet the person has connected to sign with, so it is more than watched. */
-  const connected = useSigningWallet().liveSigner?.address === watch.wallet;
+  /** This is a wallet of the person's own, so it is more than watched: the one they connected to sign with, or the one they signed in with (which stays theirs after a reload, when nothing is connected yet). */
+  const connected = useSigningWallet().liveSigner?.address === watch.wallet || depositWallets.some((w) => w.address === watch.wallet);
   async function saveName() {
     setRenaming(false);
     await fetch("/api/watch/rename", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: watch.id, name: draft }) });
