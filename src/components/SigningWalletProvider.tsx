@@ -7,6 +7,8 @@ import type { WalletOption, WalletSigner } from "@/lib/wallet/standard.ts";
 interface Ctx {
   /** The wallet connected by choice from this browser, which real trades and transfers sign with. */
   signer: WalletSigner | null;
+  /** The wallet real trades and transfers sign with: one connected by choice, otherwise the signed-in person's own Replay wallet (Privy's), which signs and sends on the main network too. */
+  liveSigner: WalletSigner | null;
   /** The wallet paper trading signs with: one connected by choice, otherwise the signed-in person's own Replay wallet (Privy's), if they signed in that way. It signs on the test network only, so it is not offered to real trades. */
   paperSigner: WalletSigner | null;
   /** Whether the signer is the person's Replay wallet. */
@@ -24,7 +26,7 @@ interface Ctx {
   setReplayChecked: (checked: boolean) => void;
 }
 
-const SigningWalletContext = createContext<Ctx>({ signer: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, disconnect: () => {}, setReplayWallet: () => {}, replayChecked: true, setReplayChecked: () => {} });
+const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, disconnect: () => {}, setReplayWallet: () => {}, replayChecked: true, setReplayChecked: () => {} });
 export const useSigningWallet = () => useContext(SigningWalletContext);
 
 /**
@@ -46,7 +48,7 @@ export function SigningWalletProvider({ children }: { children: React.ReactNode 
   const setReplayWallet = useCallback((s: WalletSigner | null) => setReplay((prev) => (prev?.address === s?.address ? (s ? prev : null) : s)), []);
 
   const value = useMemo<Ctx>(
-    () => ({ signer: chosen, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, connect, disconnect, setReplayWallet, replayChecked, setReplayChecked }),
+    () => ({ signer: chosen, liveSigner: chosen ?? replay, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, connect, disconnect, setReplayWallet, replayChecked, setReplayChecked }),
     [chosen, replay, connect, disconnect, setReplayWallet, replayChecked],
   );
   return <SigningWalletContext.Provider value={value}>{children}</SigningWalletContext.Provider>;
