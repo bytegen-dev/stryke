@@ -155,3 +155,9 @@ test("the script in <head> sets a custom accent before the first paint, from wha
   assert.equal(root.dataset.accent, "custom");
   assert.equal(style["--primary"], "rgb(51, 102, 255)");
 });
+
+test("chats open pinned unless that was turned off", () => {
+  assert.equal(DEFAULT_SETTINGS.pinByDefault, true);
+  assert.equal(parseSettings(JSON.stringify({ chatButton: false })).pinByDefault, true);
+  assert.equal(parseSettings(JSON.stringify({ pinByDefault: false })).pinByDefault, false);
+});
