@@ -1,13 +1,12 @@
 "use client";
 
-import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, MoreHorizontal, RotateCcw, Search, Share2, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, MoreHorizontal, RotateCcw, Share2, Target, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ConnectSigner } from "@/components/paper/ConnectSigner";
 import { PaperHistoryRows, sellGain } from "@/components/paper/PaperHistoryRows";
-import { PaperSearchDialog } from "@/components/paper/PaperSearch";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDialog";
@@ -63,7 +62,6 @@ export function PaperPanel() {
   const [hidden, setHidden] = useState<string[]>([]);
   const [showHidden, setShowHidden] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
-  const [searching, setSearching] = useState(false);
   /** The section shows the open positions, or the trades made. */
   const [view, setView] = useState<"positions" | "history">("positions");
   /** The P&L card being shown, when one is. */
@@ -307,9 +305,6 @@ export function PaperPanel() {
         icon={FlaskConical}
         action={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setSearching(true)} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-              <Search className="size-4 text-primary" aria-hidden /> <span className="hidden sm:inline">Search for tokens to trade</span><span className="sm:hidden">Search</span>
-            </button>
             {/* Positions or history: the same section shows either. */}
             <div role="tablist" aria-label="Positions or history" className="flex items-center border border-border">
               {(["positions", "history"] as const).map((v) => (
@@ -341,7 +336,7 @@ export function PaperPanel() {
           )
         ) : positions.length === 0 ? (
           <EmptyState icon={FlaskConical} title="No open positions">
-            Use the search button above to find a token and open your first position.
+            Use the search at the top of the page to find a token and open your first position.
           </EmptyState>
         ) : (
           <div className="px-4">
@@ -383,7 +378,6 @@ export function PaperPanel() {
       </div>
 
       {solDialog}
-      <PaperSearchDialog open={searching} onClose={() => setSearching(false)} />
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {dialog === "buy" && (
         <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
