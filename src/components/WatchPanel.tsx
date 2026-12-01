@@ -167,6 +167,7 @@ export function WatchPanel() {
   }
 
   const shown = useMemo(() => applyView(data?.watches ?? [], view), [data, view]);
+  const othersList = useMemo(() => (data?.watches ?? []).filter((w) => w.chain === "solana").map((w) => ({ wallet: w.wallet, label: walletLabel(w) })), [data]);
   /** Puts a wallet at a place in the list as shown, and keeps that as the person's own order. */
   const moveTo = (id: string, to: number) => {
     if (to < 0 || to >= shown.length) return;
@@ -268,6 +269,7 @@ export function WatchPanel() {
           className={cn(dragId === w.id && "opacity-50")}
         >
         <WatchCard
+          others={othersList}
           watch={w}
           onGrabEnd={() => setDragId(null)}
           onGrab={view.sort === "added" && shown.length > 1 ? () => setDragId(w.id) : undefined}
@@ -310,7 +312,7 @@ const RULES_TOTAL = 5;
 const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0);
 
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
-export function WatchCard({ watch, now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved, onGrab, onGrabEnd, onMove, first: isFirst, last: isLast }: { /** Starts a drag to rearrange (only while the list is in the person's own order). */ onGrab?: () => void; onGrabEnd?: () => void; /** Moves this wallet up (-1) or down (1). */ onMove?: (by: number) => void; first?: boolean; last?: boolean; watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
+export function WatchCard({ watch, others = [], now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved, onGrab, onGrabEnd, onMove, first: isFirst, last: isLast }: { /** The person's Solana wallets, to pick a recipient from when sending. */ others?: { wallet: string; label: string }[]; /** Starts a drag to rearrange (only while the list is in the person's own order). */ onGrab?: () => void; onGrabEnd?: () => void; /** Moves this wallet up (-1) or down (1). */ onMove?: (by: number) => void; first?: boolean; last?: boolean; watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -363,7 +365,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   return (
     <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
       <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={watch.wallet} />
-      {sending && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} target={{ ...SOL_TOKEN, wallet: watch.wallet }} choices={watch.view.filter((p) => p.tokens > 0).map((p) => ({ mint: p.mint, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "" }))} />}
+      {sending && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} saved={others.filter((w) => w.wallet !== watch.wallet)} target={{ ...SOL_TOKEN, wallet: watch.wallet }} choices={watch.view.filter((p) => p.tokens > 0).map((p) => ({ mint: p.mint, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "" }))} />}
       <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none">
           {onGrab && (
