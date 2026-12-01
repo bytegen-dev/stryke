@@ -374,6 +374,8 @@ const PINNED_KEY = "replay:agent-pinned";
 /** The chat docked as a sidebar on the right (wide screens), kept in this browser. */
 const DOCK_KEY = "replay:agent-docked";
 /** How wide the docked chat is, and how much room the page leaves for it. */
+/** The page shrinks to make room for the docked chat only while what is left stays this wide (px); on a narrower screen the chat floats over the right edge instead, since the screens lay themselves out by the window's width and would be squeezed. */
+const PUSH_PAGE_FROM = 1180;
 const DOCK_DEFAULT = 320;
 const DOCK_MIN = 280;
 const DOCK_MAX = 560;
@@ -706,6 +708,7 @@ export function AgentChat() {
   const [canDock, setCanDock] = useState(false);
   const [dockClosing, setDockClosing] = useState(false);
   const [dockWidth, setDockWidth] = useState(DOCK_DEFAULT);
+  const [viewportWidth, setViewportWidth] = useState(0);
   /** Where the chat was when it was docked: the dock fills out from there. */
   const dockFrom = useRef<DOMRect | null>(null);
   const [rects, setRects] = useState<Record<string, Stored>>({});
@@ -800,6 +803,7 @@ export function AgentChat() {
       sync2();
       setDockedId(readDock());
       setDockWidth(readDockWidth());
+      setViewportWidth(window.innerWidth);
       rectsRef.current = readRects();
       setRects(rectsRef.current);
       setPinned(readPinned());
@@ -808,7 +812,10 @@ export function AgentChat() {
     q.addEventListener("change", sync);
     q2.addEventListener("change", sync2);
     // A smaller window of the browser pulls the chats back onto the screen (what is remembered is not changed until one is moved).
-    const onResize = () => setRects((r) => ({ ...r }));
+    const onResize = () => {
+      setRects((r) => ({ ...r }));
+      setViewportWidth(window.innerWidth);
+    };
     window.addEventListener("resize", onResize);
     return () => {
       clearTimeout(id);
@@ -936,8 +943,8 @@ export function AgentChat() {
 
   // The page leaves room for the docked chat (AppShell reads this), and gives it back when the chat goes.
   useEffect(() => {
-    document.documentElement.style.setProperty("--chat-dock", dockNow && !dockClosing ? `${dockWidth}px` : "0px");
-  }, [dockNow, dockClosing, dockWidth]);
+    document.documentElement.style.setProperty("--chat-dock", dockNow && !dockClosing && viewportWidth - dockWidth >= PUSH_PAGE_FROM ? `${dockWidth}px` : "0px");
+  }, [dockNow, dockClosing, dockWidth, viewportWidth]);
   useEffect(() => () => document.documentElement.style.setProperty("--chat-dock", "0px"), []);
   useEffect(() => {
     if (!pinsRead.current) return;
