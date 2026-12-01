@@ -249,7 +249,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
                 positions={positions.slice(0, SHOWN)}
                 now={now}
                 actions={(p) => {
-                  const card = positionCard(p, briefs[p.mint], { paper: false, fmt: fmt as never, hide: settings.hideBalances });
+                  const card = positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances });
                   return <PositionMenu name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)} href={`/token/${p.mint}`} onShare={card ? () => setCard(card) : null} />;
                 }}
               />
