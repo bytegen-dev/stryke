@@ -83,6 +83,37 @@
   color-scheme: dark;
 }
 
+:root[data-theme="black"] {
+  /* Black: a true black ground (a screen that is off, on an OLED one) with graphite surfaces, so the only light on the page is the content. Mint stays the colour of action,
+     brighter against the black, with an ultraviolet accent and a faint aurora of the two in the backdrop. */
+  --background: #000000;
+  --foreground: #f6f8f8;
+  --card: #050606;
+  --card-foreground: #f6f8f8;
+  --popover: #0a0c0d;
+  --popover-foreground: #f6f8f8;
+  --primary: #3dffbd;
+  --primary-foreground: #000000;
+  --secondary: #0b0d0e;
+  --secondary-foreground: #f6f8f8;
+  --muted: #0b0d0e;
+  --muted-foreground: #8b949a;
+  --accent: #8f7dff;
+  --accent-foreground: #000000;
+  --destructive: #ff5c7a;
+  --border: #1d2326;
+  --input: #293135;
+  --ring: #8f7dff;
+  --glow-a: rgba(61, 255, 189, 0.11);
+  --glow-b: rgba(143, 125, 255, 0.16);
+  --hatch: rgba(143, 125, 255, 0.22);
+  --cta-glow: rgba(61, 255, 189, 0.6);
+  --cta-ring: rgba(61, 255, 189, 0.2);
+  --selection: rgba(143, 125, 255, 0.32);
+  --game-wall: #040506;
+  color-scheme: dark;
+}
+
 :root[data-theme="light"] {
   --game-gold: #a16207;
   --game-red: #e11d48;

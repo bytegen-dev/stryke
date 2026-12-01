@@ -7,7 +7,9 @@
 import { currencyByCode } from "./currencies.ts";
 import { NATIVE } from "./displayMoney.ts";
 
-export type ThemePref = "light" | "system" | "dark";
+export type ThemePref = "light" | "system" | "dark" | "black";
+/** What the page is actually drawn in (the value of data-theme). */
+export type Theme = "light" | "dark" | "black";
 
 export interface Settings {
   theme: ThemePref;
@@ -50,7 +52,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
   try {
     const p = JSON.parse(raw) as Partial<Settings> | null;
     return {
-      theme: p?.theme === "light" || p?.theme === "dark" || p?.theme === "system" ? p.theme : DEFAULT_SETTINGS.theme,
+      theme: p?.theme === "light" || p?.theme === "dark" || p?.theme === "black" || p?.theme === "system" ? p.theme : DEFAULT_SETTINGS.theme,
       reduceMotion: p?.reduceMotion === true,
       highContrast: p?.highContrast === true,
       currency: typeof p?.currency === "string" && currencyByCode(p.currency) ? p.currency.toUpperCase() : DEFAULT_SETTINGS.currency,
@@ -69,8 +71,9 @@ export function parseSettings(raw: string | null | undefined): Settings {
   }
 }
 
-/** "system" follows the device; the other two are taken as they are. */
-export function resolveTheme(pref: ThemePref, systemPrefersLight: boolean): "light" | "dark" {
+/** "system" follows the device; the others are taken as they are. */
+export function resolveTheme(pref: ThemePref, systemPrefersLight: boolean): Theme {
+  if (pref === "black") return "black";
   return pref === "light" || (pref === "system" && systemPrefersLight) ? "light" : "dark";
 }
 
@@ -87,7 +90,7 @@ export function applySettings(s: Settings, systemPrefersLight: boolean, root: HT
  * Runs in <head> before the page paints, so the right theme is there from the first frame (no flash of dark on a light device). It does the same thing as
  * applySettings, written out as plain JavaScript.
  */
-export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="light"||s.theme==="dark"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=l?"light":"dark";if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
+export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="light"||s.theme==="dark"||s.theme==="black"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=t==="black"?"black":l?"light":"dark";if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
 
 /** True when animation should be skipped: the viewer's own toggle, or the system setting. (Replay's own helper.) */
 export function motionReduced(): boolean {

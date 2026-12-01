@@ -34,6 +34,10 @@ test("the system theme follows the device, the others are taken as they are", ()
   assert.equal(resolveTheme("system", false), "dark");
   assert.equal(resolveTheme("dark", true), "dark");
   assert.equal(resolveTheme("light", false), "light");
+  assert.equal(resolveTheme("black", true), "black");
+  assert.equal(resolveTheme("black", false), "black");
+  assert.equal(parseSettings(JSON.stringify({ theme: "black" })).theme, "black");
+  assert.equal(parseSettings(JSON.stringify({ theme: "purple" })).theme, DEFAULT_SETTINGS.theme);
 });
 
 test("a wallet's own coin stays in that coin, and a currency is the amount times the coin's dollar price times that currency's rate", () => {
