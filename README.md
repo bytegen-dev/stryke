@@ -12,13 +12,13 @@ It is the app side of [Replay](https://replay.money), which looks back at past t
 | --- | --- | --- |
 | Overview | `/dashboard` | Portfolio, P&L over 24 hours, 7 days or 30 days, open positions, latest alerts. |
 | Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. |
-| Trades | `/trades` | Open positions and trade history as tables, with token names, entry price and market cap, and links to trade sites. Dead tokens and dust are hidden unless asked for. **Buy** and **Sell** (priced by Jupiter), and a three-dot menu on each position (sell, transfer, hide), are done from a wallet connected to sign, which shows and approves each transaction. |
+| Trades | `/trades` | Open positions and finished trades as tables. History is one row per trade, from the buy that opened a position to the sell that closed it: what went in, what came out, what it made and how long it was held. A three-dot menu on each row: Trade, Share P&L and Hide (and Transfer on a position). **Buy** and **Sell** (priced by Jupiter) are done from a wallet connected to sign, which shows and approves each transaction. |
 | Alerts | `/alerts` | Every alert the rules have raised. |
-| Paper trading | `/paper` | Practice with paper SOL: open a paper account from a connected wallet (100 paper SOL), buy and sell at the market's real prices, see positions and the P&L, a carousel of trending tokens to trade, and start over. It runs on Solana's test network, so nothing is real money; each trade is approved in the wallet. |
+| Paper trading | `/paper`, `/paper/token/<mint>` | Practice with paper SOL: open a paper account from a connected wallet or your Replay wallet (100 paper SOL), search for a ticker or contract address, buy and sell at the market's real prices on a token's own paper page, see positions, the P&L and a History of every trade (read from the chain), a carousel of hot tokens, and reset. It runs on Solana's test network, so nothing is real money; each trade is approved in the wallet. |
 | Agents | `/agents` | Create up to five CoTraders: give each a name and a picture (a generated avatar, or your own), choose how it speaks, change or delete it, and chat with it. It can look at your wallets, positions, trades and alerts. |
 | Call scorecard | `/calls` | Upload a Telegram chat export and see how each token called in it turned out, and who calls well. |
-| Token | `/token/<mint>` | Chart (DexScreener), details, and links to Axiom, GMGN and Pump.fun. |
-| Settings | `/settings` | Theme, main and second currency, hide balances, pop-ups and sound, notifications. |
+| Token | `/token/<mint>` | Chart (DexScreener), details, a Paper trade button, and links to Axiom, GMGN and Pump.fun. A share button makes a P&L card for a position you hold. |
+| Settings | `/settings` | Theme (light, dark, black or the device's), accent color (presets or your own), main and second currency, hide balances, pop-ups and sound, notifications, and how the CoTrader chat opens. |
 | Search | `Cmd+K` / `Ctrl+K` | Every screen, setting and rule, your wallets and tokens, and any Solana token. |
 
 Also: a Recap link on each wallet that opens [Replay's recap](https://replay.money/recap) for it, and a Connections screen that lists what is planned.
@@ -46,6 +46,10 @@ Email or Google through [Privy](https://privy.io) (which gives the person an emb
 ### Adding a wallet
 
 A wallet can be added by signing a message with it (proving it is the person's own) or by its address alone, which only reads public data. An account can watch up to three wallets.
+
+### P&L cards
+
+A share button (on positions, finished trades, paper positions and a token's page) draws a picture of one trade's gain or loss: the token, the percent, what was invested and what it is worth or was sold for, and how long it was held. Download saves a PNG; Copy copies the picture. In the card's settings you can hide the "Paper trade" label, change the currency, and put a picture, a GIF or a short video of your own behind it (a video is saved as a video, with its sound; a browser can only copy a still). With balances hidden the card shows only the percent.
 
 ### Syncing
 
