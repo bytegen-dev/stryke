@@ -296,7 +296,6 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
                 {tooMuch && <span role="alert" className="text-xs font-bold text-destructive">That is more than the wallet holds.</span>}
                 {sponsored && <p className="text-xs leading-relaxed text-muted-foreground">This wallet has no SOL, so the network fee is covered for you.</p>}
                 {needsSol && <p role="alert" className="text-xs font-bold text-destructive">{feeCovered && target.mint === USDC_MINT ? "This wallet has no SOL. To send without it, send to one wallet at a time." : "This wallet needs a little SOL to pay the network fee."}</p>}
-                {!sponsored && target.mint !== "" && <p className="text-xs leading-relaxed text-muted-foreground">A wallet that has never held this token may need a small amount of SOL for its new token account. It comes from the sending wallet.</p>}
               </div>
               <div className="flex items-center gap-2.5 border border-border px-3 py-2.5 opacity-50" aria-disabled>
                 <LockKeyhole className="size-4 shrink-0 text-muted-foreground" aria-hidden />
