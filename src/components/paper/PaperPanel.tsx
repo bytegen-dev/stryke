@@ -6,6 +6,9 @@ import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ConnectSigner } from "@/components/paper/ConnectSigner";
+import { ReplayWalletPrompt } from "@/components/paper/ReplayWalletPrompt";
+import { useMe } from "@/components/useMe";
+import { privyEnabled } from "@/lib/privy/client.ts";
 import { PaperHistoryRows, sellGain } from "@/components/paper/PaperHistoryRows";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
@@ -41,6 +44,9 @@ const HIDDEN_KEY = "replay:paper-hidden";
 /** The Paper trading screen: connect a wallet, open a paper account with practice SOL, and buy and sell at real prices without risking anything. */
 export function PaperPanel() {
   const p = usePaperAccount();
+  const me = useMe();
+  // Signed in with email or Google, so there should be a Replay wallet; when there is none, the person is offered the sign-in that brings it back.
+  const viaPrivy = privyEnabled() && Boolean(me?.account.login);
   const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, account, fee, needed, lowFee, reading, refresh } = p;
   const figure = useFigure();
   const { settings } = useSettings();
@@ -145,15 +151,16 @@ export function PaperPanel() {
       <Section title="Paper account" icon={FlaskConical}>
         <EmptyState
           icon={Wallet}
-          title={signer ? "Choose a wallet" : "Connect a wallet to practice"}
+          title={signer ? "Choose a wallet" : viaPrivy ? "Use your Replay wallet to practice" : "Connect a wallet to practice"}
           action={
             <div className="flex w-full flex-col items-center gap-3">
-              <ConnectSigner onConnected={() => setChoosing(false)} />
+              {!signer && viaPrivy && <ReplayWalletPrompt />}
+              <ConnectSigner onConnected={() => setChoosing(false)} quietWhenEmpty={!signer && viaPrivy} />
               {signer && <button type="button" onClick={() => setChoosing(false)} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Keep using {isReplayWallet ? "your Replay wallet" : "this wallet"}</button>}
             </div>
           }
         >
-          Your paper account belongs to the wallet you connect. It starts with {START_SOL} paper SOL, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.
+          {!signer && viaPrivy ? `You signed in with email or Google, but this browser has lost the login that unlocks your Replay wallet. Sign in again to use it. Your paper account starts with ${START_SOL} paper SOL, and every trade is approved in that wallet.` : `Your paper account belongs to the wallet you connect. It starts with ${START_SOL} paper SOL, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.`}
         </EmptyState>
       </Section>
     );
