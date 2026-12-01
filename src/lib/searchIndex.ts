@@ -61,7 +61,7 @@ export const ENTRIES: Entry[] = [
   { id: "merrymen", group: "Connections", title: "Merrymen", text: "Auto mode: an agent trades for you inside limits you sign (coming soon)", href: "/connections", icon: "plug", keywords: "agent auto trading" },
   { id: "claude", group: "Connections", title: "Claude", text: "Ask Claude about your wallets and alerts (coming soon)", href: "/connections", icon: "plug", keywords: "ai agent anthropic" },
   { id: "grokbot", group: "Connections", title: "Grokbot", text: "A Grok bot that reads your positions and rules (coming soon)", href: "/connections", icon: "plug", keywords: "ai agent grok xai" },
-  { id: "hermes", group: "Connections", title: "Hermes", text: "Connect a Hermes agent (coming soon)", href: "/connections", icon: "plug", keywords: "ai agent nous" },
+  { id: "hermes", group: "Connections", title: "Hermes", text: "Use a Hermes model for your CoTrader's chat, through OpenRouter", href: "/agents?setup=chat", icon: "plug", keywords: "ai agent nous openrouter" },
   { id: "own-agent", group: "Connections", title: "Your own agent", text: "Connect any agentic setup over an API (coming soon)", href: "/connections", icon: "plug", keywords: "custom ai agent" },
   { id: "api-keys", group: "Connections", title: "Personal API keys", text: "Let your own scripts read your wallets and alerts (coming soon)", href: "/connections", icon: "key", keywords: "developer token" },
   { id: "webhooks", group: "Connections", title: "Webhooks", text: "Send an alert to a URL of yours (coming soon)", href: "/connections", icon: "webhook", keywords: "developer http callback" },
