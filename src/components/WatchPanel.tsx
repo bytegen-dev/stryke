@@ -495,6 +495,17 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-56 p-1">
+              {/* On a phone the header has no room for the button, so the same action is here. */}
+              {connected && (
+                <button type="button" onClick={() => { setMenuOpen(false); setDepositing(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary sm:hidden">
+                  <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
+                </button>
+              )}
+              {connected && chain.id === "solana" && (
+                <button type="button" onClick={() => { setMenuOpen(false); setSending(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary xl:hidden">
+                  <Send className="size-4 shrink-0" aria-hidden /> Transfer
+                </button>
+              )}
               <Link href={`/trades?wallet=${watch.id}`} onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                 <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trades
               </Link>
@@ -506,17 +517,6 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
               {onMove && !isLast && (
                 <button type="button" onClick={() => { setMenuOpen(false); onMove(1); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                   <ArrowDown className="size-4 shrink-0" aria-hidden /> Move down
-                </button>
-              )}
-              {/* On a phone the header has no room for the button, so the same action is here. */}
-              {connected && (
-                <button type="button" onClick={() => { setMenuOpen(false); setDepositing(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary sm:hidden">
-                  <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
-                </button>
-              )}
-              {connected && chain.id === "solana" && (
-                <button type="button" onClick={() => { setMenuOpen(false); setSending(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary xl:hidden">
-                  <Send className="size-4 shrink-0" aria-hidden /> Transfer
                 </button>
               )}
               {chain.id === "solana" && (
