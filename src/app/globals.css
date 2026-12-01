@@ -457,6 +457,23 @@
     clip-path: inset(0 0 0 0);
   }
 }
+/* The Solana marks on the deposit dialog bounce around it: one keyframe for each way, with a different pace for each, so a mark turns back at every edge. */
+@keyframes doodle-x {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(100% - var(--size));
+  }
+}
+@keyframes doodle-y {
+  from {
+    top: 0;
+  }
+  to {
+    top: calc(100% - var(--size));
+  }
+}
 @keyframes bar-grow {
   from {
     transform: scaleX(0);
