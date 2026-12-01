@@ -190,3 +190,9 @@ The Connections screen lists what is planned in the app. The accounts and credit
 - Plans, and what each credit costs.
 - Where always-on syncing runs: a small worker is likely a better fit than serverless functions alone.
 - Adopting the `solana:signIn` Wallet Standard feature, which checks the site against the wallet's own record, so a look-alike site cannot ask for the same signature.
+- Perps, when they are built (not started; what exists comes first). Leanings, not decisions:
+  - **Venue**: Hyperliquid. The markets people ask about (a stock or pre-IPO perp such as SPCX) are there, and its agent wallets can place and cancel orders but cannot withdraw. Solana perps venues are narrower, and have had incidents. Whether Hyperliquid can be offered in the countries the app is used from is still to be checked.
+  - **Wallets**: keep Privy, which already holds the Replay wallet and has a Hyperliquid recipe with signing policies. Turnkey is the fallback if Privy's policies are too coarse. Hyperliquid signs with an EVM key, so there is a second key to hold, and funding it from Solana is the awkward part.
+  - **Agent orders**: a sentence such as "open a 4x long, stop at -30%, trim 75% at +200%" becomes a plan card (market, leverage, size, liquidation price, stop, trim) that the person approves by signing. The stop and the trim are placed as Hyperliquid's own orders when the position opens, so nothing has to keep running here, and the agent holds no standing permission. The language model never decides the numbers: limits on markets, leverage and size are enforced in code. A standing permission is Auto mode, which stays separate.
+  - **Percentages**: a plan has to say whether -30% means the money put in (a 7.5% price move at 4x) or the price. The default is the money put in.
+  - **Order of work**: read-only positions and alerts first, then paper perps, then live.
