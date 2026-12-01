@@ -20,14 +20,49 @@ export const ACCENTS = [
   { id: "amber", label: "Amber", swatch: "#fbbf24" },
   { id: "ice", label: "Ice", swatch: "#e6f1f5" },
 ] as const;
-export type AccentId = (typeof ACCENTS)[number]["id"];
-const ACCENT_IDS: string[] = ACCENTS.map((a) => a.id);
+/** A preset, or the one colour the person picked themselves ("custom", with `customAccent`). */
+export type AccentId = (typeof ACCENTS)[number]["id"] | "custom";
+const ACCENT_IDS: string[] = [...ACCENTS.map((a) => a.id), "custom"];
+/** The colour "custom" starts from until one is picked. */
+export const DEFAULT_CUSTOM_ACCENT = "#ff8a3d";
+const HEX = /^#[0-9a-f]{6}$/i;
+/** The properties a custom accent sets on <html> (the presets are in the stylesheet instead). */
+export const CUSTOM_VARS = ["--primary", "--primary-foreground", "--glow-a", "--cta-glow", "--cta-ring", "--selection"];
+
+/**
+ * What a custom accent sets, from its colour (`#rrggbb`) and the theme it is on: the colour itself on the dark themes, a darker one on the light theme so it stays readable, text on
+ * it that is dark or light, whichever reads, and the glows in its colour (fainter on Black). It uses nothing outside itself, because the script in <head> carries a copy of it.
+ */
+export function customAccentVars(hex: string, theme: string): Record<string, string> {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255;
+  let g = (n >> 8) & 255;
+  let b = n & 255;
+  const light = theme === "light";
+  if (light) {
+    r = Math.round(r * 0.7);
+    g = Math.round(g * 0.7);
+    b = Math.round(b * 0.7);
+  }
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const rgb = r + ", " + g + ", " + b;
+  return {
+    "--primary": "rgb(" + rgb + ")",
+    "--primary-foreground": lum > 0.55 ? "#03090b" : "#ffffff",
+    "--glow-a": "rgba(" + rgb + ", " + (theme === "black" ? 0.035 : light ? 0.075 : 0.085) + ")",
+    "--cta-glow": "rgba(" + rgb + ", " + (light ? 0.45 : 0.55) + ")",
+    "--cta-ring": "rgba(" + rgb + ", 0.18)",
+    "--selection": "rgba(" + rgb + ", " + (light ? 0.25 : 0.28) + ")",
+  };
+}
 export const DEFAULT_ACCENT: AccentId = "mint";
 
 export interface Settings {
   theme: ThemePref;
   /** The accent colour: mint (the brand's) or one of the others. */
   accent: AccentId;
+  /** The colour picked for the "custom" accent, as `#rrggbb`. */
+  customAccent: string;
   /** Turn off animations and transitions, whatever the system says. */
   reduceMotion: boolean;
   /** Stronger text, borders and focus rings, and no decorative backdrop. */
@@ -58,7 +93,7 @@ export interface Settings {
 export const FADE_MIN = 20;
 export const FADE_MAX = 90;
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", accent: DEFAULT_ACCENT, reduceMotion: false, highContrast: false, currency: "USD", second: NATIVE, hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, pinByDefault: false, fadePinned: true, fadeOpacity: 40 };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", accent: DEFAULT_ACCENT, customAccent: DEFAULT_CUSTOM_ACCENT, reduceMotion: false, highContrast: false, currency: "USD", second: NATIVE, hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, pinByDefault: false, fadePinned: true, fadeOpacity: 40 };
 export const STORAGE_KEY = "replay-cotrader-settings";
 
 /** Reads stored settings, ignoring anything that is not a known value. */
@@ -68,6 +103,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
     const p = JSON.parse(raw) as Partial<Settings> | null;
     return {
       theme: p?.theme === "light" || p?.theme === "dark" || p?.theme === "black" || p?.theme === "system" ? p.theme : DEFAULT_SETTINGS.theme,
+      customAccent: typeof p?.customAccent === "string" && HEX.test(p.customAccent) ? p.customAccent.toLowerCase() : DEFAULT_CUSTOM_ACCENT,
       accent: typeof p?.accent === "string" && ACCENT_IDS.includes(p.accent) ? (p.accent as AccentId) : DEFAULT_ACCENT,
       reduceMotion: p?.reduceMotion === true,
       highContrast: p?.highContrast === true,
@@ -98,6 +134,11 @@ export function applySettings(s: Settings, systemPrefersLight: boolean, root: HT
   root.dataset.theme = resolveTheme(s.theme, systemPrefersLight);
   if (s.accent !== DEFAULT_ACCENT) root.dataset.accent = s.accent;
   else delete root.dataset.accent;
+  // A custom accent is set on the page itself. High contrast keeps its own colours on the light theme.
+  for (const v of CUSTOM_VARS) root.style.removeProperty(v);
+  if (s.accent === "custom" && !(s.highContrast && root.dataset.theme === "light")) {
+    for (const [k, v] of Object.entries(customAccentVars(s.customAccent, root.dataset.theme ?? "dark"))) root.style.setProperty(k, v);
+  }
   if (s.reduceMotion) root.dataset.motion = "reduce";
   else delete root.dataset.motion;
   if (s.highContrast) root.dataset.contrast = "high";
@@ -108,7 +149,7 @@ export function applySettings(s: Settings, systemPrefersLight: boolean, root: HT
  * Runs in <head> before the page paints, so the right theme is there from the first frame (no flash of dark on a light device). It does the same thing as
  * applySettings, written out as plain JavaScript.
  */
-export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="light"||s.theme==="dark"||s.theme==="black"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=t==="black"?"black":l?"light":"dark";if(${JSON.stringify(ACCENT_IDS)}.indexOf(s.accent)>0)r.dataset.accent=s.accent;if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
+export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="light"||s.theme==="dark"||s.theme==="black"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=t==="black"?"black":l?"light":"dark";if(${JSON.stringify(ACCENT_IDS)}.indexOf(s.accent)>0)r.dataset.accent=s.accent;if(s.accent==="custom"&&/^#[0-9a-f]{6}$/i.test(s.customAccent)&&!(s.highContrast===true&&r.dataset.theme==="light")){var v=(${customAccentVars.toString()})(s.customAccent,r.dataset.theme);for(var k in v)r.style.setProperty(k,v[k])}if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
 
 /** True when animation should be skipped: the viewer's own toggle, or the system setting. (Replay's own helper.) */
 export function motionReduced(): boolean {

@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HIDDEN, NATIVE, nativeAndStable, showFigure, showMoney, walletValue, type Rates } from "../src/lib/displayMoney.ts";
 import { currencyByCode, filterCurrencies, flagFor } from "../src/lib/currencies.ts";
-import { ACCENTS, DEFAULT_SETTINGS, FADE_MAX, FADE_MIN, parseSettings, resolveTheme } from "../src/lib/settings.ts";
+import { ACCENTS, customAccentVars, DEFAULT_SETTINGS, HEAD_SCRIPT, STORAGE_KEY, FADE_MAX, FADE_MIN, parseSettings, resolveTheme } from "../src/lib/settings.ts";
 
 const rates: Rates = { native: { SOL: 200 }, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150, KRW: 1400 } };
 
 test("stored settings are read back, and anything unknown falls back to the defaults", () => {
   assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(parseSettings("not json"), DEFAULT_SETTINGS);
-  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", accent: "mint", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true, fadeOpacity: 40, accent: "mint" });
+  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", accent: "mint", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true, fadeOpacity: 40, accent: "mint", customAccent: "#ff8a3d" });
   assert.equal(parseSettings(JSON.stringify({ chatButton: false })).fadePinned, true); // on unless turned off
   assert.equal(parseSettings(JSON.stringify({ fadePinned: false })).fadePinned, false);
   assert.deepEqual([DEFAULT_SETTINGS.fadePinned, DEFAULT_SETTINGS.fadeOpacity], [true, 40]);
@@ -121,4 +121,37 @@ test("the accent colour is one of the presets, mint unless chosen", () => {
   assert.equal(ACCENTS[0].id, "mint");
   for (const a of ACCENTS) assert.equal(parseSettings(JSON.stringify({ accent: a.id })).accent, a.id);
   for (const bad of ["red", "", 3, null, "MINT", "violet; x"]) assert.equal(parseSettings(JSON.stringify({ accent: bad })).accent, "mint");
+});
+
+test("a custom accent is read back only as a six-digit colour", () => {
+  assert.equal(parseSettings(JSON.stringify({ accent: "custom", customAccent: "#AABBCC" })).customAccent, "#aabbcc");
+  assert.equal(parseSettings(JSON.stringify({ accent: "custom" })).customAccent, DEFAULT_SETTINGS.customAccent);
+  for (const bad of ["red", "#fff", "#gggggg", "aabbcc", "#aabbcc; x", 5]) assert.equal(parseSettings(JSON.stringify({ customAccent: bad })).customAccent, DEFAULT_SETTINGS.customAccent);
+});
+
+test("a custom accent is the colour on dark, darker on light, with text that reads on it", () => {
+  const dark = customAccentVars("#ff8000", "dark");
+  assert.equal(dark["--primary"], "rgb(255, 128, 0)");
+  assert.equal(dark["--primary-foreground"], "#03090b");
+  assert.equal(customAccentVars("#ff8000", "light")["--primary"], "rgb(179, 90, 0)");
+  assert.equal(customAccentVars("#101010", "dark")["--primary-foreground"], "#ffffff");
+  assert.match(customAccentVars("#ff8000", "black")["--glow-a"], /0\.035\)$/);
+});
+
+test("the script in <head> sets a custom accent before the first paint, from what is stored", () => {
+  const style: Record<string, string> = {};
+  const root = { dataset: {} as Record<string, string>, style: { setProperty: (k: string, v: string) => (style[k] = v) } };
+  const g = globalThis as Record<string, unknown>;
+  const saved = { document: g.document, window: g.window, localStorage: g.localStorage };
+  g.document = { documentElement: root };
+  g.window = { matchMedia: () => ({ matches: false }) };
+  g.localStorage = { getItem: (k: string) => (k === STORAGE_KEY ? JSON.stringify({ theme: "dark", accent: "custom", customAccent: "#3366ff" }) : null) };
+  try {
+    new Function(HEAD_SCRIPT)();
+  } finally {
+    Object.assign(g, saved);
+  }
+  assert.equal(root.dataset.theme, "dark");
+  assert.equal(root.dataset.accent, "custom");
+  assert.equal(style["--primary"], "rgb(51, 102, 255)");
 });
