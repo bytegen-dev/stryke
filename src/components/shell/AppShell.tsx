@@ -106,6 +106,23 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     | { kind: "alerts"; top: number; left: number }
     | null
   >(null);
+  // The fades under the header and over the profile card show only while there is more to scroll to on that side.
+  const root = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ top: true, bottom: true });
+  useEffect(() => {
+    const box = root.current?.parentElement;
+    if (!box) return;
+    const measure = () => setEdge({ top: box.scrollTop <= 2, bottom: box.scrollTop + box.clientHeight >= box.scrollHeight - 2 });
+    measure();
+    box.addEventListener("scroll", measure, { passive: true });
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    if (root.current) ro.observe(root.current);
+    return () => {
+      box.removeEventListener("scroll", measure);
+      ro.disconnect();
+    };
+  }, [micro]);
   const tipRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [tipWidth, setTipWidth] = useState(0);
@@ -274,7 +291,10 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-6 p-4">
+    <div ref={root} className="flex min-h-full flex-col">
+      {/* The header and the profile card stay at the top and bottom while the rest scrolls beneath them; a soft fade under and over them shows it. */}
+      <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-0 pt-4">
+      <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-full h-8 bg-gradient-to-b from-card to-transparent transition-opacity duration-200", edge.top ? "opacity-0" : "opacity-100")} />
       <div className="flex items-center justify-between">
         <Link href="/dashboard" onClick={onNavigate} className="group/logo flex items-center gap-3 px-1" aria-label="Replay CoTrader overview">
           <BrandMark size={36} priority className="size-8 shrink-0 object-contain transition-transform duration-300 group-hover/logo:-rotate-6" />
@@ -287,7 +307,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         )}
       </div>
 
-      <button type="button" onClick={() => { onNavigate(); onSearch(); }} className="nav-link -mt-2 flex h-10 w-full items-center gap-2 border border-border bg-background/40 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+      <button type="button" onClick={() => { onNavigate(); onSearch(); }} className="nav-link flex h-10 w-full items-center gap-2 border border-border bg-background/40 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
         <Search className="ico ico-search size-4 shrink-0" aria-hidden /> <span className="truncate">Search…</span>
         {modifier && (
           <span className="ml-auto flex items-center gap-1" aria-hidden>
@@ -297,6 +317,9 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         )}
       </button>
 
+      </div>
+
+      <div className="flex flex-1 flex-col gap-6 px-4 py-3">
       <nav aria-label="App" className="flex flex-col gap-1">
         {PAGES.map(({ href, label, Icon, motion }) => {
           // A CoTrader's chat belongs to Agents, so that link stays lit there.
@@ -356,6 +379,11 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         <button type="button" onClick={onHelp} className="flex h-9 min-w-0 items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
           <CircleHelp className="size-4 shrink-0" aria-hidden /> <span className="truncate">What&rsquo;s here</span>
         </button>
+      </div>
+      </div>
+
+      <div className="sticky bottom-0 z-20 bg-card px-4 pb-4 pt-0">
+        <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 bottom-full h-8 bg-gradient-to-t from-card to-transparent transition-opacity duration-200", edge.bottom ? "opacity-0" : "opacity-100")} />
         <SidebarAccount onNavigate={onNavigate} micro={false} />
       </div>
     </div>
@@ -423,9 +451,13 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
   }, []);
   // The overlay is only active on cramped (medium) screens; if the window widens past the
   // threshold the overlay becomes inert automatically (gated below), so no state reset is needed.
+  /** A press on the border that never moved is a click: it folds the sidebar. */
+  const dragMoved = useRef(false);
+  const collapseRef = useRef<() => void>(() => {});
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       if (!dragging.current) return;
+      if (Math.abs(e.clientX - dragStartX.current) > 3) dragMoved.current = true;
       // Resize from the drag anchor so grabbing anywhere on the handle does not jump the edge under the cursor.
       const next = dragStartW.current + (e.clientX - dragStartX.current);
       // Below the collapse threshold the sidebar would be cramped: snap it to the micro rail instead.
@@ -433,10 +465,12 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       else setWidth(Math.min(MAX_W, next));
     };
     const onUp = () => {
+      const click = dragging.current && !dragMoved.current;
       dragging.current = false;
       setIsDragging(false);
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
+      if (click) collapseRef.current();
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -462,6 +496,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       return;
     }
     dragging.current = true;
+    dragMoved.current = false;
     setIsDragging(true);
     dragStartX.current = e.clientX;
     dragStartW.current = width;
@@ -479,6 +514,10 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
     if (cramped) { setOverlay(false); return; }
     setWidth(MIN_W);
   }, [cramped]);
+
+  useEffect(() => {
+    collapseRef.current = collapseSidebar;
+  }, [collapseSidebar]);
 
   // Cmd+K (Ctrl+K) opens the search window from anywhere, and closes it if it is open. "replay:welcome" shows the intro (Search can ask for it).
   useEffect(() => {
@@ -529,8 +568,9 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
         />
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="header-bar sticky top-0 z-40 flex items-center gap-3 border-b border-border px-[max(1rem,env(safe-area-inset-left))] py-2.5 md:hidden">
+      {/* A chat docked on the right takes its width out of the page (AgentChat sets --chat-dock). */}
+      <div className="flex min-w-0 flex-1 flex-col md:pr-[var(--chat-dock,0px)] md:transition-[padding-right] md:duration-300 md:[html[data-dock-drag]_&]:transition-none md:ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none">
+        <header className="header-bar sticky top-0 z-40 flex items-center gap-3 border-b border-border px-[max(1rem,env(safe-area-inset-left))] pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] md:hidden">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="-ml-2 grid size-10 place-items-center">
             <PanelLeft className="size-5" aria-hidden />
           </button>

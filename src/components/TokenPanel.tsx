@@ -1,9 +1,11 @@
 "use client";
 
-import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, FlaskConical, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { LineChart, DOWN, UP } from "@/components/LineChart";
+import { ScrollRow } from "@/components/kit/ScrollRow";
 import { Pill, Section, StatTile } from "@/components/kit/kit";
 import { TokenSkeleton } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +20,7 @@ import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
+import { paperBuyHref } from "@/lib/paper/link.ts";
 import { walletLabel } from "@/lib/watch/name.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
@@ -115,7 +118,7 @@ export function TokenPanel({ mint }: { mint: string }) {
   const [copied, setCopied] = useState(false);
   /** The buy or sell dialog, when it is open: which side it starts on. */
   const [swap, setSwap] = useState<Side | null>(null);
-  /** The wallet chosen in "You hold this", when the person has picked one. */
+  /** The wallet chosen in "Your position", when the person has picked one. */
   const [walletId, setWalletId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   // The token's own metadata (and its other picture addresses) back up the picture the market data has, or fills it in when that has none.
@@ -233,7 +236,7 @@ export function TokenPanel({ mint }: { mint: string }) {
 
       {me && (
         <Section
-          title="You hold this"
+          title="Your position"
           icon={Wallet}
           action={
             solWallets.length > 0 && chosen ? (
@@ -261,6 +264,10 @@ export function TokenPanel({ mint }: { mint: string }) {
           </div>
           {/* Buying and selling are done from the wallet the person connects to sign, and approved there: nothing moves without their signature. */}
           <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+            {/* Practice instead: the paper trading screen, with the Buy dialog open for this token when the person has set that up. */}
+            <Link href={paperBuyHref({ mint: t.mint, symbol: t.symbol, name: t.name })} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+              <FlaskConical className="size-4 text-primary" aria-hidden /> Paper trade
+            </Link>
             <button type="button" onClick={() => setSwap("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
               Buy
             </button>
@@ -271,35 +278,31 @@ export function TokenPanel({ mint }: { mint: string }) {
         </Section>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-      <Section title="Trade on" icon={ArrowLeftRight}>
-        <ul className="flex flex-wrap gap-2 p-4">
-          {trade.map((v) => (
-            <li key={v.label}>
-              <a href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2.5 border border-border pl-1.5 pr-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Section title="Trade on" icon={ArrowLeftRight} className="h-full">
+          <ScrollRow label="Where to trade" hoverScroll className="flex-1 p-4">
+            {trade.map((v) => (
+              <a key={v.label} href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border pl-1.5 pr-2.5 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed icon from /public, nothing for the image optimiser to do */}
-                <img src={v.logo} alt="" width={28} height={28} className="size-7 shrink-0 rounded-full border border-border object-cover" />
+                <img src={v.logo} alt="" width={24} height={24} className="size-6 shrink-0 rounded-full border border-border object-cover" />
                 {v.label}
                 <ExternalLink className="size-3.5 opacity-60" aria-hidden />
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
-            </li>
-          ))}
-        </ul>
-      </Section>
+            ))}
+          </ScrollRow>
+        </Section>
 
-      <Section title="Links" icon={ExternalLink}>
-        <ul className="flex flex-wrap gap-2 p-4">
-          {links.map((l) => (
-            <li key={l.label}>
-              <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
+        <Section title="Links" icon={ExternalLink} className="h-full">
+          <ScrollRow label="Links" hoverScroll className="flex-1 p-4">
+            {links.map((l) => (
+              <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
                 {l.label} <ExternalLink className="size-3.5 opacity-60" aria-hidden />
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
-            </li>
-          ))}
-        </ul>
-      </Section>
+            ))}
+          </ScrollRow>
+        </Section>
       </div>
     </div>
   );

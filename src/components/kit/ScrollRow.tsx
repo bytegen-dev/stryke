@@ -10,7 +10,7 @@ const FADE = 28; // px
  * inside it also starts a drag; the click that ends a drag is swallowed, so dragging never picks one). Its edges fade, but only on the side where there is more to see:
  * no fade at the start until it has been scrolled, none at the end once it has reached it. There is no scrollbar.
  */
-export function ScrollRow({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
+export function ScrollRow({ children, className, label, hoverScroll = false }: { children: ReactNode; className?: string; label?: string; /** A mouse resting near the left or right edge scrolls the row that way. */ hoverScroll?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState({ left: false, right: false });
 
@@ -53,6 +53,27 @@ export function ScrollRow({ children, className, label }: { children: ReactNode;
         setTimeout(() => el.removeEventListener("click", swallow, { capture: true }), 0);
       }
     };
+    // Resting the mouse near an edge scrolls that way, faster the closer to the edge. A drag in progress takes over.
+    let speed = 0;
+    let raf = 0;
+    const tick = () => {
+      el.scrollLeft += speed;
+      raf = speed === 0 ? 0 : requestAnimationFrame(tick);
+    };
+    const hover = (e: PointerEvent) => {
+      if (!hoverScroll || e.pointerType !== "mouse" || start) return;
+      const r = el.getBoundingClientRect();
+      const zone = Math.min(72, r.width / 4);
+      const fromLeft = e.clientX - r.left;
+      const fromRight = r.right - e.clientX;
+      speed = fromLeft < zone ? -Math.ceil(((zone - fromLeft) / zone) * 8) : fromRight < zone ? Math.ceil(((zone - fromRight) / zone) * 8) : 0;
+      if (speed !== 0 && raf === 0) raf = requestAnimationFrame(tick);
+    };
+    const leave = () => {
+      speed = 0;
+    };
+    el.addEventListener("pointermove", hover);
+    el.addEventListener("pointerleave", leave);
     el.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -60,12 +81,16 @@ export function ScrollRow({ children, className, label }: { children: ReactNode;
     return () => {
       ro.disconnect();
       el.removeEventListener("scroll", measure);
+      speed = 0;
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointermove", hover);
+      el.removeEventListener("pointerleave", leave);
       el.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
-  }, []);
+  }, [hoverScroll]);
 
   const mask = `linear-gradient(to right, ${fade.left ? "transparent" : "#000"}, #000 ${fade.left ? FADE : 0}px, #000 calc(100% - ${fade.right ? FADE : 0}px), ${fade.right ? "transparent" : "#000"})`;
   return (

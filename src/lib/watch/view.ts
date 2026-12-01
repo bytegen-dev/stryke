@@ -14,9 +14,11 @@ export interface View {
   /** Wallet ids the person has hidden from the list. They are still watched and still raise alerts. */
   hidden: string[];
   showHidden: boolean;
+  /** Wallet ids in the order the person arranged them. Wallets not in it (added since) come after, in the order they were added. */
+  order: string[];
 }
 
-export const DEFAULT_VIEW: View = { query: "", sort: "added", filters: [], hidden: [], showHidden: false };
+export const DEFAULT_VIEW: View = { query: "", sort: "added", filters: [], hidden: [], showHidden: false, order: [] };
 
 /** What a wallet is worth: its balance of the chain's own coin plus the coins it holds, where they could be priced. */
 export const portfolioValue = (w: PublicWatch): number => (w.nativeBalance ?? 0) + w.view.reduce((s, p) => s + (p.value ?? 0), 0);
@@ -42,13 +44,23 @@ export function applyView(watches: PublicWatch[], v: View): PublicWatch[] {
   const q = v.query.trim().toLowerCase();
   const hidden = new Set(v.hidden);
   const shown = watches.filter((w) => (v.showHidden || !hidden.has(w.id)) && v.filters.every((f) => PASSES[f](w)) && (q === "" || walletLabel(w).toLowerCase().includes(q) || w.wallet.toLowerCase().includes(q)));
-  const order = new Map(watches.map((w, i) => [w.id, i]));
+  const placed = new Map(v.order.map((id, i) => [id, i]));
+  const order = new Map(watches.map((w, i) => [w.id, (placed.get(w.id) ?? v.order.length) * 100000 + i]));
   const by: Record<Sort, (a: PublicWatch, b: PublicWatch) => number> = {
     added: (a, b) => order.get(a.id)! - order.get(b.id)!,
     value: (a, b) => portfolioValue(b) - portfolioValue(a),
     activity: (a, b) => (b.lastActivityAt ?? -1) - (a.lastActivityAt ?? -1),
   };
   return shown.sort((a, b) => by[v.sort](a, b) || order.get(a.id)! - order.get(b.id)!);
+}
+
+/** The order after moving one wallet to a place in the list as it is now shown (`to` is an index among `ids`). Everything else keeps its place. */
+export function moveWallet(ids: string[], id: string, to: number): string[] {
+  const from = ids.indexOf(id);
+  if (from < 0) return ids;
+  const next = ids.filter((x) => x !== id);
+  next.splice(Math.max(0, Math.min(to, next.length)), 0, id);
+  return next;
 }
 
 /** Reads a saved view back, ignoring anything that is not one of ours. */
@@ -62,6 +74,7 @@ export function parseView(raw: unknown): View {
     filters: Array.isArray(o.filters) ? filters.filter((f) => (o.filters as unknown[]).includes(f)) : [],
     hidden: Array.isArray(o.hidden) ? (o.hidden as unknown[]).filter((x): x is string => typeof x === "string") : [],
     showHidden: o.showHidden === true,
+    order: Array.isArray(o.order) ? (o.order as unknown[]).filter((x): x is string => typeof x === "string") : [],
   };
 }
 

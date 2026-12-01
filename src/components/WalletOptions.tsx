@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const SORTS: { id: Sort; label: string; text: string; Icon: LucideIcon }[] = [
   { id: "value", label: "Biggest first", text: "By what each wallet is worth", Icon: Coins },
   { id: "activity", label: "Latest trade", text: "The one that traded last on top", Icon: Activity },
-  { id: "added", label: "Order added", text: "The way you added them", Icon: CalendarPlus },
+  { id: "added", label: "Your order", text: "The way you arranged them", Icon: CalendarPlus },
 ];
 
 const FILTERS: { id: Filter; label: string; Icon: LucideIcon }[] = [

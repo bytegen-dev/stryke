@@ -16,6 +16,7 @@ import { PaperSkeleton } from "@/components/skeletons";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { devnetSol, readPaperAccount, waitForChange } from "@/lib/paper/account";
 import { PAPER_CHANGED_EVENT } from "@/lib/paper/events.ts";
+import { readBuyLink, type BuyLink } from "@/lib/paper/link.ts";
 import { MIN_SOL_TO_OPEN, MIN_SOL_TO_TRADE, paperError } from "@/lib/paper/messages.ts";
 import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/positions.ts";
 import { LAMPORTS_PER_SOL, STARTING_BALANCE_LAMPORTS } from "@/lib/paper/program.ts";
@@ -52,6 +53,8 @@ export function PaperPanel() {
     return () => clearInterval(id);
   }, []);
   const [choosing, setChoosing] = useState(false);
+  /** A token the address asked to start a buy with (the Paper trade button on a token page): opened once the account is known, and dropped when there is no account to buy from. */
+  const [pendingBuy, setPendingBuy] = useState<BuyLink | null>(() => (typeof window === "undefined" ? null : readBuyLink(window.location.search)));
   /** The token the Buy dialog starts from, when it was opened from the trending card. */
   const [startWith, setStartWith] = useState<Chosen | null>(null);
   /** Set while the Get test SOL dialog is up, with what to carry on with once the wallet has enough. */
@@ -87,6 +90,21 @@ export function PaperPanel() {
   const fee = read?.owner === owner ? read?.fee ?? null : null;
   const needed = account ? MIN_SOL_TO_TRADE : MIN_SOL_TO_OPEN;
   const lowFee = fee !== null && fee < needed;
+  // The token page's Paper trade button: open the Buy dialog for its token once the account is known, if there is one. Otherwise the person just lands on the set up.
+  useEffect(() => {
+    if (!pendingBuy || !replayChecked || reading) return;
+    const id = setTimeout(() => {
+      if (account) {
+        setStartWith({ mint: pendingBuy.mint, symbol: pendingBuy.symbol, name: pendingBuy.name, logo: null });
+        if (lowFee) setSol("buy");
+        else setDialog("buy");
+      }
+      setPendingBuy(null);
+      window.history.replaceState(null, "", "/paper");
+    }, 0);
+    return () => clearTimeout(id);
+  }, [pendingBuy, replayChecked, reading, account, lowFee]);
+
   // Back from the faucet's tab: look at the balance again.
   useEffect(() => {
     if (!lowFee) return;
