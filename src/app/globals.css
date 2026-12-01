@@ -457,13 +457,21 @@
     clip-path: inset(0 0 0 0);
   }
 }
-/* The Solana marks on the deposit dialog drift a little way and turn a little, slowly. */
-@keyframes doodle-drift {
+/* The Solana marks on the deposit dialog bounce around it: one keyframe for each way, with a different pace for each, so a mark turns back at every edge. */
+@keyframes doodle-x {
   from {
-    transform: translate(0, 0) rotate(var(--turn));
+    left: 0;
   }
   to {
-    transform: translate(10px, -14px) rotate(calc(var(--turn) + 14deg));
+    left: calc(100% - var(--size));
+  }
+}
+@keyframes doodle-y {
+  from {
+    top: 0;
+  }
+  to {
+    top: calc(100% - var(--size));
   }
 }
 @keyframes bar-grow {
