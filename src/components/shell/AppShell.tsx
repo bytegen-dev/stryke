@@ -274,7 +274,9 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-6 p-4">
+    <div className="flex min-h-full flex-col">
+      {/* The header and the profile card stay at the top and bottom while the rest scrolls beneath them; a soft fade under and over them shows it. */}
+      <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-3 pt-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-gradient-to-b after:from-card after:to-transparent">
       <div className="flex items-center justify-between">
         <Link href="/dashboard" onClick={onNavigate} className="group/logo flex items-center gap-3 px-1" aria-label="Replay CoTrader overview">
           <BrandMark size={36} priority className="size-8 shrink-0 object-contain transition-transform duration-300 group-hover/logo:-rotate-6" />
@@ -287,7 +289,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         )}
       </div>
 
-      <button type="button" onClick={() => { onNavigate(); onSearch(); }} className="nav-link -mt-2 flex h-10 w-full items-center gap-2 border border-border bg-background/40 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+      <button type="button" onClick={() => { onNavigate(); onSearch(); }} className="nav-link flex h-10 w-full items-center gap-2 border border-border bg-background/40 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
         <Search className="ico ico-search size-4 shrink-0" aria-hidden /> <span className="truncate">Search…</span>
         {modifier && (
           <span className="ml-auto flex items-center gap-1" aria-hidden>
@@ -297,6 +299,9 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         )}
       </button>
 
+      </div>
+
+      <div className="flex flex-1 flex-col gap-6 px-4 py-3">
       <nav aria-label="App" className="flex flex-col gap-1">
         {PAGES.map(({ href, label, Icon, motion }) => {
           // A CoTrader's chat belongs to Agents, so that link stays lit there.
@@ -356,6 +361,10 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         <button type="button" onClick={onHelp} className="flex h-9 min-w-0 items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
           <CircleHelp className="size-4 shrink-0" aria-hidden /> <span className="truncate">What&rsquo;s here</span>
         </button>
+      </div>
+      </div>
+
+      <div className="sticky bottom-0 z-20 bg-card px-4 pb-4 pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-gradient-to-t before:from-card before:to-transparent">
         <SidebarAccount onNavigate={onNavigate} micro={false} />
       </div>
     </div>
