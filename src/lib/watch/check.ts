@@ -7,6 +7,9 @@ import type { PriceSeries } from "../prices/prices.ts";
 import { openPositions } from "./positions.ts";
 import type { PositionView, Watch, WatchState } from "./types.ts";
 
+/** What the stablecoins are called in a deposit alert. */
+const STABLE_NAMES: Record<string, string> = { EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: "USDC", Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: "USDT" };
+
 /**
  * One check of a watched wallet: read what is new on the chain, work out what the wallet holds, value it, run the person's rules, and say which alerts are new.
  *
@@ -174,6 +177,15 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
   // 7. A key for each alert that stays unique for this holding of the coin: selling a coin and buying it again later starts a new holding whose stop alert is a new alert.
   const openedAt = new Map(view.map((v) => [v.mint, v.openedAt]));
   const alerts: Alert[] = baseline ? [] : result.alerts.map((a) => (a.mint && openedAt.has(a.mint) ? { ...a, key: `${a.key}@${openedAt.get(a.mint)}` } : a));
+
+  // 8. Deposits: SOL or a stablecoin that arrived since the last read. The first read only learns what is there, so it says nothing about the past. The key is the transaction, so the
+  //    same deposit is never announced twice.
+  if (!baseline && watch.rules.depositAlerts !== false) {
+    for (const d of parsed.deposits ?? []) {
+      const what = d.mint === "native" ? `${d.amount >= 1 ? d.amount.toFixed(2) : d.amount.toFixed(3)} ${chain.native.symbol}` : `$${d.amount.toFixed(2)} ${STABLE_NAMES[d.mint] ?? "in stablecoins"}`;
+      alerts.push({ key: `deposit:${d.signature}`, kind: "deposit", severity: "info", title: "Deposit received", body: `${what} arrived in this wallet.`, at: d.time });
+    }
+  }
 
   const newestSig = history.newestSig ?? watch.state?.newestSig ?? null;
   // A balance that cannot be read this time keeps the last one known, rather than showing nothing.

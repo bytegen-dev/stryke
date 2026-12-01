@@ -31,6 +31,7 @@ Each wallet has its own rules. Every rule fires once for a position or a day, ne
 - **Give-back alert**: a token falls a set percentage from its best profit.
 - **Trim plan**: a token reaches a gain, and how much of it was planned to be sold.
 - **Daily profit target** and **daily loss limit**: the day's result reaches a set amount.
+- **Deposit alert**: SOL (0.01 or more) or a stablecoin ($1 or more) arrives in the wallet with nothing bought. On unless switched off, one alert for each transaction, and none for what was there before the wallet was first read. Solana wallets only for now.
 
 ## How it works
 
