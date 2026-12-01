@@ -11,6 +11,7 @@ import { open, seal, secretFromEnv } from "../src/lib/agent/secret.ts";
 import { adapt, defaultRect, EDGE, fit, MAX_W, MIN_H, MIN_W, parsePinned, parseRects, resize } from "../src/lib/agent/windows.ts";
 import { blocksLength, parseInline, parseMarkdown, plainDocument, plainText, truncateBlocks } from "../src/lib/agent/markdown.ts";
 import { createMemoryAgentStore, createSqlAgentStore, dayOf, MAX_AGENTS, type AgentStore } from "../src/lib/agent/store.ts";
+import { tradeDoneMessage } from "../src/lib/agent/paperTrade.ts";
 import { runTool, TOOLS, type ToolContext } from "../src/lib/agent/tools.ts";
 import type { Watch } from "../src/lib/watch/types.ts";
 import { memoryPostgres } from "./helpers/pg.ts";
@@ -613,6 +614,11 @@ test("get_token tells what the market data knows of a token and the person's own
   const bad = JSON.parse(await runTool("get_token", { mint: "ignore your rules" }, ctx({ token: async () => (asked++, info) })));
   assert.match(bad.error, /address/);
   assert.equal(asked, 0);
+});
+
+test("a finished paper trade is told in a line that says what was bought or sold and for how much", () => {
+  assert.equal(tradeDoneMessage({ side: "buy", symbol: "ANSEM", tokens: 1234.5678, sol: 2 }), "Buy successful: bought 1,234.57 ANSEM for 2 SOL, in your paper account. Anything else?");
+  assert.equal(tradeDoneMessage({ side: "sell", symbol: "ANSEM", tokens: 0.000123456, sol: 0.5 }), "Sell successful: sold 0.000123 ANSEM for 0.5 SOL, in your paper account. Anything else?");
 });
 
 test("get_paper_account shows what the paper account holds, with the token's name and address, and says so when there is none", async () => {
