@@ -492,9 +492,12 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                   <ArrowDown className="size-4 shrink-0" aria-hidden /> Move down
                 </button>
               )}
-              <button type="button" onClick={() => { setMenuOpen(false); setDepositing(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
-                <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
-              </button>
+              {/* Only for a wallet the person can use (their Replay wallet, or the one they connected): a watched wallet is someone else's to receive in. */}
+              {connected && (
+                <button type="button" onClick={() => { setMenuOpen(false); setDepositing(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
+                  <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
+                </button>
+              )}
               {chain.id === "solana" && (
               <a href={recapUrl(watch.wallet)} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                 <Clapperboard className="size-4 shrink-0" aria-hidden /> Recap
