@@ -2,6 +2,7 @@
 
 import { Flame } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
+import { ScrambleText } from "@/components/kit/ScrambleText";
 import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
@@ -71,7 +72,10 @@ function Backdrop({ spark, up, active, id }: { spark: number[]; up: boolean; act
 export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => void }) {
   const [tokens, setTokens] = useState<TrendingToken[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [index, setIndex] = useState(0);
+  /** The token on show, and the one it replaced (kept for a moment so it can fade back under the new one). */
+  const [view, setView] = useState({ index: 0, prev: -1 });
+  const index = view.index;
+  const go = (i: number) => setView((v) => (v.index === i ? v : { index: i, prev: v.index }));
   const [paused, setPaused] = useState(false);
   const gradient = useId();
   const briefs = useTokenBriefs(useMemo(() => (tokens ?? []).map((t) => t.mint), [tokens]));
@@ -97,9 +101,16 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
   // The next token, ten seconds after this one came up (the clock starts again when the pointer leaves).
   useEffect(() => {
     if (!tokens || tokens.length < 2 || paused) return;
-    const id = setTimeout(() => setIndex((i) => (i + 1) % tokens.length), EACH_MS);
+    const id = setTimeout(() => go((index + 1) % tokens.length), EACH_MS);
     return () => clearTimeout(id);
   }, [tokens, paused, index]);
+
+  // The old token is dropped once the new one has covered it.
+  useEffect(() => {
+    if (view.prev < 0) return;
+    const id = setTimeout(() => setView((v) => ({ ...v, prev: -1 })), 900);
+    return () => clearTimeout(id);
+  }, [view]);
 
   if (failed) return null;
   const shell = "@container tex-hover relative flex h-full min-h-[6.75rem] flex-col overflow-hidden border border-border bg-secondary transition-colors duration-300 hover:border-primary/50";
@@ -119,6 +130,8 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
       {tokens.map((t, i) => {
         const brief = briefs[t.mint];
         const active = i === index;
+        const leaving = i === view.prev;
+        const rise = (delay: number) => (active ? { className: "motion-safe:animate-[hot-row_480ms_cubic-bezier(0.2,0.7,0.2,1)_both]", style: { animationDelay: `${delay}ms` } } : { className: "", style: undefined });
         const name = brief?.name || t.symbol;
         const up = (t.change24h ?? 0) >= 0;
         const label = t.symbol.length > 7 ? `${t.symbol.slice(0, 7)}…` : t.symbol;
@@ -129,30 +142,30 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
             // `inert` keeps a slide that is out of sight out of the tab order and away from screen readers
             inert={!active}
             className={cn(
-              "absolute inset-0 flex flex-col justify-between px-4 pb-4 pt-3 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none",
-              active ? "translate-x-0 opacity-100" : i < index ? "pointer-events-none -translate-x-8 opacity-0" : "pointer-events-none translate-x-8 opacity-0",
+              "absolute inset-0 flex flex-col justify-between px-4 pb-4 pt-3",
+              active ? "z-10 bg-secondary motion-safe:animate-[hot-in_720ms_cubic-bezier(0.6,0,0.2,1)_both]" : leaving ? "pointer-events-none z-0 motion-safe:animate-[hot-out_520ms_ease-in_100ms_both]" : "pointer-events-none invisible opacity-0",
             )}
           >
             <Backdrop spark={t.spark} up={up} active={active} id={`${gradient}-${i}`} />
-            <div className="relative flex items-center justify-between gap-3">
+            <div className={cn("relative flex items-center justify-between gap-3", rise(200).className)} style={rise(200).style}>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> <span className="hidden @[14rem]:inline">Hot</span>
                 <span className="sr-only @[14rem]:hidden">Hot</span>
               </div>
               {/* Price over market cap, top right. */}
-              <span className="font-heading text-base font-bold leading-none tabular-nums">{fmtPrice(t.priceUsd)}</span>
+              <span className="font-heading text-base font-bold leading-none tabular-nums">{active ? <ScrambleText key={`price-${index}`} text={fmtPrice(t.priceUsd)} /> : fmtPrice(t.priceUsd)}</span>
             </div>
-            <div className="relative flex items-center justify-between gap-3">
+            <div className={cn("relative flex items-center justify-between gap-3", rise(280).className)} style={rise(280).style}>
               <div className="flex min-w-0 items-center gap-2">
                 {/* On a card too narrow for it, the picture and the word "Hot" give way to the name and the price. */}
                 <span className="hidden @[14rem]:inline-flex">
                   <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={18} />
                 </span>
-                <span className="truncate text-sm font-bold">{name}</span>
+                <span className="truncate text-sm font-bold">{active ? <ScrambleText key={`name-${index}`} text={name} /> : name}</span>
               </div>
               <span className="shrink-0 text-xs text-muted-foreground">MC {fmtCompactUsd(t.marketCap)}</span>
             </div>
-            <div className="relative flex items-center justify-between gap-2">
+            <div className={cn("relative flex items-center justify-between gap-2", rise(360).className)} style={rise(360).style}>
               {t.change24h !== null ? <span className={cn("text-xs font-bold tabular-nums", up ? "text-primary" : "text-destructive")}>{fmtChange(t.change24h)}</span> : <span />}
               <button
                 type="button"
@@ -165,10 +178,12 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
           </div>
         );
       })}
+      {/* The bright edge that rides in front of the new token as it is uncovered. */}
+      {view.prev >= 0 && <span key={view.index} aria-hidden className="pointer-events-none absolute inset-y-0 z-20 w-16 -skew-x-45 bg-[linear-gradient(to_left,var(--primary),color-mix(in_srgb,var(--primary)_28%,transparent)_3px,transparent)] motion-safe:animate-[hot-scan_720ms_cubic-bezier(0.6,0,0.2,1)_both] motion-reduce:hidden" />}
       {tokens.length > 1 && (
-        <div className="absolute inset-x-4 bottom-1 z-10 flex gap-1">
+        <div className="absolute inset-x-4 bottom-1 z-30 flex gap-1">
           {tokens.map((t, i) => (
-            <button key={t.mint} type="button" aria-label={`Show ${t.symbol}`} aria-current={i === index} onClick={() => setIndex(i)} className="group relative -my-1.5 flex h-4 flex-1 items-center">
+            <button key={t.mint} type="button" aria-label={`Show ${t.symbol}`} aria-current={i === index} onClick={() => go(i)} className="group relative -my-1.5 flex h-4 flex-1 items-center">
               <span className="relative h-[3px] w-full overflow-hidden bg-border transition-colors group-hover:bg-muted-foreground/40">
                 {i === index && !paused && <span key={`${index}-${paused}`} className="absolute inset-0 origin-left bg-primary motion-safe:animate-[bar-grow_10s_linear_both] motion-reduce:scale-x-100" />}
                 {i === index && paused && <span className="absolute inset-0 bg-primary" />}
