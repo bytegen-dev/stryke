@@ -3,6 +3,7 @@
 import QRCode from "qrcode";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import { useMemo, useState } from "react";
+import { NetworkSolana } from "@web3icons/react";
 import { Modal } from "@/components/kit/Modal";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -28,6 +29,38 @@ function qrCells(text: string): { size: number; path: string } | null {
   }
 }
 
+/** The Solana marks on the dialog's background: size in pixels, how long one trip across and one trip down take (seconds, different for each, so each takes its own path), and where in that trip it starts (a share of the trip). */
+const DOODLES = [
+  { size: 52, across: 21, down: 17, x0: 0.05, y0: 0.1 },
+  { size: 38, across: 27, down: 19, x0: 0.8, y0: 0.2 },
+  { size: 34, across: 18, down: 25, x0: 0.15, y0: 0.55 },
+  { size: 56, across: 29, down: 23, x0: 0.6, y0: 0.7 },
+  { size: 44, across: 24, down: 31, x0: 0.35, y0: 0.35 },
+  { size: 30, across: 16, down: 22, x0: 0.9, y0: 0.85 },
+  { size: 40, across: 26, down: 20, x0: 0.5, y0: 0.05 },
+  { size: 24, across: 20, down: 28, x0: 0.25, y0: 0.9 },
+] as const;
+
+/**
+ * The Solana mark drawn over and over, small and muted, bouncing slowly around the dialog's background: each goes across and down at its own pace and turns back at every edge
+ * (two straight-line trips that go back and forth, one for each way). Reduced motion leaves them where they start. It is clipped to the dialog and ignores the pointer.
+ */
+function Doodles() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden text-muted-foreground opacity-[0.14]">
+      {DOODLES.map((d, i) => (
+        <span
+          key={i}
+          className="absolute motion-safe:animate-[doodle-x_var(--across)_linear_infinite_alternate,doodle-y_var(--down)_linear_infinite_alternate]"
+          style={{ left: `calc((100% - ${d.size}px) * ${d.x0})`, top: `calc((100% - ${d.size}px) * ${d.y0})`, width: d.size, height: d.size, "--size": `${d.size}px`, "--across": `${d.across}s`, "--down": `${d.down}s`, animationDelay: `-${d.x0 * d.across}s, -${d.y0 * d.down}s` } as React.CSSProperties}
+        >
+          <NetworkSolana variant="mono" size={d.size} className="motion-safe:animate-[spin_90s_linear_infinite]" />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Where to send money to a wallet of the person's own: the wallet is chosen from a dropdown (the one shown first can be set with `initial`), and its address is shown as a code to
  * scan and as text to copy. Solana only.
@@ -35,7 +68,11 @@ function qrCells(text: string): { size: number; path: string } | null {
 export function DepositDialog({ open, onClose, wallets, initial }: { open: boolean; onClose: () => void; wallets: DepositWallet[]; initial?: string }) {
   return (
     <Modal open={open} onClose={onClose} title="Deposit to your wallet" className="sm:max-w-sm">
-      {wallets.length > 0 && <Body wallets={wallets} initial={initial} />}
+      {/* The marks sit on the dialog's own background, under its words, and the body above them. */}
+      <div className="relative -m-5 p-5 sm:-m-6 sm:p-6">
+        <Doodles />
+        <div className="relative">{wallets.length > 0 && <Body wallets={wallets} initial={initial} />}</div>
+      </div>
     </Modal>
   );
 }
@@ -63,7 +100,7 @@ function Body({ wallets, initial }: { wallets: DepositWallet[]; initial?: string
         {wallets.length > 1 ? (
           <Popover open={menu} onOpenChange={setMenu}>
             <PopoverTrigger asChild>
-              <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label="Choose a wallet" className="flex h-14 w-full items-center justify-between gap-2 border border-input px-3 transition-colors hover:border-primary">
+              <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label="Choose a wallet" className="flex h-14 w-full items-center justify-between gap-2 border border-input bg-background/40 backdrop-blur-sm px-3 transition-colors hover:border-primary">
                 {row(chosen)}
                 <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", menu && "rotate-180")} aria-hidden />
               </button>
@@ -80,7 +117,7 @@ function Body({ wallets, initial }: { wallets: DepositWallet[]; initial?: string
             </PopoverContent>
           </Popover>
         ) : (
-          <div className="flex h-14 items-center border border-border px-3">{row(chosen)}</div>
+          <div className="flex h-14 items-center border border-border bg-background/40 backdrop-blur-sm px-3">{row(chosen)}</div>
         )}
       </div>
 
@@ -96,8 +133,8 @@ function Body({ wallets, initial }: { wallets: DepositWallet[]; initial?: string
         <p role="alert" className="text-center text-sm text-muted-foreground">The code couldn&apos;t be drawn. Copy the address instead.</p>
       )}
 
-      <button type="button" onClick={copy} className="flex min-h-12 w-full items-center justify-between gap-3 border border-input px-3 py-2 text-left transition-colors hover:border-primary">
-        <code className="min-w-0 break-all font-mono text-xs leading-relaxed">{chosen.address}</code>
+      <button type="button" onClick={copy} title={chosen.address} className="flex h-12 w-full items-center justify-between gap-3 border border-input bg-background/40 backdrop-blur-sm px-3 text-left transition-colors hover:border-primary">
+        <code className="min-w-0 truncate font-mono text-xs">{chosen.address.slice(0, 14)}…{chosen.address.slice(-10)}</code>
         <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
           {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Copied" : "Copy"}
         </span>

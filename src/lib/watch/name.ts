@@ -9,3 +9,13 @@ export function cleanWalletName(raw: string): string {
 
 /** What to call a wallet on screen: the person's name for it, or the shortened address. */
 export const walletLabel = (w: { name?: string; wallet: string }): string => (w.name ? w.name : shortMint(w.wallet));
+
+/** The name a wallet gets when the person connects it: "Connected wallet", then "Connected wallet 2", and so on, skipping any number already in use. */
+export function nextConnectedName(taken: string[]): string {
+  const used = new Set(taken);
+  if (!used.has("Connected wallet")) return "Connected wallet";
+  for (let n = 2; ; n++) if (!used.has(`Connected wallet ${n}`)) return `Connected wallet ${n}`;
+}
+
+/** The name given to the Replay wallet when it is watched. */
+export const REPLAY_WALLET_NAME = "Replay wallet";

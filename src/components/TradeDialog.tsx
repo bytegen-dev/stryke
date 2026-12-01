@@ -31,7 +31,10 @@ export const fmtAmount = (n: number): string => (n >= 1000 ? n.toLocaleString("e
  * transaction in their own wallet. Nothing is sent without that approval, and nothing here holds a key.
  */
 export function TradeDialog({ open, onClose, onDone, token, startSide, solUsd }: { open: boolean; onClose: () => void; onDone: () => void; token: TradeToken; startSide: Side; solUsd: number | null }) {
-  const { liveSigner: signer, isReplayWallet, connect, disconnect } = useSigningWallet();
+  const { liveSigner, signerFor, replayAddress, connect, disconnect } = useSigningWallet();
+  // The wallet being traded from signs, whichever other wallet is connected too.
+  const signer = (token.wallet ? signerFor(token.wallet) : null) ?? liveSigner;
+  const isReplayWallet = signer !== null && signer.address === replayAddress;
   const { wallets } = useWallets();
   const [side, setSide] = useState<Side>(startSide);
   const [amount, setAmount] = useState("");
