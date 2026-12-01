@@ -5,6 +5,7 @@ import { BookUser, Check, ChevronDown, ExternalLink, LockKeyhole, Plus, Wallet, 
 import { useEffect, useRef, useState } from "react";
 import { DepositContent } from "@/components/DepositDialog";
 import { Modal } from "@/components/kit/Modal";
+import { SmoothHeight } from "@/components/kit/SmoothHeight";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { Input } from "@/components/ui/input";
@@ -194,6 +195,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
   return (
     // Depositing takes the dialog's place and going back brings the transfer back as it was (what was typed is kept above, in this component): one dialog, one backdrop.
     <Modal open={open} onClose={depositing ? () => setDepositing(false) : onClose} title={depositing ? "Deposit to your wallet" : done ? "Transfer sent" : `Transfer ${label}`} className={cn("sm:transition-[max-width] sm:data-[state=open]:duration-300", depositing ? "sm:max-w-sm" : "sm:max-w-lg")}>
+      <SmoothHeight>
       {depositing ? (
         <div key="deposit" className="flex animate-in flex-col gap-4 fade-in-0 slide-in-from-right-3 duration-300 motion-reduce:animate-none">
           <DepositContent wallets={depositWallets} initial={signer?.address ?? first.wallet} />
@@ -347,6 +349,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
           </div>
         </div>
       )}
+      </SmoothHeight>
     </Modal>
   );
 }
