@@ -484,7 +484,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
             </button>
           )}
           {connected && chain.id === "solana" && (
-            <button type="button" onClick={() => setSending(true)} className="hidden h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 sm:inline-flex">
+            <button type="button" onClick={() => setSending(true)} className="hidden h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 xl:inline-flex">
               <Send className="size-4 text-primary" aria-hidden /> Transfer
             </button>
           )}
@@ -515,7 +515,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                 </button>
               )}
               {connected && chain.id === "solana" && (
-                <button type="button" onClick={() => { setMenuOpen(false); setSending(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary sm:hidden">
+                <button type="button" onClick={() => { setMenuOpen(false); setSending(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary xl:hidden">
                   <Send className="size-4 shrink-0" aria-hidden /> Transfer
                 </button>
               )}
