@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Info, Wallet } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Eye, Info, Wallet } from "lucide-react";
 import { useState } from "react";
 import { Hint } from "@/components/Hint";
 import { Modal } from "@/components/kit/Modal";
@@ -8,6 +8,7 @@ import { MarkLoader } from "@/components/MarkLoader";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useWallets } from "@/components/useWallets";
 import { DEFAULT_CHAIN, LIVE_CHAINS, SOON_CHAINS, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -27,6 +28,8 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
   const [error, setError] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [byAddress, setByAddress] = useState(false);
+  const [chainMenu, setChainMenu] = useState(false);
+  const [soonOpen, setSoonOpen] = useState(false);
   const [address, setAddress] = useState("");
   const solana = chain === DEFAULT_CHAIN;
 
@@ -86,36 +89,54 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
 
   return (
     <Modal open={open} onClose={onClose} title="Add a wallet">
-      <p className="text-sm leading-relaxed text-muted-foreground">Add the wallet you trade with, or one you wish to track. The CoTrader reads its trades and tells you when your rules are met. It only reads: it can never move anything.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">The CoTrader reads the wallet&apos;s trades and tells you when your rules are met. It never moves anything.</p>
 
       <div className="flex flex-col gap-2">
         <h3 className="text-xs font-bold text-muted-foreground">Chain</h3>
-        <div role="group" aria-label="Chain" className="flex flex-wrap gap-1.5">
-          {LIVE_CHAINS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={c.id === chain}
-              disabled={busy}
-              onClick={() => {
-                setChain(c.id);
-                setAddress("");
-                setError(null);
-                setChoosing(false);
-              }}
-              className={cn(
-                "inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-bold transition-colors disabled:opacity-60",
-                c.id === chain ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary hover:text-foreground",
-              )}
-            >
-              <ChainIcon chain={c.id} className="size-3.5" />
-              {c.label}
+        <Popover open={chainMenu} onOpenChange={setChainMenu}>
+          <PopoverTrigger asChild>
+            <button type="button" aria-haspopup="listbox" aria-expanded={chainMenu} aria-label="Chain" disabled={busy} className="flex h-10 w-full items-center justify-between gap-2 border border-input px-3 text-sm font-bold transition-colors hover:border-primary disabled:opacity-60">
+              <span className="flex items-center gap-2"><ChainIcon chain={chain} className="size-4" /> {chainOf(chain).label}</span>
+              <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", chainMenu && "rotate-180")} aria-hidden />
             </button>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Coming soon: {SOON_CHAINS.map((c) => (c.note ? `${c.label} (${c.note})` : c.label)).join(" · ")}
-        </p>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] gap-0 rounded-none border border-border bg-popover p-1 shadow-none ring-0">
+            <div role="listbox" aria-label="Chain">
+              {LIVE_CHAINS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="option"
+                  aria-selected={c.id === chain}
+                  onClick={() => {
+                    setChain(c.id);
+                    setAddress("");
+                    setError(null);
+                    setChoosing(false);
+                    setChainMenu(false);
+                  }}
+                  className={cn("flex h-10 w-full items-center gap-2.5 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary", c.id === chain && "bg-secondary")}
+                >
+                  <ChainIcon chain={c.id} className="size-4" />
+                  <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                  {c.id === chain && <Check className="size-4 shrink-0 text-primary" aria-hidden />}
+                </button>
+              ))}
+            </div>
+            {/* The chains that are not ready, folded away. */}
+            <button type="button" onClick={() => setSoonOpen((o) => !o)} aria-expanded={soonOpen} className="mt-1 flex h-9 w-full items-center justify-between gap-2 border-t border-border px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground">
+              Coming soon ({SOON_CHAINS.length})
+              <ChevronDown className={cn("size-4 transition-transform", soonOpen && "rotate-180")} aria-hidden />
+            </button>
+            {soonOpen && (
+              <ul className="flex flex-col gap-0.5 px-2.5 pb-2 text-xs text-muted-foreground/70">
+                {SOON_CHAINS.map((c) => (
+                  <li key={c.label}>{c.note ? `${c.label} (${c.note})` : c.label}</li>
+                ))}
+              </ul>
+            )}
+          </PopoverContent>
+        </Popover>
       </div>
 
       <div className="flex flex-col gap-3 border-t border-border pt-4">
@@ -129,7 +150,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
               <Hint text="Signing sends no transaction and costs nothing. It only shows you control the wallet." className="inline-flex items-center no-underline">
                 <Info className="size-3.5" aria-label="More about signing" />
               </Hint>
-              Free to sign. Proves the wallet is yours.
+              Free. Proves the wallet is yours.
             </p>
             <a href={DOC_PAGES.safety} target="_blank" rel="noopener noreferrer" className="mx-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
               Is this safe? Read the docs <ExternalLink className="size-3" aria-hidden />
@@ -154,7 +175,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
           </>
         ) : (
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Connecting a wallet isn’t available on {chainOf(chain).label} yet. Watch one by its address below — you get the same alerts for its trades.
+            Connecting isn’t available on {chainOf(chain).label} yet. Track a wallet by its address below.
           </p>
         )}
       </div>
@@ -165,9 +186,12 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
             Watch the wallet I signed in with ({shortMint(ownWallet)})
           </button>
         )}
-        <button type="button" onClick={() => setByAddress((v) => !v)} aria-expanded={byAddress} className="w-fit text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-          Watch without signing
+        {/* The other way in, as plain to see as the first: paste an address, nothing to sign. */}
+        <button type="button" onClick={() => setByAddress((v) => !v)} aria-expanded={byAddress} className="cut-btn inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold">
+          <Eye className="size-4" aria-hidden />
+          Track wallet
         </button>
+        {!byAddress && <p className="text-center text-xs text-muted-foreground">Paste an address. Nothing to sign.</p>}
         {byAddress && (
           <form
             className="flex flex-col gap-2"
@@ -176,7 +200,6 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
               if (address.trim()) void run(() => post({ wallet: address.trim(), chain }));
             }}
           >
-            <p className="text-xs leading-relaxed text-muted-foreground">No wallet extension needed. Paste the address and you get the same alerts for its trades.</p>
             {/* The box and the button meet with no gap, as in Replay's forms: the box has its bottom-left corner cut, the button its top-right. */}
             <div className="flex">
               <div className="cut-bl h-11 min-w-0 flex-1">
@@ -184,7 +207,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
               </div>
               <Button type="submit" disabled={busy || !address.trim()} className="cut-tr cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
                 {busy && <MarkLoader className="size-4" />}
-                Watch
+                Track
               </Button>
             </div>
           </form>
