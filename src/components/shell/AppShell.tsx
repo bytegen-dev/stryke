@@ -276,7 +276,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   return (
     <div className="flex min-h-full flex-col">
       {/* The header and the profile card stay at the top and bottom while the rest scrolls beneath them; a soft fade under and over them shows it. */}
-      <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-3 pt-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-gradient-to-b after:from-card after:to-transparent">
+      <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-0 pt-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-gradient-to-b after:from-card after:to-transparent">
       <div className="flex items-center justify-between">
         <Link href="/dashboard" onClick={onNavigate} className="group/logo flex items-center gap-3 px-1" aria-label="Replay CoTrader overview">
           <BrandMark size={36} priority className="size-8 shrink-0 object-contain transition-transform duration-300 group-hover/logo:-rotate-6" />
@@ -364,7 +364,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       </div>
       </div>
 
-      <div className="sticky bottom-0 z-20 bg-card px-4 pb-4 pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-gradient-to-t before:from-card before:to-transparent">
+      <div className="sticky bottom-0 z-20 bg-card px-4 pb-4 pt-0 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-gradient-to-t before:from-card before:to-transparent">
         <SidebarAccount onNavigate={onNavigate} micro={false} />
       </div>
     </div>
