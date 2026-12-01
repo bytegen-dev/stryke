@@ -1,114 +1,125 @@
-# Making the demo
+# Making the demo video
 
-A guide for recording a short screen demo of Replay CoTrader (about four minutes). It assumes the viewer is technical and has never seen the app: a hiring manager, a hackathon judge, an investor. If the audience or length is different, keep the order of the beats and cut from the end.
+A guide for recording the demo an employer asked for (Solana / full-stack developer role). About five minutes, one screen recording with your voice. It shows the product in two minutes and spends the rest on how it is built, because that is what is being hired.
 
-## What the demo has to prove
+## What the employer is judging
 
-One sentence for the opening: **"Replay CoTrader watches your Solana wallet against your own rules, and tells you when one is met. It never trades for you."**
+Not whether the app is pretty. They want to know:
 
-The viewer should leave knowing three things:
+1. **Can you ship something real?** A product with users' wallets, auth, a database, background jobs, a UI.
+2. **Do you understand Solana?** Accounts, PDAs, signing, transactions, what runs on-chain and what does not.
+3. **Do you think about security?** What can go wrong, and what limits the damage.
+4. **Do you work like an engineer?** Tests, branches and pull requests, a check that has to pass, honest notes about what is unfinished.
+5. **Can you explain it?** Clear, calm, specific. No hype.
 
-1. **It is useful today.** A real wallet, real positions, rules that fire, alerts that reach you.
-2. **It is built carefully.** Read-only AI, signed messages instead of keys, a smart contract that cannot be abused.
-3. **It is fun to use.** Paper trading, themes, the docked chat.
+Everything in the script is picked to answer those five.
 
-Do not claim what is not built (see the end). Saying "this is coming soon" on screen is better than a feature that fails.
+## The one-sentence pitch
+
+"Replay CoTrader watches a Solana wallet against its owner's own rules and tells them when one is met. It never trades for them, and I built the whole thing: the Next.js app, the sync engine, and an Anchor program for paper trading on devnet."
+
+Say "I built" only about what you did. Be ready to explain any file in the repo.
 
 ## Before you record
 
-Do all of this the day before, then once more an hour before.
+Do this the day before, then again an hour before.
 
 **The app**
-- Run the deployed app, not the dev server (no dev overlay, real speed). Use `app.replay.money` or your own deployment.
-- Check the live checks: the scheduler (`/api/cron/check`) returns 200, the Helius webhook secret is set, push notifications are on.
-- If you must use `pnpm dev`: restart it first (a stale server shows old styles) and close the Next.js dev indicator.
+- Use the deployed app (`app.replay.money` or yours): real speed, no dev overlay. Check the scheduler (`/api/cron/check`) returns 200 and the Helius webhook is set. If you must use `pnpm dev`, restart it first.
+- Have the **repo open in your editor** in a second window, with these files ready in tabs: `anchor/programs/paper-trading/src/lib.rs`, `quote.rs` and `instructions/user_trade.rs`, `src/lib/paper/message.ts`, `src/lib/cotrader/rules.ts` and `.github/workflows/pr-check.yml`. Set the editor font large (18 to 20 pt) and the theme dark.
+- Have a terminal ready to run `cargo test` in `anchor/` and, separately, `pnpm check`. Run both once beforehand so they are quick (cached) and you know they pass.
 
 **The account**
-- Sign in with the account you will use on camera. Make sure it has:
-  - 2 or 3 watched **wallets with real positions** and a few days of history, named in plain words ("Main", "Degen"). Pick wallets you are happy to show; turn on **Hide balances** only if you do not want amounts seen.
-  - A **CoTrader** with a good name and picture. Ask it one question beforehand to be sure the chat answers (the free model can be slow or rate limited; have a backup model connected).
-  - At least one **alert** in the list that you can point to (set a loose stop alert on a wallet a day earlier so one has fired), and a rule set on at least one wallet.
-- **Paper trading**: use a wallet with test SOL. If its account has old trades, press **Reset account** so the demo starts clean (100 paper SOL, no positions). Do not make the first trade on camera if you have never done it: do one the day before and reset again.
-- Make a clean Replay (Privy) wallet if you want to show the "no extension needed" sign-in.
+- 2 or 3 watched wallets with real positions and some history, named in plain words. Use **Hide balances** if you do not want amounts shown.
+- A CoTrader with a name and picture. Ask it a question beforehand: the free model can be slow, so have a backup model connected.
+- One alert that has already fired, and a rule set on at least one wallet.
+- A paper account with test SOL, **reset** so it starts clean. Do one trade the day before so the first one on camera is not the first ever.
 
 **The screen**
-- Browser at 1440 x 900 (or 1920 x 1080), 100% zoom, a fresh window with no other tabs and no bookmarks bar. Hide the dock and turn on Do Not Disturb.
-- Pick one look and keep it for the whole recording. **Black** theme with the default **mint** accent shows best on video. Change accent only if you want a beat on it.
-- Close the chat and the dock before you start, and fold the sidebar open.
-- Record in 60 fps if you can. Use QuickTime, OBS or Screen Studio; Screen Studio's automatic zoom helps with small text.
-- For a phone beat, record the installed app (Add to Home Screen) separately and cut it in.
+- 1920 x 1080 (or 1440 x 900), 100% zoom, a fresh window, no bookmarks bar, no other tabs. Do Not Disturb on. Hide anything private (emails, other windows).
+- One look for the whole video. The **Black** theme with the default mint accent reads best on video.
+- Record with QuickTime, OBS or Screen Studio (its automatic zoom helps with small text and code). Use a decent microphone, in a quiet room.
 
-## The script
+## The script (about 5 minutes)
 
-Times are targets. Every beat has what to show, what to say, and the one thing that can go wrong.
+Each beat: what to show, what to say, what can go wrong.
 
-### 0:00 Hook (15 s)
-**Show:** the Overview, already signed in.
-**Say:** the one-sentence opening, then "I'll show the whole thing in four minutes."
-**Watch for:** an empty Overview. If the numbers are still loading, wait: do not start talking over skeletons.
+### 0:00 Introduce yourself and the project (25 s)
+**Show:** the Overview, signed in.
+**Say:** your name, the role you are applying for, then the pitch above. "I will show what it does for two minutes, then how it works."
+**Watch for:** starting with a loading screen. Wait for numbers.
 
-### 0:15 Sign in (20 s)
-**Show:** sign out, then the sign-in card, then **Continue with email or Google**. Cut to signed in.
-**Say:** "Email or Google gives you an embedded Solana wallet, so there is no extension to install. A wallet extension works too, through the Wallet Standard. Signing in costs nothing and sends no transaction."
-**Watch for:** the Privy popup. Do this beat in advance and cut it; do not wait for email codes on camera.
+### 0:25 What it does (95 s)
+**Show, in this order:**
+1. **Wallets**: one wallet open, its positions, then the rules (stop alert, give-back, trim plan, daily target and loss limit). Change a value and save.
+2. **Sync**, then the **alerts** bell and an alert; click the coin name to land on its token page.
+3. **The CoTrader**: ask "Which of my positions is down the most?"
 
-### 0:35 Wallets and rules (50 s)
-**Show:** Wallets screen, one wallet card open: positions, then the rules form (stop alert, give-back, trim plan, daily target and loss limit). Change one value and save.
-**Say:** "Each wallet has its own rules. A rule fires once for a position, never repeatedly. The first sync is silent, so adding a wallet does not flood you with alerts."
-**Show next:** the Sync button, then the three-dot menu, then Recap.
-**Watch for:** a sync that takes long. Press Sync before recording so it only needs a moment.
+**Say:** "Each wallet has its own rules, and each rule fires once, never repeatedly. The first sync is silent so adding a wallet does not flood you. The CoTrader reads what the app has stored. Its tools are read-only: it cannot move anything, and the only action it can take is to suggest a paper trade that you approve."
+**Watch for:** a slow sync or a slow answer. Press Sync and ask once beforehand, and cut long waits.
 
-### 1:25 Alerts and the CoTrader (50 s)
-**Show:** the alerts bell, then an alert whose coin name links to the token page. Then open the chat and ask something specific: "Which of my positions is down the most?"
-**Say:** "The CoTrader reads what the app has stored for you. Its tools are read-only: it cannot trade or move anything. The only thing it can do beyond talking is suggest a paper trade, and that needs your approval."
-**Watch for:** a slow or failed answer. Ask the question twice in rehearsal and keep the version that works; or cut the wait.
+### 2:00 Paper trading, end to end (60 s)
+**Show:** `/paper`, search a token, its page, **Buy**, the dialog, Proceed, the wallet approving, the position appearing.
+**Say:** "Paper trading is an on-chain program on devnet. Prices are real mainnet prices, signed by my server per trade. I will show the contract next."
+**Watch for:** the wallet approval taking a few seconds. Say what is happening instead of waiting silently.
 
-### 2:15 Paper trading (80 s) — the technical highlight
-**Show:** `/paper`. Hot card turning over, the search button, a token page (`/paper/token/...`), Buy, the dialog (token card, amount, summary), Proceed, the wallet approval, and the new position with its menu (Trade, Hide).
-**Say:** "Paper trading runs on a smart contract I wrote with Anchor, on devnet only. Devnet has no real markets, so the price comes from the real mainnet price, and my server signs it for exactly one wallet, one token, one side and one trade number, good for a minute. The contract checks that signature, so a price works once, for that trade. I have tests in Rust and TypeScript pinning the signed bytes to the same layout."
-**If you have 20 more seconds:** the vault. "A new wallet has no SOL to pay fees, so the program has a vault of test SOL: the wallet signs a message, the server checks it, and the program sends 0.05 SOL once. It is capped at 50 claims a day across everyone."
-**Watch for:** the wallet approval taking a few seconds. Say what is happening ("the wallet is asking me to approve") rather than waiting silently.
+### 3:00 Under the hood (100 s) — the most important part
+**Show:** the editor, in this order, spending about 25 seconds on each.
+1. **The architecture in one sentence**, with a quick sketch you draw beforehand (the README has no diagram): browser, Next.js routes, Postgres, Helius, the Anchor program on devnet.
+2. **`quote.rs`**: "A trade carries an ed25519 signature in the instruction right before it. The program reads the instructions sysvar, checks the signer, that every field matches the trade (wallet, token, side, trade number) and that it has not expired. So a price works once, for that trade."
+3. **`user_trade.rs`**: "FIFO lots in the account, rounding that never favours the trader, and an error for every way it can fail."
+4. **Tests**: run `cargo test` in `anchor/` (LiteSVM) and point at the test that pins the signed bytes to the same layout in Rust and TypeScript.
 
-### 3:35 Polish (20 s)
-**Show:** `Cmd+K` search, the theme picker (Black), the accent color row, and the chat docked to the right side.
-**Say:** "It has search across everything, themes with a custom accent, and the chat can dock as a sidebar."
+**Say the design choices out loud**, because that is the evidence: why a server-signed price (devnet has no markets), why an upgradeable program and who holds the key, why a vault with a per-day cap for test SOL.
+**Watch for:** reading code line by line. Show it, say the idea, move on.
 
-### 3:55 Close (10 s)
-**Show:** the Overview again.
-**Say:** "That is Replay CoTrader. It watches, it tells, and you decide. Next is a Telegram bot and trading within limits you sign." End on a still frame with the URL.
+### 4:00 How you work (45 s)
+**Show:** `pnpm check` (lint, typecheck, tests, build) passing, then the GitHub pull requests list and one PR with its template, then `.github/workflows/pr-check.yml`.
+**Say:** "Nothing goes straight to main. Work is on a branch, `pnpm check` must pass, and a pre-push hook enforces it. I did a security review of the contract before deploying it and added a daily cap on test SOL claims because of it."
 
-## Talking points if you get questions
+### 4:45 Close (15 s)
+**Say:** what is unfinished, honestly, in one breath: "Not built yet: a Telegram bot and trading within limits you sign. Next I would <your own next step, for example monitoring for the sync jobs>." Then the live link and the repo link, and thank them.
 
-- **Why can it not trade?** By design. The CoTrader's tools only read. A wallet's keys never touch the server; every trade is approved in the person's own wallet.
-- **How is the contract kept safe?** Prices are signed per trade and expire. Test SOL is claimed once per wallet and capped per day. The relayer only pays fees. The vault holds test SOL, worth nothing. The program is upgradeable, so the upgrade key must stay safe.
-- **How do prices work off-chain?** DexScreener for current prices, with candle sources as a fallback. A token with no pool that has real liquidity has no price, and says so.
-- **Where does it sync from?** A scheduler every minute, a Helius webhook, the Sync button, and once when the app opens.
+## Questions to be ready for
+
+Rehearse short answers (30 seconds each) to:
+
+- Why Anchor? Why not a program without a framework?
+- Why does the server sign prices, and what stops a user from forging one?
+- What happens if the price signer key leaks? What if the upgrade key does?
+- How do you prevent a double claim of test SOL?
+- How does the sync engine avoid reading the same wallet twice?
+- What would you do differently with more time?
+- How did you build it, and which tools did you use? Answer honestly, including any AI tools, and be able to explain every part. Saying what you decided and why is what matters.
+
+## What to say about what is not done
+
+- Say what is not built (Telegram, trading within limits, billing). Do not hide it, do not apologize for it.
+- Do not call paper trades real: real prices, practice SOL, devnet.
+- Some recent screens have not been checked by eye by the person who built them, so **run the whole script once** before recording. Riskiest: the paper trading flow (open account, trade, Reset account), the docked chat, the Black theme and accent colors. A paper trade with a Replay (Privy) wallet on the live site has not been tried end to end by anyone: do one yourself first. If something looks wrong, leave it out and fix it afterwards.
 
 ## Recording and editing
 
-- Write the words first, then record in one take per beat. Speak slower than feels natural.
-- Move the pointer deliberately and stop on what you are describing. Zoom into small text.
-- Cut every wait longer than two seconds. Add captions for the key claims ("read-only", "devnet only", "approved in your wallet").
-- Keep it under four minutes. A 60 second cut (Overview, an alert, one paper trade) is worth making for social posts.
-- Export 1080p with the audio normalized. Watch it once on a phone before sharing.
+- Write the words, then record one beat at a time. Speak slower than feels natural.
+- Move the pointer slowly and stop on what you describe. Zoom into small text and code.
+- Cut waits longer than two seconds. Add short captions for the key claims ("read-only", "devnet only", "signed per trade").
+- Keep it under five minutes. Export 1080p and watch it once on a phone.
+- Upload as an **unlisted** video (YouTube or Loom), so the link works without an account.
+
+## What to send with it
+
+A short message, not an essay:
+
+> Thanks for asking. Here is a five-minute demo: <video link>. It shows the app, then how it is built. Live app: <app link>. Code: <repo link> (the README explains how it works and how to run it; the paper trading contract is under `anchor/`). Happy to walk through any part.
+
+Before you send it: the repo is public (or the employer has access), the README opens well, no secrets or `.env` files are in it, and the live link works while signed out (they will see the sign-in card, so say in the message how to try it: email or Google sign-in works with no extension).
 
 ## Pre-flight checklist
 
-- [ ] Deployed app reachable; scheduler and webhook working
-- [ ] Signed in with the demo account; wallets synced a minute ago
-- [ ] One alert and one rule visible; the CoTrader answers
+- [ ] Deployed app up; scheduler and webhook working
+- [ ] Demo account ready: wallets synced, an alert, a rule, the CoTrader answers
 - [ ] Paper account reset and funded; one test trade done earlier
-- [ ] Black theme, mint accent, balances shown the way you want
-- [ ] Do Not Disturb on; no other tabs; no private data on screen
-- [ ] Script printed or on a second screen
-- [ ] A backup take of the beats most likely to fail (sign-in, chat, wallet approval)
-
-## What not to say
-
-- Do not say it **trades for you** or has **auto mode**. Trading within limits, a Telegram bot and rooms are not built (the sidebar lists them as coming soon).
-- Do not call paper trades **real**. They use real prices, but the money is practice SOL on devnet.
-- Do not promise **always-on** alerts without saying what runs them: the scheduler and webhook must be live on the day.
-
-## Know before you record
-
-Several recent screens have not been checked by eye by the person who built them, so run the whole script once, start to finish, before recording. The riskiest beats are the paper trading flow (opening an account, a trade, Reset account), the docked chat, and the Black theme and accent colors. A trade made with a Replay (Privy) wallet on the live site has not been tried end to end by anyone yet: do one yourself first. If something looks wrong, leave it out of the demo and fix it afterwards.
+- [ ] Editor tabs open (contract, tests, workflow); `cargo test` and `pnpm check` pass
+- [ ] Black theme, mint accent; no private data on screen; Do Not Disturb on
+- [ ] Script on a second screen; one full rehearsal done
+- [ ] Repo public and clean; README opens well; links tested signed out
