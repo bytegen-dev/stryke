@@ -13,6 +13,7 @@ import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { useWallets } from "@/components/useWallets";
 import { DEFAULT_CHAIN, LIVE_CHAINS, SOON_CHAINS, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
+import { nextConnectedName, REPLAY_WALLET_NAME } from "@/lib/watch/name.ts";
 import { DOC_PAGES } from "@/lib/links.ts";
 import { rememberOwnWallet } from "@/lib/ownWallets.ts";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,7 @@ import { WalletCancelled, toBase64, type WalletOption, type WalletSigner } from 
  * address alone, with no extension and nothing signed: it is only read. Someone who signed in with a wallet extension can also watch that wallet in one click, since
  * signing in already proved it. A watch is one chain and one address: the chain is chosen first, and connecting (which is a Solana wallet) is only offered on Solana.
  */
-export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wallet I signed in with", watched, onAdded }: { open: boolean; onClose: () => void; /** What to call the account's own wallet in the button: "my Replay wallet" for an email or Google login. */ ownLabel?: string; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; watched: string[]; onAdded: () => void }) {
+export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wallet I signed in with", replayWallet = false, taken = [], watched, onAdded }: { open: boolean; onClose: () => void; /** What to call the account's own wallet in the button: "my Replay wallet" for an email or Google login. */ ownLabel?: string; /** Whether the account's own wallet is its Replay wallet, which is named so. */ replayWallet?: boolean; /** The names the wallets already watched have, so a new connected wallet is numbered after them. */ taken?: string[]; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; watched: string[]; onAdded: () => void }) {
   const { wallets, refresh } = useWallets();
   const { adopt } = useSigningWallet();
   const [chain, setChain] = useState<ChainId>(DEFAULT_CHAIN);
@@ -99,7 +100,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wall
         address = signed.address;
         signature = signed.signature;
       }
-      const added = await post({ message, signature });
+      const added = await post({ message, signature, name: nextConnectedName(taken) });
       if (added) {
         rememberOwnWallet(address);
         if (signer) adopt(signer);
@@ -213,7 +214,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wall
 
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         {canWatchOwn && (
-          <button type="button" disabled={busy} onClick={() => void run(() => post({}))} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary disabled:opacity-60">
+          <button type="button" disabled={busy} onClick={() => void run(() => post({ name: replayWallet ? REPLAY_WALLET_NAME : nextConnectedName(taken) }))} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary disabled:opacity-60">
             Add {ownLabel} ({shortMint(ownWallet)})
           </button>
         )}

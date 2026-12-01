@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { Check, ExternalLink, Wallet } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useWallets } from "@/components/useWallets";
 import { isAddressFor } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -20,7 +21,31 @@ const fmtAmount = (n: number): string => (n >= 1000 ? n.toLocaleString("en-US", 
  * Sending a token the wallet holds to another address. The person types where and how much, checks the address, and approves one transaction in their own wallet. A send cannot
  * be undone, so the address is shown back to them and has to be confirmed.
  */
-export function TransferDialog({ open, onClose, onDone, target }: { open: boolean; onClose: () => void; onDone: () => void; target: { mint: string; wallet: string; symbol: string; name: string } }) {
+export interface TransferToken {
+  /** The token mint, or an empty string for SOL itself. */
+  mint: string;
+  symbol: string;
+  name: string;
+}
+
+/** SOL itself, which has no mint. */
+export const SOL_TOKEN: TransferToken = { mint: "", symbol: "SOL", name: "Solana" };
+
+/** SOL kept back when all of it is sent, for the network fee. */
+const FEE_RESERVE = 0.005;
+
+/** The SOL a wallet holds, in SOL. */
+async function solBalance(owner: string): Promise<number> {
+  const res = await fetch("/api/wallet/solana-rpc", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [owner, { commitment: "confirmed" }] }), cache: "no-store" });
+  const j = (await res.json().catch(() => ({}))) as { result?: { value?: number } };
+  if (!res.ok || typeof j.result?.value !== "number") throw new Error("Your balance couldn't be read. Try again.");
+  return j.result.value / 1e9;
+}
+
+export function TransferDialog({ open, onClose, onDone, target: first, choices }: { open: boolean; onClose: () => void; onDone: () => void; target: TransferToken & { wallet: string }; /** Other tokens the wallet holds, to choose between in the dialog. */ choices?: TransferToken[] }) {
+  const [picked, setPicked] = useState<TransferToken | null>(null);
+  const [pickOpen, setPickOpen] = useState(false);
+  const target = { ...first, ...(picked ?? {}) };
   const { liveSigner: signer, isReplayWallet, connect, disconnect } = useSigningWallet();
   const { wallets } = useWallets();
   const [to, setTo] = useState("");
@@ -33,11 +58,17 @@ export function TransferDialog({ open, onClose, onDone, target }: { open: boolea
 
   const right = Boolean(signer && signer.address === target.wallet);
   const label = target.symbol || target.name || shortMint(target.mint);
+  const choose = (t: TransferToken) => {
+    setPicked(t);
+    setHave(null);
+    setAmount("");
+    setPickOpen(false);
+  };
 
   useEffect(() => {
     if (!open || !right || !signer) return;
     let alive = true;
-    tokenBalance(signer.address, target.mint)
+    (target.mint === "" ? solBalance(signer.address).then((balance) => ({ balance, decimals: 9 })) : tokenBalance(signer.address, target.mint))
       .then((t) => alive && setHave(t))
       .catch((e) => alive && setError(e instanceof Error ? e.message : "Your balance couldn't be read."));
     return () => {
@@ -56,7 +87,7 @@ export function TransferDialog({ open, onClose, onDone, target }: { open: boolea
     setBusy(true);
     setError(null);
     try {
-      const tx = await buildTransferTx({ from: signer.address, to: to.trim(), amount: value, mint: target.mint, decimals: have.decimals });
+      const tx = await buildTransferTx({ from: signer.address, to: to.trim(), amount: value, mint: target.mint || undefined, decimals: have.decimals });
       setDone(await signer.signAndSendTransaction(tx));
       onDone();
     } catch (e) {
@@ -103,6 +134,27 @@ export function TransferDialog({ open, onClose, onDone, target }: { open: boolea
           </div>
           {right && (
             <>
+              {choices && choices.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <span className="text-sm font-bold">Token</span>
+                  <Popover open={pickOpen} onOpenChange={setPickOpen}>
+                    <PopoverTrigger asChild>
+                      <button type="button" aria-haspopup="listbox" aria-expanded={pickOpen} className="flex h-11 w-full items-center justify-between gap-2 border border-input px-3 text-sm font-bold transition-colors hover:border-primary">
+                        <span className="truncate">{label}</span>
+                        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", pickOpen && "rotate-180")} aria-hidden />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="max-h-64 w-(--radix-popover-trigger-width) overflow-y-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {[SOL_TOKEN, ...choices].map((t) => (
+                        <button key={t.mint || "sol"} type="button" role="option" aria-selected={t.mint === target.mint} onClick={() => choose(t)} className={cn("flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left text-sm font-bold transition-colors hover:bg-secondary", t.mint === target.mint && "text-primary")}>
+                          <span className="truncate">{t.symbol || t.name || shortMint(t.mint)}</span>
+                          {t.name && t.symbol && <span className="truncate text-xs font-normal text-muted-foreground">{t.name}</span>}
+                        </button>
+                      ))}
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              )}
               <label className="flex flex-col gap-2">
                 <span className="text-sm font-bold">Send to</span>
                 <Input value={to} onChange={(e) => { setTo(e.target.value); setChecked(false); }} placeholder="A Solana wallet address" autoComplete="off" spellCheck={false} aria-label="Recipient address" className="h-11 rounded-none px-3 font-mono text-sm" />
@@ -116,7 +168,7 @@ export function TransferDialog({ open, onClose, onDone, target }: { open: boolea
                 </span>
                 <div className="flex h-11">
                   <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-label="Amount" className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
-                  <button type="button" disabled={have === null} onClick={() => have && setAmount(String(have.balance))} className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50">Max</button>
+                  <button type="button" disabled={have === null} onClick={() => have && setAmount(String(target.mint === "" ? Math.max(0, have.balance - FEE_RESERVE) : have.balance))} className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50">Max</button>
                 </div>
                 {tooMuch && <span role="alert" className="text-xs font-bold text-destructive">That is more than the wallet holds.</span>}
               </label>
