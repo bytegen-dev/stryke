@@ -63,3 +63,20 @@ export function describeProposal(p: PaperProposal): string {
   if (p.side === "buy") return `Buy ${p.amount} SOL of ${token}`;
   return p.amount === "all" ? `Sell all ${token}` : `Sell ${Number(p.amount).toLocaleString("en-US", { maximumFractionDigits: 9 })} ${token}`;
 }
+
+/** What a finished paper trade was, for telling the person in the chat. */
+export interface PaperTradeDone {
+  side: "buy" | "sell";
+  symbol: string;
+  /** Whole tokens bought or sold, and the paper SOL spent or received. */
+  tokens: number;
+  sol: number;
+}
+
+const num = (n: number) => (n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n >= 1 ? Number(n.toFixed(4)).toString() : Number(n.toPrecision(3)).toString());
+
+/** The line the CoTrader says once a paper trade it suggested has been made: "Done: bought 1,234 ANSEM for 2 SOL." */
+export function tradeDoneMessage(d: PaperTradeDone): string {
+  const what = d.side === "buy" ? `bought ${num(d.tokens)} ${d.symbol} for ${num(d.sol)} SOL` : `sold ${num(d.tokens)} ${d.symbol} for ${num(d.sol)} SOL`;
+  return `${d.side === "buy" ? "Buy" : "Sell"} successful: ${what}, in your paper account. Anything else?`;
+}
