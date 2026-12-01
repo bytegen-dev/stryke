@@ -21,7 +21,7 @@ import { WalletCancelled, type WalletOption } from "@/lib/wallet/standard.ts";
  * address alone, with no extension and nothing signed: it is only read. Someone who signed in with a wallet extension can also watch that wallet in one click, since
  * signing in already proved it. A watch is one chain and one address: the chain is chosen first, and connecting (which is a Solana wallet) is only offered on Solana.
  */
-export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: { open: boolean; onClose: () => void; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; watched: string[]; onAdded: () => void }) {
+export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wallet I signed in with", watched, onAdded }: { open: boolean; onClose: () => void; /** What to call the account's own wallet in the button: "my Replay wallet" for an email or Google login. */ ownLabel?: string; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; watched: string[]; onAdded: () => void }) {
   const { wallets, refresh } = useWallets();
   const [chain, setChain] = useState<ChainId>(DEFAULT_CHAIN);
   const [busy, setBusy] = useState(false);
@@ -183,7 +183,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, watched, onAdded }: 
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         {canWatchOwn && (
           <button type="button" disabled={busy} onClick={() => void run(() => post({}))} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary disabled:opacity-60">
-            Watch the wallet I signed in with ({shortMint(ownWallet)})
+            Track {ownLabel} ({shortMint(ownWallet)})
           </button>
         )}
         {/* The other way in, as plain to see as the first: paste an address, nothing to sign. */}

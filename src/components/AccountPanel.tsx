@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Copy, LogOut, Pencil, Shuffle } from "lucide-react";
+import { DepositDialog } from "@/components/DepositDialog";
+import { Check, Copy, LogOut, Pencil, QrCode, Shuffle } from "lucide-react";
 import { useRef, useState } from "react";
 import { ConnectButton, SESSION_EVENT } from "@/components/ConnectButton";
 import { Pill } from "@/components/kit/kit";
@@ -94,6 +95,7 @@ export function AccountPanel() {
   const [leaving, setLeaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [depositing, setDepositing] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   async function signOut() {
@@ -153,6 +155,11 @@ export function AccountPanel() {
               <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
                 <Pencil className="size-3.5" aria-hidden /> Edit profile
               </button>
+              {login && (
+                <button type="button" onClick={() => setDepositing(true)} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
+                  <QrCode className="size-3.5" aria-hidden /> Deposit
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -169,6 +176,7 @@ export function AccountPanel() {
         </button>
       </section>
       <Modal open={editing} onClose={() => setEditing(false)} title="Edit your profile" className="sm:max-w-xl">
+        {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} address={wallet} title="Deposit to your Replay wallet" />}
         {editing && <ProfileForm wallet={wallet} displayName={displayName} avatar={avatar} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />}
       </Modal>
       <Modal open={confirming} onClose={() => setConfirming(false)} title="Sign out of Replay?">
