@@ -141,9 +141,11 @@ export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
   ctx.fillStyle = glow2;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
   ctx.save();
-  const fade = ctx.createLinearGradient(0, 0, 0, CARD_H);
-  fade.addColorStop(0, "rgba(105,170,193,0.20)");
-  fade.addColorStop(0.7, "rgba(105,170,193,0)");
+  // The lines show only toward the top right and fade out away from it, so the top left and the bottom are clear.
+  const fade = ctx.createRadialGradient(CARD_W, 0, 0, CARD_W, 0, 780);
+  fade.addColorStop(0, "rgba(105,170,193,0.26)");
+  fade.addColorStop(0.55, "rgba(105,170,193,0.08)");
+  fade.addColorStop(1, "rgba(105,170,193,0)");
   ctx.strokeStyle = fade;
   ctx.lineWidth = 1;
   for (let x = -CARD_H; x < CARD_W + CARD_H; x += 26) {
