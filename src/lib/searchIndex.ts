@@ -28,7 +28,7 @@ const page = (id: string, title: string, text: string, href: string, icon: strin
 export const ENTRIES: Entry[] = [
   page("overview", "Overview", "Your portfolio, positions, alerts and CoTraders in one place", "/dashboard", "overview", "home dashboard balance today"),
   page("wallets", "Wallets", "Your wallets and the rules you set for each", "/wallets", "wallet", "watch watched wallets tracked rules"),
-  page("trades", "Trades", "What your wallets hold now, and every buy and sell", "/trades", "swap", "positions history buys sells orders"),
+  page("trades", "Trades", "What your wallets hold now, and the trades they have finished", "/trades", "swap", "positions history buys sells orders"),
   page("paper", "Paper trading", "Practice buying and selling with paper SOL at real prices", "/paper", "flask", "practice simulate demo test fake devnet paper sol"),
   page("alerts", "Alerts", "Everything your rules have told you", "/alerts", "alerts", "notifications history"),
   page("agents", "Agents", "Create your CoTrader, name it and choose how it speaks", "/agents", "bot", "cotrader personality chat assistant ask character tone"),

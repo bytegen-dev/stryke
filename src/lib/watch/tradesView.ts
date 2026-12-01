@@ -1,7 +1,7 @@
 import type { ChainId } from "../chain/chains.ts";
 import type { TokenBrief } from "../tokens/batch.ts";
 import { walletLabel } from "./name.ts";
-import type { HistoryRow } from "./history.ts";
+import type { ClosedTrade, HistoryRow } from "./history.ts";
 import type { PublicWatch } from "./public.ts";
 import type { PositionView } from "./types.ts";
 import type { Unit } from "../cotrader/rules.ts";
@@ -50,13 +50,20 @@ export type PositionRow = PositionView & { unit: Unit; wallet: string; walletNam
 /** A trade history row joined with the wallet and chain it belongs to. */
 export type TradeRow = HistoryRow & { unit: Unit; wallet: string; walletName: string; chain: ChainId };
 
-type WalletWithHistory = PublicWatch & { history: HistoryRow[] };
+/** A finished trade joined with the wallet and chain it belongs to. */
+export type ClosedRow = ClosedTrade & { unit: Unit; wallet: string; walletName: string; chain: ChainId };
+
+type WalletWithHistory = PublicWatch & { history: HistoryRow[]; closed: ClosedTrade[] };
+
+/** What identifies one finished trade, for hiding it (a coin traded twice in a wallet has two). */
+export const closedKey = (c: { wallet: string; mint: string; closedAt: number }): string => `closed:${c.wallet}:${c.mint}:${c.closedAt}`;
 
 /** Flattens each wallet's positions and trades into rows that carry the wallet and chain they came from. */
-export function enrich(wallets: WalletWithHistory[]): { positions: PositionRow[]; history: TradeRow[] } {
+export function enrich(wallets: WalletWithHistory[]): { positions: PositionRow[]; history: TradeRow[]; closed: ClosedRow[] } {
   const positions: PositionRow[] = wallets.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit, wallet: w.wallet, walletName: walletLabel(w), chain: w.chain })));
   const history: TradeRow[] = wallets.flatMap((w) => w.history.map((h) => ({ ...h, unit: w.unit, wallet: w.wallet, walletName: walletLabel(w), chain: w.chain }))).sort((a, b) => b.time - a.time);
-  return { positions, history };
+  const closed: ClosedRow[] = wallets.flatMap((w) => (w.closed ?? []).map((c) => ({ ...c, unit: w.unit, wallet: w.wallet, walletName: walletLabel(w), chain: w.chain }))).sort((a, b) => b.closedAt - a.closedAt);
+  return { positions, history, closed };
 }
 
 const matchesQuery = (mint: string, briefs: Record<string, TokenBrief>, q: string): boolean => {
@@ -95,6 +102,15 @@ export function applyHistory(history: TradeRow[], v: TradesView, briefs: Record<
   const q = v.query.trim().toLowerCase();
   return history.filter((h) => (v.chains.length === 0 || v.chains.includes(h.chain)) && matchesQuery(h.mint, briefs, q));
 }
+
+/** The finished trades to show: in the chains chosen, matching the search, and not hidden unless hidden ones are being shown. */
+export function applyClosed(closed: ClosedRow[], v: TradesView, briefs: Record<string, TokenBrief>): ClosedRow[] {
+  const q = v.query.trim().toLowerCase();
+  return closed.filter((c) => (v.chains.length === 0 || v.chains.includes(c.chain)) && (v.showHidden || !v.hidden.includes(closedKey(c))) && matchesQuery(c.mint, briefs, q));
+}
+
+/** How many finished trades the person hid (in the chains chosen), for the line that brings them back. */
+export const hiddenClosedCount = (closed: ClosedRow[], v: TradesView): number => closed.filter((c) => (v.chains.length === 0 || v.chains.includes(c.chain)) && v.hidden.includes(closedKey(c))).length;
 
 /** How many things in the view differ from the plain list, for the badge on the filter button. */
 export const tradesActiveCount = (v: TradesView): number => v.chains.length + v.filters.length + (v.showDead ? 1 : 0) + (v.showDust ? 1 : 0) + (v.showHidden ? 1 : 0) + (v.sort !== DEFAULT_TRADES_VIEW.sort ? 1 : 0) + (v.query.trim() !== "" ? 1 : 0);
