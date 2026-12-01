@@ -36,6 +36,8 @@ export interface Rules {
   dailyTarget?: number;
   /** Alert when today's result falls to a loss of this much (a positive number). */
   dailyMaxLoss?: number;
+  /** Alert when SOL or a stablecoin arrives in the wallet. On unless it is set to false, so wallets that were watched before this rule existed have it on too. */
+  depositAlerts?: boolean;
 }
 
 /** What is remembered about one position between runs. */
@@ -53,7 +55,7 @@ export interface DayState {
   fired: string[];
 }
 
-export type AlertKind = "opened" | "stop" | "trim" | "give-back" | "daily-target" | "daily-loss";
+export type AlertKind = "opened" | "stop" | "trim" | "give-back" | "daily-target" | "daily-loss" | "deposit";
 
 export interface Alert {
   /** Unique for what the alert is about, so storing the same alert twice can be refused: "<mint>:stop", "<mint>:trim:100", "day:2026-11-25:target". */

@@ -24,7 +24,7 @@ import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { ArrowDownToLine, Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
@@ -307,8 +307,8 @@ export function WatchPanel() {
   );
 }
 
-const RULES_TOTAL = 5;
-const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0);
+const RULES_TOTAL = 6;
+const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0) + (r.depositAlerts !== false ? 1 : 0);
 
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
 export function WatchCard({ watch, others = [], now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved, onGrab, onGrabEnd, onMove, first: isFirst, last: isLast }: { /** The person's Solana wallets, to pick a recipient from when sending. */ others?: { wallet: string; label: string }[]; /** Starts a drag to rearrange (only while the list is in the person's own order). */ onGrab?: () => void; onGrabEnd?: () => void; /** Moves this wallet up (-1) or down (1). */ onMove?: (by: number) => void; first?: boolean; last?: boolean; watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
@@ -617,7 +617,7 @@ function UnitField({ label, value, onChange, unit, placeholder, disabled = false
 }
 
 /** One rule as a card: what it is and what it does in plain words, an on and off switch, and the number to set. An off rule keeps its number, greyed, so turning it on again brings it back. */
-function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: { icon: typeof Target; title: string; text: string; on: boolean; onToggle: (on: boolean) => void; children: React.ReactNode; invalid?: boolean }) {
+function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: { icon: typeof Target; title: string; text: string; on: boolean; onToggle: (on: boolean) => void; children?: React.ReactNode; invalid?: boolean }) {
   return (
     <div className={cn("flex flex-col gap-4 border p-4 transition-colors duration-300", on ? "border-primary/40 bg-primary/5" : "border-border bg-background/40")}>
       <div className="flex items-start justify-between gap-3">
@@ -632,7 +632,7 @@ function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: 
         </div>
         <Toggle on={on} onChange={onToggle} label={`${title} ${on ? "on" : "off"}`} className="mt-1" />
       </div>
-      <div className="flex flex-col gap-1.5">{children}</div>
+      {children && <div className="flex flex-col gap-1.5">{children}</div>}
       {invalid && <p className="-mt-2 text-xs font-bold text-destructive">Enter a number above 0.</p>}
     </div>
   );
@@ -659,7 +659,7 @@ const STARTS = { stop: "30", giveBack: "40", target: "2", loss: "1" };
 export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () => void }) {
   const r = watch.rules;
   const [vals, setVals] = useState({ stop: toText(r.stopAlertPct), giveBack: toText(r.giveBackPct), target: toText(r.dailyTarget), loss: toText(r.dailyMaxLoss) });
-  const [on, setOn] = useState({ stop: r.stopAlertPct !== undefined, giveBack: r.giveBackPct !== undefined, target: r.dailyTarget !== undefined, loss: r.dailyMaxLoss !== undefined, trims: Boolean(r.trims && r.trims.length) });
+  const [on, setOn] = useState({ stop: r.stopAlertPct !== undefined, giveBack: r.giveBackPct !== undefined, target: r.dailyTarget !== undefined, loss: r.dailyMaxLoss !== undefined, trims: Boolean(r.trims && r.trims.length), deposit: r.depositAlerts !== false });
   const [trims, setTrims] = useState<{ at: string; sell: string }[]>(() => (r.trims && r.trims.length ? r.trims.map((t) => ({ at: String(t.atGainPct), sell: String(t.sellPct) })) : []));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -675,6 +675,10 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
   const toggle = (k: keyof typeof STARTS) => (next: boolean) => {
     setOn((x) => ({ ...x, [k]: next }));
     if (next && !valid(vals[k])) setVals((x) => ({ ...x, [k]: STARTS[k] }));
+    touch();
+  };
+  const toggleDeposit = (next: boolean) => {
+    setOn((x) => ({ ...x, deposit: next }));
     touch();
   };
   const toggleTrims = (next: boolean) => {
@@ -699,6 +703,7 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
       giveBackPct: on.giveBack ? toNumber(vals.giveBack) : undefined,
       dailyTarget: on.target ? toNumber(vals.target) : undefined,
       dailyMaxLoss: on.loss ? toNumber(vals.loss) : undefined,
+      depositAlerts: on.deposit,
       trims: on.trims ? trims.filter((t) => valid(t.at) && valid(t.sell)).map((t) => ({ atGainPct: Number(t.at), sellPct: Number(t.sell) })) : [],
     };
     try {
@@ -748,6 +753,10 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
             </FieldLine>
           </RuleCard>
         </div>
+      </Group>
+
+      <Group title="Money coming in">
+        <RuleCard icon={ArrowDownToLine} title="Deposit alert" text="Tell me when SOL or a stablecoin arrives in this wallet." on={on.deposit} onToggle={toggleDeposit} />
       </Group>
 
       <Group title="Taking profit">

@@ -25,7 +25,7 @@ export const portfolioValue = (w: PublicWatch): number => (w.nativeBalance ?? 0)
 
 const rulesOn = (w: PublicWatch): number => {
   const r = w.rules;
-  return [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0);
+  return [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0) + (r.depositAlerts !== false ? 1 : 0);
 };
 
 const PASSES: Record<Filter, (w: PublicWatch) => boolean> = {

@@ -22,6 +22,17 @@ export interface Trade {
  * stay out of the buys and sells; they matter because the wallet may later sell them. Valued at the market price when they arrived (see scan.ts), they give
  * those sells a cost, the way an airdrop is treated for tax: its cost is what it was worth when it came.
  */
+/** Money that arrived in a wallet with nothing bought: SOL (or the chain's own coin), or a stablecoin. */
+export interface Deposit {
+  /** The stablecoin's mint, or "native" for the chain's own coin. */
+  mint: string;
+  /** What arrived, in whole coins (SOL, or dollars for a stablecoin). */
+  amount: number;
+  /** Seconds since 1970. */
+  time: number;
+  signature: string;
+}
+
 export interface Receive {
   mint: string;
   /** Tokens received, in whole tokens. */
@@ -50,6 +61,8 @@ export interface ReadHistory {
   trades: Trade[];
   /** Tokens that arrived with nothing paid, oldest first. */
   receives: Receive[];
+  /** SOL or a stablecoin that arrived with nothing bought, oldest first. Solana only for now. */
+  deposits?: Deposit[];
   dropped: Dropped;
   /** The newest transaction seen (a later check reads only what is newer). */
   newestSig: string | null;
