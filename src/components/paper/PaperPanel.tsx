@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, MoreHorizontal, RotateCcw, Share2, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, History, Layers, MoreHorizontal, RotateCcw, Share2, Target, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -301,14 +301,15 @@ export function PaperPanel() {
       </div>
 
       <Section
-        title={view === "positions" ? "Positions" : "History"}
-        icon={FlaskConical}
+        title="Trades"
+        icon={ArrowLeftRight}
         action={
           <div className="flex items-center gap-2">
             {/* Positions or history: the same section shows either. */}
             <div role="tablist" aria-label="Positions or history" className="flex items-center border border-border">
               {(["positions", "history"] as const).map((v) => (
-                <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("h-9 px-3 text-sm font-bold transition-colors", view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("inline-flex h-9 items-center gap-2 px-3 text-sm font-bold transition-colors", view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                  {v === "positions" ? <Layers className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
                   {v === "positions" ? "Positions" : "History"}
                 </button>
               ))}
