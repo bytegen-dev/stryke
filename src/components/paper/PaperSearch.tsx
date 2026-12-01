@@ -1,14 +1,17 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Flame, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { shortMint } from "@/lib/format.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
+import { fmtChange } from "@/lib/tokens/format.ts";
 import { isMint, type TokenHit } from "@/lib/tokens/search.ts";
+import type { TrendingToken } from "@/lib/tokens/trending.ts";
 import { cn } from "@/lib/utils";
 
 /** A window to search for a token to practice on: a name, a ticker or a pasted address. Choosing one opens its paper trading page. */
@@ -26,6 +29,24 @@ function SearchBody({ onPick }: { onPick: () => void }) {
   const [hits, setHits] = useState<{ q: string; list: TokenHit[] } | null>(null);
   const q = text.trim();
   const pasted = isMint(q);
+  // The hot tokens, shown until the person starts searching.
+  const [hot, setHot] = useState<TrendingToken[] | null>(null);
+  const briefs = useTokenBriefs(useMemo(() => (hot ?? []).map((t) => t.mint), [hot]));
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/tokens/trending", { cache: "no-store" });
+        const j = (await res.json().catch(() => null)) as { tokens?: TrendingToken[] } | null;
+        if (alive) setHot(res.ok ? (j?.tokens ?? []).slice(0, 6) : []);
+      } catch {
+        if (alive) setHot([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (q.length < 2 || pasted) return;
@@ -72,8 +93,27 @@ function SearchBody({ onPick }: { onPick: () => void }) {
           className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
-      <div className={cn("flex flex-col gap-2", q.length >= 2 && "min-h-40")}>
-        {q.length < 2 ? null : pasted ? (
+      <div className="flex min-h-40 flex-col gap-2">
+        {q.length < 2 ? (
+          hot === null ? (
+            <div className="flex flex-col gap-2" role="status" aria-label="Reading hot tokens">
+              <Skeleton className="h-4 w-12" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          ) : hot.length > 0 ? (
+            <>
+              <h3 className="flex items-center gap-2 text-xs text-muted-foreground"><Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> Hot</h3>
+              {hot.map((t) => (
+                <button key={t.mint} type="button" onClick={() => go(t.mint)} className={row}>
+                  <TokenLogo logo={briefs[t.mint]?.logo ?? null} alt={briefs[t.mint]?.altLogos} mint={t.mint} size={28} /> {t.symbol} <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">{briefs[t.mint]?.name}</span>
+                  {t.change24h !== null && <span className={cn("shrink-0 text-xs tabular-nums", t.change24h >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(t.change24h)}</span>}
+                </button>
+              ))}
+            </>
+          ) : null
+        ) : pasted ? (
           <button type="button" onClick={() => go(q)} className={row}>
             <TokenLogo logo={null} mint={q} size={28} /> Open {shortMint(q)}
           </button>
