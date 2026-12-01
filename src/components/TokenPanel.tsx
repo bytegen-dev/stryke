@@ -20,7 +20,8 @@ import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
-import { paperBuyHref } from "@/lib/paper/link.ts";
+import { paperTokenHref } from "@/lib/paper/link.ts";
+import { PaperTokenSection } from "@/components/paper/PaperTokenSection";
 import { walletLabel } from "@/lib/watch/name.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
@@ -110,8 +111,11 @@ function PriceChart({ mint, symbol }: { mint: string; symbol: string }) {
   );
 }
 
-/** A token's page: who it is and what it costs, its chart, the numbers behind it, where it is traded, what you hold of it, and a way to trade it. */
-export function TokenPanel({ mint }: { mint: string }) {
+/**
+ * A token's page: who it is and what it costs, its chart, the numbers behind it, where it is traded, what you hold of it, and a way to trade it. In `paper` mode it is the
+ * token's paper trading page: the same, but with no "Trade on" (nothing real is traded) and a paper position whose Buy and Sell open the paper trade dialog.
+ */
+export function TokenPanel({ mint, paper = false }: { mint: string; paper?: boolean }) {
   const me = useMe();
   const router = useRouter();
   const [info, setInfo] = useState<Load<TokenInfo>>({ state: "loading" });
@@ -191,7 +195,14 @@ export function TokenPanel({ mint }: { mint: string }) {
         <div className="flex min-w-0 items-center gap-4">
           <TokenLogo logo={t.logo} mint={t.mint} size={56} />
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{t.name}</h1>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{t.name}</h1>
+              {paper && (
+                <span className="inline-flex h-6 shrink-0 items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 text-xs font-bold text-primary">
+                  <FlaskConical className="size-3.5" aria-hidden /> Paper trading
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="font-bold text-foreground">{t.symbol}</span>
               <button
@@ -212,7 +223,7 @@ export function TokenPanel({ mint }: { mint: string }) {
         </div>
       </div>
 
-      {swap && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
+      {!paper && swap && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
 
       {t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} /> : <PriceChart mint={mint} symbol={t.symbol} />}
 
@@ -234,7 +245,9 @@ export function TokenPanel({ mint }: { mint: string }) {
         </dl>
       </Section>
 
-      {me && (
+      {me && paper && <PaperTokenSection token={{ mint: t.mint, symbol: t.symbol, name: t.name, logo: t.logo }} now={now} />}
+
+      {me && !paper && (
         <Section
           title="Your position"
           icon={Wallet}
@@ -265,7 +278,7 @@ export function TokenPanel({ mint }: { mint: string }) {
           {/* Buying and selling are done from the wallet the person connects to sign, and approved there: nothing moves without their signature. */}
           <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
             {/* Practice instead: the paper trading screen, with the Buy dialog open for this token when the person has set that up. */}
-            <Link href={paperBuyHref({ mint: t.mint, symbol: t.symbol, name: t.name })} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+            <Link href={paperTokenHref(t.mint, "buy")} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
               <FlaskConical className="size-4 text-primary" aria-hidden /> Paper trade
             </Link>
             <button type="button" onClick={() => setSwap("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
@@ -278,7 +291,8 @@ export function TokenPanel({ mint }: { mint: string }) {
         </Section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className={cn("grid gap-6", !paper && "lg:grid-cols-2")}>
+        {!paper && (
         <Section title="Trade on" icon={ArrowLeftRight} className="h-full">
           <ScrollRow label="Where to trade" hoverScroll className="flex-1 p-4">
             {trade.map((v) => (
@@ -292,6 +306,7 @@ export function TokenPanel({ mint }: { mint: string }) {
             ))}
           </ScrollRow>
         </Section>
+        )}
 
         <Section title="Links" icon={ExternalLink} className="h-full">
           <ScrollRow label="Links" hoverScroll className="flex-1 p-4">

@@ -42,7 +42,7 @@ export function PaperTradeHost() {
   return (
     <PaperTradeDialog
       key={`${proposal.side}-${proposal.mint}-${proposal.amount}`}
-      side={proposal.side}
+      startSide={proposal.side}
       open
       onClose={() => setOpen(null)}
       onDone={(next) => {
