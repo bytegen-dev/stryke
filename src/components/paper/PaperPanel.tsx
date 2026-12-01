@@ -12,11 +12,12 @@ import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDial
 import { TrendingTile } from "@/components/paper/TrendingTile";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
 import { PositionRows } from "@/components/PositionRows";
-import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
+import { useFigure, useNativeUsd } from "@/components/SettingsProvider";
+import { SyncButton } from "@/components/SyncButton";
 import { PaperSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
-import { waitForChange } from "@/lib/paper/account";
+import { readPaperAccount, waitForChange } from "@/lib/paper/account";
 import { paperTokenHref } from "@/lib/paper/link.ts";
 import { paperError } from "@/lib/paper/messages.ts";
 import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/positions.ts";
@@ -36,7 +37,7 @@ const HIDDEN_KEY = "replay:paper-hidden";
 export function PaperPanel() {
   const p = usePaperAccount();
   const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, account, fee, needed, lowFee, reading, refresh } = p;
-  const fmt = useMoney();
+  const figure = useFigure();
   const ratesSolUsd = useNativeUsd()("SOL");
   const [dialog, setDialog] = useState<"buy" | "reset" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -169,7 +170,7 @@ export function PaperPanel() {
       balance={fee}
       needed={needed}
       opening={!account}
-      continueLabel={{ open: "Open paper account", buy: "Buy", reset: "Start over" }[sol ?? "open"]}
+      continueLabel={{ open: "Open paper account", buy: "Buy", reset: "Reset account" }[sol ?? "open"]}
       onContinue={() => {
         const next = sol;
         setSol(null);
@@ -239,9 +240,16 @@ export function PaperPanel() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Paper balance" value={fmt(balance, "SOL")} />
-        <StatTile icon={Target} label="P&L" value={fmt(result, "SOL")} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={`Since you started with ${START_SOL} SOL`} />
-        <StatTile icon={Coins} label="Positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
+        <StatTile icon={Wallet} label="Paper balance" value={figure(balance, "SOL").main} hint={figure(balance, "SOL").sub ?? undefined} />
+        <StatTile icon={Target} label="P&L" value={figure(result, "SOL").main} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={figure(result, "SOL").sub ?? undefined} />
+        <StatTile
+          icon={Coins}
+          label="Positions"
+          value={figure(inPositions, "SOL").main}
+          loading={pricing}
+          hint={[figure(inPositions, "SOL").sub, `${positions.length} open`].filter(Boolean).join(" · ")}
+          corner={<SyncButton onSync={async () => void (await refresh(await readPaperAccount(signer.address), account))} />}
+        />
         <TrendingTile
           onTrade={(token) => {
             setStartWith(token);
@@ -255,12 +263,6 @@ export function PaperPanel() {
         icon={FlaskConical}
         action={
           <div className="flex items-center gap-2">
-            {/* Starting over means something to start over from: not before the first trade. */}
-            {account.tradeCount > 0n && (
-              <button type="button" onClick={() => ask("reset")} className="inline-flex h-9 items-center gap-2 border border-border px-4 text-sm font-bold transition-colors hover:border-primary/50">
-                <RotateCcw className="size-4" aria-hidden /> Start over
-              </button>
-            )}
             <button type="button" onClick={() => setSearching(true)} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
               <Search className="size-4 text-primary" aria-hidden /> <span className="hidden sm:inline">Search for tokens to trade</span><span className="sm:hidden">Search</span>
             </button>
@@ -288,17 +290,26 @@ export function PaperPanel() {
           </div>
         )}
       </Section>
-      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-        <p className="min-w-0">Paper account {shortMint(account.address)} · {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</p>
-        <button
-          type="button"
-          onClick={() => void navigator.clipboard?.writeText(account.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
-          aria-label="Copy the paper account address"
-          title={account.address}
-          className="inline-flex shrink-0 items-center gap-1.5 transition-colors hover:text-foreground"
-        >
-          {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied ? "Copied" : "Copy address"}
-        </button>
+      <div className="flex items-center justify-between gap-3">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+          <span>Paper account {shortMint(account.address)}</span>
+          <button
+            type="button"
+            onClick={() => void navigator.clipboard?.writeText(account.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
+            aria-label={copied ? "Address copied" : "Copy the paper account address"}
+            title={copied ? "Copied" : account.address}
+            className="grid size-6 shrink-0 place-items-center transition-colors hover:text-foreground"
+          >
+            {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+          </button>
+          <span>· {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</span>
+        </p>
+        {/* Starting over means something to start over from: not before the first trade. */}
+        {account.tradeCount > 0n && (
+          <button type="button" onClick={() => ask("reset")} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
+            <RotateCcw className="size-4" aria-hidden /> Reset account
+          </button>
+        )}
       </div>
 
       {solDialog}
@@ -306,14 +317,14 @@ export function PaperPanel() {
       {dialog === "buy" && (
         <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
       )}
-      <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Start over" className="sm:max-w-md">
+      <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Reset your paper account" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position without selling it, and gives you {START_SOL} paper SOL again. It cannot be undone. Your wallet asks you to approve it.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position without selling it, and gives you {START_SOL} paper SOL again. It cannot be undone. Your wallet asks you to sign it to confirm.</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button type="button" onClick={() => setDialog(null)} disabled={busy} className={link}>Cancel</button>
-            <button type="button" onClick={() => void send(buildResetTx, (a) => (a?.resetCount ?? 0) > account.resetCount)} disabled={busy} className={solid}>
-              {busy ? <MarkLoader className="size-4" /> : <Check className="size-4" aria-hidden />} {busy ? "Waiting for your wallet" : "Start over"}
+            <button type="button" onClick={() => void send(buildResetTx, (a) => (a?.resetCount ?? 0) > account.resetCount)} disabled={busy} className="inline-flex h-11 items-center gap-2 border border-destructive bg-destructive px-6 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+              {busy ? <MarkLoader className="size-4" /> : <RotateCcw className="size-4" aria-hidden />} {busy ? "Waiting for your wallet" : "Reset account"}
             </button>
           </div>
         </div>
