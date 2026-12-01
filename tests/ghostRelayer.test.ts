@@ -43,8 +43,8 @@ test("running out of credit is not described to the person, and a rate limit is"
   process.env.GHOST_GAS_NOTE = "n";
   mock(402, { error: "insufficient credit" });
   await assert.rejects(prepareSponsored({ from: "a", to: "b", mint: "m", amount: "1" }), (e: unknown) => e instanceof GhostError && e.status === 503 && !/credit/i.test(e.message));
-  mock(429, { error: "slow down", retryAfterSec: 60 });
-  await assert.rejects(prepareSponsored({ from: "a", to: "b", mint: "m", amount: "1" }), (e: unknown) => e instanceof GhostError && e.status === 429);
+  mock(429, { error: "slow down", retryAfterSec: 600 });
+  await assert.rejects(prepareSponsored({ from: "a", to: "b", mint: "m", amount: "1" }), (e: unknown) => e instanceof GhostError && e.status === 429 && /10 minutes/.test(e.message));
   globalThis.fetch = realFetch;
 });
 
