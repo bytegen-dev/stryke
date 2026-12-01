@@ -21,7 +21,7 @@ const fmtAmount = (n: number): string => (n >= 1000 ? n.toLocaleString("en-US", 
  * be undone, so the address is shown back to them and has to be confirmed.
  */
 export function TransferDialog({ open, onClose, onDone, target }: { open: boolean; onClose: () => void; onDone: () => void; target: { mint: string; wallet: string; symbol: string; name: string } }) {
-  const { signer, connect, disconnect } = useSigningWallet();
+  const { liveSigner: signer, isReplayWallet, connect, disconnect } = useSigningWallet();
   const { wallets } = useWallets();
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
@@ -86,7 +86,7 @@ export function TransferDialog({ open, onClose, onDone, target }: { open: boolea
             {right ? (
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span className="flex items-center gap-2"><Check className="size-4 text-primary" aria-hidden /> Sending from <strong className="font-mono">{shortMint(target.wallet)}</strong></span>
-                <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Disconnect</button>
+                {isReplayWallet ? <span className="text-xs text-muted-foreground">Your Replay wallet</span> : <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Disconnect</button>}
               </div>
             ) : (
               <>
