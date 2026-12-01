@@ -14,9 +14,11 @@ export interface PnlCardData {
   paper: boolean;
   /** The gain in percent. */
   pct: number;
-  /** What was put in and what it is worth or was sold for, as text with their unit. Null when balances are hidden: then only the percent is shown. */
-  put: string | null;
-  worth: string | null;
+  /** What was put in and what it is worth or was sold for, in `unit`. Null when balances are hidden: then only the percent is shown. */
+  put: number | null;
+  worth: number | null;
+  /** The coin those amounts are in (SOL, ETH, BNB or USD). */
+  unit: string;
   /** Seconds since 1970: when the position was opened, and (for a sale) when it was sold. */
   openedAt: number | null;
   closedAt: number | null;
@@ -26,10 +28,9 @@ export interface PnlCardData {
 export function positionCard(
   p: { mint: string; cost: number; value: number | null; gainPct: number | null; openedAt: number; unit: string },
   brief: { symbol?: string; name?: string; logo?: string | null } | undefined,
-  opts: { paper: boolean; fmt: (amount: number, unit: never) => string; hide: boolean },
+  opts: { paper: boolean; hide: boolean },
 ): PnlCardData | null {
   if (p.value === null || p.gainPct === null || !(p.cost > 0) || !Number.isFinite(p.gainPct)) return null;
-  const f = opts.fmt as (amount: number, unit: string) => string;
   return {
     symbol: brief?.symbol || p.mint.slice(0, 4),
     name: brief?.name || "",
@@ -38,8 +39,9 @@ export function positionCard(
     kind: "position",
     paper: opts.paper,
     pct: p.gainPct,
-    put: opts.hide ? null : f(p.cost, p.unit),
-    worth: opts.hide ? null : f(p.value, p.unit),
+    put: opts.hide ? null : p.cost,
+    worth: opts.hide ? null : p.value,
+    unit: p.unit,
     openedAt: p.openedAt,
     closedAt: null,
   };
@@ -95,6 +97,8 @@ export interface PnlCardOptions {
   hidePaper?: boolean;
   /** A picture of their own to use as the background (an address the page can read, such as an object URL). */
   background?: string | null;
+  /** How an amount is written (the currency the person chose). */
+  format?: (amount: number, unit: string) => string;
 }
 
 /** Draws the card on a canvas (1200 x 630). Resolves once any picture it uses has loaded. */
@@ -207,11 +211,13 @@ export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
   ctx.strokeRect(pad, ty, size, size);
   ctx.fillStyle = INK.text;
   ctx.font = `700 56px ${heading}`;
-  ctx.fillText(d.symbol.slice(0, 12), pad + size + 28, ty + 46);
-  if (d.name && d.name !== d.symbol) {
+  // The words are centred on the picture: the ticker alone sits on its middle, and with a name under it the two are centred together.
+  const named = Boolean(d.name && d.name !== d.symbol);
+  ctx.fillText(d.symbol.slice(0, 12), pad + size + 28, ty + (named ? 44 : size / 2 + 20));
+  if (named) {
     ctx.fillStyle = INK.muted;
     ctx.font = `400 26px ${body}`;
-    ctx.fillText(d.name.slice(0, 34), pad + size + 28, ty + 80);
+    ctx.fillText(d.name.slice(0, 34), pad + size + 28, ty + 78);
   }
 
   // The gain, big.
@@ -222,8 +228,9 @@ export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
   // What was put in, what it is worth or was sold for, and how long it was held.
   const stats: [string, string][] = [];
   if (d.put !== null && d.worth !== null) {
-    stats.push(["Put in", d.put]);
-    stats.push([d.kind === "closed" ? "Sold for" : "Worth now", d.worth]);
+    const f = o.format ?? ((n: number, u: string) => `${n.toFixed(2)} ${u}`);
+    stats.push(["Put in", f(d.put, d.unit)]);
+    stats.push([d.kind === "closed" ? "Sold for" : "Worth now", f(d.worth, d.unit)]);
   }
   const held = heldFor(d.openedAt, d.closedAt, now);
   if (held) stats.push([d.kind === "closed" ? "Held for" : "Held", held]);

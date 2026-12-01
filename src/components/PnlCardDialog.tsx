@@ -2,9 +2,13 @@
 
 import { Check, Copy, Download, ImagePlus, Settings, Share2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
+import { useSettings } from "@/components/SettingsProvider";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { Unit } from "@/lib/cotrader/rules.ts";
+import { showMoney } from "@/lib/displayMoney.ts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CARD_H, CARD_W, drawPnlCard, type PnlCardData } from "@/lib/pnlCard.ts";
 
@@ -57,20 +61,23 @@ function CardBody({ card }: { card: PnlCardData }) {
   /** The person's own background picture (an object URL, never uploaded anywhere). */
   const [background, setBackground] = useState<{ url: string; name: string } | null>(null);
   const [options, setOptions] = useState(false);
+  /** The currency the amounts are written in: the person's main one until they pick another here. */
+  const { settings, rates } = useSettings();
+  const [currency, setCurrency] = useState(settings.currency);
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let alive = true;
     const el = document.createElement("canvas");
     canvas.current = el;
-    void drawPnlCard(el, card, { hidePaper, background: background?.url ?? null }).then(
+    void drawPnlCard(el, card, { hidePaper, background: background?.url ?? null, format: (n, u) => showMoney(n, { unit: u as Unit, currency, rates }) }).then(
       () => alive && (setFailed(false), setSrc(el.toDataURL("image/png"))),
       () => alive && setFailed(true),
     );
     return () => {
       alive = false;
     };
-  }, [card, hidePaper, background]);
+  }, [card, hidePaper, background, currency, rates]);
   // The picture's address is let go when it is replaced and when the dialog closes.
   useEffect(() => {
     const url = background?.url;
@@ -149,16 +156,22 @@ function CardBody({ card }: { card: PnlCardData }) {
               <Settings className="size-4" aria-hidden />
             </button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-72 gap-0 rounded-none border border-border bg-card p-0 shadow-none ring-0">
+          <PopoverContent align="end" onOpenAutoFocus={(e) => e.preventDefault()} className="w-72 gap-0 rounded-none border border-border bg-card p-0 shadow-none ring-0">
             {card.paper && (
               <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
                 <span className="text-sm font-bold">Hide “Paper trade”</span>
                 <Toggle on={hidePaper} onChange={chooseHidePaper} label="Hide Paper trade on the card" />
               </div>
             )}
+            {card.put !== null && (
+              <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
+                <span className="text-sm font-bold">Currency</span>
+                <CurrencyPicker value={currency} onChange={setCurrency} ariaLabel="Currency on the card" />
+              </div>
+            )}
             <div className="flex flex-col gap-2 px-4 py-3">
               <span className="text-sm font-bold">Background picture</span>
-              <input ref={file} type="file" accept="image/*" className="sr-only" onChange={(e) => { importImage(e.target.files?.[0]); e.target.value = ""; }} />
+              <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { importImage(e.target.files?.[0]); e.target.value = ""; }} />
               {background ? (
                 <div className="flex items-center justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate text-muted-foreground">{background.name}</span>

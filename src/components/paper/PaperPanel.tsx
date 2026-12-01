@@ -15,7 +15,7 @@ import { TrendingTile } from "@/components/paper/TrendingTile";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
 import { PositionRows } from "@/components/PositionRows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { useFigure, useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { SyncButton } from "@/components/SyncButton";
 import { PaperSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -44,7 +44,6 @@ export function PaperPanel() {
   const p = usePaperAccount();
   const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, account, fee, needed, lowFee, reading, refresh } = p;
   const figure = useFigure();
-  const fmtMoney = useMoney();
   const { settings } = useSettings();
   const ratesSolUsd = useNativeUsd()("SOL");
   const [dialog, setDialog] = useState<"buy" | "reset" | null>(null);
@@ -237,7 +236,7 @@ export function PaperPanel() {
   /** The card for an open position, or null when it has no cost or no price to measure a gain by. */
   const cardFor = (mint: string): PnlCardData | null => {
     const pos = positions.find((x) => x.mint === mint);
-    return pos ? positionCard(pos, briefs[mint], { paper: true, fmt: fmtMoney as never, hide: settings.hideBalances }) : null;
+    return pos ? positionCard(pos, briefs[mint], { paper: true, hide: settings.hideBalances }) : null;
   };
   /** The card for a sale in the history. */
   const cardForSale = (t: PaperTrade): PnlCardData | null => {
@@ -245,7 +244,7 @@ export function PaperPanel() {
     if (!gain) return null;
     const brief = briefs[t.mint];
     const proceeds = Number(t.lamports) / LAMPORTS_PER_SOL;
-    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: gain.pct, put: settings.hideBalances ? null : fmtMoney(gain.cost, "SOL"), worth: settings.hideBalances ? null : fmtMoney(proceeds, "SOL"), openedAt: null, closedAt: t.time };
+    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: gain.pct, put: settings.hideBalances ? null : gain.cost, worth: settings.hideBalances ? null : proceeds, unit: "SOL", openedAt: null, closedAt: t.time };
   };
 
   const rowMenu = (x: { mint: string }) => {

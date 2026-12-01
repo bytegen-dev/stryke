@@ -163,8 +163,8 @@ export function TradesPanel() {
     connected: (p) => Boolean(signer && p.chain === "solana" && signer.address === p.wallet),
     onTrade: (p) => setTrade(targetFor(p)),
     onTransfer: (p) => setTransfer(targetFor(p)),
-    cardFor: (p) => positionCard(p, briefs[p.mint], { paper: false, fmt: fmt as never, hide: settings.hideBalances }),
-    onShare: (p) => setCard(positionCard(p, briefs[p.mint], { paper: false, fmt: fmt as never, hide: settings.hideBalances })),
+    cardFor: (p) => positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances }),
+    onShare: (p) => setCard(positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances })),
     isHidden: (p) => view.hidden.includes(positionKey(p)),
     onHide: (p) => setView({ ...view, hidden: view.hidden.includes(positionKey(p)) ? view.hidden.filter((k) => k !== positionKey(p)) : [...view.hidden, positionKey(p)] }),
   };

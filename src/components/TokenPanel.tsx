@@ -15,7 +15,7 @@ import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TradeDialog } from "@/components/TradeDialog";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
-import { useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { useMe } from "@/components/useMe";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
@@ -130,7 +130,6 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
   // The token's own metadata (and its other picture addresses) back up the picture the market data has, or fills it in when that has none.
   const brief = useTokenBriefs([mint])[mint];
   const nativeUsd = useNativeUsd();
-  const fmtMoney = useMoney();
   const { settings } = useSettings();
   const [card, setCard] = useState<PnlCardData | null>(null);
   const { data, now } = useWatchData(Boolean(me));
@@ -189,7 +188,7 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
   const solWallets = (data?.watches ?? []).filter((w) => w.chain === "solana");
   const chosen = solWallets.find((w) => w.id === walletId) ?? solWallets.find((w) => w.view.some((p) => p.mint === mint)) ?? solWallets[0] ?? null;
   const heldHere = (chosen?.view ?? []).filter((p) => p.mint === mint).map((p) => ({ ...p, unit: chosen!.unit }));
-  const shareCard = heldHere[0] ? positionCard(heldHere[0], { symbol: t.symbol, name: t.name, logo: t.logo ?? brief?.logo }, { paper: false, fmt: fmtMoney as never, hide: settings.hideBalances }) : null;
+  const shareCard = heldHere[0] ? positionCard(heldHere[0], { symbol: t.symbol, name: t.name, logo: t.logo ?? brief?.logo }, { paper: false, hide: settings.hideBalances }) : null;
   const trade = venues(mint, t.topPool?.address);
   const links = [...t.links, ...(t.topPool?.url ? [{ label: "DexScreener", url: t.topPool.url }] : [])];
 
