@@ -3,6 +3,7 @@
 import QRCode from "qrcode";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import { useMemo, useState } from "react";
+import { NetworkSolana } from "@web3icons/react";
 import { Modal } from "@/components/kit/Modal";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -28,6 +29,34 @@ function qrCells(text: string): { size: number; path: string } | null {
   }
 }
 
+/** Where the Solana marks sit behind the dialog: edge, size in pixels and turn, kept to the sides so the code and address stay clear. */
+const DOODLES = [
+  { top: "3%", left: "-6%", size: 64, turn: -18 },
+  { top: "14%", right: "-5%", size: 44, turn: 14 },
+  { top: "36%", left: "-8%", size: 40, turn: 22 },
+  { top: "48%", right: "-7%", size: 72, turn: -12 },
+  { top: "66%", left: "-4%", size: 52, turn: -26 },
+  { bottom: "10%", right: "6%", size: 34, turn: 20 },
+  { bottom: "-4%", left: "30%", size: 60, turn: -8 },
+  { top: "26%", right: "26%", size: 22, turn: 30 },
+] as const;
+
+/** The Solana mark drawn over and over, small and muted, behind the dialog's words. It is clipped by the dialog's own corners and ignores the pointer. */
+function Doodles() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 text-muted-foreground opacity-[0.12]">
+      {DOODLES.map((d, i) => {
+        const { size, turn, ...place } = d;
+        return (
+          <span key={i} className="absolute" style={{ ...place, width: size, height: size, transform: `rotate(${turn}deg)` }}>
+            <NetworkSolana variant="mono" size={size} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * Where to send money to a wallet of the person's own: the wallet is chosen from a dropdown (the one shown first can be set with `initial`), and its address is shown as a code to
  * scan and as text to copy. Solana only.
@@ -35,6 +64,7 @@ function qrCells(text: string): { size: number; path: string } | null {
 export function DepositDialog({ open, onClose, wallets, initial }: { open: boolean; onClose: () => void; wallets: DepositWallet[]; initial?: string }) {
   return (
     <Modal open={open} onClose={onClose} title="Deposit to your wallet" className="sm:max-w-sm">
+      <Doodles />
       {wallets.length > 0 && <Body wallets={wallets} initial={initial} />}
     </Modal>
   );
