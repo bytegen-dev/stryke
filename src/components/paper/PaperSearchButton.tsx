@@ -9,8 +9,8 @@ export function PaperSearchButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-11 shrink-0 items-center gap-2 border border-border px-4 text-sm font-bold transition-colors hover:border-primary/50">
-        <Search className="size-4 text-primary" aria-hidden /> Search for tokens to trade
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-11 max-w-full shrink-0 items-center gap-2 border border-border px-4 text-sm font-bold transition-colors hover:border-primary/50">
+        <Search className="size-4 text-primary" aria-hidden /> Search for a token or contract address
       </button>
       <PaperSearchDialog open={open} onClose={() => setOpen(false)} />
     </>

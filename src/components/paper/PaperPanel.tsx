@@ -355,20 +355,22 @@ export function PaperPanel() {
           </div>
         )}
       </Section>
-      <div className="flex items-center justify-between gap-3">
-        <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
-          <span>Paper account {shortMint(account.address)}</span>
-          <button
-            type="button"
-            onClick={() => void navigator.clipboard?.writeText(account.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
-            aria-label={copied ? "Address copied" : "Copy the paper account address"}
-            title={copied ? "Copied" : account.address}
-            className="grid size-6 shrink-0 place-items-center transition-colors hover:text-foreground"
-          >
-            {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-          </button>
-          <span>· {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</span>
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+          <p className="flex items-center gap-1">
+            <span>Paper account {shortMint(account.address)}</span>
+            <button
+              type="button"
+              onClick={() => void navigator.clipboard?.writeText(account.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
+              aria-label={copied ? "Address copied" : "Copy the paper account address"}
+              title={copied ? "Copied" : account.address}
+              className="grid size-6 shrink-0 place-items-center transition-colors hover:text-foreground"
+            >
+              {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+            </button>
+          </p>
+          <p>{account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</p>
+        </div>
         {/* Starting over means something to start over from: not before the first trade. */}
         {account.tradeCount > 0n && (
           <button type="button" onClick={() => ask("reset")} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
