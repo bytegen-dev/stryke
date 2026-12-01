@@ -106,6 +106,23 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     | { kind: "alerts"; top: number; left: number }
     | null
   >(null);
+  // The fades under the header and over the profile card show only while there is more to scroll to on that side.
+  const root = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ top: true, bottom: true });
+  useEffect(() => {
+    const box = root.current?.parentElement;
+    if (!box) return;
+    const measure = () => setEdge({ top: box.scrollTop <= 2, bottom: box.scrollTop + box.clientHeight >= box.scrollHeight - 2 });
+    measure();
+    box.addEventListener("scroll", measure, { passive: true });
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    if (root.current) ro.observe(root.current);
+    return () => {
+      box.removeEventListener("scroll", measure);
+      ro.disconnect();
+    };
+  }, [micro]);
   const tipRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [tipWidth, setTipWidth] = useState(0);
@@ -274,9 +291,10 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div ref={root} className="flex min-h-full flex-col">
       {/* The header and the profile card stay at the top and bottom while the rest scrolls beneath them; a soft fade under and over them shows it. */}
-      <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-0 pt-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-gradient-to-b after:from-card after:to-transparent">
+      <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-0 pt-4">
+      <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-full h-8 bg-gradient-to-b from-card to-transparent transition-opacity duration-200", edge.top ? "opacity-0" : "opacity-100")} />
       <div className="flex items-center justify-between">
         <Link href="/dashboard" onClick={onNavigate} className="group/logo flex items-center gap-3 px-1" aria-label="Replay CoTrader overview">
           <BrandMark size={36} priority className="size-8 shrink-0 object-contain transition-transform duration-300 group-hover/logo:-rotate-6" />
@@ -364,7 +382,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       </div>
       </div>
 
-      <div className="sticky bottom-0 z-20 bg-card px-4 pb-4 pt-0 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-gradient-to-t before:from-card before:to-transparent">
+      <div className="sticky bottom-0 z-20 bg-card px-4 pb-4 pt-0">
+        <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 bottom-full h-8 bg-gradient-to-t from-card to-transparent transition-opacity duration-200", edge.bottom ? "opacity-0" : "opacity-100")} />
         <SidebarAccount onNavigate={onNavigate} micro={false} />
       </div>
     </div>
