@@ -265,3 +265,55 @@ test("a payment in both SOL and USDC adds the two, and a price that cannot be fo
   assert.deepEqual(await inNative(both.trades, async () => null, dropped), []);
   assert.equal(dropped.noSolLeg, 1);
 });
+
+// Deposits: SOL or a stablecoin that comes in with nothing bought.
+
+test("SOL that arrives is a deposit alert, once, and not on the first read", async () => {
+  const c = chain([BUY]);
+  const m = market({ [COIN]: 0.2 });
+  const first = await checkWallet(newWatch(), deps(c, m));
+  assert.equal(first.alerts.some((a) => a.kind === "deposit"), false, "the first read says nothing about the past");
+  const w1 = apply(newWatch(), first);
+  c.add(tx("dep1", NOW - HOUR, {}, 1.5e9));
+  const second = await checkWallet(w1, deps(c, m));
+  const deposits = second.alerts.filter((a) => a.kind === "deposit");
+  assert.equal(deposits.length, 1);
+  assert.equal(deposits[0].key, "deposit:dep1");
+  assert.match(deposits[0].body, /1\.50 SOL/);
+  // Reading again finds nothing new, so nothing more is said.
+  const third = await checkWallet(apply(w1, second), deps(c, m));
+  assert.equal(third.alerts.some((a) => a.kind === "deposit"), false);
+});
+
+test("a stablecoin that arrives is a deposit, in dollars", async () => {
+  const c = chain([BUY]);
+  const m = market({ [COIN]: 0.2 });
+  const w1 = apply(newWatch(), await checkWallet(newWatch(), deps(c, m)));
+  c.add(tx("dep2", NOW - HOUR, { [USDC]: 25 }, 0));
+  const out = await checkWallet(w1, deps(c, m));
+  const deposit = out.alerts.find((a) => a.kind === "deposit");
+  assert.ok(deposit);
+  assert.match(deposit.body, /\$25\.00 USDC/);
+});
+
+test("dust and rent coming back are not deposits", async () => {
+  const c = chain([BUY]);
+  const m = market({ [COIN]: 0.2 });
+  const w1 = apply(newWatch(), await checkWallet(newWatch(), deps(c, m)));
+  c.add(tx("rent", NOW - 2 * HOUR, {}, 2_000_000)); // 0.002 SOL
+  c.add(tx("dust", NOW - HOUR, { [USDC]: 0.5 }, 0)); // 50 cents
+  const out = await checkWallet(w1, deps(c, m));
+  assert.equal(out.alerts.some((a) => a.kind === "deposit"), false);
+});
+
+test("a deposit alert can be switched off, and a swap is not a deposit", async () => {
+  const c = chain([BUY]);
+  const m = market({ [COIN]: 0.2 });
+  const off = apply(newWatch({ depositAlerts: false }), await checkWallet(newWatch({ depositAlerts: false }), deps(c, m)));
+  c.add(tx("dep3", NOW - HOUR, {}, 2e9));
+  assert.equal((await checkWallet(off, deps(c, m))).alerts.some((a) => a.kind === "deposit"), false);
+
+  const on = apply(newWatch(), await checkWallet(newWatch(), deps(c, m)));
+  c.add(tx("swap1", NOW - 600, { [OTHER]: 500 }, -1e9)); // bought a token with 1 SOL
+  assert.equal((await checkWallet(on, deps(c, m))).alerts.some((a) => a.kind === "deposit"), false);
+});

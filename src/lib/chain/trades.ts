@@ -1,4 +1,4 @@
-import type { Dropped, Receive, Trade } from "./types.ts";
+import type { Deposit, Dropped, Receive, Trade } from "./types.ts";
 
 /**
  * Turns a wallet's transaction history (Helius "enhanced" transactions) into trades.
@@ -23,6 +23,9 @@ export const MIN_NATIVE_MOVE = 0.001;
 
 /** Below this many dollars of a stablecoin moving, a transaction is not treated as a trade. */
 export const MIN_USD_MOVE = 0.1;
+/** The least that counts as a deposit: below it is rent coming back or dust. */
+export const MIN_DEPOSIT_NATIVE = 0.01;
+export const MIN_DEPOSIT_USD = 1;
 
 /** The parts of a Helius enhanced transaction the parser reads. */
 export interface HeliusTx {
@@ -43,6 +46,8 @@ export interface HeliusTx {
 
 export interface ParsedHistory {
   trades: Trade[];
+  /** SOL or a stablecoin that arrived with nothing bought, oldest first (a deposit). Solana only for now. */
+  deposits?: Deposit[];
   /** Tokens that arrived with nothing paid in SOL or a stablecoin (transfers in, airdrops), oldest first. Not counted as dropped: they are used to give sells a cost. */
   receives: Receive[];
   dropped: Dropped;
@@ -51,6 +56,7 @@ export interface ParsedHistory {
 export function parseTrades(wallet: string, txs: HeliusTx[]): ParsedHistory {
   const trades: Trade[] = [];
   const receives: Receive[] = [];
+  const deposits: Deposit[] = [];
   const dropped: Dropped = { noTokenMove: 0, multiToken: 0, noSolLeg: 0 };
 
   for (const t of txs) {
@@ -71,13 +77,19 @@ export function parseTrades(wallet: string, txs: HeliusTx[]): ParsedHistory {
 
     // Stablecoins are the money, not the coin: what the wallet moved of them is the dollar side of a swap.
     let usd = 0;
+    let stable: { mint: string; gain: number } | null = null;
     for (const m of STABLES) {
-      usd += moved.get(m) ?? 0;
+      const gain = moved.get(m) ?? 0;
+      usd += gain;
+      if (gain > 0 && (!stable || gain > stable.gain)) stable = { mint: m, gain };
       moved.delete(m);
     }
 
     const tokens = [...moved].filter(([, d]) => d !== 0);
     if (tokens.length === 0) {
+      // Money that came in and nothing was bought with it: a deposit. A little SOL is rent coming back or dust sent to a wallet, and is not one.
+      if (stable && usd >= MIN_DEPOSIT_USD && Math.abs(native) < MIN_DEPOSIT_NATIVE) deposits.push({ mint: stable.mint, amount: stable.gain, time: t.timestamp, signature: t.signature });
+      else if (native >= MIN_DEPOSIT_NATIVE && Math.abs(usd) < MIN_DEPOSIT_USD) deposits.push({ mint: "native", amount: native, time: t.timestamp, signature: t.signature });
       dropped.noTokenMove++;
       continue;
     }
@@ -103,5 +115,6 @@ export function parseTrades(wallet: string, txs: HeliusTx[]): ParsedHistory {
 
   trades.sort((a, b) => a.time - b.time);
   receives.sort((a, b) => a.time - b.time);
-  return { trades, receives, dropped };
+  deposits.sort((a, b) => a.time - b.time);
+  return { trades, receives, deposits, dropped };
 }
