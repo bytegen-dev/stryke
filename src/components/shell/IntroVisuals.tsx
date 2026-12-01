@@ -1,0 +1,143 @@
+"use client";
+
+import { BellRing, Eye, ListChecks, type LucideIcon, Radar, ShieldAlert, Smartphone, TrendingDown, Wallet } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
+import { BrandMark } from "@/components/BrandMark";
+import { cn } from "@/lib/utils";
+
+/**
+ * The pictures of the first-run intro: each one builds itself a piece at a time, so the person watches how the CoTrader works rather than reading a list.
+ * (The shape of it, a welcome and then diagrams that assemble beside the words, follows the onboarding of ../masumi-saas.)
+ */
+
+/** Raises a number one step at a time, on a timer, starting over when `key` changes. */
+function usePhase(delays: number[]): number {
+  const [phase, setPhase] = useState(0);
+  const key = delays.join(",");
+  useEffect(() => {
+    const timers = key.split(",").map((d, i) => setTimeout(() => setPhase(i + 1), Number(d)));
+    return () => timers.forEach(clearTimeout);
+  }, [key]);
+  return phase;
+}
+
+const reveal = (visible: boolean) => cn("transition-all duration-500 ease-out", visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0");
+
+function Node({ icon: Icon, label, visible, highlighted = false }: { icon: LucideIcon; label: string; visible: boolean; highlighted?: boolean }) {
+  return (
+    <div className={cn("flex w-full max-w-[260px] items-center gap-3 border bg-card px-3 py-2.5", reveal(visible), highlighted ? "border-primary/50 bg-primary/10" : "border-border")}>
+      <div className={cn("grid size-9 shrink-0 place-items-center border", highlighted ? "border-primary/40 text-primary" : "border-border text-muted-foreground")}>
+        <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+      </div>
+      <span className="text-xs font-bold leading-snug">{label}</span>
+    </div>
+  );
+}
+
+function Connector({ visible }: { visible: boolean }) {
+  return (
+    <div className={cn("flex w-full justify-center overflow-hidden text-primary/60 transition-all duration-500 ease-out", visible ? "h-5 opacity-100" : "h-0 opacity-0")} aria-hidden>
+      <svg viewBox="0 0 2 20" className="h-full w-0.5" preserveAspectRatio="none" fill="none">
+        <line x1="1" y1="0" x2="1" y2="20" stroke="currentColor" strokeWidth="2" />
+      </svg>
+    </div>
+  );
+}
+
+function Fork({ visible }: { visible: boolean }) {
+  return (
+    <div className={cn("w-full overflow-hidden text-primary/60 transition-all duration-500 ease-out", visible ? "max-h-10 opacity-100" : "max-h-0 opacity-0")} aria-hidden>
+      <svg viewBox="0 0 300 32" className="mx-auto block h-8 w-full max-w-[300px]" fill="none">
+        <path d="M150 0 V12 M72 12 H228 M72 12 V32 M228 12 V32" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
+        <circle cx="150" cy="12" r="2.5" className="fill-primary/80" />
+      </svg>
+    </div>
+  );
+}
+
+function Branch({ icon: Icon, label, visible }: { icon: LucideIcon; label: string; visible: boolean }) {
+  return (
+    <div className={cn("flex min-h-24 flex-col items-center gap-2 border border-border bg-card px-2.5 py-3 text-center", reveal(visible))}>
+      <div className="grid size-9 place-items-center border border-primary/40 bg-primary/10 text-primary">
+        <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+      </div>
+      <span className="text-balance text-[11px] font-bold leading-snug">{label}</span>
+    </div>
+  );
+}
+
+const Stage = ({ children }: { children: ReactNode }) => <div className="flex h-full w-full flex-col items-center justify-center px-5 py-6">{children}</div>;
+
+/** Step 1: your wallet, read trade by trade, becomes tracked positions. */
+export function WalletVisual() {
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Wallet} label="The wallet you trade with" visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={Radar} label="Every trade is read" visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Eye} label="Each position is tracked" visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Step 2: a price move meets your own rule and becomes an alert. */
+export function RulesVisual() {
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={TrendingDown} label="A token falls 30%" visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={ShieldAlert} label="Your stop rule is met" visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={BellRing} label="You get an alert, and you decide" visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Step 3: one alert reaches you in more than one place. */
+export function AlertsVisual() {
+  const p = usePhase([200, 650]);
+  return (
+    <Stage>
+      <div className="w-full max-w-[300px]">
+        <div className="mx-auto w-full max-w-[210px]">
+          <Node icon={BellRing} label="An alert is raised" visible={p >= 1} highlighted />
+        </div>
+        <Fork visible={p >= 2} />
+        <div className="-mt-px grid grid-cols-2 gap-3">
+          <Branch icon={Smartphone} label="A notification on your phone" visible={p >= 2} />
+          <Branch icon={ListChecks} label="Your Alerts screen" visible={p >= 2} />
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+/** The welcome: the mark turns in, then the words follow one after the other. */
+export function Welcome({ title, text }: { title: string; text: string }) {
+  const p = usePhase([480, 780]);
+  return (
+    <>
+      <BrandMark size={72} className="intro-logo size-[72px] object-contain" />
+      <h2 className={cn("mt-8 font-heading text-3xl font-medium tracking-tight", reveal(p >= 1))}>
+        {title}
+      </h2>
+      <p className={cn("mt-3 max-w-lg text-[15px] leading-relaxed text-muted-foreground", reveal(p >= 2))}>{text}</p>
+    </>
+  );
+}
+
+/** A step's words: the title, then the description. */
+export function StepText({ title, text }: { title: string; text: string }) {
+  const p = usePhase([120, 420]);
+  return (
+    <div className="md:self-start md:text-left">
+      <h2 className={cn("font-heading text-2xl font-medium tracking-tight", reveal(p >= 1))}>
+        {title}
+      </h2>
+      <p className={cn("mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-muted-foreground md:mx-0", reveal(p >= 2))}>{text}</p>
+    </div>
+  );
+}

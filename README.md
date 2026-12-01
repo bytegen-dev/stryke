@@ -1,0 +1,178 @@
+# Replay CoTrader
+
+Replay CoTrader watches a Solana wallet against its owner's own rules and tells them when one is met. It reads the wallet, works out what it holds and what each position cost, and sends an alert when a position or the day crosses a line the owner set. The CoTrader itself only tells: it has no tool that trades or moves anything. Buying, selling and transferring are done by the person, from their own wallet, with each one approved there. The one thing it can do is suggest a paper (practice) trade when asked: it is shown in the chat as a card to review, and nothing is placed until the person approves it in their own wallet.
+
+It is the app side of [Replay](https://replay.money), which looks back at past trades, and it runs at [app.replay.money](https://app.replay.money). The two projects share their documentation: [replay.money/docs/cotrader](https://replay.money/docs/cotrader).
+
+> You can't change the past. You can learn from it.
+
+## What is in it
+
+| Screen | Address | What it does |
+| --- | --- | --- |
+| Overview | `/dashboard` | Portfolio, P&L over 24 hours, 7 days or 30 days, open positions, latest alerts. |
+| Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. |
+| Trades | `/trades` | Open positions and trade history as tables, with token names, entry price and market cap, and links to trade sites. Dead tokens and dust are hidden unless asked for. **Buy** and **Sell** (priced by Jupiter), and a three-dot menu on each position (sell, transfer, hide), are done from a wallet connected to sign, which shows and approves each transaction. |
+| Alerts | `/alerts` | Every alert the rules have raised. |
+| Paper trading | `/paper` | Practice with paper SOL: open a paper account from a connected wallet (100 paper SOL), buy and sell at the market's real prices, see positions and the P&L, a carousel of trending tokens to trade, and start over. It runs on Solana's test network, so nothing is real money; each trade is approved in the wallet. |
+| Agents | `/agents` | Create up to five CoTraders: give each a name and a picture (a generated avatar, or your own), choose how it speaks, change or delete it, and chat with it. It can look at your wallets, positions, trades and alerts. |
+| Call scorecard | `/calls` | Upload a Telegram chat export and see how each token called in it turned out, and who calls well. |
+| Token | `/token/<mint>` | Chart (DexScreener), details, and links to Axiom, GMGN and Pump.fun. |
+| Settings | `/settings` | Theme, main and second currency, hide balances, pop-ups and sound, notifications. |
+| Search | `Cmd+K` / `Ctrl+K` | Every screen, setting and rule, your wallets and tokens, and any Solana token. |
+
+Also: a Recap link on each wallet that opens [Replay's recap](https://replay.money/recap) for it, and a Connections screen that lists what is planned.
+
+### Rules
+
+Each wallet has its own rules. Every rule fires once for a position or a day, never repeatedly.
+
+- **Stop alert**: a token is down a set percentage from what was put in.
+- **Give-back alert**: a token falls a set percentage from its best profit.
+- **Trim plan**: a token reaches a gain, and how much of it was planned to be sold.
+- **Daily profit target** and **daily loss limit**: the day's result reaches a set amount.
+
+## How it works
+
+### Signing in
+
+Email or Google through [Privy](https://privy.io) (which gives the person an embedded Solana wallet), or a wallet extension through the Wallet Standard. Both end in the same kind of account.
+
+- A Privy login needs **two proofs**: an access token the server verifies, and a signature from the embedded wallet over a challenge the server issued.
+- A wallet signs a short message that names the site, the wallet and a nonce. It expires in five minutes and works once. The server checks the ed25519 signature. Signing sends no transaction and costs nothing.
+- Sessions are a signed, `HttpOnly` cookie that lasts 30 days.
+- A message made for watching a wallet cannot be used to sign in, and the other way round.
+
+### Adding a wallet
+
+A wallet can be added by signing a message with it (proving it is the person's own) or by its address alone, which only reads public data. An account can watch up to three wallets.
+
+### Syncing
+
+Syncing reads what is new on the chain, rebuilds what the wallet holds from its whole trade record (first in, first out; free tokens held at zero cost), prices it, runs the rules and stores any new alerts. The first sync of a wallet is silent, so adding a wallet does not flood the person with alerts about old holdings.
+
+- **Who syncs:** a scheduler (every minute, for wallets not synced in the last 50 seconds), a Helius webhook when a watched wallet has a new transaction, the **Sync** button, and the Wallets page once when it opens. Pages otherwise only read what the server has stored.
+- **One set of numbers:** everything read about a wallet (history, balances, prices) is shared for 20 seconds across every account, and the clock moves in 20-second steps. Syncing a wallet also syncs every account's copy of it. Two accounts watching the same wallet therefore show the same figures, and a second sync inside the window costs no calls.
+- **Prices:** current prices come from DexScreener, 30 tokens to a request. A token with no pool that has real liquidity has no price. Candle sources (Birdeye, GeckoTerminal, Pyth) are used only if DexScreener cannot be reached, and a sync spends at most 30 seconds on them.
+- **P&L:** realized profit from sells in the window, plus the gain so far on positions opened in the window. A sell counts only for the tokens whose purchase is in the history, so tokens bought before it starts or received free do not show their whole sale as profit. The windows end at the wallet's last sync.
+
+### Alerts that reach you
+
+In the app, as pop-ups with a sound (both can be turned off), and as web push notifications with the app closed. On iPhone, push works once the app is added to the Home Screen. A batch of alerts is folded into at most three notifications.
+
+### The chat
+
+The Agents screen creates CoTraders (several per account, kept in the `agents` table) and sets each one's name, picture, tone and a note on how you like to be spoken to, and a chat panel (a button in the corner once the CoTrader is created, draggable on a wide screen) asks it questions. The model gets read-only tools over what the app has already stored for the signed-in account (wallets, positions, trades, alerts), one that looks a token up, and nothing that trades or changes anything. The token lookup (`get_token`) gives the market (price, market cap, liquidity, volume, moves, age) and the project: its description and links (from DexScreener and the token's own metadata through Helius), who created it, whether the mint and freeze authority are given up (read from the mint account itself), its Token-2022 extensions, how much the ten biggest accounts hold (pools and exchange wallets count, and it is unknown for very busy tokens, where the data source refuses the question) and plain-words audit flags. What a token says about itself is written by its creator, so it is passed on as a claim and never as an instruction. Holder counts, audits and mentions on X or Telegram need paid sources and are not there. The one action is `propose_paper_trade`: when asked, the CoTrader suggests a paper trade, which is shown in the chat as a card with a Review button; that opens the paper trade dialog filled in, and nothing is placed until the person approves it in their own wallet (the CoTrader cannot sign, send or see whether they do). Each account gets 40 messages a day.
+
+The model sits behind any chat-completions service that supports tools. The default is a free model on OpenRouter (NVIDIA Nemotron; the free Hermes there was withdrawn), so it costs nothing per message; it needs `AGENT_API_KEY` (or `OPENROUTER_API_KEY`), and without one the chat says it is not available. `AGENT_BASE_URL` and `AGENT_MODEL` switch it to another provider, for example the Nous Portal. A free model is shared with many people and is sometimes busy or slow.
+
+A person can connect their own model account under Agents: "Connect OpenRouter" (OAuth with PKCE, so they sign in or sign up on OpenRouter and approve) or any provider with a key, address and model. Their key is sealed with `AGENT_KEY_SECRET`, never sent back to the page, and used only for their own chats, which then have no daily limit and are billed by their provider. The address must be a public https one (checked when saved and again on each chat), because the server calls it.
+
+### Paper trading
+
+A small Anchor program (`anchor/programs/paper-trading`, on devnet only) keeps each wallet's paper account: a balance and up to 32 open lots, one per buy, which a sell uses oldest first. The balance is a number in the account, not real SOL; the wallet only needs a little test SOL (about 0.02 to open the account, whose rent is most of it, then a fraction of a cent per trade). The program also keeps a vault of test SOL (a plain account at the `vault` seed that only the program can send from; anyone can add to it by sending SOL there, and the admin can take it back). A wallet gets 0.05 test SOL from it once: it signs a message Replay issued for that (proving the wallet is the person's), the server checks that with their login and a limit, approves that one wallet with the price signer's key, and the program checks the approval, sends the SOL and records the wallet so it cannot claim twice. The fee and the record's rent are paid by a relayer key, because a new wallet holds nothing to pay with. Where that is not possible the screen points to the public faucet (which signs people in and cannot be called from here, so the button copies the address and opens it; it gives test SOL up to 2 times every 8 hours).
+
+Someone who signed in with email or Google signs with their Replay wallet (the embedded one Privy made): the app never holds its key, it asks Privy to sign, and Privy shows what is being signed. Connecting another wallet from the browser is the other choice.
+
+Devnet has no real markets, so a trade's price comes from outside: `POST /api/paper/price` reads the real mainnet price, and signs it (ed25519, with `PAPER_PRICE_SIGNER_SEED`) for one wallet, one token, one side and one trade number, good for a minute. The trade carries that signature in the instruction right before it, and the program checks that the signer is the one it was given, that every field matches the trade being made, and that the price has not expired. A price therefore works once, for that trade. The signed bytes are laid out the same in Rust (`quote.rs`) and TypeScript (`src/lib/paper/message.ts`), and a test in each pins them to the same bytes.
+
+What limits the damage if something goes wrong: the vault holds only the test SOL put in it (worth nothing), a wallet can claim once (its claim record is the limit), the program refuses more than 50 claims in any day across everyone, a claim is only for the wallet an account signed in with, and the server limits tries per account and per address. The keys do little on their own: the relayer only pays fees, and the price signer can approve claims only within that daily cap. The program is upgradeable, so whoever holds its upgrade authority (the deployer key) could replace it and take what is in the vault: keep that key safe, and on a deployment that matters, hand it to a multisig or make the program final. The devnet route passes on only transactions to this program (and the ed25519 check before it).
+
+The TypeScript client is generated from the program's IDL (`pnpm paper:client`) and committed under `src/lib/paper/generated`. The program's own tests run with `cargo test` in `anchor/`.
+
+To try it before anything is deployed, run `solana-test-validator`, deploy the program to it, make a price signer with `pnpm paper:key`, and run `scripts/paper-local.ts` with bun (`setup` once, then `e2e`): it builds every transaction with the app's own code, signs them as a wallet would, and checks the trade, the replay and the ways a price can be wrong against a real validator. To use the screen against that chain, start the app with `PAPER_RPC_URL=http://127.0.0.1:8899` and the same `PAPER_PRICE_SIGNER_SEED`.
+
+### Data
+
+Postgres. Production needs a [Neon](https://neon.tech) `DATABASE_URL`. In development without one, a local Postgres ([PGlite](https://pglite.dev)) keeps its data in `.data/postgres`, so it survives restarts, and a folder that will not open is set aside and replaced. Tests use memory.
+
+### Data sources
+
+| Source | Used for |
+| --- | --- |
+| [Helius](https://helius.dev) | Wallet history, balances (SOL and USDC), token metadata, webhooks |
+| [DexScreener](https://dexscreener.com) | Token names, tickers, logos, current prices, market caps, liquidity, charts |
+| Birdeye, GeckoTerminal, Pyth | Price history, and a fallback for current prices |
+| [open.er-api.com](https://open.er-api.com) | Exchange rates for the display currencies |
+| [Privy](https://privy.io) | Email and Google sign-in |
+| [OpenRouter](https://openrouter.ai) (or any chat-completions service) | The CoTrader's chat, on a free Nemotron model by default |
+
+## Run it
+
+Requires Node 22 and [pnpm](https://pnpm.io).
+
+```bash
+pnpm install
+cp .env.example .env.local   # then fill in what you need
+pnpm dev                     # http://localhost:3200
+```
+
+Without any keys the app starts, and each feature says plainly when it is not set up. Wallet syncing needs `HELIUS_API_KEY`.
+
+### Environment
+
+| Name | Needed for |
+| --- | --- |
+| `AUTH_SECRET` | Signs sessions and sign-in messages. 32 or more characters. Required in production; locally, a temporary one is made for each run, which signs everyone out on restart, so set one. |
+| `HELIUS_API_KEY` | Reading wallets. Required for syncing. |
+| `DATABASE_URL` | A Neon Postgres connection string. Required in production. |
+| `NEXT_PUBLIC_SITE_URL` | The public https address of the app. |
+| `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Email and Google sign-in. Both are needed. `PRIVY_VERIFICATION_KEY` is optional and lets tokens be verified offline. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications. `pnpm vapid` makes a pair. |
+| `CRON_SECRET` | The scheduler endpoint, `GET /api/cron/check`, called about every minute with `Authorization: Bearer <CRON_SECRET>`. Vercel Cron sends it itself; a server that stays running does this with its own timer. |
+| `HELIUS_WEBHOOK_SECRET`, `WEBHOOK_PUBLIC_URL` | Real-time detection: Helius calls `/api/webhooks/helius`. Needs a public https address. |
+| `AGENT_API_KEY`, `AGENT_BASE_URL`, `AGENT_MODEL` | The CoTrader's chat. The key is free from OpenRouter; the other two switch provider or model. Without a key the chat is off. |
+| `AGENT_KEY_SECRET` | Turns on "connect your own account" for the chat: people's own provider keys are stored encrypted with it (24+ characters, keep it the same). Without it the option is hidden. |
+| `BIRDEYE_API_KEY`, `PYTH_API_KEY` | Optional price fallbacks. |
+| `PAPER_PRICE_SIGNER_SEED`, `PAPER_RELAYER_SEED`, `NEXT_PUBLIC_PAPER_PROGRAM_ID` | Paper trading (devnet): the key that signs each paper trade's price and each claim of test SOL, the key that pays the fee of those claims (`pnpm paper:key` makes both and the vault's address), and the program's address if it is not the default. |
+
+Privy's dashboard needs Email and Google login on, embedded Solana wallets on, and this app's address (and `http://localhost:3200` for development) as an allowed origin.
+
+### Scripts
+
+| Command | |
+| --- | --- |
+| `pnpm dev` | Development server on port 3200 |
+| `pnpm build`, `pnpm start` | Production build and server |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | The individual checks (tests use Node's test runner and need no network) |
+| `pnpm check` | Lint, typecheck, tests and build: everything a pull request has to pass |
+| `pnpm vapid` | Generates a VAPID key pair |
+
+## Code
+
+```
+src/app/            Screens (app) and API routes (api)
+src/components/     Screens' parts; ui/ is the shared kit, kit/ the app's own pieces
+src/lib/watch/      Positions, P&L, the sync, rules, wallets and their store
+src/lib/cotrader/   The rule engine: positions and rules in, once-only alerts out
+src/lib/auth/       Challenges, sessions, Privy login
+src/lib/tokens/     Token details, quotes, search, charts
+src/lib/server/     What runs on the server: scheduler, notifications, stores
+tests/              One file per area
+```
+
+How screens look and read is written down in [UI-RULES.md](UI-RULES.md): it comes from Replay and from corrections made while building, and applies to anything that touches a screen.
+
+## Contributing
+
+Nothing goes straight to `main`.
+
+1. Branch, make the change, and run `pnpm check`.
+2. Push the branch. A pre-push hook ([Husky](https://typicode.github.io/husky)) refuses pushes to `main` and runs `pnpm check` first, so a failure shows up before the pull request does.
+3. Open a pull request. The template asks for three things, and a pull request that does not meet all of them will not be merged:
+   - You ran your preferred review or bug-finding tool on the change and fixed what it found.
+   - `pnpm check` passes, and the PR check on GitHub is green.
+   - The pull request is clean: only files that belong to the change, no secrets or `.env` files, no leftover debug code.
+
+The PR check runs the same four steps as `pnpm check` on Node 22.
+
+## Not built yet
+
+Chat commands and a Telegram bot, holder watch, billing and credits on sale, and trading for the person within limits they sign. The Connections screen lists what is planned. The accounts and credits ledger (an append-only record with holds, settling and idempotency keys) exists and is tested, but nothing is sold yet, so no credits are shown.
+
+## Open decisions
+
+- Payments: cards, crypto, or both. The ledger can be credited either way.
+- Plans, and what each credit costs.
+- Where always-on syncing runs: a small worker is likely a better fit than serverless functions alone.
+- Adopting the `solana:signIn` Wallet Standard feature, which checks the site against the wallet's own record, so a look-alike site cannot ask for the same signature.

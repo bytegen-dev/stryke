@@ -1,0 +1,14 @@
+import type { Metadata } from "next";
+import { PaperPanel } from "@/components/paper/PaperPanel";
+import { PageHeader } from "@/components/shell/PageHeader";
+
+export const metadata: Metadata = { title: "Paper trading", description: "Practice buying and selling with paper SOL at real prices." };
+
+export default function PaperPage() {
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader title="Paper trading">Practice buying and selling with paper SOL, at the market&apos;s real prices. Nothing here is real money.</PageHeader>
+      <PaperPanel />
+    </div>
+  );
+}
