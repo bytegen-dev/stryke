@@ -197,7 +197,7 @@ export function WatchPanel() {
         <div className="cut-card">
           <EmptyState
             icon={Wallet}
-            title="Which wallet do you trade with, or wish to track?"
+            title="Which wallet do you trade with, or\u00a0wish\u00a0to\u00a0track?"
             action={
               <button type="button" onClick={() => setAdding(true)} className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
                 <Plus className="size-4" aria-hidden /> Add a wallet
