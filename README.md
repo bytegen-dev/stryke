@@ -174,7 +174,15 @@ The PR check runs the same four steps as `pnpm check` on Node 22.
 
 ## Not built yet
 
-Chat commands and a Telegram bot, holder watch, billing and credits on sale, and trading for the person within limits they sign. The Connections screen lists what is planned. The accounts and credits ledger (an append-only record with holds, settling and idempotency keys) exists and is tested, but nothing is sold yet, so no credits are shown.
+What is planned, in no set order (the [docs](https://replay.money/docs/cotrader/coming-soon) say the same, without dates):
+
+- **Perps**: live and paper trading powered by Hyperliquid, and perps on Solana.
+- **Telegram**: talk to a CoTrader from a bot, with alerts there as well as in the app.
+- **Auto mode**: an optional mode where an agent trades on its own, within limits the person sets. Kept separate from everything else, because every other trade is the person's to approve.
+- **Rooms**: trading with friends, in shared rooms.
+- **Also planned**: alerts when a token's biggest holders sell (holder watch), text commands, personal API keys, webhooks, more AI agents, private transfers (shown in the transfer window, switched off), and billing and credits on sale.
+
+The Connections screen lists what is planned in the app. The accounts and credits ledger (an append-only record with holds, settling and idempotency keys) exists and is tested, but nothing is sold yet, so no credits are shown.
 
 ## Open decisions
 
