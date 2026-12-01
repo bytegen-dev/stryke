@@ -307,6 +307,9 @@ export function PaperPanel() {
         icon={FlaskConical}
         action={
           <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setSearching(true)} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+              <Search className="size-4 text-primary" aria-hidden /> <span className="hidden sm:inline">Search for tokens to trade</span><span className="sm:hidden">Search</span>
+            </button>
             {/* Positions or history: the same section shows either. */}
             <div role="tablist" aria-label="Positions or history" className="flex items-center border border-border">
               {(["positions", "history"] as const).map((v) => (
@@ -315,9 +318,6 @@ export function PaperPanel() {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => setSearching(true)} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-              <Search className="size-4 text-primary" aria-hidden /> <span className="hidden sm:inline">Search for tokens to trade</span><span className="sm:hidden">Search</span>
-            </button>
           </div>
         }
       >
