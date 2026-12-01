@@ -88,6 +88,9 @@ function loadLogo(src: string | null): Promise<HTMLImageElement | null> {
   });
 }
 
+/** A token picture's address as the page may draw it: one from another site goes through this site (/api/img), so the canvas is not tainted and the card can be saved. */
+export const tokenImageSrc = (src: string | null): string | null => (src && /^https?:\/\//i.test(src) ? `/api/img?u=${encodeURIComponent(src)}` : src);
+
 /** The card's own colours: it looks the same whatever theme the person uses, so a shared picture is always the same. */
 const INK = { bg: "#03090b", edge: "#25414a", text: "#f3f8f8", muted: "#8ea4ad", gain: "#39d6a3", loss: "#fb7185", teal: "#69aac1" };
 
@@ -99,7 +102,17 @@ export interface PnlCardOptions {
   background?: string | null;
   /** How an amount is written (the currency the person chose). */
   format?: (amount: number, unit: string) => string;
+  /** Show no amounts at all: only the percent and how long it was held. */
+  hideValues?: boolean;
+  /** What the big number is: the percent (with the amount under it) or the amount (with the percent under it). */
+  big?: "percent" | "amount";
 }
+
+/** What a trade made, in its coin: worth minus invested. Null when the amounts are not on the card. */
+export const netResult = (d: PnlCardData): number | null => (d.put !== null && d.worth !== null ? d.worth - d.put : null);
+
+/** An amount with its sign: +$5.14, \u2212$1.06. */
+export const signed = (n: number, text: string): string => `${n < 0 ? "\u2212" : "+"}${text}`;
 
 /** What the card is drawn over: a picture, or the current frame of a video or an animated picture. */
 export interface CardBackground {
@@ -125,7 +138,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
   } catch {
     /* the fallback font is used */
   }
-  const [logo, mark] = await Promise.all([loadLogo(d.logo), loadLogo("/replay-mark.svg")]);
+  const [logo, mark] = await Promise.all([loadLogo(tokenImageSrc(d.logo)), loadLogo("/replay-mark.svg")]);
   const paint = (bg?: CardBackground | null) => {
     const up = d.pct >= 0;
     const accent = up ? INK.gain : INK.loss;
@@ -235,29 +248,39 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
       ctx.fillText(d.name.slice(0, 34), pad + size + 28, ty + 78);
     }
 
-    // The gain, big.
+    // The big number: the percent or the amount, whichever the person chose (the amount only where amounts are shown), and the other under it as the first of the figures.
+    const f = o.format ?? ((n: number, u: string) => `${n.toFixed(2)} ${u}`);
+    const net = o.hideValues ? null : netResult(d);
+    const amountText = net === null ? null : signed(net, f(Math.abs(net), d.unit));
+    const bigIsAmount = o.big === "amount" && amountText !== null;
+    const bigText = bigIsAmount ? amountText : pctText(d.pct);
     ctx.fillStyle = accent;
-    ctx.font = `700 168px ${heading}`;
-    ctx.fillText(pctText(d.pct), pad - 4, 424);
+    let bigSize = 168;
+    ctx.font = `700 ${bigSize}px ${heading}`;
+    while (ctx.measureText(bigText).width > CARD_W - 2 * pad && bigSize > 70) {
+      bigSize -= 6;
+      ctx.font = `700 ${bigSize}px ${heading}`;
+    }
+    ctx.fillText(bigText, pad - 4, 424);
 
-    // What was put in, what it is worth or was sold for, and how long it was held.
-    const stats: [string, string][] = [];
-    if (d.put !== null && d.worth !== null) {
-      const f = o.format ?? ((n: number, u: string) => `${n.toFixed(2)} ${u}`);
-      stats.push(["Invested", f(d.put, d.unit)]);
-      stats.push([d.kind === "closed" ? "Sold for" : "Worth now", f(d.worth, d.unit)]);
+    // The figures: what the trade made (or, with the amount big, the percent), what was invested, what it is worth or was sold for, and how long it was held.
+    const stats: { label: string; value: string; tint?: boolean }[] = [];
+    if (net !== null && amountText !== null) {
+      stats.push(bigIsAmount ? { label: "Return", value: pctText(d.pct), tint: true } : { label: "P&L", value: amountText, tint: true });
+      stats.push({ label: "Invested", value: f(d.put!, d.unit) });
+      stats.push({ label: d.kind === "closed" ? "Sold for" : "Worth now", value: f(d.worth!, d.unit) });
     }
     const held = heldFor(d.openedAt, d.closedAt, now);
-    if (held) stats.push([d.kind === "closed" ? "Held for" : "Held", held]);
+    if (held) stats.push({ label: d.kind === "closed" ? "Held for" : "Held", value: held });
     let x = pad;
-    for (const [label, value] of stats) {
+    for (const { label, value, tint } of stats) {
       ctx.fillStyle = INK.muted;
       ctx.font = `400 24px ${body}`;
       ctx.fillText(label, x, 486);
-      ctx.fillStyle = INK.text;
+      ctx.fillStyle = tint ? accent : INK.text;
       ctx.font = `700 38px ${body}`;
       ctx.fillText(value, x, 532);
-      x += Math.max(ctx.measureText(value).width, ctx.measureText(label).width) + 64;
+      x += Math.max(ctx.measureText(value).width, ctx.measureText(label).width) + 56;
     }
 
     // The foot: where it is from.
