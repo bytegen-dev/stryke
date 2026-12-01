@@ -97,7 +97,7 @@ function Body({ wallets, initial }: { wallets: DepositWallet[]; initial?: string
         {wallets.length > 1 ? (
           <Popover open={menu} onOpenChange={setMenu}>
             <PopoverTrigger asChild>
-              <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label="Choose a wallet" className="flex h-14 w-full items-center justify-between gap-2 border border-input px-3 transition-colors hover:border-primary">
+              <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label="Choose a wallet" className="flex h-14 w-full items-center justify-between gap-2 border border-input bg-background/40 backdrop-blur-sm px-3 transition-colors hover:border-primary">
                 {row(chosen)}
                 <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", menu && "rotate-180")} aria-hidden />
               </button>
@@ -114,7 +114,7 @@ function Body({ wallets, initial }: { wallets: DepositWallet[]; initial?: string
             </PopoverContent>
           </Popover>
         ) : (
-          <div className="flex h-14 items-center border border-border px-3">{row(chosen)}</div>
+          <div className="flex h-14 items-center border border-border bg-background/40 backdrop-blur-sm px-3">{row(chosen)}</div>
         )}
       </div>
 
@@ -130,8 +130,8 @@ function Body({ wallets, initial }: { wallets: DepositWallet[]; initial?: string
         <p role="alert" className="text-center text-sm text-muted-foreground">The code couldn&apos;t be drawn. Copy the address instead.</p>
       )}
 
-      <button type="button" onClick={copy} className="flex min-h-12 w-full items-center justify-between gap-3 border border-input px-3 py-2 text-left transition-colors hover:border-primary">
-        <code className="min-w-0 break-all font-mono text-xs leading-relaxed">{chosen.address}</code>
+      <button type="button" onClick={copy} title={chosen.address} className="flex h-12 w-full items-center justify-between gap-3 border border-input bg-background/40 backdrop-blur-sm px-3 text-left transition-colors hover:border-primary">
+        <code className="min-w-0 truncate font-mono text-xs">{chosen.address.slice(0, 14)}…{chosen.address.slice(-10)}</code>
         <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
           {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Copied" : "Copy"}
         </span>
