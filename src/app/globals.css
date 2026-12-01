@@ -104,9 +104,9 @@
   --border: #1d2326;
   --input: #293135;
   --ring: #8f7dff;
-  --glow-a: rgba(61, 255, 189, 0.11);
+  --glow-a: rgba(61, 255, 189, 0.035);
   --glow-b: rgba(143, 125, 255, 0.16);
-  --hatch: rgba(143, 125, 255, 0.22);
+  --hatch: rgba(143, 125, 255, 0.12);
   --cta-glow: rgba(61, 255, 189, 0.6);
   --cta-ring: rgba(61, 255, 189, 0.2);
   --selection: rgba(143, 125, 255, 0.32);
