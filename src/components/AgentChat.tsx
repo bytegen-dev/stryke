@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
@@ -13,10 +13,12 @@ import { AgentLogo } from "@/components/AgentLogo";
 import { TypedAnswer } from "@/components/TypedAnswer";
 import { parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
 import { Modal } from "@/components/kit/Modal";
+import { ScrollRow } from "@/components/kit/ScrollRow";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { messageAgo, messageFull } from "@/lib/agent/messageTime.ts";
 import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, type Edge, type Rect, type Stored, type Viewport } from "@/lib/agent/windows.ts";
 import { motionReduced } from "@/lib/settings.ts";
 import { cn } from "@/lib/utils";
@@ -163,6 +165,12 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   const [away, setAway] = useState(false);
   // The message just copied (its place in the conversation), for the check mark that says so.
   const [copied, setCopied] = useState<number | null>(null);
+  // The relative time under each message is refreshed every 15 seconds.
+  const [tick, setTick] = useState(() => clock());
+  useEffect(() => {
+    const id = setInterval(() => setTick(clock()), 15_000);
+    return () => clearInterval(id);
+  }, []);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const lastAsk = useRef(0);
@@ -231,7 +239,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     const content = message.trim();
     if (!content || busy) return;
     const quote = replyTo ?? undefined;
-    const next: Turn[] = [...base, { role: "user", content, ...(quote ? { replyTo: quote } : {}) }];
+    const next: Turn[] = [...base, { role: "user", content, at: clock(), ...(quote ? { replyTo: quote } : {}) }];
     atEnd.current = true;
     onTurns(next);
     onText("");
@@ -302,14 +310,28 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
               )}
               {/* Under each message, a row that shows while the message is pointed at (or has focus; on a touch screen, which has no pointing, always): what it looked at to answer, and the way to reply to it or copy it. The row keeps its place when it is not shown, so nothing moves. */}
               {!t.failed && (
-                <div className={cn("flex items-center gap-3 px-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/msg:opacity-100 [@media(hover:none)]:opacity-100", t.role === "user" && "justify-end")}>
-                  {t.looked && t.looked.length > 0 && <p className="text-xs text-muted-foreground">Looked at your {[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}</p>}
-                  <button type="button" onClick={() => startReply(t)} aria-label={`Reply to this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
-                    <Reply className="size-3.5" aria-hidden /> Reply
-                  </button>
-                  <button type="button" onClick={() => void copy(i, t)} aria-label={`Copy this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
-                    {copied === i ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied === i ? "Copied" : "Copy"}
-                  </button>
+                <div className={cn("flex px-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/msg:opacity-100 [@media(hover:none)]:opacity-100", t.role === "user" && "justify-end")}>
+                  {/* One line, whatever the width: when it does not fit it scrolls sideways (a mouse resting near an edge scrolls it), and only the edge with more to see is faded. */}
+                  <ScrollRow hoverScroll label="About this message" className="w-fit max-w-full cursor-default gap-3">
+                  {t.looked && t.looked.length > 0 && (
+                    <Tip text={`Looked at your ${[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}`}>
+                      <button type="button" aria-label={`Looked at your ${[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}`} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
+                        <Info className="size-3.5" aria-hidden />
+                      </button>
+                    </Tip>
+                  )}
+                  {t.at !== undefined && t.at > 0 && (
+                    <Tip text={messageFull(t.at)}>
+                      <span tabIndex={0} className="whitespace-nowrap text-xs text-muted-foreground">{messageAgo(t.at, tick)}</span>
+                    </Tip>
+                  )}
+                    <button type="button" onClick={() => startReply(t)} aria-label={`Reply to this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                      <Reply className="size-3.5" aria-hidden /> Reply
+                    </button>
+                    <button type="button" onClick={() => void copy(i, t)} aria-label={`Copy this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                      {copied === i ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied === i ? "Copied" : "Copy"}
+                    </button>
+                  </ScrollRow>
                 </div>
               )}
             </div>
