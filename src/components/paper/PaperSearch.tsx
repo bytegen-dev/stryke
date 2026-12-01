@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { shortMint } from "@/lib/format.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
 import { isMint, type TokenHit } from "@/lib/tokens/search.ts";
+import { cn } from "@/lib/utils";
 
 /** A window to search for a token to practice on: a name, a ticker or a pasted address. Choosing one opens its paper trading page. */
 export function PaperSearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -71,10 +72,8 @@ function SearchBody({ onPick }: { onPick: () => void }) {
           className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
-      <div className="flex min-h-40 flex-col gap-2">
-        {q.length < 2 ? (
-          <p className="text-sm text-muted-foreground">Type a token&apos;s name or ticker, or paste its address. Choose one to open its paper trading page.</p>
-        ) : pasted ? (
+      <div className={cn("flex flex-col gap-2", q.length >= 2 && "min-h-40")}>
+        {q.length < 2 ? null : pasted ? (
           <button type="button" onClick={() => go(q)} className={row}>
             <TokenLogo logo={null} mint={q} size={28} /> Open {shortMint(q)}
           </button>
