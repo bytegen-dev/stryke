@@ -222,8 +222,8 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
           </p>
 
           <div className="flex items-center justify-between gap-3 border border-primary/30 bg-primary/5 p-3 text-sm">
-            <span className="flex items-center gap-2"><Check className="size-4 text-primary" aria-hidden /> Trading from paper account <strong className="font-mono">{shortMint(account.address)}</strong></span>
-            <span className="text-xs text-muted-foreground">Practice SOL</span>
+            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Check className="size-4 shrink-0 text-primary" aria-hidden /> Paper account <strong className="font-mono">{shortMint(account.address)}</strong></span>
+            <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">Practice SOL</span>
           </div>
 
           {side === "sell" && !chosen && (
