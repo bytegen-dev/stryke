@@ -1,0 +1,2695 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Single theme: `dark:` utilities only apply under a .dark ancestor, which this app never sets. */
+@custom-variant dark (&:is(.dark *));
+
+/* JetBrains Mono has no glyph for several currency signs (the naira, rupee, lira, ruble, won), so the browser picked a wide
+   system font and they looked oversized. These come from a plain sans face instead, sized to sit level with the digits. */
+@font-face {
+  font-family: "Replay Currency";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Segoe UI"), local("Roboto");
+  unicode-range: U+20A6, U+20A9, U+20AA, U+20AB, U+20B1, U+20B4, U+20B9, U+20BA, U+20BD, U+0E3F;
+  size-adjust: 76%;
+}
+
+@theme inline {
+  --font-sans: "Replay Currency", var(--font-data), ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-mono: "Replay Currency", var(--font-data), ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-heading: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+}
+
+/* Dark is the default theme. [data-theme="light"], [data-contrast="high"] and [data-motion="reduce"] on <html> (set from the
+   Settings dialog, and before first paint by a script in <head>) override the tokens below. */
+:root {
+  /* Deep teal-black ground, mint for action and gains, a cool blue-teal accent. Taken from stonkfun.xyz's palette. */
+  --background: #03090b;
+  --foreground: #f3f8f8;
+  --card: #071215;
+  --card-foreground: #f3f8f8;
+  --popover: #0a181c;
+  --popover-foreground: #f3f8f8;
+  --primary: #39d6a3;
+  --primary-foreground: #03090b;
+  --secondary: #0f1a1e;
+  --secondary-foreground: #f3f8f8;
+  --muted: #0f1a1e;
+  --muted-foreground: #8ea4ad;
+  --accent: #69aac1;
+  --accent-foreground: #03090b;
+  --destructive: #fb7185;
+  --border: #25414a;
+  --input: #2f4f58;
+  --ring: #69aac1;
+  --radius: 0px;
+  /* Colours for the backdrop and the glows, so each theme can tune them. */
+  --glow-a: rgba(57, 214, 163, 0.085);
+  --glow-b: rgba(105, 170, 193, 0.06);
+  --hatch: rgba(105, 170, 193, 0.16);
+  --cta-glow: rgba(57, 214, 163, 0.55);
+  --cta-ring: rgba(57, 214, 163, 0.18);
+  --selection: rgba(57, 214, 163, 0.28);
+  /* The game's gold (scores, coins) and red (crashes), tuned per theme so they stay readable. */
+  --game-gold: #f5c451;
+  --game-red: #fb7185;
+  /* The colour of the tunnel's walls, which also fills the bars beside the game on a screen of the wrong shape. */
+  --game-wall: #08161a;
+  color-scheme: dark;
+}
+
+:root[data-theme="black"] {
+  /* Black: a true black ground (a screen that is off, on an OLED one) with graphite surfaces, so the only light on the page is the content. Mint stays the colour of action,
+     brighter against the black, with an ultraviolet accent and a faint aurora of the two in the backdrop. */
+  --background: #000000;
+  --foreground: #f6f8f8;
+  --card: #050606;
+  --card-foreground: #f6f8f8;
+  --popover: #0a0c0d;
+  --popover-foreground: #f6f8f8;
+  --primary: #3dffbd;
+  --primary-foreground: #000000;
+  --secondary: #0b0d0e;
+  --secondary-foreground: #f6f8f8;
+  --muted: #0b0d0e;
+  --muted-foreground: #8b949a;
+  --accent: #8f7dff;
+  --accent-foreground: #000000;
+  --destructive: #ff5c7a;
+  --border: #1d2326;
+  --input: #293135;
+  --ring: #8f7dff;
+  --glow-a: rgba(61, 255, 189, 0.035);
+  --glow-b: rgba(143, 125, 255, 0.16);
+  --hatch: rgba(143, 125, 255, 0.12);
+  --cta-glow: rgba(61, 255, 189, 0.6);
+  --cta-ring: rgba(61, 255, 189, 0.2);
+  --selection: rgba(143, 125, 255, 0.32);
+  --game-wall: #040506;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --game-gold: #a16207;
+  --game-red: #e11d48;
+  --game-wall: #a9cdc5;
+  --background: #f2f7f7;
+  --foreground: #0b171b;
+  --card: #ffffff;
+  --card-foreground: #0b171b;
+  --popover: #ffffff;
+  --popover-foreground: #0b171b;
+  --primary: #0c8f69;
+  --primary-foreground: #ffffff;
+  --secondary: #e4eeee;
+  --secondary-foreground: #0b171b;
+  --muted: #e4eeee;
+  --muted-foreground: #4b636b;
+  --accent: #1d7893;
+  --accent-foreground: #ffffff;
+  --destructive: #c8203f;
+  --border: #c5d6d9;
+  --input: #b3c8cc;
+  --ring: #1d7893;
+  --glow-a: rgba(12, 143, 105, 0.075);
+  --glow-b: rgba(29, 120, 147, 0.05);
+  --hatch: rgba(29, 120, 147, 0.17);
+  --cta-glow: rgba(12, 143, 105, 0.45);
+  --cta-ring: rgba(12, 143, 105, 0.18);
+  --selection: rgba(12, 143, 105, 0.25);
+  color-scheme: light;
+}
+
+/* Before the script in <head> has set data-theme, a light system gets the light tokens from CSS alone, so the first paint is never dark. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --game-gold: #a16207;
+    --game-red: #e11d48;
+    --game-wall: #a9cdc5;
+    --background: #f2f7f7;
+    --foreground: #0b171b;
+    --card: #ffffff;
+    --card-foreground: #0b171b;
+    --popover: #ffffff;
+    --popover-foreground: #0b171b;
+    --primary: #0c8f69;
+    --primary-foreground: #ffffff;
+    --secondary: #e4eeee;
+    --secondary-foreground: #0b171b;
+    --muted: #e4eeee;
+    --muted-foreground: #4b636b;
+    --accent: #1d7893;
+    --accent-foreground: #ffffff;
+    --destructive: #c8203f;
+    --border: #c5d6d9;
+    --input: #b3c8cc;
+    --ring: #1d7893;
+    --glow-a: rgba(12, 143, 105, 0.075);
+    --glow-b: rgba(29, 120, 147, 0.05);
+    --hatch: rgba(29, 120, 147, 0.17);
+    --cta-glow: rgba(12, 143, 105, 0.45);
+    --cta-ring: rgba(12, 143, 105, 0.18);
+    --selection: rgba(12, 143, 105, 0.25);
+    color-scheme: light;
+  }
+  :root:not([data-theme]) .brand-on-dark {
+    display: none;
+  }
+  :root:not([data-theme]) .brand-on-light {
+    display: inline-block;
+  }
+}
+
+/* Accent colours: the data-accent on <html> (see settings.ts) swaps the brand's mint for another colour in buttons, highlights and glows. Mint, the default, is the tokens above. Before the
+   high contrast rules, so those still win in the light theme. */
+:root[data-accent="sky"] {
+  --primary: #4cc2ff;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(76, 194, 255, 0.085);
+  --cta-glow: rgba(76, 194, 255, 0.55);
+  --cta-ring: rgba(76, 194, 255, 0.18);
+  --selection: rgba(76, 194, 255, 0.28);
+}
+:root[data-theme="black"][data-accent="sky"] {
+  --glow-a: rgba(76, 194, 255, 0.035);
+}
+:root[data-theme="light"][data-accent="sky"] {
+  --primary: #0a7bbd;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(10, 123, 189, 0.075);
+  --cta-glow: rgba(10, 123, 189, 0.45);
+  --cta-ring: rgba(10, 123, 189, 0.18);
+  --selection: rgba(10, 123, 189, 0.25);
+}
+:root[data-accent="violet"] {
+  --primary: #a78bfa;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(167, 139, 250, 0.085);
+  --cta-glow: rgba(167, 139, 250, 0.55);
+  --cta-ring: rgba(167, 139, 250, 0.18);
+  --selection: rgba(167, 139, 250, 0.28);
+}
+:root[data-theme="black"][data-accent="violet"] {
+  --glow-a: rgba(167, 139, 250, 0.035);
+}
+:root[data-theme="light"][data-accent="violet"] {
+  --primary: #6d4fd6;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(109, 79, 214, 0.075);
+  --cta-glow: rgba(109, 79, 214, 0.45);
+  --cta-ring: rgba(109, 79, 214, 0.18);
+  --selection: rgba(109, 79, 214, 0.25);
+}
+:root[data-accent="pink"] {
+  --primary: #f472b6;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(244, 114, 182, 0.085);
+  --cta-glow: rgba(244, 114, 182, 0.55);
+  --cta-ring: rgba(244, 114, 182, 0.18);
+  --selection: rgba(244, 114, 182, 0.28);
+}
+:root[data-theme="black"][data-accent="pink"] {
+  --glow-a: rgba(244, 114, 182, 0.035);
+}
+:root[data-theme="light"][data-accent="pink"] {
+  --primary: #c2307f;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(194, 48, 127, 0.075);
+  --cta-glow: rgba(194, 48, 127, 0.45);
+  --cta-ring: rgba(194, 48, 127, 0.18);
+  --selection: rgba(194, 48, 127, 0.25);
+}
+:root[data-accent="amber"] {
+  --primary: #fbbf24;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(251, 191, 36, 0.085);
+  --cta-glow: rgba(251, 191, 36, 0.55);
+  --cta-ring: rgba(251, 191, 36, 0.18);
+  --selection: rgba(251, 191, 36, 0.28);
+}
+:root[data-theme="black"][data-accent="amber"] {
+  --glow-a: rgba(251, 191, 36, 0.035);
+}
+:root[data-theme="light"][data-accent="amber"] {
+  --primary: #a16207;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(161, 98, 7, 0.075);
+  --cta-glow: rgba(161, 98, 7, 0.45);
+  --cta-ring: rgba(161, 98, 7, 0.18);
+  --selection: rgba(161, 98, 7, 0.25);
+}
+:root[data-accent="ice"] {
+  --primary: #e6f1f5;
+  --primary-foreground: #03090b;
+  --glow-a: rgba(230, 241, 245, 0.085);
+  --cta-glow: rgba(230, 241, 245, 0.55);
+  --cta-ring: rgba(230, 241, 245, 0.18);
+  --selection: rgba(230, 241, 245, 0.28);
+}
+:root[data-theme="black"][data-accent="ice"] {
+  --glow-a: rgba(230, 241, 245, 0.035);
+}
+:root[data-theme="light"][data-accent="ice"] {
+  --primary: #1f2f36;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(31, 47, 54, 0.075);
+  --cta-glow: rgba(31, 47, 54, 0.45);
+  --cta-ring: rgba(31, 47, 54, 0.18);
+  --selection: rgba(31, 47, 54, 0.25);
+}
+
+/* High contrast: brighter text, stronger borders, a plain background and a thick focus ring. */
+:root[data-contrast="high"] {
+  --foreground: #ffffff;
+  --muted-foreground: #d6e3e6;
+  --border: #7fa4af;
+  --input: #9fc0c9;
+  --ring: #ffffff;
+  --destructive: #ff8fa0;
+}
+:root[data-theme="light"][data-contrast="high"] {
+  --foreground: #000000;
+  --muted-foreground: #1c2e34;
+  --primary: #00634a;
+  --border: #35545d;
+  --input: #2a444c;
+  --ring: #000000;
+  --destructive: #a0102c;
+}
+:root[data-contrast="high"] body::before,
+:root[data-contrast="high"] body::after {
+  display: none;
+}
+:root[data-contrast="high"] :focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Reduce animations: the same thing the system "reduce motion" setting does, switchable from Settings. */
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* The logo mark comes in a white-outline and a dark-outline version; show the one that suits the theme. */
+.brand-on-light {
+  display: none;
+}
+:root[data-theme="light"] .brand-on-dark {
+  display: none;
+}
+:root[data-theme="light"] .brand-on-light {
+  display: inline-block;
+}
+
+@keyframes mark-fill {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 1;
+  }
+  60% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  80% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+@keyframes spin-once {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The loading mark: the outline fills left to right, holds, then fades and starts over. */
+  .mark-loader-fill {
+    animation: mark-fill 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .animate-spin-once {
+    transform-origin: center;
+    animation: spin-once 1s ease-out 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Micro-animations. Each one answers something the person did (a result arriving, a press, a hover) and plays once.
+   Nothing loops. Reduced-motion users get none: the global rule above collapses every duration, and these sit inside
+   a no-preference query as well. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* No "to": it ends at the element's own opacity (the chart fill is only 10%). */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+/* A chart drawing in: it is uncovered from the left. */
+/* The Hot card's change of token: the new one is uncovered by a 45-degree edge sweeping left to right (the same slant as the cut corners), a bright line riding that edge,
+   the new rows rising in one after another, and the old one fading back under it. */
+@keyframes hot-in {
+  from {
+    clip-path: polygon(0 0, 0 0, -110px 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, calc(100% + 110px) 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes hot-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(-6px);
+    filter: blur(3px);
+  }
+}
+@keyframes hot-row {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes hot-scan {
+  from {
+    left: -120px;
+    opacity: 1;
+  }
+  to {
+    left: calc(100% - 9px);
+    opacity: 0;
+  }
+}
+@keyframes reveal-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* A result lands: the blocks rise in one after another. */
+  .reveal {
+    animation: rise 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .reveal-stack > * {
+    animation: rise 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .reveal-stack > :nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .reveal-stack > :nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .reveal-stack > :nth-child(4) {
+    animation-delay: 0.21s;
+  }
+  .reveal-stack > :nth-child(n + 5) {
+    animation-delay: 0.28s;
+  }
+  /* Chart: the main line draws itself left to right, the fill and the end labels fade up behind it. */
+  .draw-line {
+    stroke-dasharray: 1;
+    animation: draw 0.9s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+  }
+  /* The accent bar beside a result sentence grows from a sliver to full height, then the text rolls in. */
+  .accent-grow {
+    transform-origin: top;
+    animation: accent-grow 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes accent-grow {
+    from {
+      transform: scaleY(0.06);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  .fade-late {
+    animation: fade 0.7s ease-out 0.5s both;
+  }
+  /* Entrance for a page: each child rises in turn. Nest it (form, then its rows) and offset the inner one with --stagger-base. */
+  .stagger-in > * {
+    animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--stagger-base, 0ms);
+  }
+  /* The animated rows each form their own layer, so a dropdown in an earlier row would sit under the next row. Lift the row being used. */
+  .stagger-in > *:focus-within {
+    position: relative;
+    z-index: 30;
+  }
+  .stagger-in > :nth-child(2) {
+    animation-delay: calc(var(--stagger-base, 0ms) + 60ms);
+  }
+  .stagger-in > :nth-child(3) {
+    animation-delay: calc(var(--stagger-base, 0ms) + 120ms);
+  }
+  .stagger-in > :nth-child(4) {
+    animation-delay: calc(var(--stagger-base, 0ms) + 180ms);
+  }
+  .stagger-in > :nth-child(5) {
+    animation-delay: calc(var(--stagger-base, 0ms) + 240ms);
+  }
+  .stagger-in > :nth-child(6) {
+    animation-delay: calc(var(--stagger-base, 0ms) + 300ms);
+  }
+  .stagger-in > :nth-child(7) {
+    animation-delay: calc(var(--stagger-base, 0ms) + 360ms);
+  }
+  .stagger-in > :nth-child(n + 8) {
+    animation-delay: calc(var(--stagger-base, 0ms) + 420ms);
+  }
+  .pop-in {
+    animation: pop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  /* Controls feel pressed and lit. */
+  button:not(:disabled),
+  a {
+    transition-property: color, background-color, border-color, box-shadow, scale, translate;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-out;
+  }
+  button:not(:disabled):active {
+    scale: 0.97;
+  }
+  /* A bar that runs edge to edge (a section header, "Load more": class no-press) is not pressed in: scaling it would pull its hover background away from the edges. */
+  button.no-press:not(:disabled):active {
+    scale: none;
+  }
+  /* The main buttons: on hover a streak of light sweeps across, the icon nudges, and a glow eases in. */
+  .form-cta {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition-duration: 0.25s;
+  }
+  .form-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.38) 50%, transparent 65%);
+    transform: translateX(-130%);
+  }
+  .form-cta:not(:disabled):hover {
+    box-shadow: 0 0 0 4px var(--cta-ring), 0 6px 22px -6px var(--cta-glow);
+  }
+  /* The main buttons are cut at the top right and bottom left, like the cards. A clip-path would also clip the hover glow, so
+     a cut button brightens instead. */
+  .cut-both {
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .form-cta.cut-both:not(:disabled):hover {
+    box-shadow: none;
+    filter: brightness(1.08);
+  }
+  /* The tab selector: the first tab is cut at the bottom left and the last at the top right. No clip-path: the corner square is
+     painted half in the card's colour (hiding the tab's own corner) with a 1px diagonal exactly on the cut, so the line sits on the
+     edge instead of being clipped. The diagonal matches the tab's border, or its fill when selected. */
+  .cut-tab-first,
+  .cut-tab-last {
+    position: relative;
+    --tab-line: var(--border);
+  }
+  .cut-tab-first[data-state="on"],
+  .cut-tab-last[data-state="on"] {
+    --tab-line: var(--primary);
+  }
+  .cut-tab-first::after,
+  .cut-tab-last::after {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+  }
+  .cut-tab-first::after {
+    bottom: -1px;
+    left: -1px;
+    background: linear-gradient(to top right, var(--card) calc(50% - 0.6px), var(--tab-line) calc(50% - 0.6px), var(--tab-line) calc(50% + 0.6px), transparent calc(50% + 0.6px));
+  }
+  .cut-tab-last::after {
+    top: -1px;
+    right: -1px;
+    background: linear-gradient(to top right, transparent calc(50% - 0.6px), var(--tab-line) calc(50% - 0.6px), var(--tab-line) calc(50% + 0.6px), var(--card) calc(50% + 0.6px));
+  }
+  .form-cta:not(:disabled):hover::after {
+    animation: sweep 0.75s cubic-bezier(0.3, 0.6, 0.2, 1);
+  }
+  .form-cta:not(:disabled):hover svg:not(.animate-spin):not(.mark-loader) {
+    animation: nudge 0.5s ease-out;
+  }
+}
+@keyframes sweep {
+  to {
+    transform: translateX(130%);
+  }
+}
+
+/* ---- Entrances on the landing page ---------------------------------------------------------------------------------------
+   One choreography, not one effect on everything. Motion starts fast and settles slowly (an exponential ease-out, the way a
+   real object coming to rest behaves), distances are short, and opacity finishes well before position does, so things look
+   like they arrive and then settle. The hero reads in order: the headline's words come up out of their mask 75ms apart, the
+   mint line, the paragraph and the buttons follow, and the card slides in last and from further away, with its contents
+   arriving after it lands and its chart drawing only once everything is in place. Sections below wait until they are scrolled
+   to. --i orders the parts, --base sets when a group starts, --d (ms) staggers a row of cards. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The scan's progress bar: the track draws itself in from the left, and while the length of the work is not known a short bar runs along it. */
+@keyframes progress-track {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.progress-track {
+  transform-origin: left;
+  animation: progress-track 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.progress-sweep {
+  animation: progress-sweep 1.5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+@keyframes lift {
+  from {
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes card-in {
+  from {
+    transform: translate3d(40px, 30px, 0) scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes word-rise {
+  from {
+    transform: translate3d(0, 112%, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+.enter-up {
+  animation:
+    fade-in 0.7s cubic-bezier(0.25, 0.1, 0.25, 1) both,
+    lift 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--base, 300ms) + var(--i, 0) * 85ms);
+}
+/* A toast leaving: it jumps up and swells a little, then drops away and runs down below the bottom of the screen. */
+@keyframes toast-out {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  28% {
+    transform: translate3d(0, -18px, 0) scale(1.07);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.4);
+  }
+  100% {
+    transform: translate3d(0, 140px, 0) scale(0.92);
+  }
+}
+.toast-out {
+  animation: toast-out 0.8s both;
+}
+.enter-card {
+  animation:
+    fade-in 0.8s cubic-bezier(0.25, 0.1, 0.25, 1) both,
+    card-in 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 350ms;
+}
+/* Each word sits in its own clipped box and rises from below it. The little padding keeps descenders (g, y, p) from being cut. */
+.word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.word-rise {
+  display: inline-block;
+  animation: word-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--w, 0) * 75ms + 100ms);
+}
+/* The caret that types the headline's last word: a thin bar in the brand colour, there while letters come and go. It takes no room
+   when idle (it is not removed, so the full stop does not jump). */
+.type-caret {
+  display: inline-block;
+  position: absolute; /* out of the line, so the full stop sits right after the word whether or not the caret is showing */
+  width: 0.07em;
+  height: 0.82em;
+  margin-left: 0.02em;
+  vertical-align: -0.06em;
+  background: var(--primary);
+  animation: caret-blink 0.9s steps(1, end) infinite;
+}
+/* "money" coming back: the same failing bulb as the big 4, played once and shorter, ending lit normally. */
+.word-flicker {
+  animation:
+    word-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) both,
+    word-bulb 1.7s steps(1, end) 1;
+  animation-delay: calc(var(--w, 0) * 75ms + 100ms), 0s;
+}
+@keyframes word-bulb {
+  0% { filter: brightness(2.6) drop-shadow(0 0 12px var(--primary)); }
+  8% { filter: brightness(0.5); }
+  18% { filter: brightness(2.2) drop-shadow(0 0 9px var(--primary)); }
+  24% { filter: brightness(0.55); }
+  32% { filter: brightness(1.9) drop-shadow(0 0 7px var(--primary)); }
+  38% { filter: none; }
+  52% { filter: brightness(1.7) drop-shadow(0 0 6px var(--primary)); }
+  56% { filter: brightness(0.7); }
+  72% { filter: brightness(1.4) drop-shadow(0 0 4px var(--primary)); }
+  77% { filter: none; }
+  100% { filter: none; }
+}
+/* One letter of the headline's rolling word drawn twice as wide: scaled sideways from its left edge, with room made for the extra half
+   (about one more letter) so the letters after it do not overlap. */
+.stretch-letter {
+  display: inline-block;
+  transform: scaleX(2);
+  transform-origin: 0 50%;
+  margin-right: 0.57em;
+}
+.type-caret-idle {
+  opacity: 0;
+  animation: none;
+}
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+/* Before the page's scripts have run: the parts from --from on (set on <html> by the inline script at the foot of the landing page) are hidden,
+   so they do not flash on screen first. The clamp turns "is this part's number below --from" into 1 (shown) or 0 (hidden). Parts with no number
+   (the FAQ rows) count as far below. */
+html.reveal-pre [data-reveal-on-scroll] {
+  opacity: clamp(0, calc((var(--from) - var(--n, 9999)) * 1000), 1);
+  transform: translate3d(0, calc((1 - clamp(0, calc((var(--from) - var(--n, 9999)) * 1000), 1)) * 22px), 0);
+}
+.reveal-armed [data-reveal="hidden"] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+}
+.reveal-armed [data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.75s cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--d, 0) * 1ms);
+}
+/* ---- The full-width band behind the landing page's demo. ---------------------------------------------------------------------
+   The page's own backdrop is slanted lines, so the band uses something else: a grid of fine dots, like chart paper. A soft band of light sweeps slowly across, lighting the dots it passes (the same dots, drawn
+   brighter and shown through a moving mask, so they stay exactly on the grid). The edges of the dots fade out so the band has no
+   visible box. */
+.band-surface {
+  background: color-mix(in srgb, var(--card) 62%, transparent);
+}
+.band-dots,
+.band-dots-lit,
+.band-dots-spot {
+  inset: 0;
+  background-size: 24px 24px;
+  background-position: 12px 12px;
+}
+.band-dots {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 1.1px, transparent 1.7px);
+  /* The second mask layer dims the dots behind the heading and its line of text, so the words read cleanly. */
+  -webkit-mask-image: radial-gradient(80% 100% at 50% 50%, #000 30%, transparent 100%), radial-gradient(ellipse 80% 36% at 32% 15%, rgb(0 0 0 / 0.12) 40%, #000 100%);
+  mask-image: radial-gradient(80% 100% at 50% 50%, #000 30%, transparent 100%), radial-gradient(ellipse 80% 36% at 32% 15%, rgb(0 0 0 / 0.12) 40%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.band-dots-lit {
+  background-image: radial-gradient(circle, var(--primary) 1.3px, transparent 1.9px);
+  -webkit-mask-image: linear-gradient(105deg, transparent 38%, #000 50%, transparent 62%), radial-gradient(ellipse 80% 36% at 32% 15%, rgb(0 0 0 / 0.12) 40%, #000 100%);
+  mask-image: linear-gradient(105deg, transparent 38%, #000 50%, transparent 62%), radial-gradient(ellipse 80% 36% at 32% 15%, rgb(0 0 0 / 0.12) 40%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-size: 320% 100%, 100% 100%;
+  mask-size: 320% 100%, 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: band-sweep 9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+/* While a mouse is over the band: a pool of light on the same dots, centred on --sx / --sy (set by BandDots). The sweep fades out
+   as this fades in. It keeps the dimmed patch behind the heading too. */
+.band-dots-lit,
+.band-dots-spot {
+  transition: opacity 0.6s ease;
+}
+.band-dots-spot {
+  opacity: 0;
+  background-image: radial-gradient(circle, var(--primary) 1.5px, transparent 2.1px);
+  -webkit-mask-image: radial-gradient(circle 260px at var(--sx, 50%) var(--sy, 50%), #000 0%, rgb(0 0 0 / 0.55) 42%, transparent 100%), radial-gradient(ellipse 80% 36% at 32% 15%, rgb(0 0 0 / 0.12) 40%, #000 100%);
+  mask-image: radial-gradient(circle 260px at var(--sx, 50%) var(--sy, 50%), #000 0%, rgb(0 0 0 / 0.55) 42%, transparent 100%), radial-gradient(ellipse 80% 36% at 32% 15%, rgb(0 0 0 / 0.12) 40%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+@keyframes band-sweep {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  to {
+    -webkit-mask-position: 0% 0;
+    mask-position: 0% 0;
+  }
+}
+html[data-motion="reduce"] .band-dots-lit {
+  animation: none;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .band-dots-lit {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* ---- The small pictures in the "how it works" cards. All loop on a 6 second beat and are fully drawn when still. ------------- */
+@keyframes step-type {
+  0%,
+  8% {
+    width: 0;
+  }
+  45%,
+  88% {
+    width: 7ch;
+  }
+  96%,
+  100% {
+    width: 0;
+  }
+}
+@keyframes step-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes step-chip {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  55%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes step-seg {
+  0%,
+  40% {
+    transform: translateX(0);
+  }
+  52%,
+  92% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes step-label-a {
+  0%,
+  40% {
+    color: var(--primary-foreground);
+  }
+  52%,
+  92% {
+    color: var(--muted-foreground);
+  }
+  100% {
+    color: var(--primary-foreground);
+  }
+}
+@keyframes step-label-b {
+  0%,
+  40% {
+    color: var(--muted-foreground);
+  }
+  52%,
+  92% {
+    color: var(--primary-foreground);
+  }
+  100% {
+    color: var(--muted-foreground);
+  }
+}
+@keyframes step-bar {
+  0%,
+  44% {
+    opacity: 0.12;
+    transform: scaleY(0.6);
+  }
+  58%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0.12;
+    transform: scaleY(0.6);
+  }
+}
+@keyframes step-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  55%,
+  90% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes step-tag {
+  0%,
+  50% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.9);
+  }
+  62%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.9);
+  }
+}
+.step-type {
+  display: inline-block;
+  width: 7ch;
+  animation: step-type 6s steps(7, end) infinite;
+}
+.step-caret {
+  animation: step-caret 0.9s steps(1) infinite;
+}
+.step-chip {
+  animation: step-chip 6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.step-seg {
+  animation: step-seg 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.step-label-a {
+  animation: step-label-a 6s linear infinite;
+}
+.step-label-b {
+  animation: step-label-b 6s linear infinite;
+}
+.step-bar {
+  transform-origin: bottom;
+  animation: step-bar 6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.step-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: step-draw 6s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+.step-tag {
+  animation: step-tag 6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+/* Reduced motion: each picture stands finished. */
+html[data-motion="reduce"] .step-type,
+html[data-motion="reduce"] .step-caret,
+html[data-motion="reduce"] .step-chip,
+html[data-motion="reduce"] .step-seg,
+html[data-motion="reduce"] .step-label-a,
+html[data-motion="reduce"] .step-label-b,
+html[data-motion="reduce"] .step-bar,
+html[data-motion="reduce"] .step-draw,
+html[data-motion="reduce"] .step-tag {
+  animation: none !important;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-type,
+  .step-caret,
+  .step-chip,
+  .step-seg,
+  .step-label-a,
+  .step-label-b,
+  .step-bar,
+  .step-draw,
+  .step-tag {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---- The pictures in the "four ways" cards. Each rests in its finished state and loops on its own beat. ---------------------- */
+@keyframes fx-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  55%,
+  90% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fx-draw-fall {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  80%,
+  92% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fx-area {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  62%,
+  90% {
+    opacity: 0.12;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fx-pop {
+  0%,
+  56% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.92);
+  }
+  66%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.92);
+  }
+}
+@keyframes fx-scan {
+  0% {
+    left: 4%;
+    opacity: 1;
+  }
+  85% {
+    left: 96%;
+    opacity: 1;
+  }
+  100% {
+    left: 96%;
+    opacity: 0;
+  }
+}
+@keyframes fx-flag-1 {
+  0%,
+  13% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  18%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fx-flag-2 {
+  0%,
+  39% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  44%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fx-flag-3 {
+  0%,
+  65% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  70%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fx-liq {
+  0%,
+  58% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  64%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fx-line {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  6%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.fx-draw {
+  stroke-dasharray: 1;
+  animation: fx-draw 7s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+.fx-draw-fall {
+  stroke-dasharray: 1;
+  animation: fx-draw-fall 6.5s linear infinite;
+}
+.fx-area {
+  animation: fx-area 7s ease-out infinite;
+}
+.fx-pop {
+  animation: fx-pop 7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.fx-scan {
+  animation: fx-scan 8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.fx-flag-1 {
+  animation: fx-flag-1 8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.fx-flag-2 {
+  animation: fx-flag-2 8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.fx-flag-3 {
+  animation: fx-flag-3 8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.fx-liq {
+  animation: fx-liq 6.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.fx-line {
+  animation: fx-line 9s cubic-bezier(0.16, 1, 0.3, 1) infinite both;
+}
+html[data-motion="reduce"] :is(.fx-draw, .fx-draw-fall, .fx-area, .fx-pop, .fx-scan, .fx-flag-1, .fx-flag-2, .fx-flag-3, .fx-liq, .fx-line) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.fx-draw, .fx-draw-fall, .fx-area, .fx-pop, .fx-scan, .fx-flag-1, .fx-flag-2, .fx-flag-3, .fx-liq, .fx-line) {
+    animation: none !important;
+  }
+}
+
+/* Reduced motion: everything is simply there. */
+html[data-motion="reduce"] .enter-up,
+html[data-motion="reduce"] .toast-out,
+html[data-motion="reduce"] .progress-track,
+html[data-motion="reduce"] .progress-sweep,
+html[data-motion="reduce"] .enter-card,
+html[data-motion="reduce"] .word-rise {
+  animation: none !important;
+}
+html[data-motion="reduce"] [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-track,
+  .progress-sweep,
+  .enter-up,
+  .toast-out,
+  .enter-card,
+  .word-rise {
+    animation: none !important;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+@keyframes hatch-flow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(13px, 13px, 0);
+  }
+}
+/* The glows wander on two slow, unrelated rhythms (23 seconds across, 17 up and down), so the path they trace never repeats in
+   any way you would notice. The two offsets are registered properties so each can be animated on its own. */
+@property --gx {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --gy {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --ang {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes ring-turn {
+  to {
+    --ang: 360deg;
+  }
+}
+@keyframes glow-x {
+  from {
+    --gx: -3%;
+  }
+  to {
+    --gx: 3%;
+  }
+}
+@keyframes glow-y {
+  from {
+    --gy: 3%;
+  }
+  to {
+    --gy: -3%;
+  }
+}
+/* The button streaks: the light band crosses from right to left across the fill (cut buttons keep a colour layer beneath it). */
+@keyframes streak {
+  from {
+    background-position: 135% 0, 0 0;
+  }
+  to {
+    background-position: -35% 0, 0 0;
+  }
+}
+@keyframes streak-plain {
+  from {
+    background-position: 135% 0;
+  }
+  to {
+    background-position: -35% 0;
+  }
+}
+/* People who ask for less motion (in the app's settings or in their system) get everything standing still. */
+html[data-motion="reduce"] .pulse-ring::before,
+html[data-motion="reduce"] .pulse-hover:hover::before,
+html[data-motion="reduce"] body::before,
+html[data-motion="reduce"] body::after,
+html[data-motion="reduce"] [data-slot="button"]::after,
+html[data-motion="reduce"] [data-slot="button"] {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring::before,
+  .pulse-hover:hover::before,
+  body::before,
+  body::after,
+  [data-slot="button"]::after,
+  [data-slot="button"] {
+    animation: none !important;
+  }
+}
+@keyframes nudge {
+  30% {
+    transform: translateY(-2px) rotate(-8deg);
+  }
+  60% {
+    transform: translateY(0) rotate(5deg);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* Scrollbars in the app's own colours, square like the rest of the interface. The thumb is a muted mint that lights up on hover
+     and press, and sits inside the track with a little room around it. Browsers that only know the standard properties
+     (Firefox, older Safari) get a thin bar in the same two colours; the rest use the finer-grained pieces below. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--primary) 38%, var(--border)) transparent;
+  }
+  @supports selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--background);
+      border-left: 1px solid var(--border);
+    }
+    /* The thumb is outlined like the rest of the interface (inputs, cards): a 1px line in muted mint around a light mint tint. The
+       two transparent pixels around it are room inside the track, so the outline is a drawn edge and not the track's own. */
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--primary) 16%, transparent);
+      background-clip: padding-box;
+      border: 2px solid transparent;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 52%, var(--border));
+      min-height: 48px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--primary) 30%, transparent);
+      background-clip: padding-box;
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    ::-webkit-scrollbar-thumb:active {
+      background: color-mix(in srgb, var(--primary) 55%, transparent);
+      background-clip: padding-box;
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    ::-webkit-scrollbar-corner {
+      background: var(--background);
+    }
+  }
+  html {
+    @apply font-sans text-sm;
+    background: var(--background);
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+  }
+  /* The page backdrop: soft mint and teal light from two corners, with faint 45-degree hatch lines fading down from the top
+     (the same slant as the cut corners and the logo). Both layers are fixed, so the page scrolls over them. --p (0 at the top
+     of the page, 1 at the bottom, eased by BackgroundMotion) moves them only a little: the glows drift a few tens of percent,
+     the lines slide a short way and their fades travel with them. Without --p, or with reduced motion, it sits still. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -6%;
+    z-index: 0;
+    pointer-events: none;
+    transform: translate3d(var(--gx), var(--gy), 0);
+    animation:
+      glow-x 23s ease-in-out infinite alternate,
+      glow-y 17s ease-in-out infinite alternate;
+    will-change: transform;
+    background-image:
+      radial-gradient(60% 50% at calc(92% - var(--p, 0) * 22%) calc(-6% + var(--p, 0) * 16%), var(--glow-a), transparent 70%),
+      radial-gradient(50% 40% at calc(0% + var(--p, 0) * 24%) calc(104% - var(--p, 0) * 18%), var(--glow-b), transparent 70%);
+  }
+  /* The lines also flow on their own, toward the bottom right, and never seem to restart. The line spacing is 18.385px along the
+     slant, which is exactly 26px across the screen (13px right and 13px down), so each turn of the animation slides the layer a
+     whole number of pixels onto an identical picture: there is no pop, no change in sharpness and no seam where it loops.
+     Moving the layer, not repainting it, keeps this cheap. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: -26px;
+    z-index: 0;
+    pointer-events: none;
+    animation: hatch-flow 3.6s linear infinite;
+    will-change: transform;
+    opacity: calc(1 - var(--hatch-gone, 0));
+    background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 18.385px);
+    background-position: calc(var(--p, 0) * 60px) calc(var(--p, 0) * -60px);
+    /* Fades out toward the bottom and into the top-left corner (the two masks are intersected); both fades shift a little with --p. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent calc(var(--hatch-fade, 50%) + var(--p, 0) * 8%)), radial-gradient(95% 95% at calc(var(--p, 0) * 14%) calc(var(--p, 0) * 10%), transparent 14%, #000 92%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, #000 0%, transparent calc(var(--hatch-fade, 50%) + var(--p, 0) * 8%)), radial-gradient(95% 95% at calc(var(--p, 0) * 14%) calc(var(--p, 0) * 10%), transparent 14%, #000 92%);
+    mask-composite: intersect;
+  }
+  /* On a wide screen the lines are quieter than on a phone: fainter, and fading out sooner down the page, so they stay a texture up at the
+     top instead of hatching the whole width. Phones keep the fuller version, where there is less else to look at. */
+  @media (min-width: 1024px) {
+    body::after {
+      --hatch-fade: 42%;
+      opacity: calc(0.85 * (1 - var(--hatch-gone, 0)));
+    }
+  }
+  /* The display face is for things you read as labels or press: headings, the nav, buttons and tab switches. Data stays in the mono. */
+  h1,
+  h2,
+  h3,
+  h4,
+  nav a,
+  button:not([role="combobox"]) {
+    font-family: var(--font-heading);
+  }
+  /* Anything you can press shows a pointing hand (Tailwind's reset sets buttons back to the arrow). */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="combobox"],
+  [role="radio"],
+  [role="option"],
+  [role="tab"],
+  a[href],
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  /* Selected text: a soft mint tint, text colour unchanged, so it reads as a highlight and not a solid block. */
+  ::selection {
+    background: var(--selection);
+    color: inherit;
+  }
+}
+
+@layer utilities {
+  /* Rubber-band scrolling (iOS, trackpads) pulls the page past its ends and shows what is behind it. These extend the header
+     and footer backgrounds into that area, so the bounce looks like more of the same bar and not a mismatched strip.
+     (The footer uses a box-shadow because, unlike a real element, it adds no scrollable space.) */
+  /* The header's frosted bar is drawn on a layer behind its content, not on the header itself, and the stretch above it for the
+     bounce is a second plain layer, not a giant box-shadow. Putting the blur and a huge shadow on the element that also holds the
+     logo and buttons made iOS blur the header's own content when the site runs as an installed app. */
+  .header-bar {
+    isolation: isolate;
+  }
+  .header-bar::before,
+  .header-bar::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--background) 80%, transparent);
+  }
+  .header-bar::before {
+    inset: 0;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .header-bar::after {
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 50vh;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .header-bar::before,
+    .header-bar::after {
+      background: var(--background);
+    }
+  }
+  .overscroll-bottom {
+    box-shadow: 0 50vh 0 50vh var(--background);
+  }
+  /* A box with its top-right and bottom-left corners cut at 45 degrees (cards and the Subscribe button). The fill and the
+     1px edge are drawn on two layers behind the content, not with clip-path on the element itself, so dropdowns can still
+     hang out past a card's edge. --edge and --fill are the two layer colours. */
+  .cut-card,
+  .cut-btn,
+  .cut-dialog {
+    --edge: var(--border);
+    --fill: var(--card);
+    --cut-in: calc(var(--cut) - 0.59px); /* the inner layer's cut, so the edge stays 1px thick along the diagonals */
+    isolation: isolate;
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  .cut-card,
+  .cut-btn {
+    position: relative;
+  }
+  .cut-card {
+    --cut: 18px;
+  }
+  /* A dialog is already fixed in place, so it keeps its own position; the corners are cut the same way as a card's. */
+  .cut-dialog {
+    --cut: 18px;
+  }
+  .cut-btn {
+    --cut: 11px;
+    --edge: var(--primary);
+    --fill: var(--background);
+  }
+  .cut-btn:not(:disabled):hover {
+    --fill: color-mix(in srgb, var(--primary) 16%, var(--background));
+  }
+  /* The main call to action: filled with the brand colour instead of outlined. */
+  .cut-btn.cut-btn-solid {
+    --fill: var(--primary);
+    color: var(--primary-foreground);
+    --cut: 14px;
+  }
+  .cut-btn.cut-btn-solid:not(:disabled):hover {
+    --fill: color-mix(in srgb, var(--primary) 86%, var(--background));
+  }
+  /* The action that cannot be undone (stopping a watch, see WatchCard): filled with the danger colour instead of the brand colour. */
+  .cut-btn.cut-btn-danger {
+    --edge: var(--destructive);
+    --fill: var(--destructive);
+    --shine: rgb(255 255 255 / 0.4);
+    --btn-glow: var(--destructive);
+    color: var(--background);
+    --cut: 14px;
+  }
+  .cut-btn.cut-btn-danger:not(:disabled):hover {
+    --fill: color-mix(in srgb, var(--destructive) 86%, var(--background));
+  }
+  .cut-card::before,
+  .cut-card::after,
+  .cut-dialog::before,
+  .cut-dialog::after,
+  .cut-btn::before,
+  .cut-btn::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .cut-card::before,
+  .cut-dialog::before,
+  .cut-btn::before {
+    inset: -1px;
+    background: var(--edge);
+    clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  }
+  .cut-card::after,
+  .cut-dialog::after,
+  .cut-btn::after {
+    inset: 0;
+    background: var(--fill);
+    clip-path: polygon(0 0, calc(100% - var(--cut-in)) 0, 100% var(--cut-in), 100% 100%, var(--cut-in) 100%, 0 calc(100% - var(--cut-in)));
+  }
+
+  /* A pulse of light that circles a card's border, comet style: a bright head and a fading tail follow the card's cut outline.
+     It is drawn on the card's edge layer, so it takes the slanted corners with it. --ang is registered so the angle can animate. */
+  .cut-card.pulse-ring::before,
+  .cut-dialog.pulse-ring::before,
+  .cut-card.pulse-hover:hover::before {
+    background:
+      conic-gradient(from var(--ang), transparent 0deg 190deg, color-mix(in srgb, var(--pulse, var(--primary)) 30%, transparent) 250deg, color-mix(in srgb, var(--pulse, var(--primary)) 78%, transparent) 322deg, color-mix(in srgb, var(--pulse, var(--primary)) 55%, white) 356deg, transparent 360deg),
+      var(--edge);
+    animation: ring-turn 6s linear infinite;
+  }
+  /* .pulse-hover cards start the same light when the pointer is over them, a little faster, and let it go when it leaves. A card can set --pulse-speed to turn it slower or faster. */
+  .cut-card.pulse-hover:hover::before {
+    animation-duration: var(--pulse-speed, 2.6s);
+  }
+
+  /* A hard shadow: an unblurred copy of the card's own outline, set down and to the left. drop-shadow follows what is drawn,
+     so the slanted corners come with it. On hover the card moves toward its shadow (and the shadow's offset shrinks by the same
+     amount, so the shadow itself stays put), which reads as the card being pressed down. */
+  .shadow-hard {
+    --shadow-c: color-mix(in srgb, var(--primary) 52%, var(--card));
+    --shadow-d: 9px;
+    filter: drop-shadow(calc(var(--shadow-d) * -1) var(--shadow-d) 0 var(--shadow-c));
+    transition:
+      filter 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+      translate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .shadow-hard:hover {
+    --shadow-d: 4px;
+    translate: -5px 5px;
+  }
+  /* On a phone the cards fill the width, so the shadow is smaller: it sits closer and never crowds the screen's edge. */
+  @media (max-width: 639.98px) {
+    .shadow-hard {
+      --shadow-d: 5px;
+    }
+    .shadow-hard:hover {
+      --shadow-d: 2px;
+      translate: -3px 3px;
+    }
+  }
+  /* Hover on the cut buttons: a slanted streak of light crosses the fill (inside the cut shape, since it is part of the fill
+     layer), the button rises a pixel, and a glow in the brand colour follows its outline. --shine is the streak's colour. */
+  .cut-btn,
+  .cut-tr {
+    --shine: color-mix(in srgb, var(--primary) 34%, transparent);
+    --btn-glow: var(--primary);
+  }
+  .cut-btn.cut-btn-solid,
+  .cut-tr.cut-primary {
+    --shine: rgb(255 255 255 / 0.4);
+  }
+  .cut-btn::after,
+  .cut-tr::after {
+    background:
+      linear-gradient(110deg, transparent 38%, var(--shine) 50%, transparent 62%) 135% 0 / 260% 100% no-repeat,
+      var(--fill);
+  }
+  .cut-btn:not(:disabled):hover::after,
+  .cut-tr:not(:disabled):hover::after {
+    animation: streak 0.85s cubic-bezier(0.3, 0.6, 0.2, 1);
+  }
+  .cut-btn:not(:disabled):hover {
+    transform: translateY(-1px);
+    filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--btn-glow) 40%, transparent));
+  }
+  /* Ordinary buttons (outlined and filled): the same rise and glow, and the streak on the filled ones. */
+  [data-slot="button"]:not(.cut-btn):not(.cut-tr):not(.cut-both):not(.form-cta):not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--primary) 50%, transparent);
+  }
+  [data-slot="button"].bg-primary:not(.cut-tr):not(.form-cta) {
+    background-image: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / 0.4) 50%, transparent 62%);
+    background-repeat: no-repeat;
+    background-size: 260% 100%;
+    background-position: 135% 0;
+  }
+  [data-slot="button"].bg-primary:not(.cut-tr):not(.form-cta):not(:disabled):hover {
+    animation: streak-plain 0.85s cubic-bezier(0.3, 0.6, 0.2, 1);
+  }
+
+  /* Two pieces that sit edge to edge: an input with its bottom-left corner cut, and a button with its top-right corner cut (.cut-bl,
+     .cut-tr). Each is drawn like the cards: an edge layer and a fill layer behind transparent content, so the diagonals stay one
+     pixel thick and no seam shows on the straight edges. --edge and --fill are the two layer colours. */
+  .cut-bl,
+  .cut-tr {
+    --c: 10px;
+    --cin: calc(var(--c) - 0.59px);
+    --edge: var(--input);
+    --fill: var(--card);
+    position: relative;
+    isolation: isolate;
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  .cut-bl::before,
+  .cut-bl::after,
+  .cut-tr::before,
+  .cut-tr::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .cut-bl::before,
+  .cut-tr::before {
+    inset: -1px;
+    background: var(--edge);
+    clip-path: var(--poly-out);
+  }
+  .cut-bl::after,
+  .cut-tr::after {
+    inset: 0;
+    background: var(--fill);
+    clip-path: var(--poly-in);
+  }
+  .cut-bl {
+    --poly-out: polygon(0 0, 100% 0, 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+    --poly-in: polygon(0 0, 100% 0, 100% 100%, var(--cin) 100%, 0 calc(100% - var(--cin)));
+  }
+  .cut-bl:focus-within {
+    --edge: var(--ring);
+  }
+  .cut-bl:has([aria-invalid="true"]) {
+    --edge: var(--destructive);
+  }
+  /* A filled, primary-coloured piece (the button). */
+  .cut-tr.cut-primary {
+    --edge: var(--primary);
+    --fill: var(--primary);
+  }
+  .cut-tr.cut-primary:not(:disabled):hover {
+    --fill: color-mix(in srgb, var(--primary) 80%, var(--card));
+  }
+  .cut-tr {
+    --poly-out: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%);
+    --poly-in: polygon(0 0, calc(100% - var(--cin)) 0, 100% var(--cin), 100% 100%, 0 100%);
+  }
+
+  .form-control-h {
+    height: 2.5rem;
+    min-height: 2.5rem;
+    max-height: 2.5rem;
+    box-sizing: border-box;
+  }
+
+  /* A row of joined boxes (currency, amount, schedule): the buttons take the input's height, so their edges always meet. */
+  .joined-row {
+    display: flex;
+    align-items: stretch;
+  }
+  .joined-row > button.form-control-h,
+  .joined-row > [data-slot="select-trigger"].form-control-h {
+    height: auto;
+    min-height: 2.5rem;
+    max-height: none;
+    align-self: stretch;
+  }
+
+  input.form-control-h {
+    padding-block: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  [data-slot="select-trigger"].form-control-h,
+  button.form-control-h {
+    padding-block: 0;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .form-cta {
+    height: 3rem;
+    min-height: 3rem;
+  }
+}
+
+
+
+/* iOS Safari zooms the whole page when a text field with a font under 16px is focused. On phones and other touch screens every
+   text field is 16px, so tapping one never zooms. (Pinch zoom stays available; the viewport isn't locked.) Unlayered, so it wins
+   over the smaller sizes set by utilities. */
+@media (hover: none) and (pointer: coarse), (max-width: 639.98px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]),
+  textarea,
+  select,
+  .input-ghost {
+    font-size: 16px;
+  }
+}
+
+
+/* The big numeral between the "Four ways" heading and its first card: an outline in the brand colour, filled only faintly. */
+.big-four {
+  translate: 0 0.3em; /* sunk so the lower part of the glyph is behind the card */
+  font-size: 11rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--primary) 4%, transparent);
+  -webkit-text-stroke: 2px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+@media (min-width: 640px) {
+  .big-four {
+    font-size: 15rem;
+  }
+}
+
+/* The 4 is a bulb that keeps trying to come on and failing: every few seconds it flares, gutters, catches once or twice and
+   goes out again. Hovering it gives it power, and it stays lit for as long as the pointer is there. */
+.big-four {
+  animation: bulb-fail 7s steps(1, end) 1.6s infinite;
+  transition: filter 0.25s ease-out;
+}
+.big-four:hover {
+  animation: none;
+  filter: brightness(2.4) drop-shadow(0 0 16px var(--primary));
+}
+@keyframes bulb-fail {
+  0% { filter: none; }
+  3% { filter: brightness(2.6) drop-shadow(0 0 14px var(--primary)); }
+  5% { filter: brightness(0.6); }
+  9% { filter: brightness(2.2) drop-shadow(0 0 10px var(--primary)); }
+  11% { filter: brightness(0.6); }
+  13% { filter: brightness(1.9) drop-shadow(0 0 8px var(--primary)); }
+  14.5% { filter: none; }
+  21% { filter: brightness(1.7) drop-shadow(0 0 6px var(--primary)); }
+  22.5% { filter: brightness(0.7); }
+  28% { filter: brightness(1.4) drop-shadow(0 0 4px var(--primary)); }
+  29.5% { filter: none; }
+  34% { filter: brightness(1.2); }
+  35.5%, 100% { filter: none; }
+}
+html[data-motion="reduce"] .big-four {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .big-four {
+    animation: none;
+  }
+}
+
+/* A texture that fades in under a card's content when it is hovered: a grid of fine mint dots, brightest in one corner, drifting slowly. */
+.tex-hover {
+  position: relative;
+  isolation: isolate;
+}
+.tex-hover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--primary) 55%, transparent) 1px, transparent 1.6px);
+  background-size: 12px 12px;
+  -webkit-mask-image: linear-gradient(155deg, #000 0%, rgb(0 0 0 / 0.25) 55%, transparent 100%);
+  mask-image: linear-gradient(155deg, #000 0%, rgb(0 0 0 / 0.25) 55%, transparent 100%);
+}
+.tex-hover:hover::before {
+  opacity: 0.55;
+  animation: tex-drift 6s linear infinite;
+}
+@keyframes tex-drift {
+  to {
+    background-position: 12px 12px;
+  }
+}
+html[data-motion="reduce"] .tex-hover:hover::before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tex-hover:hover::before {
+    animation: none;
+  }
+}
+
+/* The same dotted texture as .tex-hover, for a card that wears it all the time (the chosen option on Wayback). It is a real element, not a
+   pseudo-element, because a cut card already uses both of those for its edge and fill, and it is clipped to the card's cut corners. */
+.tex-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--primary) 80%, transparent) 1.1px, transparent 1.7px);
+  background-size: 12px 12px;
+  -webkit-mask-image: linear-gradient(155deg, #000 0%, rgb(0 0 0 / 0.5) 60%, rgb(0 0 0 / 0.18) 100%);
+  mask-image: linear-gradient(155deg, #000 0%, rgb(0 0 0 / 0.5) 60%, rgb(0 0 0 / 0.18) 100%);
+  clip-path: polygon(0 0, calc(100% - var(--cut, 18px)) 0, 100% var(--cut, 18px), 100% 100%, var(--cut, 18px) 100%, 0 calc(100% - var(--cut, 18px)));
+  animation: tex-drift 6s linear infinite;
+}
+html[data-motion="reduce"] .tex-layer {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tex-layer {
+    animation: none;
+  }
+}
+
+/* A letter of a heading drawn twice as wide (see RollText's `wide`): scaled sideways from its left edge, with room made for the extra
+   half so what follows does not overlap it. The room is one letter's width, about half an em for an e. */
+.wide-letter {
+  display: inline-block;
+  transform: scaleX(2);
+  transform-origin: 0 50%;
+  margin-right: 0.49em;
+}
+
+/* The wide letter's glitch (see RollText's `glitch`): for a moment it shakes sideways, splits into red and mint fringes, is cut into slices and
+   flickers, all in under a fifth of a second so it is easy to miss. It uses `translate`, which adds to the letter's own transform instead of replacing it, so it stays stretched and in place. */
+.wide-letter[data-glitch="on"],
+.stretch-letter[data-glitch="on"] {
+  animation: wide-glitch 0.18s steps(1, end) both;
+}
+@keyframes wide-glitch {
+  0% {
+    translate: -0.03em 0;
+    text-shadow: 0.06em 0 rgb(251 113 133 / 0.85), -0.06em 0 rgb(94 234 212 / 0.85);
+    clip-path: inset(0 0 58% 0);
+  }
+  14% {
+    translate: 0.05em 0;
+    text-shadow: -0.07em 0 rgb(251 113 133 / 0.85), 0.07em 0 rgb(94 234 212 / 0.85);
+    clip-path: inset(46% 0 0 0);
+  }
+  28% {
+    translate: 0 0;
+    text-shadow: none;
+    clip-path: none;
+    opacity: 0.5;
+  }
+  42% {
+    translate: -0.06em 0.02em;
+    text-shadow: 0.05em 0 rgb(251 113 133 / 0.85), -0.05em 0 rgb(94 234 212 / 0.85);
+    clip-path: inset(22% 0 38% 0);
+    opacity: 1;
+  }
+  58% {
+    translate: 0.04em 0;
+    text-shadow: -0.04em 0 rgb(94 234 212 / 0.85);
+    clip-path: inset(0 0 70% 0);
+  }
+  74% {
+    translate: -0.02em 0;
+    text-shadow: 0.03em 0 rgb(251 113 133 / 0.85);
+    clip-path: none;
+    opacity: 0.7;
+  }
+  100% {
+    translate: 0 0;
+    text-shadow: none;
+    clip-path: none;
+    opacity: 1;
+  }
+}
+html[data-motion="reduce"] .wide-letter[data-glitch="on"],
+html[data-motion="reduce"] .stretch-letter[data-glitch="on"] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wide-letter[data-glitch="on"],
+  .stretch-letter[data-glitch="on"] {
+    animation: none;
+  }
+}
+
+/* A ring that spreads from where the player taps in the Tony Stonk game. */
+@keyframes tap-ripple {
+  from {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0.6;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 0;
+  }
+}
+.tap-ripple {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  border-radius: 9999px;
+  border: 2px solid var(--primary);
+  pointer-events: none;
+  animation: tap-ripple 0.45s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tap-ripple {
+    display: none;
+  }
+}
+html[data-motion="reduce"] .tap-ripple {
+  display: none;
+}
+
+/* In the dark theme the game pins the dark palette for the text and buttons over its picture (so a dark-theme site with a custom or
+   high-contrast setting cannot wash it out). In the light theme the game follows the site: it draws a light scene and takes the
+   light colours. */
+:root:not([data-theme="light"]) .game-theme {
+  --background: #03090b;
+  --foreground: #f3f8f8;
+  --card: #071215;
+  --card-foreground: #f3f8f8;
+  --popover: #0a181c;
+  --popover-foreground: #f3f8f8;
+  --primary: #39d6a3;
+  --primary-foreground: #03090b;
+  --secondary: #0f1a1e;
+  --secondary-foreground: #f3f8f8;
+  --muted: #0f1a1e;
+  --muted-foreground: #8ea4ad;
+  --accent: #69aac1;
+  --accent-foreground: #03090b;
+  --destructive: #fb7185;
+  --border: #25414a;
+  --input: #2f4f58;
+  --ring: #69aac1;
+  color: var(--foreground);
+}
+
+/* The gold flash over the whole game box when a run sets a new best. */
+.high-flash {
+  background: radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--game-gold) 55%, transparent), color-mix(in oklab, var(--game-gold) 20%, transparent) 60%, transparent 100%);
+  animation: high-flash 1000ms ease-out forwards;
+}
+@keyframes high-flash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+html[data-motion="reduce"] .high-flash { display: none; }
+
+
+/* Changing the theme: the new look is shown through the Replay mark (the logo's rounded play triangle, tilted a little, and pointing back the way it came) growing out of the button that was pressed, over
+   the old look, which dims a little as it goes (see ThemeSelector and themeWipe). Only while data-theme-wipe is on. The mask is the logo's outline
+   path, filled, in a box centred on the triangle's middle; --wipe-s is how big the box ends up, enough for the triangle to cover the whole screen. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-wipe="on"]::view-transition-old(root) {
+    z-index: 0;
+    mix-blend-mode: normal;
+    animation: theme-wipe-dim var(--wipe-t, 0.9s) ease-in-out both;
+  }
+  html[data-theme-wipe="on"]::view-transition-new(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: theme-wipe-grow var(--wipe-t, 0.9s) cubic-bezier(0.5, 0, 0.2, 1) both;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='160 272 1300 1300'%3E%3Cg transform='rotate(-12 810 922)'%3E%3Cpath d='M516 489 L516 1355 A71 71 0 0 0 622.5 1416.49 L1372.48 983.49 A71 71 0 0 0 1372.48 860.51 L622.5 427.51 A71 71 0 0 0 516 489 Z'/%3E%3C/g%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='160 272 1300 1300'%3E%3Cg transform='rotate(-12 810 922)'%3E%3Cpath d='M516 489 L516 1355 A71 71 0 0 0 622.5 1416.49 L1372.48 983.49 A71 71 0 0 0 1372.48 860.51 L622.5 427.51 A71 71 0 0 0 516 489 Z'/%3E%3C/g%3E%3C/svg%3E");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+  }
+  html[data-theme-wipe="on"][data-theme-wipe-from="left"]::view-transition-new(root) {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='160 272 1300 1300'%3E%3Cg transform='rotate(-12 810 922)'%3E%3Cpath d='M516 489 L516 1355 A71 71 0 0 0 622.5 1416.49 L1372.48 983.49 A71 71 0 0 0 1372.48 860.51 L622.5 427.51 A71 71 0 0 0 516 489 Z'/%3E%3C/g%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='160 272 1300 1300'%3E%3Cg transform='rotate(-12 810 922)'%3E%3Cpath d='M516 489 L516 1355 A71 71 0 0 0 622.5 1416.49 L1372.48 983.49 A71 71 0 0 0 1372.48 860.51 L622.5 427.51 A71 71 0 0 0 516 489 Z'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  html[data-theme-wipe="on"][data-theme-wipe-from="right"]::view-transition-new(root) {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='160 272 1300 1300'%3E%3Cg transform='translate(1620 0) scale(-1 1) rotate(-12 810 922)'%3E%3Cpath d='M516 489 L516 1355 A71 71 0 0 0 622.5 1416.49 L1372.48 983.49 A71 71 0 0 0 1372.48 860.51 L622.5 427.51 A71 71 0 0 0 516 489 Z'/%3E%3C/g%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='160 272 1300 1300'%3E%3Cg transform='translate(1620 0) scale(-1 1) rotate(-12 810 922)'%3E%3Cpath d='M516 489 L516 1355 A71 71 0 0 0 622.5 1416.49 L1372.48 983.49 A71 71 0 0 0 1372.48 860.51 L622.5 427.51 A71 71 0 0 0 516 489 Z'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+@keyframes theme-wipe-grow {
+  from {
+    -webkit-mask-size: 0 0;
+    mask-size: 0 0;
+    -webkit-mask-position: var(--wipe-x, 50%) var(--wipe-y, 0px);
+    mask-position: var(--wipe-x, 50%) var(--wipe-y, 0px);
+  }
+  to {
+    -webkit-mask-size: var(--wipe-s, 600vmax) var(--wipe-s, 600vmax);
+    mask-size: var(--wipe-s, 600vmax) var(--wipe-s, 600vmax);
+    -webkit-mask-position: calc(var(--wipe-x, 50%) - var(--wipe-s, 600vmax) / 2) calc(var(--wipe-y, 0px) - var(--wipe-s, 600vmax) / 2);
+    mask-position: calc(var(--wipe-x, 50%) - var(--wipe-s, 600vmax) / 2) calc(var(--wipe-y, 0px) - var(--wipe-s, 600vmax) / 2);
+  }
+}
+@keyframes theme-wipe-dim {
+  to {
+    opacity: 0.7;
+  }
+}
+
+
+/* The intro's welcome mark turns and settles into place (see IntroVisuals). */
+.intro-logo {
+  animation: intro-logo 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes intro-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The animated eye (see AnimatedEye in kit): it looks left and right, and blinks by closing the whole eye for a moment. */
+.art-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: art-blink 4.2s ease-in-out infinite;
+}
+.art-look {
+  animation: art-look 4.2s ease-in-out infinite;
+}
+@keyframes art-blink {
+  0%,
+  88%,
+  100% {
+    transform: scaleY(1);
+  }
+  92% {
+    transform: scaleY(0.06);
+  }
+}
+@keyframes art-look {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-3px);
+  }
+  42% {
+    transform: translateX(3px);
+  }
+  66% {
+    transform: translateX(-1.5px) translateY(1px);
+  }
+  80% {
+    transform: translateX(0);
+  }
+}
+
+/* The bell in the notifications prompt's "Turn on" button (NotifyBanner) rings in a short burst, swinging from its top, then rests before it rings again. */
+.art-bell {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+  animation: art-bell 3.2s ease-in-out infinite;
+}
+@keyframes art-bell {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0);
+  }
+  54% {
+    transform: rotate(16deg);
+  }
+  58% {
+    transform: rotate(-14deg);
+  }
+  62% {
+    transform: rotate(11deg);
+  }
+  66% {
+    transform: rotate(-8deg);
+  }
+  70% {
+    transform: rotate(5deg);
+  }
+  74% {
+    transform: rotate(-2deg);
+  }
+  78% {
+    transform: rotate(0);
+  }
+}
+
+/* Sidebar icons (see AppShell): each makes a small movement when its link is hovered or focused. The eye looks about and blinks, the bell rings, the cog turns. */
+.nav-link .ico {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: center;
+}
+.nav-link:is(:hover, :focus-visible) .ico-pop {
+  transform: scale(1.2);
+}
+.nav-link:is(:hover, :focus-visible) .ico-swap {
+  transform: scaleX(-1);
+}
+/* The Wallets link: the wallet tips over a little. */
+.nav-link:is(:hover, :focus-visible) .ico-tilt {
+  transform: rotate(-12deg) scale(1.1);
+}
+.nav-link:is(:hover, :focus-visible) .ico-spin {
+  transform: rotate(90deg);
+}
+.nav-link:is(:hover, :focus-visible) .ico-search {
+  transform: scale(1.12) rotate(-14deg) translate(-1px, 1px);
+}
+.nav-link:is(:hover, :focus-visible) .ico-bob {
+  transform: translateY(-2px);
+}
+.nav-link:is(:hover, :focus-visible) .ico-plug {
+  transform: translateX(3px);
+}
+.nav-link:is(:hover, :focus-visible) .ico-scan {
+  transform: scale(1.15) rotate(-8deg);
+}
+.nav-link:is(:hover, :focus-visible) .ico-ring {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+  animation: nav-ring 0.8s ease-in-out 1;
+}
+.eye-idle .art-blink,
+.eye-idle .art-look {
+  animation-play-state: paused;
+}
+.nav-link:is(:hover, :focus-visible) .eye-idle .art-blink,
+.nav-link:is(:hover, :focus-visible) .eye-idle .art-look,
+.nav-link:is(:hover, :focus-visible) .art-blink,
+.nav-link:is(:hover, :focus-visible) .art-look {
+  animation-play-state: running;
+}
+@keyframes nav-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+/* In-app alert messages (see ToastHost): one slides in from the right edge, a thin line counts down how long it stays, and it slides back out. */
+.toast-in {
+  animation: toast-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes toast-in {
+  from {
+    translate: calc(100% + 1rem) 0;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+.toast-progress {
+  transform-origin: left;
+  animation: toast-progress linear both;
+}
+@keyframes toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* A line too wide for its box (see kit/Marquee): it slides to show its end, waits, and slides back. Pointing at it pauses it. */
+@keyframes marquee-ping {
+  0%,
+  22% {
+    transform: translateX(0);
+  }
+  50%,
+  72% {
+    transform: translateX(var(--shift));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+.marquee-ping {
+  animation: marquee-ping var(--dur, 8s) ease-in-out infinite;
+}
+.marquee-ping:hover {
+  animation-play-state: paused;
+}
+
+
+/* The fades at the two ends of a sliding line (see kit/Marquee). --fl and --fr are how wide each fade is; they change in step with the slide, so the left one is gone while the text is at its
+   start and the right one is gone once it has reached its end. */
+@property --fl {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fr {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 14px;
+}
+@keyframes marquee-fade {
+  0%,
+  22% {
+    --fl: 0px;
+    --fr: 14px;
+  }
+  50%,
+  72% {
+    --fl: 14px;
+    --fr: 0px;
+  }
+  100% {
+    --fl: 0px;
+    --fr: 14px;
+  }
+}
+.marquee-box {
+  --fl: 0px;
+  --fr: 14px;
+  animation: marquee-fade var(--dur, 8s) ease-in-out infinite;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+}
+.marquee-box:hover,
+.marquee-box:hover .marquee-ping {
+  animation-play-state: paused;
+}
+
+/* Keep room for the page's scrollbar even when there is none (a stable gutter), so opening something tall (a wallet's rules) does not make the whole page shrink sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* A figure being read or refreshed (see StatTile): it stays readable, a little dimmed, and a soft band of light sweeps across it from left to right. The mask moves, the colour
+   is the figure's own, so a gain stays green and a loss red. */
+@keyframes shimmer {
+  from {
+    -webkit-mask-position: 130% 0;
+    mask-position: 130% 0;
+  }
+  to {
+    -webkit-mask-position: -30% 0;
+    mask-position: -30% 0;
+  }
+}
+.shimmer {
+  display: inline-block;
+  -webkit-mask-image: linear-gradient(105deg, rgb(0 0 0 / 0.38) 38%, #000 50%, rgb(0 0 0 / 0.38) 62%);
+  mask-image: linear-gradient(105deg, rgb(0 0 0 / 0.38) 38%, #000 50%, rgb(0 0 0 / 0.38) 62%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  animation: shimmer 1.5s linear infinite;
+}
+
+/* The zzz of sleep mode: three z's, each a little bigger than the last, that drift up and brighten one after another. They sit still until the CoTrader is in sleep
+   mode (.zzz-on) or the row they are in is pointed at (.zzz-row). Reduced motion stops them through the rule for all animations above. */
+.zzz-z {
+  display: inline-block;
+  opacity: 0.55;
+}
+.zzz-on .zzz-z,
+.zzz-row:hover .zzz-z,
+.zzz-row:focus-within .zzz-z {
+  animation: zzz-float 1.8s ease-in-out infinite;
+}
+.zzz-z:nth-child(2) {
+  animation-delay: 0.25s;
+}
+.zzz-z:nth-child(3) {
+  animation-delay: 0.5s;
+}
+@keyframes zzz-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* The bot's idle life (BotIcon): a slow float, and a blink every few seconds. */
+.bot-idle {
+  animation: bot-float 3.2s ease-in-out infinite;
+}
+.bot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bot-blink 4.5s ease-in-out infinite;
+}
+@keyframes bot-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes bot-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* The icon in an empty status card (EmptyState) is alive: each page's icon makes its own small movement, then rests, over and over. They follow the sidebar's
+   movements for the same pages (the bell rings, the wallet tips, the arrows swap), at a slower and quieter pace. Reduced motion stops them. */
+.empty-ring,
+.empty-tilt,
+.empty-swap,
+.empty-pulse,
+.empty-wiggle,
+.empty-bob {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.empty-ring {
+  transform-origin: 50% 8%;
+  animation: empty-ring 4.5s ease-in-out infinite;
+}
+.empty-tilt {
+  animation: empty-tilt 4.5s ease-in-out infinite;
+}
+.empty-swap {
+  animation: empty-swap 5s ease-in-out infinite;
+}
+.empty-pulse {
+  animation: empty-pulse 3.6s ease-in-out infinite;
+}
+.empty-wiggle {
+  animation: empty-wiggle 4.5s ease-in-out infinite;
+}
+.empty-bob {
+  animation: empty-bob 3.2s ease-in-out infinite;
+}
+@keyframes empty-ring {
+  0%,
+  22%,
+  100% {
+    transform: rotate(0);
+  }
+  4% {
+    transform: rotate(16deg);
+  }
+  8% {
+    transform: rotate(-14deg);
+  }
+  12% {
+    transform: rotate(10deg);
+  }
+  16% {
+    transform: rotate(-6deg);
+  }
+  20% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes empty-tilt {
+  0%,
+  45%,
+  100% {
+    transform: rotate(0);
+  }
+  12% {
+    transform: rotate(-12deg) scale(1.08);
+  }
+  24% {
+    transform: rotate(6deg);
+  }
+  36% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes empty-swap {
+  0%,
+  35%,
+  100% {
+    transform: scaleX(1);
+  }
+  45%,
+  85% {
+    transform: scaleX(-1);
+  }
+}
+@keyframes empty-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.14);
+  }
+}
+@keyframes empty-wiggle {
+  0%,
+  45%,
+  100% {
+    transform: rotate(0) translate(0, 0);
+  }
+  15% {
+    transform: rotate(-14deg) translate(-1px, 1px);
+  }
+  30% {
+    transform: rotate(8deg) translate(1px, -1px);
+  }
+}
+@keyframes empty-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+/* The floating chat button's background while it is open and not pointed at (see AgentChat): soft mint smoke drifting left to right, with a faint line of chevrons
+   running the same way, both kept inside the button's cut corners by the clip on the element. Reduced motion stops them. */
+.fab-fx::before,
+.fab-fx::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.fab-fx::before {
+  /* Each cloud fades to nothing before the edge of its tile (the horizontal radius is half the tile, to a stop of nothing at the end), so where the tiles meet there is
+     no seam and the smoke never seems to stop and start. */
+  background-image:
+    radial-gradient(ellipse 50% 95% at 50% 60%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 100%),
+    radial-gradient(ellipse 50% 85% at 50% 35%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 100%);
+  background-size: 220px 100%, 300px 100%;
+  background-repeat: repeat-x;
+  animation: fab-smoke 9s linear infinite;
+}
+.fab-fx::after {
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='28' viewBox='0 0 20 28'><path d='M6 8l6 6-6 6' fill='none' stroke='%2339d6a3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>") repeat-x 0 50% / 20px 28px;
+  opacity: 0.22;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  animation: fab-chevrons 1.8s linear infinite;
+}
+@keyframes fab-smoke {
+  to {
+    background-position: 220px 0, 300px 0;
+  }
+}
+@keyframes fab-chevrons {
+  to {
+    background-position: 20px 50%;
+  }
+}
+
+/* The cycling icon of the empty Overview (CyclingIcon): ten seconds, in three parts. The eye is on for the first five (0-50%), the wallet for the next three (50-80%) and
+   the question mark for the last two (80-100%). Each melts into the next in under half a second: the one leaving shrinks to a point and fades while the next grows out of
+   one. In its own part each one moves: the eye looks and blinks (its own animation), the wallet tips over, the question mark bobs. */
+.cycle-eye,
+.cycle-wallet,
+.cycle-question {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cycle-eye {
+  animation: cycle-eye 10s ease-in-out infinite;
+}
+.cycle-wallet {
+  opacity: 0;
+  animation: cycle-wallet 10s ease-in-out infinite;
+}
+.cycle-question {
+  opacity: 0;
+  animation: cycle-question 10s ease-in-out infinite;
+}
+@keyframes cycle-eye {
+  0%,
+  46% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50%,
+  96% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes cycle-wallet {
+  0%,
+  46% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+  56% {
+    transform: scale(1.08) rotate(-12deg);
+  }
+  62% {
+    transform: scale(1) rotate(6deg);
+  }
+  68% {
+    transform: rotate(-3deg);
+  }
+  74%,
+  76% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0);
+  }
+}
+@keyframes cycle-question {
+  0%,
+  76% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  84% {
+    transform: translateY(-2.5px) rotate(-8deg);
+  }
+  88% {
+    transform: translateY(0) rotate(8deg);
+  }
+  92%,
+  96% {
+    opacity: 1;
+    transform: translateY(-1.5px) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* A one-line text that slides only while it is pointed at (see kit/Marquee, `onHover`): at rest it is still with a fade on its right where more is hidden; pointed at, it slides to
+   its end and the fades move with it (the left one comes in, the right one goes). The slide takes its time (--slide, set by how much is hidden) and is level, so it can be read; the
+   way back, when the pointer leaves, is quick (a transition takes the timing of the state it is going to, so the resting rule has the quick one and the pointed-at rule the slow one).
+   The transitions of the slide and of --fl and --fr take the same time in each direction, so the fades keep step. */
+.marquee-hover {
+  --fl: 0px;
+  --fr: 14px;
+  transition:
+    --fl 0.18s ease-out,
+    --fr 0.18s ease-out;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+}
+.marquee-hover .marquee-slide {
+  transition: transform 0.18s ease-out;
+}
+.marquee-hover:hover {
+  --fl: 14px;
+  --fr: 0px;
+  transition:
+    --fl var(--slide, 1.5s) linear,
+    --fr var(--slide, 1.5s) linear;
+}
+.marquee-hover:hover .marquee-slide {
+  transform: translateX(var(--shift));
+  transition: transform var(--slide, 1.5s) linear;
+}

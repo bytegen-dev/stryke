@@ -1,0 +1,1317 @@
+"use client";
+
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ArrowDown, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
+import { useSettings } from "@/components/SettingsProvider";
+import { useMe } from "@/components/useMe";
+import { shortMint } from "@/lib/format.ts";
+import { useScrollLock } from "@/components/useScrollLock";
+import { pushToast } from "@/lib/toasts.ts";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AgentLogo } from "@/components/AgentLogo";
+import { TypedAnswer } from "@/components/TypedAnswer";
+import { parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
+import { Modal } from "@/components/kit/Modal";
+import { ScrollRow } from "@/components/kit/ScrollRow";
+import { MarkLoader } from "@/components/MarkLoader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { messageAgo, messageFull } from "@/lib/agent/messageTime.ts";
+import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, type Edge, type Rect, type Stored, type Viewport } from "@/lib/agent/windows.ts";
+import { motionReduced } from "@/lib/settings.ts";
+import { cn } from "@/lib/utils";
+import { ProposalCard } from "@/components/paper/ProposalCard";
+import type { PaperProposal } from "@/lib/agent/paperTrade.ts";
+
+/** The event that opens the chat from anywhere (the Agent screen, search). */
+export const AGENT_EVENT = "replay:agent";
+/** Told by the alerts poll when a new position has opened (detail: `{ id, mint, label }`), so the default CoTrader can offer an analysis. */
+export const NEW_POSITION_EVENT = "replay:new-position";
+
+/** A question put to a CoTrader from outside the chat (the Ask button on an alert, the floating button on a token's page): it opens the chat and sends it. */
+export interface AgentAsk {
+  agentId: string;
+  text: string;
+  nonce: number;
+}
+
+/** The question that asks for an analysis of one token. */
+export const analysisAsk = (label: string, mint: string): string => `Analyse ${label} (${mint}) for me: what it is, how deep its liquidity is, how the price has moved, how my position is doing, and what is worth watching.`;
+
+// The CoTrader a question goes to when none is named: the default one (not asleep), shared so the alerts can offer "Ask {name}".
+let defaultAgent: { id: string; name: string } | null = null;
+const defaultListeners = new Set<() => void>();
+function setDefaultAgent(next: { id: string; name: string } | null) {
+  if (defaultAgent?.id === next?.id && defaultAgent?.name === next?.name) return;
+  defaultAgent = next;
+  defaultListeners.forEach((l) => l());
+}
+/** The default CoTrader, or null when there is none to ask. */
+export function useDefaultAgent(): { id: string; name: string } | null {
+  return useSyncExternalStore(
+    (l) => {
+      defaultListeners.add(l);
+      return () => defaultListeners.delete(l);
+    },
+    () => defaultAgent,
+    () => null,
+  );
+}
+
+// Which CoTrader chats are on the screen now (a dialog or a pinned window), so the CoTraders list can switch off the Chat button of one that is already open.
+let openChats: readonly string[] = [];
+const openListeners = new Set<() => void>();
+function setOpenChats(ids: readonly string[]) {
+  if (ids.length === openChats.length && ids.every((id, i) => id === openChats[i])) return;
+  openChats = ids;
+  openListeners.forEach((l) => l());
+}
+const NO_CHATS: readonly string[] = [];
+
+// What each CoTrader has been said in this visit, so the search can find a message. (Conversations are kept only while the app is open.)
+export interface ChatLog {
+  agentId: string;
+  name: string;
+  turns: readonly Turn[];
+}
+let chatLog: readonly ChatLog[] = [];
+const logListeners = new Set<() => void>();
+function setChatLog(log: readonly ChatLog[]) {
+  chatLog = log;
+  logListeners.forEach((l) => l());
+}
+const NO_LOG: readonly ChatLog[] = [];
+/** The conversations had so far, one for each CoTrader that has been talked to. */
+export function useChatLog(): readonly ChatLog[] {
+  return useSyncExternalStore(
+    (l) => {
+      logListeners.add(l);
+      return () => logListeners.delete(l);
+    },
+    () => chatLog,
+    () => NO_LOG,
+  );
+}
+/** The ids of the CoTraders whose chat is on the screen. */
+export function useOpenChats(): readonly string[] {
+  return useSyncExternalStore(
+    (l) => {
+      openListeners.add(l);
+      return () => openListeners.delete(l);
+    },
+    () => openChats,
+    () => NO_CHATS,
+  );
+}
+/** Asks the Chat connection card on the Agents screen to open and light up (from "Set up chat" there, and from the link under a chat that could not answer). */
+export const CONNECTION_EVENT = "replay:agent-connection";
+/** Sent when the profile is saved, so the button and the panel pick up the new name and picture. */
+export const AGENT_PROFILE_EVENT = "replay:agent-profile";
+
+export interface Turn {
+  role: "user" | "assistant";
+  content: string;
+  /** What it looked at to answer, for a small line under the answer. */
+  looked?: string[];
+  /** Paper trades it suggested, shown under the answer with a button to review each. */
+  proposals?: PaperProposal[];
+  failed?: boolean;
+  /** When the answer arrived (ms), so it can be typed in from the right place. */
+  at?: number;
+  /** A failed answer that connecting an account fixes: the link under it says which. */
+  setup?: "connect" | "reconnect" | "model";
+  /** The earlier message this one replies to (a short quote of it), so the CoTrader knows which one the person means. */
+  replyTo?: Quote;
+  /** An offer the CoTrader made on its own (an analysis of a new position): Yes and No under it until one is chosen. */
+  offer?: { mint: string; label: string; answered?: "yes" | "no" };
+}
+
+/** A short quote of an earlier message: who said it, and the start of it in plain text. */
+export interface Quote {
+  from: "user" | "assistant";
+  text: string;
+}
+
+/** How far from the bottom the conversation can be scrolled and still count as being at the end, and how far before the "Latest" button shows. */
+const AT_END = 80;
+const SHOW_LATEST = 160;
+
+/** The time now, in milliseconds (the page asks through this when an answer arrives). */
+const clock = () => Date.now();
+/** The alerts a CoTrader has already offered an analysis for, kept in this browser so a reload does not offer them again. */
+const OFFERED_KEY = "replay:offered-alerts";
+const NONE: Turn[] = [];
+
+/** A CoTrader as the chat needs it. */
+interface Mine {
+  id: string;
+  name: string;
+  logo: string;
+  isDefault: boolean;
+  asleep?: boolean;
+}
+const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts", get_token: "market data" };
+const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
+
+/**
+ * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
+ * same. The turns live with whoever holds this, so the panel can keep one conversation for each CoTrader.
+ */
+export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [replyTo, setReplyTo] = useState<Quote | null>(null);
+  const [away, setAway] = useState(false);
+  // The message just copied (its place in the conversation), for the check mark that says so.
+  const [copied, setCopied] = useState<number | null>(null);
+  // The relative time under each message is refreshed every 15 seconds.
+  const [tick, setTick] = useState(() => clock());
+  useEffect(() => {
+    const id = setInterval(() => setTick(clock()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+  const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const lastAsk = useRef(0);
+  // Whether the conversation is at its end: new words keep it in view then, and leave the person alone when they have scrolled up to read.
+  const atEnd = useRef(true);
+
+  const toEnd = (smooth = false) => {
+    atEnd.current = true;
+    setAway(false);
+    end.current?.scrollIntoView({ block: "end", behavior: smooth ? "smooth" : "auto" });
+  };
+  const follow = () => {
+    if (atEnd.current) end.current?.scrollIntoView({ block: "end" });
+  };
+
+  useEffect(() => {
+    if (atEnd.current) end.current?.scrollIntoView({ block: "end" });
+  }, [turns, busy]);
+
+  // A question put from outside (the Ask button on an alert) is sent once, as soon as the chat is ready for it.
+  useEffect(() => {
+    if (!ask || ask.agentId !== agentId || ask.nonce === lastAsk.current || busy) return;
+    lastAsk.current = ask.nonce;
+    onAsked?.();
+    void send(ask.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `send` is rebuilt on every render; this runs once for each question
+  }, [ask, agentId, busy]);
+
+  /** Copies one message as text to paste: an answer without its formatting marks, what the person typed as typed. */
+  async function copy(i: number, t: Turn) {
+    const text = t.role === "assistant" ? plainDocument(parseMarkdown(t.content)) : t.content;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Where the clipboard is not open to the page, an old way that works from a press.
+      const box = document.createElement("textarea");
+      box.value = text;
+      box.style.position = "fixed";
+      box.style.opacity = "0";
+      document.body.appendChild(box);
+      box.select();
+      document.execCommand("copy");
+      box.remove();
+    }
+    setCopied(i);
+    setTimeout(() => setCopied((c) => (c === i ? null : c)), 1500);
+  }
+
+  /** Starts a reply to one earlier message: a short plain-text quote of it goes above the box, and goes with the next message. */
+  function startReply(t: Turn) {
+    const text = (t.role === "assistant" ? plainText(parseMarkdown(t.content)) : t.content).replace(/\s+/g, " ").trim().slice(0, 300);
+    setReplyTo({ from: t.role, text });
+    input.current?.focus();
+  }
+
+  /** Answers an offer the CoTrader made: Yes asks for the analysis, No just closes the offer. */
+  function answerOffer(i: number, yes: boolean) {
+    const t = turns[i];
+    if (!t?.offer || t.offer.answered) return;
+    const marked = turns.map((x, n) => (n === i ? { ...x, offer: { ...x.offer!, answered: yes ? ("yes" as const) : ("no" as const) } } : x));
+    if (!yes) return onTurns(marked);
+    void send(analysisAsk(t.offer.label, t.offer.mint), marked);
+  }
+
+  async function send(message: string, base: Turn[] = turns) {
+    const content = message.trim();
+    if (!content || busy) return;
+    const quote = replyTo ?? undefined;
+    const next: Turn[] = [...base, { role: "user", content, at: clock(), ...(quote ? { replyTo: quote } : {}) }];
+    atEnd.current = true;
+    onTurns(next);
+    onText("");
+    setReplyTo(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; proposals?: PaperProposal[]; left?: number; error?: string; setup?: string };
+      if (typeof j.left === "number") onLeft(j.left);
+      if (res.ok && j.reply) {
+        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, ...(j.proposals?.length ? { proposals: j.proposals } : {}), at: clock() }]);
+        onReply?.(j.reply);
+      }
+      else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" || j.setup === "model" ? j.setup : undefined }]);
+    } catch {
+      onTurns([...next, { role: "assistant", content: "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+          atEnd.current = gap < AT_END;
+          setAway(gap > SHOW_LATEST);
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {turns.length === 0 ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm leading-relaxed text-muted-foreground">Ask about your wallets, positions, trades or alerts. {name} looks at what the app has read and answers in plain words.</p>
+            <div className="flex flex-col items-start gap-2">
+              {ASKS.map((a) => (
+                <button key={a} type="button" onClick={() => void send(a)} className="border border-border bg-secondary px-3 py-2 text-left text-sm transition-colors hover:border-primary/50">
+                  {a}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          turns.map((t, i) => (
+            <div key={i} className={cn("group/msg flex max-w-[88%] flex-col gap-1", t.role === "user" ? "self-end" : "self-start")}>
+              {/* What the person typed is shown as typed; an answer has its formatting drawn (bold, lists and so on), and an error is plain. */}
+              <div className={cn("break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "whitespace-pre-wrap border-primary/30 bg-primary/15" : t.failed ? "whitespace-pre-wrap border-destructive/50 bg-destructive/10" : "border-border bg-secondary")}>
+                {t.replyTo && <div className="mb-1.5 line-clamp-2 border-l-2 border-primary/60 pl-2 text-xs text-muted-foreground">{t.replyTo.text}</div>}
+                {t.role === "assistant" && !t.failed ? <TypedAnswer text={t.content} at={t.at ?? 0} onGrow={follow} /> : t.content}
+              </div>
+              {t.offer && !t.offer.answered && i === turns.length - 1 && !busy && (
+                <div className="flex items-center gap-2 px-1">
+                  <button type="button" onClick={() => answerOffer(i, true)} className="inline-flex h-8 items-center border border-primary bg-primary px-4 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
+                    Yes
+                  </button>
+                  <button type="button" onClick={() => answerOffer(i, false)} className="inline-flex h-8 items-center border border-border px-4 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                    No
+                  </button>
+                </div>
+              )}
+              {t.proposals?.map((p) => <ProposalCard key={`${p.side}-${p.mint}-${p.amount}`} proposal={p} />)}
+              {t.setup && onSetup && (
+                <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
+                  {t.setup === "connect" ? "Connect OpenRouter" : t.setup === "model" ? "Choose another model" : "Reconnect your account"}
+                </button>
+              )}
+              {/* Under each message, a row that shows while the message is pointed at (or has focus; on a touch screen, which has no pointing, always): what it looked at to answer, and the way to reply to it or copy it. The row keeps its place when it is not shown, so nothing moves. */}
+              {!t.failed && (
+                <div className={cn("flex px-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/msg:opacity-100 [@media(hover:none)]:opacity-100", t.role === "user" && "justify-end")}>
+                  {/* One line, whatever the width: when it does not fit it scrolls sideways (a mouse resting near an edge scrolls it), and only the edge with more to see is faded. */}
+                  <ScrollRow hoverScroll label="About this message" className="w-fit max-w-full cursor-default gap-3">
+                  {t.looked && t.looked.length > 0 && (
+                    <Tip text={`Looked at your ${[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}`}>
+                      <button type="button" aria-label={`Looked at your ${[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}`} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
+                        <Info className="size-3.5" aria-hidden />
+                      </button>
+                    </Tip>
+                  )}
+                  {t.at !== undefined && t.at > 0 && (
+                    <Tip text={messageFull(t.at)}>
+                      <span tabIndex={0} className="whitespace-nowrap text-xs text-muted-foreground">{messageAgo(t.at, tick)}</span>
+                    </Tip>
+                  )}
+                    <button type="button" onClick={() => startReply(t)} aria-label={`Reply to this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                      <Reply className="size-3.5" aria-hidden /> Reply
+                    </button>
+                    <button type="button" onClick={() => void copy(i, t)} aria-label={`Copy this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                      {copied === i ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied === i ? "Copied" : "Copy"}
+                    </button>
+                  </ScrollRow>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+        {busy && (
+          <p className="flex items-center gap-2 self-start text-xs text-muted-foreground" role="status">
+            <MarkLoader className="size-4" /> {name} is thinking
+          </p>
+        )}
+        <div ref={end} />
+      </div>
+      {/* Shown when the person has scrolled up from the end: one press takes them back to the newest message. */}
+      <button
+        type="button"
+        onClick={() => toEnd(true)}
+        tabIndex={away ? 0 : -1}
+        aria-hidden={!away}
+        className={cn("absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 border border-primary/60 bg-card px-3 text-xs font-bold text-primary transition-[opacity,translate] duration-200", away ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0")}
+      >
+        <ArrowDown className="size-3.5" aria-hidden /> Latest message
+      </button>
+      </div>
+
+      <form
+        className="border-t border-border p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(text);
+        }}
+      >
+        {replyTo && (
+          <div className="mb-2 flex items-start gap-2 border-l-2 border-primary/60 bg-secondary px-3 py-2 text-xs">
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">Replying to {replyTo.from === "assistant" ? `${name}'s answer` : "your message"}</p>
+              <p className="line-clamp-2 text-muted-foreground">{replyTo.text}</p>
+            </div>
+            <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel the reply" className="grid size-6 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        )}
+        {/* The box and the button meet with no gap, as in Replay's forms. */}
+        <div className="flex">
+          <div className="cut-bl h-11 min-w-0 flex-1">
+            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder="Ask a question" aria-label="Your message" maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0" />
+          </div>
+          <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-tr cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
+            Send
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+
+/** Where each CoTrader's chat window was last put and how big it was made, kept in this browser. */
+const RECTS_KEY = "replay:agent-rects";
+/** Which chats are pinned to the screen, kept in this browser so they are still there after a reload. */
+const PINNED_KEY = "replay:agent-pinned";
+/** The chat docked as a sidebar on the right (wide screens), kept in this browser. */
+const DOCK_KEY = "replay:agent-docked";
+/** How wide the docked chat is, and how much room the page leaves for it. */
+/** The page shrinks to make room for the docked chat only while what is left stays this wide (px); on a narrower screen the chat floats over the right edge instead, since the screens lay themselves out by the window's width and would be squeezed. */
+const PUSH_PAGE_FROM = 1180;
+const DOCK_DEFAULT = 320;
+const DOCK_MIN = 280;
+const DOCK_MAX = 560;
+/** The width the person dragged the docked chat to, kept in this browser. */
+const DOCK_WIDTH_KEY = "replay:agent-dock-width";
+const clampDock = (w: number) => Math.round(Math.max(DOCK_MIN, Math.min(DOCK_MAX, w, typeof window === "undefined" ? DOCK_MAX : window.innerWidth * 0.5)));
+function readDockWidth(): number {
+  try {
+    const n = Number(localStorage.getItem(DOCK_WIDTH_KEY));
+    return n > 0 ? clampDock(n) : DOCK_DEFAULT;
+  } catch {
+    return DOCK_DEFAULT;
+  }
+}
+/** Below this width (px) the header's buttons go into a menu. */
+const COMPACT_BELOW = 380;
+function readDock(): string | null {
+  try {
+    const v = localStorage.getItem(DOCK_KEY);
+    return v && /^[\w-]{1,64}$/.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+function readPinned(): string[] {
+  try {
+    return parsePinned(JSON.parse(localStorage.getItem(PINNED_KEY) ?? "null"));
+  } catch {
+    return [];
+  }
+}
+
+function readRects(): Record<string, Stored> {
+  try {
+    return parseRects(JSON.parse(localStorage.getItem(RECTS_KEY) ?? "null"));
+  } catch {
+    return {};
+  }
+}
+
+const viewport = (): Viewport => ({ w: window.innerWidth, h: window.innerHeight });
+
+/** The thin strips along the edges and the corners of a window that are taken hold of to resize it. */
+const HANDLES: { edge: Edge; className: string }[] = [
+  { edge: "n", className: "inset-x-3 -top-1 h-2 cursor-ns-resize" },
+  { edge: "s", className: "inset-x-3 -bottom-1 h-2 cursor-ns-resize" },
+  { edge: "w", className: "inset-y-3 -left-1 w-2 cursor-ew-resize" },
+  { edge: "e", className: "inset-y-3 -right-1 w-2 cursor-ew-resize" },
+  { edge: "nw", className: "-left-1 -top-1 size-3 cursor-nwse-resize" },
+  { edge: "ne", className: "-right-1 -top-1 size-3 cursor-nesw-resize" },
+  { edge: "sw", className: "-bottom-1 -left-1 size-3 cursor-nesw-resize" },
+  { edge: "se", className: "-bottom-1 -right-1 size-3 cursor-nwse-resize" },
+];
+
+interface WindowProps {
+  agent: Mine;
+  /** Every CoTrader that can be talked to, for the switcher in a window that is not pinned. */
+  agents: Mine[];
+  /** A dialog over a dimmed page (not pinned). */
+  modal: boolean;
+  /** A wide screen: windows can be dragged, resized and pinned. A phone gets a sheet. */
+  wide: boolean;
+  rect: Rect;
+  z: number;
+  pinned: boolean;
+  /** The chat is the right sidebar: fixed to the right edge, full height, not moved or resized. */
+  docked: boolean;
+  /** How wide the docked chat is, and the way to change it (`commit` when the drag is over). */
+  /** The docked chat is folded away to a small tab at the edge. */
+  collapsed: boolean;
+  onCollapse: () => void;
+  /** The docked chat floats over the page, so it folds away by itself when the pointer and focus leave it. */
+  autoCollapse: boolean;
+  dockWidth: number;
+  onDockWidth: (width: number, commit: boolean) => void;
+  /** The screen is wide enough to dock a chat. */
+  canDock: boolean;
+  onDock: () => void;
+  /** Dim the window while the pointer is off it and nothing in it has focus (a pinned window, when the person has asked for it). */
+  fade: boolean;
+  /** How visible it is while faded, 0 to 1. */
+  fadeLevel: number;
+  canPin: boolean;
+  turns: Turn[];
+  draft: string;
+  left: number | null;
+  attachPanel: (el: HTMLDivElement | null) => void;
+  onRect: (rect: Rect, commit: boolean) => void;
+  onRaise: () => void;
+  onPin: () => void;
+  onClose: () => void;
+  onChoose: (id: string) => void;
+  onTurns: (turns: Turn[]) => void;
+  onText: (text: string) => void;
+  onLeft: (left: number) => void;
+  onReply: (reply: string) => void;
+  onSetup: () => void;
+  /** A question waiting to be sent in this chat, and how to say it has been taken. */
+  ask: AgentAsk | null;
+  onAsked: () => void;
+  onClear: () => void;
+  onExpand: () => void;
+}
+
+/** A tooltip for an icon in a window's header: above the window (a window sits over the page), and on a wrapper so it also shows on a disabled button. */
+function Tip({ text, children }: { text: string; children: React.ReactNode }) {
+  return (
+    <TooltipProvider delayDuration={100}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">{children}</span>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="z-[120]">
+          {text}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+/**
+ * One CoTrader's chat in its frame: the header (who is talking, and the buttons to pin, clear, open in a tab and close), the conversation, and on a wide screen the strips
+ * to drag and resize it. The same window is a dialog over the dimmed page until it is pinned, and then stays on the screen over the page without dimming it, so the app can
+ * be used while it is open. Its place and size come from, and go back to, the one that holds the windows.
+ */
+function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, collapsed, onCollapse, autoCollapse, dockWidth, onDockWidth, canDock, onDock, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, ask, onAsked, onClear, onExpand }: WindowProps) {
+  const [switching, setSwitching] = useState(false);
+  // A drag or a resize in progress: what was taken hold of, where the pointer was, and the window then. The new size and place are worked out from these, not from the last one.
+  const gesture = useRef<{ kind: "move" | Edge; px: number; py: number; start: Rect; last: Rect } | null>(null);
+
+  const begin = (kind: "move" | Edge, e: React.PointerEvent<HTMLElement>) => {
+    if (!wide || docked || e.button !== 0) return;
+    if (kind === "move" && (e.target as HTMLElement).closest("button")) return;
+    gesture.current = { kind, px: e.clientX, py: e.clientY, start: rect, last: rect };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* a pointer that is not held (a test, a pen lifted): the gesture still follows the moves it is sent */
+    }
+    e.stopPropagation();
+    onRaise();
+  };
+  const track = (e: React.PointerEvent<HTMLElement>) => {
+    const g = gesture.current;
+    if (!g) return;
+    const dx = e.clientX - g.px;
+    const dy = e.clientY - g.py;
+    g.last = g.kind === "move" ? fit({ ...g.start, x: g.start.x + dx, y: g.start.y + dy }, viewport()) : resize(g.kind, g.start, dx, dy, viewport());
+    onRect(g.last, false);
+  };
+  const finish = () => {
+    const g = gesture.current;
+    gesture.current = null;
+    if (g) onRect(g.last, true);
+  };
+
+  const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
+  // In a narrow window the header has no room for the buttons: they go into a menu (the close button stays).
+  const header = useRef<HTMLDivElement>(null);
+  const dockDrag = useRef<{ x: number; w: number; moved: boolean } | null>(null);
+  // Over the page (not pushing it), the docked chat folds away once neither the pointer nor the focus is on it. A menu of its own (a popover) counts as being on it.
+  const awayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelAway = () => {
+    if (awayTimer.current) clearTimeout(awayTimer.current);
+    awayTimer.current = null;
+  };
+  const away = () => {
+    if (!docked || !autoCollapse || collapsed) return;
+    cancelAway();
+    awayTimer.current = setTimeout(() => {
+      const el = rootEl.current;
+      if (!el || el.matches(":hover") || el.contains(document.activeElement) || document.querySelector("[data-radix-popper-content-wrapper]")) return;
+      onCollapse();
+    }, 700);
+  };
+  useEffect(() => cancelAway, []);
+  const rootEl = useRef<HTMLDivElement | null>(null);
+  const [compact, setCompact] = useState(false);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const measure = () => setCompact(el.clientWidth < COMPACT_BELOW);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const actions: { key: string; label: string; tip: string; Icon: typeof Pin; run: () => void; disabled?: boolean; on?: boolean; fill?: boolean }[] = [
+    ...(wide && !docked ? [{ key: "pin", label: pinned ? "Unpin this chat" : "Pin this chat", tip: pinned ? "Unpin: the chat goes back to a dialog over the page" : canPin ? "Pin: keep this chat on the screen while you use the app" : `You can pin up to ${MAX_PINNED} chats. Unpin one first.`, Icon: Pin, run: onPin, disabled: !pinned && !canPin, on: pinned, fill: pinned }] : []),
+    ...(turns.length > 0 ? [{ key: "clear", label: "Clear the conversation", tip: "Clear the conversation", Icon: Eraser, run: onClear }] : []),
+    ...(canDock ? [{ key: "dock", label: docked ? "Undock this chat" : "Dock this chat to the right", tip: docked ? "Undock: the chat goes back to a dialog" : "Dock: keep this chat as a sidebar on the right", Icon: docked ? PanelRightClose : PanelRight, run: onDock, on: docked }] : []),
+    ...(docked ? [{ key: "collapse", label: "Fold the chat away", tip: "Fold away: a small tab stays at the edge", Icon: ChevronsRight, run: onCollapse }] : []),
+    { key: "expand", label: "Open in a new window", tip: "Open in a new window", Icon: SquareArrowOutUpRight, run: onExpand },
+  ];
+  return (
+    <div
+      ref={(el) => {
+        rootEl.current = el;
+        attachPanel(el);
+      }}
+      role="dialog"
+      aria-modal={modal || undefined}
+      aria-label={`Chat with ${agent.name}`}
+      onPointerDownCapture={onRaise}
+      inert={docked && collapsed ? true : undefined}
+      onPointerEnter={cancelAway}
+      onPointerLeave={(e) => {
+        // Leaving through the right edge of the screen (the chat sits there) is not leaving it: it stays.
+        if (e.clientX >= window.innerWidth - 2) return;
+        away();
+      }}
+      onFocus={cancelAway}
+      onBlur={away}
+      style={docked ? { zIndex: z, width: dockWidth, transform: collapsed ? "translateX(100%)" : undefined } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
+      className={cn("fixed flex flex-col bg-card", docked ? "right-0 top-0 h-dvh border-l border-border transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" : "border border-primary/50", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-4 top-20 z-[81]")}
+    >
+      {wide && !docked && (
+        <div className="flex h-5 shrink-0 items-center justify-center">
+          <div role="presentation" aria-label="Drag to move the chat" onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className="grid h-5 w-12 cursor-grab touch-none place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing">
+            <GripHorizontal className="size-4" aria-hidden />
+          </div>
+        </div>
+      )}
+      <div ref={header} onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex items-center gap-2 border-b border-border px-4 pb-3", wide && !docked ? "pt-0" : "pt-3", wide && !docked && "cursor-grab touch-none active:cursor-grabbing")}>
+        {agents.length > 1 && (!pinned || docked) ? (
+          // With several CoTraders the name in the header is the way to change which one is talking (not in a pinned window: that one is its CoTrader's).
+          <Popover open={switching} onOpenChange={setSwitching}>
+            <PopoverTrigger asChild>
+              <button type="button" aria-label={`Talking to ${agent.name}. Change CoTrader`} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                <AgentLogo logo={agent.logo} size={32} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="flex items-center gap-1 text-sm font-bold">
+                    <span className="truncate">{agent.name}</span>
+                    <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", switching && "rotate-180")} aria-hidden />
+                  </h2>
+                  {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
+                </div>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-64 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+              {agents.map((a) => (
+                <button key={a.id} type="button" onClick={() => { onChoose(a.id); setSwitching(false); }} className={cn("flex h-12 w-full items-center gap-3 px-2 text-left text-sm transition-colors hover:bg-secondary", a.id === agent.id && "bg-secondary")}>
+                  <AgentLogo logo={a.logo} size={32} />
+                  <span className="min-w-0 flex-1 truncate font-bold">{a.name}</span>
+                  {a.id === agent.id && <Check className="size-4 shrink-0 text-primary" aria-hidden />}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
+        ) : (
+          <>
+            <AgentLogo logo={agent.logo} size={32} />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-sm font-bold">{agent.name}</h2>
+              {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
+            </div>
+          </>
+        )}
+        {compact ? (
+          actions.length > 0 && (
+            <Popover open={menu} onOpenChange={setMenu}>
+              <PopoverTrigger asChild>
+                <button type="button" aria-label="More" title="More" className={iconButton}>
+                  <MoreHorizontal className="size-4" aria-hidden />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="z-[120] w-60 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+                {actions.map((a) => (
+                  <button key={a.key} type="button" disabled={a.disabled} onClick={() => { setMenu(false); a.run(); }} className={cn("flex h-10 w-full items-center gap-3 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary disabled:opacity-40", a.on && "text-primary")}>
+                    <a.Icon className={cn("size-4 shrink-0", a.fill && "fill-current")} aria-hidden /> <span className="truncate">{a.label}</span>
+                  </button>
+                ))}
+              </PopoverContent>
+            </Popover>
+          )
+        ) : (
+          actions.map((a) => (
+            <Tip key={a.key} text={a.tip}>
+              <button type="button" onClick={a.run} disabled={a.disabled} aria-pressed={a.on === undefined ? undefined : a.on} aria-label={a.label} className={cn(iconButton, a.on && "text-primary", a.disabled && "opacity-40")}>
+                <a.Icon className={cn("size-4", a.fill && "fill-current")} aria-hidden />
+              </button>
+            </Tip>
+          ))
+        )}
+        <Tip text="Close">
+          <button type="button" onClick={onClose} aria-label="Close the chat" className={cn(iconButton, "text-destructive hover:bg-destructive/10 hover:text-destructive")}>
+            <X className="size-4" aria-hidden />
+          </button>
+        </Tip>
+      </div>
+
+      <ChatThread key={agent.id} agentId={agent.id} name={agent.name} turns={turns} onTurns={onTurns} text={draft} onText={onText} left={left} onLeft={onLeft} onReply={onReply} onSetup={onSetup}  ask={ask} onAsked={onAsked} />
+
+      {docked && (
+        <div
+          aria-hidden
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            dockDrag.current = { x: e.clientX, w: dockWidth, moved: false };
+            document.documentElement.dataset.dockDrag = "";
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const d = dockDrag.current;
+            if (!d) return;
+            if (Math.abs(e.clientX - d.x) > 3) d.moved = true;
+            if (d.moved) onDockWidth(clampDock(d.w + d.x - e.clientX), false);
+          }}
+          onPointerUp={(e) => {
+            if (!dockDrag.current) return;
+            // A press on the border that did not move is a click: it folds the chat away.
+            const moved = dockDrag.current.moved;
+            if (moved) onDockWidth(clampDock(dockDrag.current.w + dockDrag.current.x - e.clientX), true);
+            dockDrag.current = null;
+            delete document.documentElement.dataset.dockDrag;
+            if (!moved) onCollapse();
+          }}
+          onPointerCancel={() => {
+            dockDrag.current = null;
+            delete document.documentElement.dataset.dockDrag;
+          }}
+          className="absolute -left-1 top-0 z-10 h-full w-2 cursor-col-resize touch-none transition-colors hover:bg-primary/40 active:bg-primary/60"
+        />
+      )}
+      {wide && !docked && HANDLES.map((h) => <div key={h.edge} aria-hidden onPointerDown={(e) => begin(h.edge, e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("absolute z-10 touch-none", h.className)} />)}
+    </div>
+  );
+}
+
+/**
+ * The chat with the person's CoTraders: a button in the corner that opens a CoTrader's chat as a dialog over the dimmed page. On a wide screen the window can be dragged
+ * and resized (between a smallest and a largest size), and pinned: a pinned chat stays on the screen over the page with no dimming, so the app can be used while it is open,
+ * and up to five can be pinned (one for each CoTrader). On a phone the dialog is a sheet. Each CoTrader keeps its conversation and its unsent message while the app is open.
+ * Everything it knows comes from the server, which lets it only read.
+ */
+export function AgentChat() {
+  const [open, setOpen] = useState(false);
+  // The dialog dims and blurs the page; the page does not scroll behind it. (A pinned chat does neither.)
+  useScrollLock(open);
+  const [agents, setAgents] = useState<Mine[]>([]);
+  /** A question waiting for its chat to open (see `AgentAsk`). */
+  const [pendingAsk, setPendingAsk] = useState<AgentAsk | null>(null);
+  const me = useMe();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  // The chats pinned to the screen, in the order they were last used: the last is on top.
+  const [pinned, setPinned] = useState<string[]>([]);
+  const [scrolled, setScrolled] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  const { settings, set } = useSettings();
+  const pinByDefault = settings.pinByDefault;
+  const [left, setLeft] = useState<number | null>(null);
+  // Each CoTrader keeps its own conversation while the app is open.
+  const [talks, setTalks] = useState<Record<string, Turn[]>>({});
+  // The CoTraders whose saved conversation has been asked for.
+  const restored = useRef<Set<string>>(new Set());
+  // What is typed and not sent, for each CoTrader: it stays when the chat is closed and comes back with it.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // The CoTrader whose chat is being closed with something typed in it (the question is waiting), if any.
+  const [asking, setAsking] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
+  const panels = useRef<Record<string, HTMLDivElement | null>>({});
+  const label = useRef<HTMLSpanElement>(null);
+  // Which chats are on the screen now, for deciding whether a new answer has to be announced.
+  const visible = useRef<Set<string>>(new Set());
+  // Where the chat grew from: the button that was clicked, or the corner where it sits. (Not set when a pinned chat is unpinned: it is already there.)
+  const origin = useRef<DOMRect | null>(null);
+  const skipGrow = useRef(false);
+  const [wide, setWide] = useState(false);
+  // The chat docked as the right sidebar: only on a screen wide enough to leave the page room beside it.
+  const [dockedId, setDockedId] = useState<string | null>(null);
+  const [canDock, setCanDock] = useState(false);
+  const [dockClosing, setDockClosing] = useState(false);
+  const [dockWidth, setDockWidth] = useState(DOCK_DEFAULT);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  /** The docked chat is folded away to its tab. Opening a chat, or the tab, brings it back. */
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+  /** Where the chat was when it was docked: the dock fills out from there. */
+  const dockFrom = useRef<DOMRect | null>(null);
+  const [rects, setRects] = useState<Record<string, Stored>>({});
+  const rectsRef = useRef<Record<string, Stored>>({});
+  // Set once the remembered pins are read, so the empty list the app starts with does not overwrite them.
+  const pinsRead = useRef(false);
+  const loaded = useRef(false);
+
+  // The button carries its words at the top of a page and folds down to the picture once the page is scrolled. Only the
+  // page's own scroll folds it; scrolling inside a dialog, dropdown or other nested scroll container is ignored.
+  useEffect(() => {
+    const onScroll = (e: Event) => {
+      const t = e.target;
+      if (t !== document && t !== document.documentElement && t !== document.body) return;
+      const top = (document.scrollingElement ?? document.documentElement).scrollTop;
+      setScrolled(top > 40);
+    };
+    window.addEventListener("scroll", onScroll, true);
+    return () => window.removeEventListener("scroll", onScroll, true);
+  }, []);
+
+  // The chat opens with the default CoTrader until another is picked in the panel.
+  const active = agents.find((a) => a.id === activeId) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
+  // The floating button is always the default CoTrader's, whichever chat was used last.
+  const fab = agents.find((a) => a.isDefault) ?? agents[0] ?? null;
+  const name = fab?.name ?? "CoTrader";
+  // Pinned chats of CoTraders that are still there (one that was deleted or put to sleep drops out).
+  const livePinned = pinned.filter((id) => agents.some((a) => a.id === id));
+  const isPinned = (id: string) => livePinned.includes(id);
+
+  const dockNow = wide && canDock && dockedId && agents.some((a) => a.id === dockedId) ? dockedId : null;
+  /** Brings a pinned chat to the front. */
+  const raise = useCallback((id: string) => setPinned((p) => (p[p.length - 1] === id ? p : [...p.filter((x) => x !== id), id])), []);
+
+  /** Opens a CoTrader's chat: its pinned window comes to the front when it has one, else it opens as a dialog. */
+  const openFor = useCallback(
+    (id: string) => {
+      // With a chat docked, every chat opens there: the one already docked is simply on the screen.
+      if (dockNow) {
+        if (id !== dockNow) setDockedId(id);
+        setDockCollapsed(false);
+        setActiveId(id);
+        setOpen(false);
+        return;
+      }
+      if (wide && pinned.includes(id)) {
+        raise(id);
+        setOpen(false);
+        return;
+      }
+      // On a wide screen, when the person has asked for chats to open pinned, pin it straight away
+      // (unless the screen is already full of pinned chats: then fall back to a dialog).
+      if (wide && pinByDefault) {
+        const liveCount = pinned.filter((pid) => agents.some((a) => a.id === pid)).length;
+        if (liveCount < MAX_PINNED) {
+          setPinned((p) => [...p.filter((x) => x !== id), id]);
+          setActiveId(id);
+          setOpen(false);
+          return;
+        }
+      }
+      setActiveId(id);
+      setOpen(true);
+    },
+    [wide, pinned, raise, pinByDefault, agents, dockNow, setDockCollapsed],
+  );
+
+  // Asking to chat (an id says which CoTrader) opens a chat, or leads to the Agents screen when there is none to talk to yet.
+  const show = useCallback(
+    (e: Event) => {
+      if (agents.length === 0) return router.push("/agents");
+      const detail = (e as CustomEvent<{ id?: string; ask?: string }>).detail;
+      const id = detail?.id && agents.some((a) => a.id === detail.id) ? detail.id : (activeId ?? active?.id ?? agents[0].id);
+      origin.current = null;
+      if (detail?.ask) setPendingAsk({ agentId: id, text: detail.ask, nonce: Date.now() });
+      openFor(id);
+    },
+    [agents, router, openFor, activeId, active],
+  );
+  useEffect(() => {
+    window.addEventListener(AGENT_EVENT, show);
+    return () => window.removeEventListener(AGENT_EVENT, show);
+  }, [show]);
+
+  // Wide screens can drag, resize and pin; a phone gets the sheet. The remembered places are read once the browser is there.
+  useEffect(() => {
+    const q = window.matchMedia("(min-width: 768px)");
+    const sync = () => setWide(q.matches);
+    const q2 = window.matchMedia("(min-width: 1024px)");
+    const sync2 = () => setCanDock(q2.matches);
+    const id = setTimeout(() => {
+      sync();
+      sync2();
+      setDockedId(readDock());
+      setDockWidth(readDockWidth());
+      setViewportWidth(window.innerWidth);
+      rectsRef.current = readRects();
+      setRects(rectsRef.current);
+      setPinned(readPinned());
+      pinsRead.current = true;
+    }, 0);
+    q.addEventListener("change", sync);
+    q2.addEventListener("change", sync2);
+    // A smaller window of the browser pulls the chats back onto the screen (what is remembered is not changed until one is moved).
+    const onResize = () => {
+      setRects((r) => ({ ...r }));
+      setViewportWidth(window.innerWidth);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      clearTimeout(id);
+      q.removeEventListener("change", sync);
+      q2.removeEventListener("change", sync2);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  // The person's CoTraders and how many messages are left: asked when the app opens, and again when the Agents screen changes something.
+  useEffect(() => {
+    const load = () =>
+      fetch("/api/agent", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { agents?: Mine[]; left?: number; provider?: unknown } | null) => {
+          if (j?.agents) {
+            // A sleeping CoTrader does not answer, so it is not offered here at all.
+            const awake = j.agents.filter((a) => !a.asleep);
+            setAgents(awake);
+            const first = awake.find((a) => a.isDefault) ?? awake[0];
+            setDefaultAgent(first ? { id: first.id, name: first.name } : null);
+            // What was said before is brought back, once for each CoTrader (never over what has been said since this page opened).
+            for (const a of j.agents) {
+              if (restored.current.has(a.id)) continue;
+              restored.current.add(a.id);
+              void fetch(`/api/agent/${a.id}/messages`, { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((m: { messages?: Turn[] } | null) => {
+                  if (m?.messages?.length) setTalks((all) => ((all[a.id]?.length ?? 0) > 0 ? all : { ...all, [a.id]: m.messages! }));
+                })
+                .catch(() => {});
+            }
+            setActiveId(null); // back to the default: it may have just been changed
+          }
+          // On their own model account there is no daily count to show.
+          setLeft(j?.provider ? null : typeof j?.left === "number" ? j.left : null);
+        })
+        .catch(() => {});
+    if (!loaded.current) {
+      loaded.current = true;
+      void load();
+    }
+    window.addEventListener(AGENT_PROFILE_EVENT, load);
+    return () => window.removeEventListener(AGENT_PROFILE_EVENT, load);
+  }, []);
+
+  // The windows on the screen: the pinned ones (on a wide screen) in their order, and the dialog if one is open and not pinned.
+  const dialogId = open && active && active.id !== dockNow ? active.id : null;
+  const shown = [...(wide ? livePinned.filter((id) => id !== dockNow) : []), ...(dialogId && !(wide && isPinned(dialogId)) ? [dialogId] : []), ...(dockNow ? [dockNow] : [])];
+  useEffect(() => {
+    visible.current = new Set(shown);
+    setOpenChats([...shown].sort());
+  });
+  useEffect(() => () => setOpenChats(NO_CHATS), []);
+  // The conversations are shared with the search, which finds a message in them.
+  useEffect(() => {
+    setChatLog(agents.filter((a) => (talks[a.id]?.length ?? 0) > 0).map((a) => ({ agentId: a.id, name: a.name, turns: talks[a.id] })));
+  }, [agents, talks]);
+  useEffect(() => () => setChatLog(NO_LOG), []);
+
+  /** An answer that comes while its chat is not on the screen is announced, and tapping the message brings the chat back. */
+  const announce = (a: Mine, reply: string, title = `${a.name} replied`) => {
+    if (visible.current.has(a.id) || !settings.popups) return;
+    pushToast({
+      id: `reply:${a.id}:${clock()}`,
+      title,
+      body: reply,
+      tone: "good",
+      kind: "info",
+      silent: true,
+      onOpen: () => {
+        origin.current = null;
+        openFor(a.id);
+      },
+    });
+  };
+
+  // The default CoTrader starts the conversation about a new position on its own: a short question with Yes and No under it. Each alert is offered once.
+  const offerNow = useRef<(d: { id: number; mint: string; label: string }) => void>(() => {});
+  useEffect(() => {
+    offerNow.current = (d) => {
+      const def = agents.find((a) => a.isDefault) ?? agents[0];
+      if (!def) return;
+      let seen: number[] = [];
+      try {
+        seen = JSON.parse(localStorage.getItem(OFFERED_KEY) ?? "[]") as number[];
+      } catch {
+        /* nothing remembered: the offer is made */
+      }
+      if (seen.includes(d.id)) return;
+      try {
+        localStorage.setItem(OFFERED_KEY, JSON.stringify([...seen, d.id].slice(-200)));
+      } catch {
+        /* the same alert could be offered again after a reload */
+      }
+      const who = me?.account.displayName?.trim();
+      const text = `${who ? `Hi ${who}, new` : "New"} position detected: ${d.label}. Do you want an analysis on this token?`;
+      setTalks((all) => ({ ...all, [def.id]: [...(all[def.id] ?? NONE), { role: "assistant", content: text, at: clock(), offer: { mint: d.mint, label: d.label } }] }));
+      announce(def, text, `${def.name} has a question`);
+    };
+  });
+  useEffect(() => {
+    const on = (e: Event) => offerNow.current((e as CustomEvent<{ id: number; mint: string; label: string }>).detail);
+    window.addEventListener(NEW_POSITION_EVENT, on);
+    return () => window.removeEventListener(NEW_POSITION_EVENT, on);
+  }, []);
+
+  /** The box the chat grows out of and shrinks back into: the button that was clicked, else the corner where the button sits. */
+  const cornerRect = () => {
+    const edge = window.innerWidth >= 768 ? 24 : 16;
+    return new DOMRect(window.innerWidth - edge - 56, window.innerHeight - edge - 56, 56, 56);
+  };
+  const flip = (to: DOMRect, from: DOMRect) => `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px, ${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+
+  // Opening: the dialog starts as the button and grows into place.
+  useLayoutEffect(() => {
+    const el = dialogId ? panels.current[dialogId] : null;
+    if (!open || !el || motionReduced()) return;
+    if (skipGrow.current) {
+      skipGrow.current = false;
+      return;
+    }
+    el.animate([{ transform: flip(el.getBoundingClientRect(), origin.current ?? cornerRect()), opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- it runs when the dialog opens, not each time the rest changes
+
+  // The page leaves room for the docked chat (AppShell reads this), and gives it back when the chat goes.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--chat-dock", dockNow && !dockCollapsed && !dockClosing && viewportWidth - dockWidth >= PUSH_PAGE_FROM ? `${dockWidth}px` : "0px");
+  }, [dockNow, dockCollapsed, dockClosing, dockWidth, viewportWidth]);
+  useEffect(() => () => document.documentElement.style.setProperty("--chat-dock", "0px"), []);
+  useEffect(() => {
+    if (!pinsRead.current) return;
+    try {
+      if (dockedId) localStorage.setItem(DOCK_KEY, dockedId);
+      else localStorage.removeItem(DOCK_KEY);
+    } catch {
+      /* the dock just is not remembered */
+    }
+  }, [dockedId]);
+  // Docking: the chat fills out from where it was (or from its button) into the sidebar, revealed rather than stretched, while the page makes room.
+  useLayoutEffect(() => {
+    const el = dockNow ? panels.current[dockNow] : null;
+    const from = dockFrom.current ?? origin.current ?? (dockNow ? cornerRect() : null);
+    dockFrom.current = null;
+    if (!el || !from || motionReduced()) return;
+    const to = el.getBoundingClientRect();
+    const start = `inset(${from.top - to.top}px ${to.right - from.right}px ${to.bottom - from.bottom}px ${from.left - to.left}px)`;
+    el.animate([{ clipPath: start, opacity: 0.4 }, { clipPath: "inset(0px 0px 0px 0px)", opacity: 1 }], { duration: 360, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+  }, [dockNow]); // eslint-disable-line react-hooks/exhaustive-deps -- it runs when a chat is docked, not each time the rest changes
+
+  /** Docks a chat as the right sidebar, or undocks it back into a dialog that grows out of the sidebar. */
+  function toggleDock(id: string) {
+    const el = panels.current[id];
+    if (dockNow === id) {
+      origin.current = el ? el.getBoundingClientRect() : null;
+      skipGrow.current = false;
+      setDockedId(null);
+      setActiveId(id);
+      setOpen(true);
+      return;
+    }
+    dockFrom.current = el ? el.getBoundingClientRect() : null;
+    setDockCollapsed(false);
+    setPinned((p) => p.filter((x) => x !== id));
+    setDockedId(id);
+    setActiveId(id);
+    setOpen(false);
+  }
+
+  /** Closes a chat: a pinned one goes at once; the dialog shrinks back into the button first. */
+  function closeChat(id: string) {
+    setAsking(null);
+    if (dockNow === id) {
+      const el = panels.current[id];
+      if (!el || motionReduced()) return setDockedId(null);
+      setDockClosing(true);
+      el.animate([{ transform: "none" }, { transform: "translateX(100%)" }], { duration: 240, easing: "ease-in", fill: "forwards" }).finished.then(
+        () => {
+          setDockClosing(false);
+          setDockedId(null);
+        },
+        () => {
+          setDockClosing(false);
+          setDockedId(null);
+        },
+      );
+      return;
+    }
+    if (isPinned(id)) {
+      setPinned((p) => p.filter((x) => x !== id));
+      if (dialogId === id) setOpen(false);
+      return;
+    }
+    const el = panels.current[id];
+    if (!el || motionReduced()) return setOpen(false);
+    setClosing(true);
+    el.animate([{ transform: "none", opacity: 1 }, { transform: flip(el.getBoundingClientRect(), cornerRect()), opacity: 0 }], { duration: 220, easing: "ease-in", fill: "forwards" }).finished.then(
+      () => {
+        setClosing(false);
+        setOpen(false);
+      },
+      () => setOpen(false),
+    );
+  }
+
+  /** Closing with something typed and not sent asks first. What was typed stays in the box either way. */
+  function requestClose(id: string) {
+    if ((drafts[id] ?? "").trim()) setAsking(id);
+    else closeChat(id);
+  }
+
+  /** Pins the open dialog to the screen (it stays where it is, and the page is let go), or unpins a pinned chat (it becomes the dialog again). */
+  function togglePin(id: string) {
+    if (isPinned(id)) {
+      skipGrow.current = true;
+      setPinned((p) => p.filter((x) => x !== id));
+      setActiveId(id);
+      setOpen(true);
+      return;
+    }
+    if (livePinned.length >= MAX_PINNED) return;
+    setPinned((p) => [...p.filter((x) => x !== id), id]);
+    setOpen(false);
+  }
+
+  // Escape closes the dialog like the X does (a pinned chat is not a dialog: it stays), and a typed message is not lost to a reload by accident.
+  useEffect(() => {
+    if (!open || !dialogId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && asking === null) requestClose(dialogId);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  const anyDraft = Object.values(drafts).some((d) => d.trim());
+  useEffect(() => {
+    if (!anyDraft) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [anyDraft]);
+
+  // The pinned chats are kept as they change.
+  useEffect(() => {
+    if (!pinsRead.current) return;
+    try {
+      localStorage.setItem(PINNED_KEY, JSON.stringify(pinned));
+    } catch {
+      /* the pins just are not remembered */
+    }
+  }, [pinned]);
+
+  /** A window dragged or resized: its new place is shown at once, and kept (in this browser) when the gesture is over. */
+  const setRect = (id: string, rect: Rect, commit: boolean) => {
+    rectsRef.current = { ...rectsRef.current, [id]: { ...rect, vw: window.innerWidth, vh: window.innerHeight } };
+    setRects(rectsRef.current);
+    if (!commit) return;
+    try {
+      localStorage.setItem(RECTS_KEY, JSON.stringify(rectsRef.current));
+    } catch {
+      /* the place just is not remembered */
+    }
+  };
+
+  // On a token's page the button asks about that token: its text says so, and pressing it sends the question.
+  const tokenMint = /^\/(?:paper\/)?token\/([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(pathname)?.[1] ?? null;
+  const fabText = tokenMint ? `Ask ${name}?` : `Chat with ${name}`;
+
+  // The button's width is whole pixels (the words are measured and rounded up, and every margin is in pixels), so the picture's edges fall on pixel rows and columns and its
+  // 1px border is drawn at full strength. A fraction of a pixel anywhere puts it between two columns of pixels, and it looks dull.
+  useLayoutEffect(() => {
+    const el = label.current;
+    if (!el) return;
+    el.style.width = "";
+    el.style.width = `${Math.ceil(el.scrollWidth)}px`;
+  }, [name, open, fab, fabText]);
+
+  // Nothing floats over the page until the person has created a CoTrader.
+  if (!active || !fab) return null;
+  // On a CoTrader's own chat screen the button would only point at itself.
+  // Nor when the default CoTrader's chat is already on the screen, pinned. (Other chats on the screen do not hide it: it opens the default one.)
+  const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(fab.id)) && dockNow !== fab.id;
+
+  const windowFor = (id: string, order: number) => {
+    const agent = agents.find((a) => a.id === id);
+    if (!agent) return null;
+    const docked = dockNow === id;
+    const pinnedNow = wide && isPinned(id) && !docked;
+    return (
+      <ChatWindow
+        key={id}
+        agent={agent}
+        agents={agents}
+        modal={!pinnedNow && !docked}
+        wide={wide}
+        rect={wide ? (rects[id] ? adapt(rects[id], viewport()) : defaultRect(order, viewport())) : { x: 0, y: 0, w: 0, h: 0 }}
+        z={docked ? 58 : pinnedNow ? 60 + livePinned.indexOf(id) : 81}
+        pinned={pinnedNow}
+        docked={docked}
+        collapsed={docked && dockCollapsed}
+        onCollapse={() => setDockCollapsed(true)}
+        autoCollapse={viewportWidth - dockWidth < PUSH_PAGE_FROM}
+        dockWidth={dockWidth}
+        onDockWidth={(w, commit) => {
+          setDockWidth(w);
+          if (!commit) return;
+          try {
+            localStorage.setItem(DOCK_WIDTH_KEY, String(w));
+          } catch {
+            /* the width just is not remembered */
+          }
+        }}
+        canDock={wide && canDock}
+        onDock={() => toggleDock(id)}
+        fade={pinnedNow && settings.fadePinned}
+        fadeLevel={settings.fadeOpacity / 100}
+        canPin={livePinned.length < MAX_PINNED}
+        turns={talks[id] ?? NONE}
+        draft={drafts[id] ?? ""}
+        left={left}
+        attachPanel={(el) => {
+          panels.current[id] = el;
+        }}
+        onRect={(r, commit) => setRect(id, r, commit)}
+        onRaise={() => pinnedNow && raise(id)}
+        onPin={() => togglePin(id)}
+        onClose={() => requestClose(id)}
+        onChoose={(next) => (docked ? ((dockFrom.current = panels.current[id]?.getBoundingClientRect() ?? null), setDockedId(next), setActiveId(next)) : wide && isPinned(next) ? (raise(next), setOpen(false)) : setActiveId(next))}
+        onTurns={(t) => setTalks((all) => ({ ...all, [id]: t }))}
+        onText={(t) => setDrafts((all) => ({ ...all, [id]: t }))}
+        onLeft={setLeft}
+        onReply={(r) => announce(agent, r)}
+        ask={pendingAsk?.agentId === id ? pendingAsk : null}
+        onAsked={() => setPendingAsk(null)}
+        onSetup={() => {
+          closeChat(id);
+          // Already on the Agents screen: just ask the card. Anywhere else: go there, and it opens on arrival.
+          if (pathname === "/agents") window.dispatchEvent(new Event(CONNECTION_EVENT));
+          else router.push("/agents?setup=chat");
+        }}
+        onClear={() => {
+          setTalks((all) => ({ ...all, [id]: [] }));
+          // The saved conversation goes too, or it would come back on the next reload.
+          void fetch(`/api/agent/${id}/messages`, { method: "DELETE" }).catch(() => {});
+        }}
+        onExpand={() => {
+          // The page opens first, in a new tab; only once it has, the chat here goes. If the browser refuses, the chat stays and says why.
+          const opened = window.open(`/chat/${id}`, `replay-chat-${id}`);
+          if (!opened) {
+            pushToast({ id: `chat-window-blocked:${clock()}`, title: "The chat didn't open in a new tab", body: "Your browser blocked it. Allow pop-ups for this site and try again.", tone: "bad", kind: "info", silent: true });
+            return;
+          }
+          setTimeout(() => closeChat(id), 400);
+        }}
+      />
+    );
+  };
+
+  return (
+    <>
+      {showButton && (
+        // The cut-corner button sets its own position, so the fixed place is the wrapper's.
+        <div className="group/chat fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
+          {/* Shows on hover or focus, at the top right: hides the button, and the toast says where it comes back. */}
+          <button
+            type="button"
+            aria-label="Hide the floating action button"
+            title="Hide the floating action button"
+            onClick={() => {
+              set({ chatButton: false });
+              pushToast({ id: `chat-button-hidden:${clock()}`, title: "Floating action button hidden", body: "You can show it again under CoTrader in Settings.", tone: "good", kind: "info", href: "/settings", silent: true });
+            }}
+            className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center border border-border bg-card text-muted-foreground opacity-0 transition-[opacity,color,background-color,border-color] hover:border-destructive hover:bg-destructive hover:text-white focus-visible:opacity-100 group-hover/chat:opacity-100"
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+          <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(fab.id); }} aria-label={fabText} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+            {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
+            {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
+                clipped to the button's cut corners. */}
+            <span aria-hidden className={cn("fab-fx pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 [clip-path:polygon(0_0,calc(100%-var(--cut-in))_0,100%_var(--cut-in),100%_100%,var(--cut-in)_100%,0_calc(100%-var(--cut-in)))]", scrolled ? "opacity-0" : "opacity-100 group-hover:opacity-0 group-focus-visible:opacity-0")} />
+            {/* The picture sits in a 1px frame in the border colour, cut at its bottom-left corner (and its top-right while the button is folded to just the picture). The frame
+                and the picture are cut on parallel diagonals, the picture's a little inside the frame's, so the frame shows as a border along the diagonal as well as the straight
+                sides, where a border on the image itself would stop at the cut. While the button is open, the picture's cut is 8.66px, not the button's 11px: the picture's corner is 4px in from the button's on both axes, which
+                would leave the two slants 4 x 1.41 = 5.66px apart; trimming the cut brings them to 4px, the same as the top, left and bottom. It fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin
+                when it opens. */}
+            <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%_-_var(--tr))_0,100%_var(--tr),100%_100%,var(--bl)_100%,0_calc(100%_-_var(--bl)))] motion-reduce:transition-none", scrolled ? "size-[54px] [--tr:11px] [--tri:10.4px] [--bl:11px] [--bli:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-hover:[--tri:0px] group-hover:[--bl:8.66px] group-hover:[--bli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px] group-focus-visible:[--tri:0px] group-focus-visible:[--bl:8.66px] group-focus-visible:[--bli:8.07px]" : "size-[46px] [--tr:0px] [--tri:0px] [--bl:8.66px] [--bli:8.07px]")}>
+              <span className="block size-full [clip-path:polygon(0_0,calc(100%_-_var(--tri))_0,100%_var(--tri),100%_100%,var(--bli)_100%,0_calc(100%_-_var(--bli)))]">
+                <AgentLogo logo={fab.logo} size={52} fill className="border-0" />
+              </span>
+            </span>
+            <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>{fabText}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Behind the dialog the page is dimmed and blurred like behind any dialog; a click on it asks to close. A pinned chat has no backdrop. */}
+      {dialogId && !(wide && isPinned(dialogId)) && <div aria-hidden onClick={() => requestClose(dialogId)} className={cn("fixed inset-0 z-[80] touch-none bg-background/80 backdrop-blur-sm transition-opacity duration-200 animate-in fade-in-0", closing && "opacity-0")} />}
+
+      {shown.map((id, order) => windowFor(id, order))}
+
+      {/* Folded away: a small tab at the right edge brings the docked chat back. */}
+      {dockNow && dockCollapsed && !dockClosing && (
+        <TooltipProvider delayDuration={100}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" onClick={() => setDockCollapsed(false)} aria-label="Open the chat sidebar" className="fixed right-0 top-1/2 z-[58] grid h-14 w-6 -translate-y-1/2 place-items-center border border-r-0 border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                <ChevronLeft className="size-4" aria-hidden />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="left" className="z-[120]">
+              CoTrader chat
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+
+      <Modal open={asking !== null} onClose={() => setAsking(null)} title="Close the chat?">
+        <p className="text-sm leading-relaxed text-muted-foreground">You have a message you haven&apos;t sent. It stays in the box, so it will be there when you open the chat again.</p>
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <button type="button" onClick={() => setAsking(null)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
+            Keep typing
+          </button>
+          <button type="button" onClick={() => asking !== null && closeChat(asking)} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
+            Close the chat
+          </button>
+        </div>
+      </Modal>
+    </>
+  );
+}

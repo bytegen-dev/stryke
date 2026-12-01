@@ -1,0 +1,29 @@
+import { NextResponse } from "next/server";
+import { runDueChecks } from "@/lib/server/scheduler.ts";
+import { safeEqual } from "@/lib/server/safeEqual.ts";
+
+export const maxDuration = 60;
+
+/** Stop starting new checks after this long, so the run ends before the platform's limit, and before an outside scheduler on a free plan (cron-job.org waits about 30 seconds) gives up on the answer. */
+const BUDGET_MS = 25_000;
+
+/**
+ * The scheduler: checks the watched wallets that are due, whether or not anyone has the page open, so price-driven rules (a stop, a trim level, a give-back) alert
+ * even when the app is closed. Call it every minute or so.
+ *
+ *   GET or POST   with   Authorization: Bearer <CRON_SECRET>
+ *
+ * A server that stays running (a laptop, Railway) does this by itself with a timer (lib/server/scheduler.ts), so this endpoint is for hosts that do not, such as Vercel. Vercel Cron sends that header itself when CRON_SECRET is set (cron jobs that run every minute need a plan that allows them; any other scheduler that can send the
+ * header, such as cron-job.org, works too). 401 without the secret, 503 when CRON_SECRET or the chain reader is not set up. The endpoint is never open.
+ */
+async function run(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return NextResponse.json({ error: "The scheduler isn't set up." }, { status: 503 });
+  if (!safeEqual(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
+  const summary = await runDueChecks(BUDGET_MS);
+  if (!summary) return NextResponse.json({ error: "Wallet watching isn't set up yet." }, { status: 503 });
+  return NextResponse.json(summary, { headers: { "cache-control": "no-store" } });
+}
+
+export const GET = run;
+export const POST = run;
