@@ -19,6 +19,12 @@ import { cn } from "@/lib/utils";
 /** The currency to show when the other picker is set to `code`, so the two never match. NATIVE pairs with USD, anything else pairs with NATIVE. */
 const complement = (code: string) => (code === NATIVE ? "USD" : NATIVE);
 
+/** Black or white, whichever reads better on a colour (`#rrggbb`), for a mark drawn on top of it. */
+const inkOn = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.55 ? "text-black" : "text-white";
+};
+
 /** The Settings screen. Everything here is saved in this browser and applies at once. */
 export function SettingsPanel() {
   const { settings, set, reset, rates } = useSettings();
@@ -54,8 +60,10 @@ export function SettingsPanel() {
               const on = settings.accent === a.id;
               return (
                 <button key={a.id} type="button" role="radio" aria-checked={on} aria-label={a.label} title={a.label} onClick={() => set({ accent: a.id })} className={cn("grid size-9 place-items-center border transition-colors", on ? "border-foreground" : "border-border hover:border-primary/50")}>
-                  <span className="grid size-6 place-items-center bg-[var(--sw-dark)] ring-1 ring-inset ring-foreground/25 [[data-theme=light]_&]:bg-[var(--sw-light)]" style={{ "--sw-dark": a.swatch, "--sw-light": a.light } as React.CSSProperties}>
-                    {on && <Check className="size-4 text-white mix-blend-difference" aria-hidden />}
+                  {/* The colour the current theme uses: both are drawn, and the theme decides which one shows. */}
+                  <span className="relative grid size-6 place-items-center ring-1 ring-inset ring-foreground/25">
+                    <span className={cn("absolute inset-0 grid place-items-center [[data-theme=light]_&]:hidden", inkOn(a.swatch))} style={{ backgroundColor: a.swatch }}>{on && <Check className="size-4" aria-hidden />}</span>
+                    <span className={cn("absolute inset-0 hidden place-items-center [[data-theme=light]_&]:grid", inkOn(a.light))} style={{ backgroundColor: a.light }}>{on && <Check className="size-4" aria-hidden />}</span>
                   </span>
                 </button>
               );
@@ -63,7 +71,7 @@ export function SettingsPanel() {
             {/* One colour of their own: this swatch opens the colour picker, and the colour picked becomes the accent. */}
             <label title={settings.accent === "custom" ? "Edit your color" : "Pick your own color"} className={cn("relative grid size-9 cursor-pointer place-items-center border transition-colors focus-within:border-primary", settings.accent === "custom" ? "border-foreground" : "border-border hover:border-primary/50")}>
               <span className="grid size-6 place-items-center ring-1 ring-inset ring-foreground/25" style={{ background: settings.accent === "custom" ? settings.customAccent : "conic-gradient(#f87171, #fbbf24, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171)" }}>
-                {settings.accent === "custom" ? <Pencil className="size-3.5 text-white mix-blend-difference" aria-hidden /> : <Pipette className="size-3.5 text-black" aria-hidden />}
+                {settings.accent === "custom" ? <Pencil className={cn("size-3.5", inkOn(settings.customAccent))} aria-hidden /> : <Pipette className="size-3.5 text-black" aria-hidden />}
               </span>
               <input type="color" aria-label="Custom accent color" value={settings.customAccent} onChange={(e) => set({ accent: "custom", customAccent: e.target.value.toLowerCase() })} className="absolute inset-0 size-full cursor-pointer opacity-0" />
             </label>
