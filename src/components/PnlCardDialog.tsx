@@ -153,11 +153,15 @@ function CardBody({ card }: { card: PnlCardData }) {
       return b ? save(b, "png") : setNote("The picture couldn't be made. Try again.");
     }
     if (typeof MediaRecorder === "undefined" || !el.captureStream) return setNote("This browser can't save a video. Copy a still picture instead.");
-    const mime = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
+    const mime = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/mp4", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
     setRecording(true);
     try {
       await media.restart();
-      const recorder = new MediaRecorder(el.captureStream(30), { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 6_000_000 });
+      const stream = el.captureStream(30);
+      // A video with sound keeps it in the recording.
+      const sound = media.audio?.();
+      if (sound) stream.addTrack(sound);
+      const recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 6_000_000 });
       const chunks: Blob[] = [];
       recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
       const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()));
@@ -170,6 +174,7 @@ function CardBody({ card }: { card: PnlCardData }) {
     } catch {
       setNote("The video couldn't be saved. Try again, or copy a still picture.");
     } finally {
+      media.releaseAudio?.();
       setRecording(false);
     }
   };
@@ -200,9 +205,9 @@ function CardBody({ card }: { card: PnlCardData }) {
           {recording ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} {recording ? "Saving the video" : "Download"}
         </button>
         <button type="button" onClick={() => void copy()} disabled={!ready || recording} className="inline-flex h-11 items-center gap-2 border border-border px-5 text-sm font-bold transition-colors hover:border-primary/50 disabled:opacity-50">
-          {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Copied" : "Copy"}
+          {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Copied" : media?.animated ? "Copy still" : "Copy"}
         </button>
-        {media?.animated && <span className="text-xs text-muted-foreground">Saves as a video</span>}
+        {media?.animated && <span className="text-xs text-muted-foreground">Download saves the video. A browser can only copy a still picture.</span>}
         {/* How the card looks: its currency, whether it says it is a paper trade, and a picture, GIF or video of their own behind it. */}
         <Popover open={options} onOpenChange={setOptions}>
           <PopoverTrigger asChild>

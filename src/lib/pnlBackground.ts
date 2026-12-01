@@ -12,6 +12,10 @@ export interface LoadedBackground {
   durationMs: number;
   /** The frame to draw now. */
   frame: () => CardBackground | null;
+  /** For a video: its sound, as an audio track to put in a recording (null for a picture or a GIF). The preview is silent; the sound is taken only for the recording and is not played aloud. */
+  audio?: () => MediaStreamTrack | null;
+  /** Lets go of the sound after a recording. */
+  releaseAudio?: () => void;
   /** Starts it from the beginning (so a recording begins at its first frame). */
   restart: () => Promise<void>;
   /** Lets go of what it holds (the picture's address, the video, the decoded frames). */
@@ -73,8 +77,28 @@ export async function loadBackground(file: File): Promise<LoadedBackground> {
       });
       if (video.duration > MAX_BACKGROUND_SECONDS) throw new Error(`That video is too long. Use one under ${MAX_BACKGROUND_SECONDS} seconds.`);
       await video.play().catch(() => undefined);
+      // The video's sound is routed into a stream only a recording listens to (never to the speakers), so the person's recording keeps it without the page making a sound.
+      let audioContext: AudioContext | null = null;
+      let audioOut: MediaStreamAudioDestinationNode | null = null;
       return {
         kind: "video",
+        audio: () => {
+          try {
+            if (!audioContext || !audioOut) {
+              audioContext = new AudioContext();
+              audioOut = audioContext.createMediaStreamDestination();
+              audioContext.createMediaElementSource(video).connect(audioOut);
+            }
+            void audioContext.resume();
+            video.muted = false;
+            return audioOut.stream.getAudioTracks()[0] ?? null;
+          } catch {
+            return null;
+          }
+        },
+        releaseAudio: () => {
+          video.muted = true;
+        },
         animated: true,
         durationMs: Math.round((Number.isFinite(video.duration) ? video.duration : 5) * 1000),
         frame: () => (video.videoWidth ? { source: video, width: video.videoWidth, height: video.videoHeight } : null),
@@ -86,6 +110,7 @@ export async function loadBackground(file: File): Promise<LoadedBackground> {
           video.pause();
           video.removeAttribute("src");
           video.load();
+          void audioContext?.close().catch(() => undefined);
           URL.revokeObjectURL(url);
         },
       };
