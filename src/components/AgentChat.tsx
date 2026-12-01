@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, Copy, Eraser, GripHorizontal, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
@@ -375,6 +375,8 @@ const PINNED_KEY = "replay:agent-pinned";
 const DOCK_KEY = "replay:agent-docked";
 /** How wide the docked chat is, and how much room the page leaves for it. */
 const DOCK_WIDTH = 400;
+/** Below this width (px) the header's buttons go into a menu. */
+const COMPACT_BELOW = 380;
 function readDock(): string | null {
   try {
     const v = localStorage.getItem(DOCK_KEY);
@@ -508,6 +510,25 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDo
   };
 
   const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
+  // In a narrow window the header has no room for the buttons: they go into a menu (the close button stays).
+  const header = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const measure = () => setCompact(el.clientWidth < COMPACT_BELOW);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const actions: { key: string; label: string; tip: string; Icon: typeof Pin; run: () => void; disabled?: boolean; on?: boolean; fill?: boolean }[] = [
+    ...(wide && !docked ? [{ key: "pin", label: pinned ? "Unpin this chat" : "Pin this chat", tip: pinned ? "Unpin: the chat goes back to a dialog over the page" : canPin ? "Pin: keep this chat on the screen while you use the app" : `You can pin up to ${MAX_PINNED} chats. Unpin one first.`, Icon: Pin, run: onPin, disabled: !pinned && !canPin, on: pinned, fill: pinned }] : []),
+    ...(turns.length > 0 ? [{ key: "clear", label: "Clear the conversation", tip: "Clear the conversation", Icon: Eraser, run: onClear }] : []),
+    ...(canDock ? [{ key: "dock", label: docked ? "Undock this chat" : "Dock this chat to the right", tip: docked ? "Undock: the chat goes back to a dialog" : "Dock: keep this chat as a sidebar on the right", Icon: docked ? PanelRightClose : PanelRight, run: onDock, on: docked }] : []),
+    { key: "expand", label: "Open in a new window", tip: "Open in a new window", Icon: SquareArrowOutUpRight, run: onExpand },
+  ];
   return (
     <div
       ref={attachPanel}
@@ -525,7 +546,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDo
           </div>
         </div>
       )}
-      <div onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex items-center gap-2 border-b border-border px-4 pb-3", wide && !docked ? "pt-0" : "pt-3", wide && !docked && "cursor-grab touch-none active:cursor-grabbing")}>
+      <div ref={header} onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex items-center gap-2 border-b border-border px-4 pb-3", wide && !docked ? "pt-0" : "pt-3", wide && !docked && "cursor-grab touch-none active:cursor-grabbing")}>
         {agents.length > 1 && (!pinned || docked) ? (
           // With several CoTraders the name in the header is the way to change which one is talking (not in a pinned window: that one is its CoTrader's).
           <Popover open={switching} onOpenChange={setSwitching}>
@@ -560,39 +581,32 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDo
             </div>
           </>
         )}
-        {wide && !docked && (
-          <Tip text={pinned ? "Unpin: the chat goes back to a dialog over the page" : canPin ? "Pin: keep this chat on the screen while you use the app" : `You can pin up to ${MAX_PINNED} chats. Unpin one first.`}>
-          <button
-            type="button"
-            onClick={onPin}
-            disabled={!pinned && !canPin}
-            aria-pressed={pinned}
-            aria-label={pinned ? "Unpin this chat" : "Pin this chat to the screen"}
-            className={cn(iconButton, pinned && "text-primary", !pinned && !canPin && "opacity-40")}
-          >
-            <Pin className={cn("size-4", pinned && "fill-current")} aria-hidden />
-          </button>
-          </Tip>
+        {compact ? (
+          actions.length > 0 && (
+            <Popover open={menu} onOpenChange={setMenu}>
+              <PopoverTrigger asChild>
+                <button type="button" aria-label="More" title="More" className={iconButton}>
+                  <MoreHorizontal className="size-4" aria-hidden />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="z-[120] w-60 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+                {actions.map((a) => (
+                  <button key={a.key} type="button" disabled={a.disabled} onClick={() => { setMenu(false); a.run(); }} className={cn("flex h-10 w-full items-center gap-3 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary disabled:opacity-40", a.on && "text-primary")}>
+                    <a.Icon className={cn("size-4 shrink-0", a.fill && "fill-current")} aria-hidden /> <span className="truncate">{a.label}</span>
+                  </button>
+                ))}
+              </PopoverContent>
+            </Popover>
+          )
+        ) : (
+          actions.map((a) => (
+            <Tip key={a.key} text={a.tip}>
+              <button type="button" onClick={a.run} disabled={a.disabled} aria-pressed={a.on === undefined ? undefined : a.on} aria-label={a.label} className={cn(iconButton, a.on && "text-primary", a.disabled && "opacity-40")}>
+                <a.Icon className={cn("size-4", a.fill && "fill-current")} aria-hidden />
+              </button>
+            </Tip>
+          ))
         )}
-        {turns.length > 0 && (
-          <Tip text="Clear the conversation">
-            <button type="button" onClick={onClear} aria-label="Clear the conversation" className={iconButton}>
-              <Eraser className="size-4" aria-hidden />
-            </button>
-          </Tip>
-        )}
-        {canDock && (
-          <Tip text={docked ? "Undock: the chat goes back to a dialog" : "Dock: keep this chat as a sidebar on the right"}>
-            <button type="button" onClick={onDock} aria-pressed={docked} aria-label={docked ? "Undock this chat" : "Dock this chat to the right side"} className={cn(iconButton, docked && "text-primary")}>
-              {docked ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRight className="size-4" aria-hidden />}
-            </button>
-          </Tip>
-        )}
-        <Tip text="Open in a new window">
-          <button type="button" onClick={onExpand} aria-label="Open the chat in a new window" className={iconButton}>
-            <SquareArrowOutUpRight className="size-4" aria-hidden />
-          </button>
-        </Tip>
         <Tip text="Close">
           <button type="button" onClick={onClose} aria-label="Close the chat" className={iconButton}>
             <X className="size-4" aria-hidden />
