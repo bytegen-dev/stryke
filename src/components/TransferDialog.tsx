@@ -316,12 +316,12 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
                 {lowSol && target.mint !== "" && (
                   <div className="flex flex-col gap-1.5 text-xs leading-relaxed">
                     <p role={needsSol ? "alert" : undefined} className={cn("font-bold", needsSol ? "text-destructive" : "text-muted-foreground")}>
-                      {sponsored ? "This wallet has no SOL, so the network fee will be covered. You sign a short message first." : "This wallet has no SOL for the network fee."}
+                      {sponsored ? "This wallet has no SOL, so Ghost Gas covers the network fee. You sign a short message first." : "This wallet has no SOL for the network fee."}
                     </p>
                     <span className="flex flex-wrap gap-x-4 gap-y-1">
                       <button type="button" onClick={() => setDepositing(true)} className="font-bold underline underline-offset-4 hover:text-primary">Deposit SOL</button>
                       {canCover && (
-                        <button type="button" onClick={() => setCover((c) => !c)} className="font-bold underline underline-offset-4 hover:text-primary">{cover ? "Use SOL instead" : "Cover the fee instead"}</button>
+                        <button type="button" onClick={() => setCover((c) => !c)} className="font-bold underline underline-offset-4 hover:text-primary">{cover ? "Use SOL instead" : "Cover the fee with Ghost Gas"}</button>
                       )}
                     </span>
                   </div>
