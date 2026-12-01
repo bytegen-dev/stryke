@@ -57,9 +57,9 @@ test("the prompt names the agent, says it never trades with real money, allows a
 });
 
 test("no tool trades or changes anything: they read, and one suggests a paper trade that places nothing", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "propose_paper_trade"]);
-  assert.match(TOOLS[5].description, /places nothing/);
-  assert.match(TOOLS[5].description, /approve it in their own wallet/);
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "propose_paper_trade"]);
+  assert.match(TOOLS[6].description, /places nothing/);
+  assert.match(TOOLS[6].description, /approve it in their own wallet/);
 });
 
 test("propose_paper_trade only hands a suggestion to the page: it checks it, names the token, and never places anything", async () => {
@@ -145,7 +145,7 @@ test("the chat answers straight when no tool is needed, with the profile as the 
   assert.deepEqual(r.looked, []);
   assert.match(seen[0].system, /You are Ada/);
   assert.deepEqual(seen[0].messages, [{ role: "user", content: "hi" }]);
-  assert.equal(seen[0].tools.length, 6);
+  assert.equal(seen[0].tools.length, 7);
 });
 
 test("the chat runs the tools it is asked for, sends every result back and then answers", async () => {
@@ -619,4 +619,14 @@ test("get_token tells what the market data knows of a token and the person's own
 test("a finished paper trade is told in a line that says what was bought or sold and for how much", () => {
   assert.equal(tradeDoneMessage({ side: "buy", symbol: "ANSEM", tokens: 1234.5678, sol: 2 }), "Buy successful: bought 1,234.57 ANSEM for 2 SOL, in your paper account. Anything else?");
   assert.equal(tradeDoneMessage({ side: "sell", symbol: "ANSEM", tokens: 0.000123456, sol: 0.5 }), "Sell successful: sold 0.000123 ANSEM for 0.5 SOL, in your paper account. Anything else?");
+});
+
+test("get_paper_account shows what the paper account holds, with the token's name and address, and says so when there is none", async () => {
+  const snapshot = { wallet: "Wa11etWa11etWa11etWa11etWa11etWa11etWa11etW", balanceSol: 90.5, trades: 4, positions: [{ mint: MINT, tokens: 1234.5678, costSol: 9.5, openedAt: 1_700_000_000 }] };
+  const [acc] = JSON.parse(await runTool("get_paper_account", {}, ctx({ paper: async () => [snapshot] })));
+  assert.deepEqual([acc.paper_sol_balance, acc.trades_made, acc.positions.length], [90.5, 4, 1]);
+  assert.deepEqual([acc.positions[0].token, acc.positions[0].mint, acc.positions[0].tokens, acc.positions[0].cost_paper_sol], ["Wrapped SOL (SOL)", MINT, 1234.57, 9.5]);
+  assert.equal(JSON.parse(await runTool("get_paper_account", {}, ctx({ paper: async () => [] }))).found, false);
+  assert.match(JSON.parse(await runTool("get_paper_account", {}, ctx())).error, /cannot be read/);
+  assert.match(JSON.parse(await runTool("get_paper_account", {}, ctx({ paper: async () => { throw new Error("down"); } }))).error, /could not be read/);
 });

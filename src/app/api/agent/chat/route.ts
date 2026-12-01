@@ -9,6 +9,7 @@ import { openAiCompatible, ProviderError, providerFromEnv, type ProviderConfig }
 import { open, secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
 import { accountFor } from "@/lib/server/auth.ts";
+import { paperSnapshots } from "@/lib/server/paperSnapshot.ts";
 import { getStores } from "@/lib/server/stores.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
 
   try {
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
-    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, project: tokenProject }, who.displayName);
+    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, project: tokenProject, paper: () => paperSnapshots([account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]) }, who.displayName);
     // The exchange is kept, so the conversation is still there after a reload. (A failed one is not: nothing was answered.)
     const said = lastUserTurn(body?.messages);
     if (said) {
