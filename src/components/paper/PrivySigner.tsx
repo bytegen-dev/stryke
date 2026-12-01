@@ -46,6 +46,11 @@ export function PrivySigner() {
         if (!wallet) throw new Error("Your Replay wallet isn't ready. Try again in a moment.");
         return (await sign({ wallet, message })).signature;
       },
+      async signTransaction(transaction) {
+        const { embedded: wallet, signTransaction: sign } = latest.current;
+        if (!wallet) throw new Error("Your Replay wallet isn't ready. Try again in a moment.");
+        return (await sign({ transaction, wallet, chain: "solana:mainnet" })).signedTransaction;
+      },
       async signAndSendTransaction(transaction, options) {
         const { embedded: wallet, signTransaction: sign, signAndSendTransaction: send } = latest.current;
         if (!wallet) throw new Error("Your Replay wallet isn't ready. Try again in a moment.");

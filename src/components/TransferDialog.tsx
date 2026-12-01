@@ -13,6 +13,7 @@ import { isAddressFor } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
 import { readHoldings } from "@/lib/wallet/holdings.ts";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { toBaseUnits } from "@/lib/wallet/units.ts";
 import { buildTransferBatchTx } from "@/lib/wallet/transfer.ts";
 import { tokenBalance } from "@/lib/wallet/swap.ts";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,14 @@ export interface TransferToken {
 /** SOL itself, which has no mint. */
 export const SOL_TOKEN: TransferToken = { mint: "", symbol: "SOL", name: "Solana" };
 
+/** USDC, the one token whose network fee can be covered for a wallet with no SOL. */
+const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+/** Below this much SOL a wallet cannot be counted on to pay a token transfer's fee (and the rent of a recipient's new token account). */
+const LOW_SOL = 0.003;
+
+const toBytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+
 /** SOL kept back when all of it is sent, for the network fee. */
 const FEE_RESERVE = 0.005;
 
@@ -47,6 +56,8 @@ async function solBalance(owner: string): Promise<number> {
 export function TransferDialog({ open, onClose, onDone, target: first, pick = false, saved = [] }: { open: boolean; onClose: () => void; onDone: () => void; target: TransferToken & { wallet: string }; /** Offer a choice between the tokens the wallet holds (read from the chain). */ pick?: boolean; /** The person's other wallets, to pick a recipient from. */ saved?: { wallet: string; label: string }[] }) {
   const [picked, setPicked] = useState<TransferToken | null>(null);
   const [pickOpen, setPickOpen] = useState(false);
+  const [feeCovered, setFeeCovered] = useState(false);
+  const [sol, setSol] = useState<number | null>(null);
   const [held, setHeld] = useState<{ mint: string; amount: number }[]>([]);
   const briefs = useTokenBriefs(held.map((h) => h.mint));
   const choices: TransferToken[] = pick ? held.map((h) => ({ mint: h.mint, symbol: briefs[h.mint]?.symbol ?? "", name: briefs[h.mint]?.name ?? "" })) : [];
@@ -89,6 +100,22 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
     };
   }, [open, right, signer, pick]);
 
+  // Whether fees can be covered at all, and how much SOL the wallet has for them.
+  useEffect(() => {
+    if (!open || !right || !signer) return;
+    let alive = true;
+    fetch("/api/wallet/ghost", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { enabled?: boolean }) => alive && setFeeCovered(j.enabled === true))
+      .catch(() => {});
+    solBalance(signer.address)
+      .then((n) => alive && setSol(n))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [open, right, signer]);
+
   useEffect(() => {
     if (!open || !right || !signer) return;
     let alive = true;
@@ -109,7 +136,11 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
   const toSelf = addresses.some((a) => a !== "" && a === signer?.address);
   const rowsOk = rows.every((r, i) => isAddressFor("solana", addresses[i]) && amounts[i] > 0);
   const tooMuch = have !== null && total > have.balance;
-  const ready = right && have !== null && rowsOk && !duplicates && !toSelf && !tooMuch && checked;
+  const lowSol = sol !== null && sol < LOW_SOL;
+  /** The network fee is paid for the person: a USDC transfer to one wallet, from a wallet that cannot pay it and can sign without sending. */
+  const sponsored = feeCovered && lowSol && target.mint === USDC_MINT && rows.length === 1 && typeof signer?.signTransaction === "function";
+  const needsSol = target.mint !== "" && lowSol && !sponsored;
+  const ready = right && have !== null && !needsSol && rowsOk && !duplicates && !toSelf && !tooMuch && checked;
   /** What the other rows leave of the balance, for the Max button on one row. */
   const maxFor = (id: number) => {
     if (!have) return "";
@@ -123,6 +154,21 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
     setBusy(true);
     setError(null);
     try {
+      if (sponsored && signer.signTransaction) {
+        // The fee is covered: the wallet signs a transfer that someone else pays for and sends.
+        const amount = toBaseUnits(rows[0].amount, have.decimals);
+        if (!amount) throw new Error("That amount isn't valid.");
+        const prep = await fetch("/api/wallet/ghost/prepare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: signer.address, to: addresses[0], mint: target.mint, amount }) });
+        const prepared = (await prep.json().catch(() => null)) as { transaction?: string; error?: string } | null;
+        if (!prep.ok || !prepared?.transaction) throw new Error(prepared?.error ?? "The fee couldn't be covered for this transfer.");
+        const signed = await signer.signTransaction(toBytes(prepared.transaction));
+        const sent = await fetch("/api/wallet/ghost/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ transaction: toBase64(signed) }) });
+        const out = (await sent.json().catch(() => null)) as { signature?: string; error?: string } | null;
+        if (!sent.ok || !out?.signature) throw new Error(out?.error ?? "The transfer couldn't be sent.");
+        setDone(out.signature);
+        onDone();
+        return;
+      }
       const tx = await buildTransferBatchTx({ from: signer.address, recipients: rows.map((r, i) => ({ to: addresses[i], amount: amounts[i] })), mint: target.mint || undefined, decimals: have.decimals });
       setDone(await signer.signAndSendTransaction(tx));
       onDone();
@@ -248,7 +294,9 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
                 {duplicates && <span role="alert" className="text-xs font-bold text-destructive">Each address can be used once.</span>}
                 {toSelf && <span role="alert" className="text-xs font-bold text-destructive">That is the wallet you are sending from.</span>}
                 {tooMuch && <span role="alert" className="text-xs font-bold text-destructive">That is more than the wallet holds.</span>}
-                {target.mint !== "" && <p className="text-xs leading-relaxed text-muted-foreground">A wallet that has never held this token may need a small amount of SOL for its new token account. It comes from the sending wallet.</p>}
+                {sponsored && <p className="text-xs leading-relaxed text-muted-foreground">This wallet has no SOL, so the network fee is covered for you.</p>}
+                {needsSol && <p role="alert" className="text-xs font-bold text-destructive">{feeCovered && target.mint === USDC_MINT ? "This wallet has no SOL. To send without it, send to one wallet at a time." : "This wallet needs a little SOL to pay the network fee."}</p>}
+                {!sponsored && target.mint !== "" && <p className="text-xs leading-relaxed text-muted-foreground">A wallet that has never held this token may need a small amount of SOL for its new token account. It comes from the sending wallet.</p>}
               </div>
               <div className="flex items-center gap-2.5 border border-border px-3 py-2.5 opacity-50" aria-disabled>
                 <LockKeyhole className="size-4 shrink-0 text-muted-foreground" aria-hidden />
