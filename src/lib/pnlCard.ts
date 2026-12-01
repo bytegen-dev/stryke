@@ -89,8 +89,16 @@ function loadLogo(src: string | null): Promise<HTMLImageElement | null> {
 /** The card's own colours: it looks the same whatever theme the person uses, so a shared picture is always the same. */
 const INK = { bg: "#03090b", edge: "#25414a", text: "#f3f8f8", muted: "#8ea4ad", gain: "#39d6a3", loss: "#fb7185", teal: "#69aac1" };
 
+/** What the person can change about how the card looks. */
+export interface PnlCardOptions {
+  /** Leave "Paper trade" off the card, so it reads as any other trade. */
+  hidePaper?: boolean;
+  /** A picture of their own to use as the background (an address the page can read, such as an object URL). */
+  background?: string | null;
+}
+
 /** Draws the card on a canvas (1200 x 630). Resolves once any picture it uses has loaded. */
-export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, now = Math.floor(Date.now() / 1000)): Promise<void> {
+export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, o: PnlCardOptions = {}, now = Math.floor(Date.now() / 1000)): Promise<void> {
   canvas.width = CARD_W;
   canvas.height = CARD_H;
   const ctx = canvas.getContext("2d");
@@ -101,13 +109,23 @@ export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, now
   } catch {
     /* the fallback font is used */
   }
-  const logo = await loadLogo(d.logo);
+  const [logo, mark, bg] = await Promise.all([loadLogo(d.logo), loadLogo("/replay-mark.svg"), loadLogo(o.background ?? null)]);
   const up = d.pct >= 0;
   const accent = up ? INK.gain : INK.loss;
 
   // Ground, a glow of the result's colour from the top right, and the brand's 45-degree lines fading down.
   ctx.fillStyle = INK.bg;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
+  if (bg) {
+    // The person's own picture, filling the card, under a dark veil so the words stay readable.
+    const k = Math.max(CARD_W / bg.width, CARD_H / bg.height);
+    ctx.drawImage(bg, (CARD_W - bg.width * k) / 2, (CARD_H - bg.height * k) / 2, bg.width * k, bg.height * k);
+    const veil = ctx.createLinearGradient(0, 0, 0, CARD_H);
+    veil.addColorStop(0, "rgba(3,9,11,0.55)");
+    veil.addColorStop(1, "rgba(3,9,11,0.82)");
+    ctx.fillStyle = veil;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+  }
   const glow = ctx.createRadialGradient(CARD_W * 0.92, -40, 0, CARD_W * 0.92, -40, 760);
   glow.addColorStop(0, up ? "rgba(57,214,163,0.28)" : "rgba(251,113,133,0.24)");
   glow.addColorStop(1, "rgba(0,0,0,0)");
@@ -150,13 +168,14 @@ export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, now
   const pad = 76;
   // Top left: the wordmark; top right: what kind of trade it was.
   ctx.textBaseline = "alphabetic";
+  if (mark) ctx.drawImage(mark, pad - 4, 66, 48, 48);
   ctx.fillStyle = INK.text;
   ctx.font = `700 34px ${heading}`;
-  ctx.fillText("Replay", pad, 104);
+  ctx.fillText("Replay", pad + (mark ? 54 : 0), 104);
   ctx.fillStyle = INK.muted;
   ctx.font = `400 24px ${body}`;
-  ctx.fillText("CoTrader", pad + 118, 104);
-  const tag = `${d.paper ? "Paper trade" : "Trade"} · ${d.kind === "closed" ? "Sold" : "Open position"}`;
+  const what = d.kind === "closed" ? "Sold" : "Open position";
+  const tag = d.paper && !o.hidePaper ? `Paper trade · ${what}` : what;
   ctx.textAlign = "right";
   ctx.fillStyle = INK.muted;
   ctx.fillText(tag, CARD_W - pad - 30, 104);
