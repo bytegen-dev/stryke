@@ -78,7 +78,7 @@ export function TradesPanel() {
   const [count, setCount] = useState({ positions: PAGE, history: PAGE });
   const [view, setViewState] = useState<TradesView>(DEFAULT_TRADES_VIEW);
   const [options, setOptions] = useState(false);
-  const { signer } = useSigningWallet();
+  const { liveSigner: signer } = useSigningWallet();
   /** The buy or sell dialog, when it is open: which, and the token it started from. */
   const [trade, setTrade] = useState<(TradeToken & { side: "buy" | "sell" }) | null>(null);
   const [transfer, setTransfer] = useState<(TradeToken & { wallet: string }) | null>(null);

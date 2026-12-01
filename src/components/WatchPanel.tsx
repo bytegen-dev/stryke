@@ -323,7 +323,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   /** This is the wallet the person has connected to sign with, so it is more than watched. */
-  const connected = useSigningWallet().signer?.address === watch.wallet;
+  const connected = useSigningWallet().liveSigner?.address === watch.wallet;
   async function saveName() {
     setRenaming(false);
     await fetch("/api/watch/rename", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: watch.id, name: draft }) });
