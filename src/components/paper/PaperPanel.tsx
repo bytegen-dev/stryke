@@ -1,23 +1,25 @@
 "use client";
 
-import { Check, Coins, FlaskConical, RotateCcw, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, MoreHorizontal, RotateCcw, Search, Target, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ConnectSigner } from "@/components/paper/ConnectSigner";
+import { PaperSearchDialog } from "@/components/paper/PaperSearch";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDialog";
 import { TrendingTile } from "@/components/paper/TrendingTile";
+import { usePaperAccount } from "@/components/paper/usePaperAccount";
 import { PositionRows } from "@/components/PositionRows";
-import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
-import { useSigningWallet } from "@/components/SigningWalletProvider";
+import { useFigure, useNativeUsd } from "@/components/SettingsProvider";
+import { SyncButton } from "@/components/SyncButton";
 import { PaperSkeleton } from "@/components/skeletons";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
-import { devnetSol, readPaperAccount, waitForChange } from "@/lib/paper/account";
-import { PAPER_CHANGED_EVENT } from "@/lib/paper/events.ts";
-import { readBuyLink, type BuyLink } from "@/lib/paper/link.ts";
-import { MIN_SOL_TO_OPEN, MIN_SOL_TO_TRADE, paperError } from "@/lib/paper/messages.ts";
+import { readPaperAccount, waitForChange } from "@/lib/paper/account";
+import { paperTokenHref } from "@/lib/paper/link.ts";
+import { paperError } from "@/lib/paper/messages.ts";
 import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/positions.ts";
 import { LAMPORTS_PER_SOL, STARTING_BALANCE_LAMPORTS } from "@/lib/paper/program.ts";
 import { PAPER_CHAIN, buildInitAccountTx, buildResetTx } from "@/lib/paper/tx";
@@ -28,23 +30,16 @@ import { WSOL } from "@/lib/wallet/swap.ts";
 const START_SOL = Number(STARTING_BALANCE_LAMPORTS) / LAMPORTS_PER_SOL;
 const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
 const solid = "cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50";
-
-interface Read {
-  owner: string;
-  account: PaperAccountView | null;
-  /** The wallet's test SOL for network fees, or null when it could not be read. */
-  fee: number | null;
-  failed: boolean;
-}
+/** The positions the person hid from the list, kept in this browser. */
+const HIDDEN_KEY = "replay:paper-hidden";
 
 /** The Paper trading screen: connect a wallet, open a paper account with practice SOL, and buy and sell at real prices without risking anything. */
 export function PaperPanel() {
-  const { paperSigner: signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked } = useSigningWallet();
-  const fmt = useMoney();
+  const p = usePaperAccount();
+  const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, account, fee, needed, lowFee, reading, refresh } = p;
+  const figure = useFigure();
   const ratesSolUsd = useNativeUsd()("SOL");
-  const [read, setRead] = useState<Read | null>(null);
-  const [tries, setTries] = useState(0);
-  const [dialog, setDialog] = useState<"buy" | "sell" | "reset" | null>(null);
+  const [dialog, setDialog] = useState<"buy" | "reset" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
@@ -53,87 +48,49 @@ export function PaperPanel() {
     return () => clearInterval(id);
   }, []);
   const [choosing, setChoosing] = useState(false);
-  /** A token the address asked to start a buy with (the Paper trade button on a token page): opened once the account is known, and dropped when there is no account to buy from. */
-  const [pendingBuy, setPendingBuy] = useState<BuyLink | null>(() => (typeof window === "undefined" ? null : readBuyLink(window.location.search)));
-  /** The token the Buy dialog starts from, when it was opened from the trending card. */
+  /** The token the Buy dialog starts from, when it was opened from the trending card or a position's menu. */
   const [startWith, setStartWith] = useState<Chosen | null>(null);
   /** Set while the Get test SOL dialog is up, with what to carry on with once the wallet has enough. */
-  const [sol, setSol] = useState<"open" | "buy" | "sell" | "reset" | null>(null);
-
-  const owner = signer?.address ?? null;
-  const reading = Boolean(owner && read?.owner !== owner);
-
+  const [sol, setSol] = useState<"open" | "buy" | "reset" | null>(null);
+  /** The positions the person hid from the list. They are still in the account, and still counted in the totals. */
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [showHidden, setShowHidden] = useState(false);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
-    if (!owner) return;
-    let alive = true;
-    void (async () => {
+    const id = setTimeout(() => {
       try {
-        const [account, fee] = await Promise.all([readPaperAccount(owner), devnetSol(owner).catch(() => null)]);
-        if (alive) setRead({ owner, account, fee, failed: false });
+        const v = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]") as unknown;
+        if (Array.isArray(v)) setHidden(v.filter((x): x is string => typeof x === "string"));
       } catch {
-        if (alive) setRead({ owner, account: null, fee: null, failed: true });
+        /* nothing hidden */
       }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [owner, tries]);
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
+  const hide = (mint: string, on: boolean) => {
+    const next = on ? [...new Set([...hidden, mint])] : hidden.filter((m) => m !== mint);
+    setHidden(next);
+    try {
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+    } catch {
+      /* hidden for now */
+    }
+  };
 
-  const account = read?.owner === owner ? read?.account ?? null : null;
   const mints = useMemo(() => [...new Set((account?.lots ?? []).map((l) => l.mint))], [account]);
   const briefs = useTokenBriefs([...mints, WSOL]);
   // Positions are valued with the same SOL price the server prices trades with (DexScreener's), so a position does not open already up or down by the gap between two sources.
   const solUsd = briefs[WSOL]?.priceUsd ?? ratesSolUsd;
   const positions = useMemo(() => paperPositions(account?.lots ?? [], (m) => priceInSol(briefs[m]?.priceUsd, solUsd)), [account, briefs, solUsd]);
   const pricing = mints.length > 0 && !mints.some((m) => briefs[m]) && !briefs[WSOL];
-
-  const fee = read?.owner === owner ? read?.fee ?? null : null;
-  const needed = account ? MIN_SOL_TO_TRADE : MIN_SOL_TO_OPEN;
-  const lowFee = fee !== null && fee < needed;
-  // The token page's Paper trade button: open the Buy dialog for its token once the account is known, if there is one. Otherwise the person just lands on the set up.
-  useEffect(() => {
-    if (!pendingBuy || !replayChecked || reading) return;
-    const id = setTimeout(() => {
-      if (account) {
-        setStartWith({ mint: pendingBuy.mint, symbol: pendingBuy.symbol, name: pendingBuy.name, logo: null });
-        if (lowFee) setSol("buy");
-        else setDialog("buy");
-      }
-      setPendingBuy(null);
-      window.history.replaceState(null, "", "/paper");
-    }, 0);
-    return () => clearTimeout(id);
-  }, [pendingBuy, replayChecked, reading, account, lowFee]);
-
-  // Back from the faucet's tab: look at the balance again.
-  useEffect(() => {
-    if (!lowFee) return;
-    const again = () => setTries((t) => t + 1);
-    window.addEventListener("focus", again);
-    return () => window.removeEventListener("focus", again);
-  }, [lowFee]);
+  const shown = showHidden ? positions : positions.filter((x) => !hidden.includes(x.mint));
+  const hiddenOut = positions.length - shown.length;
 
   const balance = account ? Number(account.balanceLamports) / LAMPORTS_PER_SOL : 0;
-  const inPositions = positions.reduce((n, p) => n + (p.value ?? 0), 0);
+  const inPositions = positions.reduce((n, x) => n + (x.value ?? 0), 0);
   const result = balance + inPositions - START_SOL;
-
-  /** Sends one transaction on the test network and waits for the account to show it. */
-  // A paper trade made from a CoTrader's suggestion, or an account opened, somewhere other than this screen.
-  useEffect(() => {
-    const again = () => setTries((t) => t + 1);
-    window.addEventListener(PAPER_CHANGED_EVENT, again);
-    return () => window.removeEventListener(PAPER_CHANGED_EVENT, again);
-  }, []);
-
-  /** After a transaction: the account as it is now, and the wallet's test SOL again (rent and fees have come out of it). */
-  const refresh = useCallback(
-    async (next: PaperAccountView | null, keep?: PaperAccountView | null) => {
-      if (!signer) return;
-      const fee = await devnetSol(signer.address).catch(() => null);
-      setRead((r) => ({ owner: signer.address, account: next ?? keep ?? null, fee: fee ?? r?.fee ?? null, failed: false }));
-    },
-    [signer],
-  );
 
   /** Sends one transaction on the test network and waits for the account to show it. When it does not show, it says so rather than carrying on as if it had. */
   const send = useCallback(
@@ -177,10 +134,10 @@ export function PaperPanel() {
     );
   }
   if (reading) return <PaperSkeleton />;
-  if (read?.failed) {
+  if (p.failed) {
     return (
       <Section title="Paper account" icon={FlaskConical}>
-        <EmptyState icon={FlaskConical} title="Your paper account couldn't be read" action={<button type="button" onClick={() => { setRead(null); setTries((t) => t + 1); }} className={link}>Try again</button>}>
+        <EmptyState icon={FlaskConical} title="Your paper account couldn't be read" action={<button type="button" onClick={p.retry} className={link}>Try again</button>}>
           Check your connection, then try again.
         </EmptyState>
       </Section>
@@ -202,9 +159,9 @@ export function PaperPanel() {
   );
 
   /** Carries on with what was asked, once the wallet has what it needs. */
-  const run = (next: "open" | "buy" | "sell" | "reset") => (next === "open" ? void send(buildInitAccountTx, (a) => a !== null) : setDialog(next));
+  const run = (next: "open" | "buy" | "reset") => (next === "open" ? void send(buildInitAccountTx, (a) => a !== null) : setDialog(next));
   /** Asks for something that costs a network fee. When the wallet has too little test SOL, the Get test SOL dialog comes first. */
-  const ask = (next: "open" | "buy" | "sell" | "reset") => (lowFee ? setSol(next) : run(next));
+  const ask = (next: "open" | "buy" | "reset") => (lowFee ? setSol(next) : run(next));
   const solDialog = (
     <TestSolDialog
       open={sol !== null}
@@ -213,13 +170,13 @@ export function PaperPanel() {
       balance={fee}
       needed={needed}
       opening={!account}
-      continueLabel={{ open: "Open paper account", buy: "Buy", sell: "Sell", reset: "Start over" }[sol ?? "open"]}
+      continueLabel={{ open: "Open paper account", buy: "Buy", reset: "Reset account" }[sol ?? "open"]}
       onContinue={() => {
         const next = sol;
         setSol(null);
         if (next) run(next);
       }}
-      onGot={() => setTries((t) => t + 1)}
+      onGot={p.again}
     />
   );
 
@@ -249,12 +206,50 @@ export function PaperPanel() {
     );
   }
 
+  const rowMenu = (x: { mint: string }) => {
+    const brief = briefs[x.mint];
+    const isHidden = hidden.includes(x.mint);
+    const item = "flex h-10 w-full items-center gap-2.5 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary";
+    return (
+      <Popover open={menu === x.mint} onOpenChange={(o) => setMenu(o ? x.mint : null)}>
+        <PopoverTrigger asChild>
+          <button type="button" aria-label={`Actions for ${brief?.symbol || shortMint(x.mint)}`} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+            <MoreHorizontal className="size-4" aria-hidden />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-44 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+          <button
+            type="button"
+            onClick={() => {
+              setMenu(null);
+              setStartWith({ mint: x.mint, symbol: brief?.symbol ?? "", name: brief?.name ?? "", logo: brief?.logo ?? null });
+              ask("buy");
+            }}
+            className={item}
+          >
+            <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade
+          </button>
+          <button type="button" onClick={() => { setMenu(null); hide(x.mint, !isHidden); }} className={item}>
+            <EyeOff className="size-4 shrink-0" aria-hidden /> {isHidden ? "Show" : "Hide"}
+          </button>
+        </PopoverContent>
+      </Popover>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Paper balance" value={fmt(balance, "SOL")} hint="Not in a position" />
-        <StatTile icon={Coins} label="Positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
-        <StatTile icon={Target} label="P&L" value={fmt(result, "SOL")} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={`Since you started with ${START_SOL} SOL`} />
+        <StatTile icon={Wallet} label="Paper balance" value={figure(balance, "SOL").main} hint={figure(balance, "SOL").sub ?? undefined} />
+        <StatTile icon={Target} label="P&L" value={figure(result, "SOL").main} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={figure(result, "SOL").sub ?? undefined} />
+        <StatTile
+          icon={Coins}
+          label="Positions"
+          value={figure(inPositions, "SOL").main}
+          loading={pricing}
+          hint={[figure(inPositions, "SOL").sub, `${positions.length} open`].filter(Boolean).join(" · ")}
+          corner={<SyncButton onSync={async () => void (await refresh(await readPaperAccount(signer.address), account))} />}
+        />
         <TrendingTile
           onTrade={(token) => {
             setStartWith(token);
@@ -267,47 +262,69 @@ export function PaperPanel() {
         title="Positions"
         icon={FlaskConical}
         action={
-          <div className="flex flex-wrap items-center gap-3">
-            {positions.length > 0 && <button type="button" onClick={() => ask("sell")} className={link}>Sell</button>}
-            {/* Starting over means something to start over from: not before the first trade. */}
-            {account.tradeCount > 0n && (
-              <button type="button" onClick={() => ask("reset")} className="inline-flex h-9 items-center gap-2 border border-border px-4 text-sm font-bold transition-colors hover:border-primary/50">
-                <RotateCcw className="size-4" aria-hidden /> Start over
-              </button>
-            )}
-            {/* With positions there is no empty state to buy from, so Buy sits here: the flat button the token page uses. */}
-            {positions.length > 0 && (
-              <button type="button" onClick={() => { setStartWith(null); ask("buy"); }} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
-                Buy
-              </button>
-            )}
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setSearching(true)} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+              <Search className="size-4 text-primary" aria-hidden /> <span className="hidden sm:inline">Search for tokens to trade</span><span className="sm:hidden">Search</span>
+            </button>
           </div>
         }
       >
         {positions.length === 0 ? (
-          <EmptyState icon={FlaskConical} title="No open positions" action={<button type="button" onClick={() => { setStartWith(null); ask("buy"); }} className={solid}>Buy</button>}>
-            Buy a token with paper SOL to start.
+          <EmptyState icon={FlaskConical} title="No open positions">
+            Use the search button above to find a token and open your first position.
           </EmptyState>
         ) : (
           <div className="px-4">
-            <PositionRows positions={positions} now={now} />
+            {shown.length > 0 && <PositionRows positions={shown} now={now} hrefFor={(m) => paperTokenHref(m)} actions={rowMenu} />}
+            {hiddenOut > 0 && (
+              <p className="py-3.5 text-sm text-muted-foreground">
+                {hiddenOut} hidden position{hiddenOut === 1 ? "" : "s"}. Still in your account.{" "}
+                <button type="button" onClick={() => setShowHidden(true)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">Show</button>
+              </p>
+            )}
+            {showHidden && hidden.length > 0 && (
+              <p className="py-3.5 text-sm text-muted-foreground">
+                <button type="button" onClick={() => setShowHidden(false)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">Hide them again</button>
+              </p>
+            )}
           </div>
         )}
       </Section>
-      <p className="text-xs text-muted-foreground">Paper account {shortMint(account.address)} · {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+          <span>Paper account {shortMint(account.address)}</span>
+          <button
+            type="button"
+            onClick={() => void navigator.clipboard?.writeText(account.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
+            aria-label={copied ? "Address copied" : "Copy the paper account address"}
+            title={copied ? "Copied" : account.address}
+            className="grid size-6 shrink-0 place-items-center transition-colors hover:text-foreground"
+          >
+            {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+          </button>
+          <span>· {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</span>
+        </p>
+        {/* Starting over means something to start over from: not before the first trade. */}
+        {account.tradeCount > 0n && (
+          <button type="button" onClick={() => ask("reset")} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
+            <RotateCcw className="size-4" aria-hidden /> Reset account
+          </button>
+        )}
+      </div>
 
       {solDialog}
-      {(dialog === "buy" || dialog === "sell") && (
-        <PaperTradeDialog key={`${dialog}-${startWith?.mint ?? ""}`} side={dialog} initial={dialog === "buy" ? startWith : null} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
+      <PaperSearchDialog open={searching} onClose={() => setSearching(false)} />
+      {dialog === "buy" && (
+        <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
       )}
-      <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Start over" className="sm:max-w-md">
+      <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Reset your paper account" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position without selling it, and gives you {START_SOL} paper SOL again. It cannot be undone. Your wallet asks you to approve it.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position without selling it, and gives you {START_SOL} paper SOL again. It cannot be undone. Your wallet asks you to sign it to confirm.</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button type="button" onClick={() => setDialog(null)} disabled={busy} className={link}>Cancel</button>
-            <button type="button" onClick={() => void send(buildResetTx, (a) => (a?.resetCount ?? 0) > account.resetCount)} disabled={busy} className={solid}>
-              {busy ? <MarkLoader className="size-4" /> : <Check className="size-4" aria-hidden />} {busy ? "Waiting for your wallet" : "Start over"}
+            <button type="button" onClick={() => void send(buildResetTx, (a) => (a?.resetCount ?? 0) > account.resetCount)} disabled={busy} className="inline-flex h-11 items-center gap-2 border border-destructive bg-destructive px-6 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+              {busy ? <MarkLoader className="size-4" /> : <RotateCcw className="size-4" aria-hidden />} {busy ? "Waiting for your wallet" : "Reset account"}
             </button>
           </div>
         </div>

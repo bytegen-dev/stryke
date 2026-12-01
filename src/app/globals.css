@@ -312,6 +312,45 @@
   }
 }
 /* A chart drawing in: it is uncovered from the left. */
+/* The Hot card's change of token: the new one is uncovered by a 45-degree edge sweeping left to right (the same slant as the cut corners), a bright line riding that edge,
+   the new rows rising in one after another, and the old one fading back under it. */
+@keyframes hot-in {
+  from {
+    clip-path: polygon(0 0, 0 0, -110px 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, calc(100% + 110px) 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes hot-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(-6px);
+    filter: blur(3px);
+  }
+}
+@keyframes hot-row {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes hot-scan {
+  from {
+    left: -120px;
+    opacity: 1;
+  }
+  to {
+    left: calc(100% - 9px);
+    opacity: 0;
+  }
+}
 @keyframes reveal-x {
   from {
     clip-path: inset(0 100% 0 0);

@@ -34,10 +34,12 @@ const sol = (lamports: bigint) => Number(lamports) / LAMPORTS_PER_SOL;
 const chip = "h-8 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground";
 
 /**
- * Buying or selling in the paper account: the same steps as a real trade (choose the token, how much, see what it would give, approve in your wallet), at the market's real
- * price, with practice SOL. The price is signed by the server for this one trade; the program on the test network checks it.
+ * Buying or selling in the paper account, laid out like the live trade dialog: Buy or Sell at the top, the account being traded from, how much, what it would give, and one button
+ * to approve in your wallet. It trades at the market's real price with practice SOL: the price is signed by the server for this one trade, and the program on the test network
+ * checks it. With no token to start from it also has the search for one.
  */
-export function PaperTradeDialog({ side, open, onClose, onDone, account, trader, signer, initial, initialAmount }: { side: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null) => void; account: PaperAccountView; trader: string; signer: WalletSigner; /** A token to start with (the trending card's, or a CoTrader's suggestion). */ initial?: Chosen | null; /** An amount to start with: paper SOL for a buy; for a sell, whole tokens, or "all". */ initialAmount?: string }) {
+export function PaperTradeDialog({ startSide, open, onClose, onDone, account, trader, signer, initial, initialAmount }: { startSide: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null) => void; account: PaperAccountView; trader: string; signer: WalletSigner; /** A token to start with (the trending card's, or a CoTrader's suggestion). */ initial?: Chosen | null; /** An amount to start with: paper SOL for a buy; for a sell, whole tokens, or "all". */ initialAmount?: string }) {
+  const [side, setSide] = useState<PaperSide>(startSide);
   const [chosen, setChosen] = useState<Chosen | null>(initial ?? null);
   const [text, setText] = useState(initial ? initial.symbol || initial.name : "");
   const [hits, setHits] = useState<TokenHit[]>([]);
@@ -109,6 +111,8 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
     return { raw: lots.reduce((n, l) => n + l.tokenAmount, 0n), decimals: lots[0]?.decimals ?? live?.decimals ?? 0 };
   }, [account.lots, mint, live]);
 
+  const noneHeld = side === "sell" && Boolean(chosen) && held.raw === 0n;
+
   // What the typed amount would do at the signed price.
   const preview = useMemo(() => {
     if (!live) return null;
@@ -126,7 +130,7 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
   }, [live, amount, side, account.balanceLamports, held]);
 
   const tooManyLots = side === "buy" && account.lots.length >= MAX_LOTS;
-  const canApprove = Boolean(preview && !preview.tooMuch && !preview.tooSmall && !tooManyLots && !busy);
+  const canApprove = Boolean(preview && !preview.tooMuch && !preview.tooSmall && !tooManyLots && !noneHeld && !busy);
 
   const approve = async () => {
     if (!preview || !mint) return;
@@ -149,7 +153,16 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
     }
   };
 
-  const title = done ? (side === "buy" ? "Bought" : "Sold") : side === "buy" ? `Buy ${label}`.trim() : `Sell ${label}`.trim();
+  const title = done ? "Trade made" : `Trade ${label}`.trim();
+  const choose = (next: PaperSide) => {
+    if (next === side) return;
+    setSide(next);
+    setAmount("");
+    setPrice(null);
+    setProblem(null);
+    setError(null);
+  };
+
   const pick = (c: Chosen) => {
     setChosen(c);
     setAmount("");
@@ -171,9 +184,21 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
         </div>
       ) : (
         <div className="flex flex-col gap-5">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Buy or sell">
+            {(["buy", "sell"] as const).map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => choose(s)} className={cn("h-10 border text-sm font-bold transition-colors", side === s ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
+                {s === "buy" ? "Buy" : "Sell"}
+              </button>
+            ))}
+          </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {side === "buy" ? "Choose a token and how much paper SOL to spend." : "Choose a token you hold and how much to sell."} It trades at the market&apos;s price now, with practice SOL. Your wallet asks you to approve it.
+            {side === "sell" ? (chosen ? `Sell ${label} for paper SOL.` : "Choose a token you hold, and sell it for paper SOL.") : chosen ? `Spend paper SOL to buy ${label} (${shortMint(chosen.mint)}). Check the address: anyone can make a token with any name.` : "Choose a token, and spend paper SOL on it."} It trades at the market&apos;s price now, with practice SOL. Your wallet asks you to approve it.
           </p>
+
+          <div className="flex items-center justify-between gap-3 border border-primary/30 bg-primary/5 p-3 text-sm">
+            <span className="flex items-center gap-2"><Check className="size-4 text-primary" aria-hidden /> Trading from paper account <strong className="font-mono">{shortMint(account.address)}</strong></span>
+            <span className="text-xs text-muted-foreground">Practice SOL</span>
+          </div>
 
           {side === "sell" && (
             <div className="flex flex-col gap-2">
@@ -219,6 +244,7 @@ export function PaperTradeDialog({ side, open, onClose, onDone, account, trader,
               </div>
               {preview?.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">{side === "buy" ? "That is more paper SOL than you have." : "That is more than you hold."}</p>}
               {preview?.tooSmall && !preview.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">That amount is too small to trade.</p>}
+              {noneHeld && <p role="alert" className="text-xs font-bold text-destructive">You hold none of {label} in your paper account.</p>}
               {tooManyLots && <p role="alert" className="text-xs font-bold text-destructive">You hold the most positions the account can ({MAX_LOTS}). Sell one first.</p>}
             </div>
           )}

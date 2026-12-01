@@ -9,14 +9,21 @@ import { useMoney } from "@/components/SettingsProvider";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { shortMint } from "@/lib/format.ts";
 import type { PositionView } from "@/lib/watch/types.ts";
+import { cn } from "@/lib/utils";
 
 /** Open positions as rows: the token's picture, ticker and name (its shortened address while those are not known), what it cost and when it opened, what it is worth now and the gain. */
 export function PositionRows({
   positions,
   now,
+  hrefFor = (mint) => `/token/${mint}`,
+  actions,
 }: {
   positions: (PositionView & { unit: Unit })[];
   now: number;
+  /** Where a row's name goes: the token's page, or its paper trading page. */
+  hrefFor?: (mint: string) => string;
+  /** Something after each row (a menu of what can be done with it). */
+  actions?: (p: PositionView & { unit: Unit }) => React.ReactNode;
 }) {
   const fmt = useMoney();
   const briefs = useTokenBriefs(positions.map((p) => p.mint));
@@ -27,12 +34,12 @@ export function PositionRows({
         return (
           <li
             key={p.mint}
-            className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 border-b border-border/60 py-3.5 last:border-b-0"
+            className={cn("grid items-center gap-x-4 gap-y-2 border-b border-border/60 py-3.5 last:border-b-0", actions ? "grid-cols-[auto_1fr_auto_auto]" : "grid-cols-[auto_1fr_auto]")}
           >
             <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={p.mint} size={36} />
             <div className="flex min-w-0 flex-col gap-0.5">
               <Link
-                href={`/token/${p.mint}`}
+                href={hrefFor(p.mint)}
                 title={p.mint}
                 className="w-fit font-bold underline-offset-4 hover:text-primary hover:underline"
               >
@@ -58,6 +65,7 @@ export function PositionRows({
                 p.gainPct !== null && <GainPill pct={p.gainPct} />
               )}
             </div>
+            {actions?.(p)}
           </li>
         );
       })}
