@@ -322,6 +322,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [depositing, setDepositing] = useState(false);
   /** This is the wallet the person has connected to sign with, so it is more than watched. */
   const connected = useSigningWallet().signer?.address === watch.wallet;
   async function saveName() {
@@ -361,6 +362,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
 
   return (
     <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
+      <DepositDialog open={depositing} onClose={() => setDepositing(false)} address={watch.wallet} chain={chain.label} title={`Deposit to ${walletLabel(watch)}`} />
       <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none">
           {onGrab && (
@@ -490,6 +492,9 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                   <ArrowDown className="size-4 shrink-0" aria-hidden /> Move down
                 </button>
               )}
+              <button type="button" onClick={() => { setMenuOpen(false); setDepositing(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
+                <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
+              </button>
               {chain.id === "solana" && (
               <a href={recapUrl(watch.wallet)} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                 <Clapperboard className="size-4 shrink-0" aria-hidden /> Recap
