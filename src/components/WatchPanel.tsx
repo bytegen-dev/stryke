@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddWalletDialog } from "@/components/AddWalletDialog";
+import { DepositDialog } from "@/components/DepositDialog";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, Pill, StatTile, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -21,7 +22,7 @@ import { ago } from "@/lib/ago.ts";
 import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, ExternalLink, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
@@ -59,6 +60,7 @@ export function WatchPanel() {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [depositing, setDepositing] = useState(false);
   /** Any number of wallets can be open (even a single one can be folded): undefined is "just the first". */
   const [view, setViewState] = useState<View>(DEFAULT_VIEW);
   const [options, setOptions] = useState(false);
@@ -224,6 +226,12 @@ export function WatchPanel() {
                 {activeCount(view) > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground">{activeCount(view)}</span>}
               </button>
             </div>
+            {/* Someone who signed in with email or Google has a Replay wallet of their own: this is how money gets into it. */}
+            {me.account.login && (
+              <button type="button" onClick={() => setDepositing(true)} className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 border border-border px-5 text-sm font-bold transition-colors hover:border-primary/50 sm:w-auto">
+                <QrCode className="size-4 text-primary" aria-hidden /> Deposit
+              </button>
+            )}
             <TooltipProvider delayDuration={100}>
               <Tooltip>
                 {/* A disabled button gets no pointer events, so the tooltip hangs on the span around it. */}
@@ -297,7 +305,8 @@ export function WatchPanel() {
 
       <WalletOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} watches={data?.watches ?? []} />
 
-      <AddWalletDialog open={adding} onClose={() => setAdding(false)} ownWallet={me.account.login === null ? me.account.wallet : null} watched={(data?.watches ?? []).map((w) => w.wallet)} onAdded={() => void added()} />
+      {me.account.login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} address={me.account.wallet} title="Deposit to your Replay wallet" />}
+      <AddWalletDialog open={adding} onClose={() => setAdding(false)} ownWallet={me.account.wallet} ownLabel={me.account.login === null ? "the wallet I signed in with" : "my Replay wallet"} watched={(data?.watches ?? []).map((w) => w.wallet)} onAdded={() => void added()} />
     </div>
   );
 }
