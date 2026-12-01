@@ -324,7 +324,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
                       </button>
                       {canCover && (
                         <button type="button" onClick={() => setCover((c) => !c)} className="inline-flex h-8 items-center gap-2 border border-border px-3 text-xs font-bold text-foreground transition-colors hover:border-primary/50">
-                          {cover ? <Wallet className="size-4 text-primary" aria-hidden /> : <Ghost className="size-4 text-primary" aria-hidden />} {cover ? "Use SOL instead" : "Cover the fee with Ghost Gas"}
+                          {cover ? <Wallet className="size-4 text-primary" aria-hidden /> : <Ghost className="size-4 text-primary" aria-hidden />} {cover ? "Use SOL instead" : "Use Ghost Gas"}
                         </button>
                       )}
                     </span>
