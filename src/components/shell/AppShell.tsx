@@ -550,7 +550,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="header-bar sticky top-0 z-40 flex items-center gap-3 border-b border-border px-[max(1rem,env(safe-area-inset-left))] py-2.5 md:hidden">
+        <header className="header-bar sticky top-0 z-40 flex items-center gap-3 border-b border-border px-[max(1rem,env(safe-area-inset-left))] pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] md:hidden">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="-ml-2 grid size-10 place-items-center">
             <PanelLeft className="size-5" aria-hidden />
           </button>
