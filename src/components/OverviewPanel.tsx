@@ -253,15 +253,6 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
                   return <PositionMenu name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)} href={`/token/${p.mint}`} onShare={card ? () => setCard(card) : null} />;
                 }}
               />
-              {hiddenNote && (
-                <p className="border-t border-border/60 py-3.5 text-sm text-muted-foreground">
-                  {hiddenNote} hidden. Show them on the{" "}
-                  <Link href="/trades" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
-                    Trades page
-                  </Link>
-                  .
-                </p>
-              )}
               {positions.length > SHOWN && (
                 <p className="border-t border-border/60 py-3.5 text-sm text-muted-foreground">
                   Showing {SHOWN} of {positions.length}. Manage the rest on the{" "}
