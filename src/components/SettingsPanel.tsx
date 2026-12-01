@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, Bot, Check, Coins, Palette, RotateCcw } from "lucide-react";
+import { Bell, BellRing, Bot, Check, Coins, Palette, Pipette, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { playChime } from "@/lib/sound.ts";
@@ -60,6 +60,14 @@ export function SettingsPanel() {
                 </button>
               );
             })}
+            {/* One colour of their own: this swatch opens the colour picker, and the colour picked becomes the accent. */}
+            <label title="Pick your own color" className={cn("relative grid size-9 cursor-pointer place-items-center border transition-colors focus-within:border-primary", settings.accent === "custom" ? "border-foreground" : "border-border hover:border-primary/50")}>
+              <span className="grid size-6 place-items-center" style={{ background: settings.accent === "custom" ? settings.customAccent : "conic-gradient(#f87171, #fbbf24, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171)" }}>
+                {settings.accent === "custom" ? <Check className="size-4 text-black mix-blend-difference" aria-hidden /> : <Pipette className="size-3.5 text-black" aria-hidden />}
+              </span>
+              <input type="color" aria-label="Custom accent color" value={settings.customAccent} onChange={(e) => set({ accent: "custom", customAccent: e.target.value.toLowerCase() })} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+            </label>
+            {settings.accent === "custom" && <span className="inline-flex h-9 items-center px-1 font-mono text-xs text-muted-foreground">{settings.customAccent}</span>}
           </div>
         </SettingRow>
         <SettingRow title="High contrast" text="Stronger text, borders and focus rings, and a plain background.">
