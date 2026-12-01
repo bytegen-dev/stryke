@@ -300,9 +300,9 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
         </Section>
       )}
 
-      <div className={cn("grid gap-6", !paper && "lg:grid-cols-2")}>
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", !paper && "lg:grid-cols-2")}>
         {!paper && (
-        <Section title="Trade on" icon={ArrowLeftRight} className="h-full">
+        <Section title="Trade on" icon={ArrowLeftRight} className="h-full min-w-0">
           <ScrollRow label="Where to trade" hoverScroll className="flex-1 p-4">
             {trade.map((v) => (
               <a key={v.label} href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border pl-1.5 pr-2.5 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
@@ -317,7 +317,7 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
         </Section>
         )}
 
-        <Section title="Links" icon={ExternalLink} className="h-full">
+        <Section title="Links" icon={ExternalLink} className="h-full min-w-0">
           <ScrollRow label="Links" hoverScroll className="flex-1 p-4">
             {links.map((l) => (
               <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
