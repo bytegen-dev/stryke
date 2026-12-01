@@ -2,20 +2,19 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { heldFor, positionCard, pctText } from "../src/lib/pnlCard.ts";
 
-const fmt = (n: number) => `${n.toFixed(2)} SOL`;
 const base = { mint: "Mint1111111111111111111111111111111111111111", cost: 2, value: 3, gainPct: 50, openedAt: 100, unit: "SOL" };
 
 test("a position becomes a card with its gain and amounts, and none when there is no gain to show", () => {
-  const c = positionCard(base, { symbol: "BONK", name: "Bonk", logo: null }, { paper: true, fmt: fmt as never, hide: false })!;
-  assert.deepEqual([c.symbol, c.pct, c.put, c.worth, c.kind, c.paper], ["BONK", 50, "2.00 SOL", "3.00 SOL", "position", true]);
-  assert.equal(positionCard({ ...base, cost: 0 }, undefined, { paper: false, fmt: fmt as never, hide: false }), null); // received free: no cost to measure from
-  assert.equal(positionCard({ ...base, value: null }, undefined, { paper: false, fmt: fmt as never, hide: false }), null); // no price
-  assert.equal(positionCard({ ...base, gainPct: null }, undefined, { paper: false, fmt: fmt as never, hide: false }), null);
-  assert.equal(positionCard({ ...base, gainPct: Number.NaN }, undefined, { paper: false, fmt: fmt as never, hide: false }), null);
+  const c = positionCard(base, { symbol: "BONK", name: "Bonk", logo: null }, { paper: true, hide: false })!;
+  assert.deepEqual([c.symbol, c.pct, c.put, c.worth, c.unit, c.kind, c.paper], ["BONK", 50, 2, 3, "SOL", "position", true]);
+  assert.equal(positionCard({ ...base, cost: 0 }, undefined, { paper: false, hide: false }), null); // received free: no cost to measure from
+  assert.equal(positionCard({ ...base, value: null }, undefined, { paper: false, hide: false }), null); // no price
+  assert.equal(positionCard({ ...base, gainPct: null }, undefined, { paper: false, hide: false }), null);
+  assert.equal(positionCard({ ...base, gainPct: Number.NaN }, undefined, { paper: false, hide: false }), null);
 });
 
 test("hidden balances leave the amounts off the card, and a missing name falls back to the address", () => {
-  const c = positionCard(base, undefined, { paper: false, fmt: fmt as never, hide: true })!;
+  const c = positionCard(base, undefined, { paper: false, hide: true })!;
   assert.deepEqual([c.put, c.worth, c.symbol], [null, null, "Mint"]);
 });
 
