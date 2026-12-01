@@ -59,7 +59,7 @@ function Body({ wallets, initial }: { wallets: DepositWallet[]; initial?: string
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <span className="text-xs text-muted-foreground">Deposit to</span>
+        <span className="text-xs text-muted-foreground">Wallet</span>
         {wallets.length > 1 ? (
           <Popover open={menu} onOpenChange={setMenu}>
             <PopoverTrigger asChild>
