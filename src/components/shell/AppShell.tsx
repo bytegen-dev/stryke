@@ -569,7 +569,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       </aside>
 
       {/* A chat docked on the right takes its width out of the page (AgentChat sets --chat-dock). */}
-      <div className="flex min-w-0 flex-1 flex-col md:pr-[var(--chat-dock,0px)] md:transition-[padding-right] md:duration-300 md:ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none">
+      <div className="flex min-w-0 flex-1 flex-col md:pr-[var(--chat-dock,0px)] md:transition-[padding-right] md:duration-300 md:[html[data-dock-drag]_&]:transition-none md:ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none">
         <header className="header-bar sticky top-0 z-40 flex items-center gap-3 border-b border-border px-[max(1rem,env(safe-area-inset-left))] pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] md:hidden">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="-ml-2 grid size-10 place-items-center">
             <PanelLeft className="size-5" aria-hidden />

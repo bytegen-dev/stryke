@@ -374,7 +374,20 @@ const PINNED_KEY = "replay:agent-pinned";
 /** The chat docked as a sidebar on the right (wide screens), kept in this browser. */
 const DOCK_KEY = "replay:agent-docked";
 /** How wide the docked chat is, and how much room the page leaves for it. */
-const DOCK_WIDTH = 400;
+const DOCK_DEFAULT = 320;
+const DOCK_MIN = 280;
+const DOCK_MAX = 560;
+/** The width the person dragged the docked chat to, kept in this browser. */
+const DOCK_WIDTH_KEY = "replay:agent-dock-width";
+const clampDock = (w: number) => Math.round(Math.max(DOCK_MIN, Math.min(DOCK_MAX, w, typeof window === "undefined" ? DOCK_MAX : window.innerWidth * 0.5)));
+function readDockWidth(): number {
+  try {
+    const n = Number(localStorage.getItem(DOCK_WIDTH_KEY));
+    return n > 0 ? clampDock(n) : DOCK_DEFAULT;
+  } catch {
+    return DOCK_DEFAULT;
+  }
+}
 /** Below this width (px) the header's buttons go into a menu. */
 const COMPACT_BELOW = 380;
 function readDock(): string | null {
@@ -428,6 +441,9 @@ interface WindowProps {
   pinned: boolean;
   /** The chat is the right sidebar: fixed to the right edge, full height, not moved or resized. */
   docked: boolean;
+  /** How wide the docked chat is, and the way to change it (`commit` when the drag is over). */
+  dockWidth: number;
+  onDockWidth: (width: number, commit: boolean) => void;
   /** The screen is wide enough to dock a chat. */
   canDock: boolean;
   onDock: () => void;
@@ -478,7 +494,7 @@ function Tip({ text, children }: { text: string; children: React.ReactNode }) {
  * to drag and resize it. The same window is a dialog over the dimmed page until it is pinned, and then stays on the screen over the page without dimming it, so the app can
  * be used while it is open. Its place and size come from, and go back to, the one that holds the windows.
  */
-function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDock, onDock, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, ask, onAsked, onClear, onExpand }: WindowProps) {
+function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, dockWidth, onDockWidth, canDock, onDock, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, ask, onAsked, onClear, onExpand }: WindowProps) {
   const [switching, setSwitching] = useState(false);
   // A drag or a resize in progress: what was taken hold of, where the pointer was, and the window then. The new size and place are worked out from these, not from the last one.
   const gesture = useRef<{ kind: "move" | Edge; px: number; py: number; start: Rect; last: Rect } | null>(null);
@@ -512,6 +528,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDo
   const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
   // In a narrow window the header has no room for the buttons: they go into a menu (the close button stays).
   const header = useRef<HTMLDivElement>(null);
+  const dockDrag = useRef<{ x: number; w: number } | null>(null);
   const [compact, setCompact] = useState(false);
   const [menu, setMenu] = useState(false);
   useEffect(() => {
@@ -536,7 +553,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDo
       aria-modal={modal || undefined}
       aria-label={`Chat with ${agent.name}`}
       onPointerDownCapture={onRaise}
-      style={docked ? { zIndex: z, width: DOCK_WIDTH } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
+      style={docked ? { zIndex: z, width: dockWidth } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
       className={cn("fixed flex flex-col bg-card", docked ? "right-0 top-0 h-dvh border-l border-border" : "border border-primary/50", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-4 top-20 z-[81]")}
     >
       {wide && !docked && (
@@ -608,7 +625,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDo
           ))
         )}
         <Tip text="Close">
-          <button type="button" onClick={onClose} aria-label="Close the chat" className={iconButton}>
+          <button type="button" onClick={onClose} aria-label="Close the chat" className={cn(iconButton, "text-destructive hover:bg-destructive/10 hover:text-destructive")}>
             <X className="size-4" aria-hidden />
           </button>
         </Tip>
@@ -616,6 +633,29 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDo
 
       <ChatThread key={agent.id} agentId={agent.id} name={agent.name} turns={turns} onTurns={onTurns} text={draft} onText={onText} left={left} onLeft={onLeft} onReply={onReply} onSetup={onSetup}  ask={ask} onAsked={onAsked} />
 
+      {docked && (
+        <div
+          aria-hidden
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            dockDrag.current = { x: e.clientX, w: dockWidth };
+            document.documentElement.dataset.dockDrag = "";
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          }}
+          onPointerMove={(e) => dockDrag.current && onDockWidth(clampDock(dockDrag.current.w + dockDrag.current.x - e.clientX), false)}
+          onPointerUp={(e) => {
+            if (!dockDrag.current) return;
+            onDockWidth(clampDock(dockDrag.current.w + dockDrag.current.x - e.clientX), true);
+            dockDrag.current = null;
+            delete document.documentElement.dataset.dockDrag;
+          }}
+          onPointerCancel={() => {
+            dockDrag.current = null;
+            delete document.documentElement.dataset.dockDrag;
+          }}
+          className="absolute -left-1 top-0 z-10 h-full w-2 cursor-col-resize touch-none transition-colors hover:bg-primary/40 active:bg-primary/60"
+        />
+      )}
       {wide && !docked && HANDLES.map((h) => <div key={h.edge} aria-hidden onPointerDown={(e) => begin(h.edge, e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("absolute z-10 touch-none", h.className)} />)}
     </div>
   );
@@ -665,6 +705,7 @@ export function AgentChat() {
   const [dockedId, setDockedId] = useState<string | null>(null);
   const [canDock, setCanDock] = useState(false);
   const [dockClosing, setDockClosing] = useState(false);
+  const [dockWidth, setDockWidth] = useState(DOCK_DEFAULT);
   /** Where the chat was when it was docked: the dock fills out from there. */
   const dockFrom = useRef<DOMRect | null>(null);
   const [rects, setRects] = useState<Record<string, Stored>>({});
@@ -758,6 +799,7 @@ export function AgentChat() {
       sync();
       sync2();
       setDockedId(readDock());
+      setDockWidth(readDockWidth());
       rectsRef.current = readRects();
       setRects(rectsRef.current);
       setPinned(readPinned());
@@ -894,8 +936,8 @@ export function AgentChat() {
 
   // The page leaves room for the docked chat (AppShell reads this), and gives it back when the chat goes.
   useEffect(() => {
-    document.documentElement.style.setProperty("--chat-dock", dockNow && !dockClosing ? `${DOCK_WIDTH}px` : "0px");
-  }, [dockNow, dockClosing]);
+    document.documentElement.style.setProperty("--chat-dock", dockNow && !dockClosing ? `${dockWidth}px` : "0px");
+  }, [dockNow, dockClosing, dockWidth]);
   useEffect(() => () => document.documentElement.style.setProperty("--chat-dock", "0px"), []);
   useEffect(() => {
     if (!pinsRead.current) return;
@@ -1065,6 +1107,16 @@ export function AgentChat() {
         z={docked ? 58 : pinnedNow ? 60 + livePinned.indexOf(id) : 81}
         pinned={pinnedNow}
         docked={docked}
+        dockWidth={dockWidth}
+        onDockWidth={(w, commit) => {
+          setDockWidth(w);
+          if (!commit) return;
+          try {
+            localStorage.setItem(DOCK_WIDTH_KEY, String(w));
+          } catch {
+            /* the width just is not remembered */
+          }
+        }}
         canDock={wide && canDock}
         onDock={() => toggleDock(id)}
         fade={pinnedNow && settings.fadePinned}
