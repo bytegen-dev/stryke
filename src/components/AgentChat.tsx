@@ -560,13 +560,6 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDo
             </div>
           </>
         )}
-        {canDock && (
-          <Tip text={docked ? "Undock: the chat goes back to a dialog" : "Dock: keep this chat as a sidebar on the right"}>
-            <button type="button" onClick={onDock} aria-pressed={docked} aria-label={docked ? "Undock this chat" : "Dock this chat to the right side"} className={cn(iconButton, docked && "text-primary")}>
-              {docked ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRight className="size-4" aria-hidden />}
-            </button>
-          </Tip>
-        )}
         {wide && !docked && (
           <Tip text={pinned ? "Unpin: the chat goes back to a dialog over the page" : canPin ? "Pin: keep this chat on the screen while you use the app" : `You can pin up to ${MAX_PINNED} chats. Unpin one first.`}>
           <button
@@ -585,6 +578,13 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, canDo
           <Tip text="Clear the conversation">
             <button type="button" onClick={onClear} aria-label="Clear the conversation" className={iconButton}>
               <Eraser className="size-4" aria-hidden />
+            </button>
+          </Tip>
+        )}
+        {canDock && (
+          <Tip text={docked ? "Undock: the chat goes back to a dialog" : "Dock: keep this chat as a sidebar on the right"}>
+            <button type="button" onClick={onDock} aria-pressed={docked} aria-label={docked ? "Undock this chat" : "Dock this chat to the right side"} className={cn(iconButton, docked && "text-primary")}>
+              {docked ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRight className="size-4" aria-hidden />}
             </button>
           </Tip>
         )}
