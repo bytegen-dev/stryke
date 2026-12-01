@@ -68,12 +68,19 @@ function Doodles() {
 export function DepositDialog({ open, onClose, wallets, initial }: { open: boolean; onClose: () => void; wallets: DepositWallet[]; initial?: string }) {
   return (
     <Modal open={open} onClose={onClose} title="Deposit to your wallet" className="sm:max-w-sm">
-      {/* The marks sit on the dialog's own background, under its words, and the body above them. */}
-      <div className="relative -m-5 p-5 sm:-m-6 sm:p-6">
-        <Doodles />
-        <div className="relative">{wallets.length > 0 && <Body wallets={wallets} initial={initial} />}</div>
-      </div>
+      <DepositContent wallets={wallets} initial={initial} />
     </Modal>
+  );
+}
+
+/** What the deposit dialog holds, so another dialog can show it in its own place (one dialog, one backdrop) instead of opening a second on top. */
+export function DepositContent({ wallets, initial }: { wallets: DepositWallet[]; initial?: string }) {
+  return (
+    // The marks sit on the dialog's own background, under its words, and the body above them.
+    <div className="relative -m-5 p-5 sm:-m-6 sm:p-6">
+      <Doodles />
+      <div className="relative">{wallets.length > 0 && <Body wallets={wallets} initial={initial} />}</div>
+    </div>
   );
 }
 

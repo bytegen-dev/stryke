@@ -129,6 +129,7 @@ Without any keys the app starts, and each feature says plainly when it is not se
 | `AGENT_KEY_SECRET` | Turns on "connect your own account" for the chat: people's own provider keys are stored encrypted with it (24+ characters, keep it the same). Without it the option is hidden. |
 | `BIRDEYE_API_KEY`, `PYTH_API_KEY` | Optional price fallbacks. |
 | `PAPER_PRICE_SIGNER_SEED`, `PAPER_RELAYER_SEED`, `NEXT_PUBLIC_PAPER_PROGRAM_ID` | Paper trading (devnet): the key that signs each paper trade's price and each claim of test SOL, the key that pays the fee of those claims (`pnpm paper:key` makes both and the vault's address), and the program's address if it is not the default. |
+| `GHOST_GAS_NOTE`, `GHOST_GAS_RELAYER_URL` | Lets the Replay wallet (an email or Google login) choose to have the network fee of a USDC transfer to one wallet covered when it has no SOL, after it signs a message asking for it, through [Ghost](https://ghostlabshq.xyz/docs)'s prepaid gas. The note is a secret anyone holding it can spend: server-side only. Each sponsored transfer costs the note about 0.05 USDC plus 1 to 2 percent, and is limited per hour by the relayer. The relayer address defaults to Ghost's own. Without a note, transfers need SOL in the wallet. |
 
 Privy's dashboard needs Email and Google login on, embedded Solana wallets on, and this app's address (and `http://localhost:3200` for development) as an allowed origin.
 
