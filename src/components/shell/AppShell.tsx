@@ -602,7 +602,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
         {/* The dimmed backdrop is not pressed in like a button: it fills the screen, and shrinking it shows the page's edges behind it. */}
         <button type="button" aria-label="Close menu" onClick={closeDrawer} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", drawer ? "opacity-100" : "opacity-0")} />
         <div className={cn("relative h-full w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-r border-border bg-card pt-[env(safe-area-inset-top)] [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", drawer ? "translate-x-0" : "-translate-x-full")}>
-          <button type="button" onClick={closeDrawer} aria-label="Close menu" className="absolute right-2 top-3 grid size-9 place-items-center text-muted-foreground">
+          <button type="button" onClick={closeDrawer} aria-label="Close menu" className="absolute right-2 top-3 z-30 grid size-9 place-items-center text-muted-foreground">
             <X className="size-5" aria-hidden />
           </button>
           <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} micro={false} onExpand={expandSidebar} />
@@ -615,7 +615,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       <div className={cn("fixed inset-0 z-50 hidden md:block", cramped && overlay ? "pointer-events-auto" : "pointer-events-none")} inert={!(cramped && overlay)} aria-hidden={!(cramped && overlay)}>
         <button type="button" aria-label="Close menu" onClick={closeOverlay} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", cramped && overlay ? "opacity-100" : "opacity-0")} />
         <div className={cn("relative h-full w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-r border-border bg-card pt-[env(safe-area-inset-top)] [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", cramped && overlay ? "translate-x-0" : "-translate-x-full")}>
-          <button type="button" onClick={closeOverlay} aria-label="Close menu" className="absolute right-2 top-3 grid size-9 place-items-center text-muted-foreground">
+          <button type="button" onClick={closeOverlay} aria-label="Close menu" className="absolute right-2 top-3 z-30 grid size-9 place-items-center text-muted-foreground">
             <X className="size-5" aria-hidden />
           </button>
           <SidebarBody onNavigate={closeOverlay} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} micro={false} onExpand={expandSidebar} />
