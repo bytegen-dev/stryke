@@ -36,6 +36,8 @@ import { cn } from "@/lib/utils";
 /** How often the page re-reads what the server has stored, and how often while a wallet is still being read for the first time. */
 /** Stands in for a figure that has not been read yet. */
 const DASHES = "\u2013\u2013\u2013";
+/** A blank line where a figure's small print goes once it is read, so the tiles do not grow when it arrives (the first read, then each refresh). */
+const NO_HINT = "\u00a0";
 /** A sync that has not answered by now is given up on, so the page never says "Syncing" for ever; the server carries on and the next read shows the result. */
 const CHECK_GIVE_UP_MS = 45_000;
 const READ_EVERY_MS = 60_000;
@@ -365,7 +367,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
       <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={watch.wallet} />
       {sending && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} saved={others.filter((w) => w.wallet !== watch.wallet)} target={{ ...SOL_TOKEN, wallet: watch.wallet }} pick />}
       <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
-        <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none">
+        <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-initial">
           {onGrab && (
             <button type="button" aria-label="Drag to rearrange" title="Drag to rearrange" onMouseDown={onGrab} onMouseUp={onGrabEnd} className="-ml-2 hidden h-9 w-5 shrink-0 cursor-grab place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing sm:grid">
               <GripVertical className="size-4" aria-hidden />
@@ -552,8 +554,8 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
         <div className="-m-1 overflow-hidden p-1">
           <div className="flex flex-col gap-6 pt-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" loading={first || checking} value={portfolio === null ? (first ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue, watch.unit)} in tokens` : null].filter(Boolean).join(" · ") || undefined} />
-        <StatTile icon={Target} label="P&L" action={<PnlToggle />} loading={first || checking} hint={first ? undefined : (pnlFigure.sub ?? undefined)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
+        <StatTile icon={Wallet} label="Portfolio" loading={first || checking} value={portfolio === null ? (first ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue, watch.unit)} in tokens` : null].filter(Boolean).join(" · ") || NO_HINT} />
+        <StatTile icon={Target} label="P&L" action={<PnlToggle />} loading={first || checking} hint={first ? NO_HINT : (pnlFigure.sub ?? NO_HINT)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
         <StatTile icon={Layers} label="Open positions" value={watch.view.length} href={`/trades?wallet=${watch.id}`} />
         <StatTile icon={ShieldAlert} label="Rules on" value={`${on} of ${RULES_TOTAL}`} />
       </div>
