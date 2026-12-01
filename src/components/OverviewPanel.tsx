@@ -241,7 +241,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
             </EmptyState>
           ) : positions.length === 0 ? (
             <EmptyState icon={Radar} title={hiddenNote ? "Nothing worth showing" : "Waiting for the next trade"}>
-              {hiddenNote ? `${hiddenNote} hidden. They can be shown on the Trades screen.` : "When a watched wallet buys a token, it shows here."}
+              {hiddenNote ? `${hiddenNote} hidden. They can be shown on the Trades screen.` : "Buys by watched wallets show here."}
             </EmptyState>
           ) : (
             <div className="px-4">
