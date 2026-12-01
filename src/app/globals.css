@@ -457,6 +457,15 @@
     clip-path: inset(0 0 0 0);
   }
 }
+/* The Solana marks on the deposit dialog drift a little way and turn a little, slowly. */
+@keyframes doodle-drift {
+  from {
+    transform: translate(0, 0) rotate(var(--turn));
+  }
+  to {
+    transform: translate(10px, -14px) rotate(calc(var(--turn) + 14deg));
+  }
+}
 @keyframes bar-grow {
   from {
     transform: scaleX(0);

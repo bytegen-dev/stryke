@@ -29,30 +29,31 @@ function qrCells(text: string): { size: number; path: string } | null {
   }
 }
 
-/** Where the Solana marks sit behind the dialog: edge, size in pixels and turn, kept to the sides so the code and address stay clear. */
+/** Where the Solana marks sit on the dialog's background: place as a share of its width and height, size in pixels, turn, and how long one drift takes. They stay toward the sides so the code and address stay clear. */
 const DOODLES = [
-  { top: "3%", left: "-6%", size: 64, turn: -18 },
-  { top: "14%", right: "-5%", size: 44, turn: 14 },
-  { top: "36%", left: "-8%", size: 40, turn: 22 },
-  { top: "48%", right: "-7%", size: 72, turn: -12 },
-  { top: "66%", left: "-4%", size: 52, turn: -26 },
-  { bottom: "10%", right: "6%", size: 34, turn: 20 },
-  { bottom: "-4%", left: "30%", size: 60, turn: -8 },
-  { top: "26%", right: "26%", size: 22, turn: 30 },
+  { x: 4, y: 4, size: 52, turn: -18, secs: 19 },
+  { x: 84, y: 9, size: 38, turn: 14, secs: 23 },
+  { x: 2, y: 34, size: 34, turn: 22, secs: 21 },
+  { x: 86, y: 44, size: 56, turn: -12, secs: 26 },
+  { x: 5, y: 68, size: 44, turn: -26, secs: 22 },
+  { x: 82, y: 80, size: 32, turn: 20, secs: 18 },
+  { x: 40, y: 91, size: 40, turn: -8, secs: 24 },
+  { x: 62, y: 3, size: 22, turn: 30, secs: 20 },
 ] as const;
 
-/** The Solana mark drawn over and over, small and muted, behind the dialog's words. It is clipped by the dialog's own corners and ignores the pointer. */
+/** The Solana mark drawn over and over, small and muted, on the dialog's background. Each drifts slowly (not at all with reduced motion). It is clipped to the dialog and ignores the pointer. */
 function Doodles() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 text-muted-foreground opacity-[0.12]">
-      {DOODLES.map((d, i) => {
-        const { size, turn, ...place } = d;
-        return (
-          <span key={i} className="absolute" style={{ ...place, width: size, height: size, transform: `rotate(${turn}deg)` }}>
-            <NetworkSolana variant="mono" size={size} />
-          </span>
-        );
-      })}
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden text-muted-foreground opacity-[0.14]">
+      {DOODLES.map((d, i) => (
+        <span
+          key={i}
+          className="absolute motion-safe:animate-[doodle-drift_var(--secs)_ease-in-out_infinite_alternate]"
+          style={{ left: `${d.x}%`, top: `${d.y}%`, width: d.size, height: d.size, "--turn": `${d.turn}deg`, "--secs": `${d.secs}s`, animationDelay: `-${i * 3}s`, transform: `rotate(${d.turn}deg)` } as React.CSSProperties}
+        >
+          <NetworkSolana variant="mono" size={d.size} />
+        </span>
+      ))}
     </div>
   );
 }
@@ -64,8 +65,11 @@ function Doodles() {
 export function DepositDialog({ open, onClose, wallets, initial }: { open: boolean; onClose: () => void; wallets: DepositWallet[]; initial?: string }) {
   return (
     <Modal open={open} onClose={onClose} title="Deposit to your wallet" className="sm:max-w-sm">
-      <Doodles />
-      {wallets.length > 0 && <Body wallets={wallets} initial={initial} />}
+      {/* The marks sit on the dialog's own background, under its words, and the body above them. */}
+      <div className="relative -m-5 p-5 sm:-m-6 sm:p-6">
+        <Doodles />
+        <div className="relative">{wallets.length > 0 && <Body wallets={wallets} initial={initial} />}</div>
+      </div>
     </Modal>
   );
 }
