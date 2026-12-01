@@ -12,12 +12,32 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { showMoney } from "@/lib/displayMoney.ts";
 import { loadBackground, MAX_BACKGROUND_SECONDS, type LoadedBackground } from "@/lib/pnlBackground.ts";
+import { BACKGROUND_TYPES, MAX_BACKGROUND_BYTES, type BackgroundMeta } from "@/lib/pnl/limits.ts";
 import { CARD_H, CARD_W, prepareCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { cn } from "@/lib/utils";
 
 /** Whether the card leaves "Paper trade" off, kept in this browser. */
 const OPTIONS_KEY = "replay:pnl-card";
+/** The largest file that can be tried as a background (it only has to open in the browser: keeping one is limited to 4 MB). */
 const MAX_FILE_BYTES = 60 * 1024 * 1024;
+
+interface Options {
+  hidePaper: boolean;
+  hideValues: boolean;
+  big: "percent" | "amount";
+}
+/** The look the person chose last time, kept in this browser. */
+function readOptions(): Options {
+  const none: Options = { hidePaper: false, hideValues: false, big: "percent" };
+  try {
+    const raw = localStorage.getItem(OPTIONS_KEY);
+    if (raw === "hide-paper") return { ...none, hidePaper: true }; // how it was kept before
+    const v = JSON.parse(raw ?? "null") as Partial<Options> | null;
+    return { hidePaper: v?.hidePaper === true, hideValues: v?.hideValues === true, big: v?.big === "amount" ? "amount" : "percent" };
+  } catch {
+    return none;
+  }
+}
 /** The longest a saved video is, in milliseconds (a longer background is cut to this). */
 const MAX_RECORD_MS = 15_000;
 
@@ -66,15 +86,13 @@ function CardBody({ card }: { card: PnlCardData }) {
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
-  const [hidePaper, setHidePaper] = useState(() => {
-    try {
-      return localStorage.getItem(OPTIONS_KEY) === "hide-paper";
-    } catch {
-      return false;
-    }
-  });
-  /** The person's own background (a picture, a GIF or a video), which stays on their device. */
-  const [background, setBackground] = useState<{ file: string; media: LoadedBackground } | null>(null);
+  const [look, setLook] = useState<Options>(readOptions);
+  const { hidePaper, hideValues, big } = look;
+  /** The backgrounds the person has saved (null until they are read), and the one on the card. */
+  const [saved, setSaved] = useState<BackgroundMeta[] | null>(null);
+  const [background, setBackground] = useState<{ id: string | null; file: string; media: LoadedBackground } | null>(null);
+  /** Set once the person has chosen or imported one, so the one read from the list does not take its place. */
+  const chose = useRef(false);
   const [options, setOptions] = useState(false);
   /** The currency the amounts are written in: the person's main one until they pick another here. */
   const { settings, rates } = useSettings();
@@ -88,7 +106,7 @@ function CardBody({ card }: { card: PnlCardData }) {
     if (!el) return;
     let alive = true;
     let raf = 0;
-    void prepareCard(el, card, { hidePaper, format: (n, u) => showMoney(n, { unit: u as Unit, currency, rates }) }).then(
+    void prepareCard(el, card, { hidePaper, hideValues, big, format: (n, u) => showMoney(n, { unit: u as Unit, currency, rates }) }).then(
       (painter) => {
         if (!alive) return;
         const draw = () => {
@@ -105,31 +123,104 @@ function CardBody({ card }: { card: PnlCardData }) {
       alive = false;
       cancelAnimationFrame(raf);
     };
-  }, [card, hidePaper, media, currency, rates]);
+  }, [card, hidePaper, hideValues, big, media, currency, rates]);
   // What the background holds is let go when it is replaced and when the dialog closes.
   useEffect(() => {
     return () => media?.dispose();
   }, [media]);
 
-  const chooseHidePaper = (on: boolean) => {
-    setHidePaper(on);
+  const choose = (next: Partial<Options>) => {
+    const value = { ...look, ...next };
+    setLook(value);
     try {
-      if (on) localStorage.setItem(OPTIONS_KEY, "hide-paper");
-      else localStorage.removeItem(OPTIONS_KEY);
+      localStorage.setItem(OPTIONS_KEY, JSON.stringify(value));
     } catch {
       /* it applies for now */
     }
   };
+
+  /** Opens a saved background's file. */
+  const openSaved = async (meta: BackgroundMeta) => {
+    const res = await fetch(`/api/pnl/backgrounds/${meta.id}`);
+    if (!res.ok) throw new Error("That background couldn't be opened.");
+    return { media: await loadBackground(new File([await res.blob()], meta.name, { type: meta.mime })) };
+  };
+
+  // The saved backgrounds are read when the card opens, and the one used last is put behind it (unless the person has already chosen another).
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/pnl/backgrounds", { cache: "no-store" });
+        const j = (await res.json().catch(() => null)) as { backgrounds?: BackgroundMeta[] } | null;
+        const list = res.ok ? (j?.backgrounds ?? []) : [];
+        if (!alive) return;
+        setSaved(list);
+        if (list[0] && !chose.current) {
+          const loaded = await openSaved(list[0]);
+          if (!alive || chose.current) return loaded.media.dispose();
+          setBackground({ id: list[0].id, file: list[0].name, media: loaded.media });
+        }
+      } catch {
+        if (alive) setSaved([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  /** Puts a saved background behind the card, and makes it the one that comes up first next time. */
+  const chooseSaved = async (meta: BackgroundMeta) => {
+    chose.current = true;
+    setNote(null);
+    try {
+      const { media: loaded } = await openSaved(meta);
+      setBackground({ id: meta.id, file: meta.name, media: loaded });
+      setSaved((list) => (list ? [meta, ...list.filter((m) => m.id !== meta.id)] : list));
+      void fetch(`/api/pnl/backgrounds/${meta.id}/use`, { method: "POST" }).catch(() => undefined);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "That background couldn't be opened.");
+    }
+  };
+
+  /** Forgets a saved background (and takes it off the card if it is the one there). */
+  const removeSaved = async (meta: BackgroundMeta) => {
+    chose.current = true;
+    setSaved((list) => (list ? list.filter((m) => m.id !== meta.id) : list));
+    setBackground((b) => (b?.id === meta.id ? null : b));
+    await fetch(`/api/pnl/backgrounds/${meta.id}`, { method: "DELETE" }).catch(() => undefined);
+  };
+
+  /** A file the person picked: tried behind the card, and kept in their saved backgrounds when it is small enough. */
   const importFile = async (f: File | undefined) => {
     if (!f) return;
     if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) return setNote("Choose a picture, a GIF or a short video.");
-    if (f.size > MAX_FILE_BYTES) return setNote("That file is too big. Choose one under 60 MB.");
+    if (f.size > MAX_FILE_BYTES) return setNote("That file is too big to use. Choose a smaller one.");
+    chose.current = true;
     setNote(null);
+    let loaded: LoadedBackground;
     try {
-      const loaded = await loadBackground(f);
-      setBackground({ file: f.name, media: loaded });
+      loaded = await loadBackground(f);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "That file couldn't be opened.");
+      return setNote(e instanceof Error ? e.message : "That file couldn't be opened.");
+    }
+    if (f.size > MAX_BACKGROUND_BYTES || !BACKGROUND_TYPES.includes(f.type)) {
+      setBackground({ id: null, file: f.name, media: loaded });
+      return setNote(f.size > MAX_BACKGROUND_BYTES ? "It is over 4 MB, so it is used now but not saved." : "That type can be used now but not saved.");
+    }
+    try {
+      const res = await fetch("/api/pnl/backgrounds", { method: "POST", headers: { "content-type": f.type, "x-file-name": encodeURIComponent(f.name) }, body: f });
+      const j = (await res.json().catch(() => null)) as { background?: BackgroundMeta; error?: string } | null;
+      if (!res.ok || !j?.background) {
+        setBackground({ id: null, file: f.name, media: loaded });
+        return setNote(j?.error ?? "It is used now but couldn't be saved.");
+      }
+      setBackground({ id: j.background.id, file: f.name, media: loaded });
+      setSaved((list) => [j.background!, ...(list ?? []).filter((m) => m.id !== j.background!.id)].slice(0, 6));
+    } catch {
+      setBackground({ id: null, file: f.name, media: loaded });
+      setNote("It is used now but couldn't be saved.");
     }
   };
 
@@ -219,31 +310,59 @@ function CardBody({ card }: { card: PnlCardData }) {
             {card.paper && (
               <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
                 <span className="text-sm font-bold">Hide “Paper trade”</span>
-                <Toggle on={hidePaper} onChange={chooseHidePaper} label="Hide Paper trade on the card" />
+                <Toggle on={hidePaper} onChange={(on) => choose({ hidePaper: on })} label="Hide Paper trade on the card" />
               </div>
             )}
             {card.put !== null && (
-              <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
-                <span className="text-sm font-bold">Currency</span>
-                <CurrencyPicker value={currency} onChange={setCurrency} ariaLabel="Currency on the card" />
-              </div>
+              <>
+                <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+                  <span className="text-sm font-bold">Hide values</span>
+                  <Toggle on={hideValues} onChange={(on) => choose({ hideValues: on })} label="Hide the amounts on the card" />
+                </div>
+                <div className={cn("flex flex-col gap-2 border-b border-border px-4 py-3", hideValues && "opacity-50")}>
+                  <span className="text-sm font-bold">Big number</span>
+                  <div role="radiogroup" aria-label="Big number" className="grid grid-cols-2 border border-border">
+                    {(["percent", "amount"] as const).map((v) => (
+                      <button key={v} type="button" role="radio" aria-checked={big === v} disabled={hideValues} onClick={() => choose({ big: v })} className={cn("h-9 text-sm font-bold transition-colors", big === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                        {v === "percent" ? "Percent" : "Amount"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
+                  <span className="text-sm font-bold">Currency</span>
+                  <CurrencyPicker value={currency} onChange={setCurrency} ariaLabel="Currency on the card" />
+                </div>
+              </>
             )}
             <div className="flex flex-col gap-2 px-4 py-3">
               <span className="text-sm font-bold">Background</span>
               <input ref={file} type="file" accept="image/*,video/*" className="hidden" onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
-              {background ? (
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="min-w-0 truncate text-muted-foreground">{background.file}</span>
-                  <button type="button" onClick={() => setBackground(null)} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-muted-foreground underline underline-offset-4 hover:text-foreground">
-                    <X className="size-3.5" aria-hidden /> Remove
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => file.current?.click()} className="inline-flex h-9 w-fit items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-                  <ImagePlus className="size-4" aria-hidden /> Import a picture, GIF or video
-                </button>
+              {(saved?.length ?? 0) > 0 && (
+                <ul role="radiogroup" aria-label="Saved backgrounds" className="flex flex-col">
+                  <li>
+                    <button type="button" role="radio" aria-checked={background === null} onClick={() => { chose.current = true; setBackground(null); }} className="flex h-8 w-full items-center gap-2 text-left text-sm text-muted-foreground transition-colors hover:text-foreground">
+                      <span className={cn("grid size-4 shrink-0 place-items-center border", background === null ? "border-primary" : "border-border")}>{background === null && <Check className="size-3 text-primary" aria-hidden />}</span> None
+                    </button>
+                  </li>
+                  {saved!.map((m) => (
+                    <li key={m.id} className="flex items-center gap-1">
+                      <button type="button" role="radio" aria-checked={background?.id === m.id} onClick={() => void chooseSaved(m)} className="flex h-8 min-w-0 flex-1 items-center gap-2 text-left text-sm transition-colors hover:text-primary">
+                        <span className={cn("grid size-4 shrink-0 place-items-center border", background?.id === m.id ? "border-primary" : "border-border")}>{background?.id === m.id && <Check className="size-3 text-primary" aria-hidden />}</span>
+                        <span className="truncate">{m.name}</span>
+                      </button>
+                      <button type="button" onClick={() => void removeSaved(m)} aria-label={`Delete ${m.name}`} title="Delete" className="grid size-7 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-destructive">
+                        <X className="size-3.5" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
-              <p className="text-xs text-muted-foreground">A video or GIF up to {MAX_BACKGROUND_SECONDS} seconds. It stays on your device.</p>
+              {background && background.id === null && <p className="truncate text-xs text-muted-foreground">Using {background.file} (not saved)</p>}
+              <button type="button" onClick={() => file.current?.click()} className="inline-flex h-9 w-fit items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+                <ImagePlus className="size-4" aria-hidden /> Import a picture, GIF or video
+              </button>
+              <p className="text-xs text-muted-foreground">A video or GIF up to {MAX_BACKGROUND_SECONDS} seconds. Up to 4 MB is saved.</p>
             </div>
           </PopoverContent>
         </Popover>

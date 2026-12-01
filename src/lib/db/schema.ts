@@ -110,6 +110,18 @@ export const SCHEMA: string[] = [
     created_at  timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS push_subscriptions_account_idx ON push_subscriptions (account_id)`,
+  // The pictures, GIFs and short videos a person has put behind their P&L cards. The newest one used is the one that comes up first.
+  `CREATE TABLE IF NOT EXISTS pnl_backgrounds (
+    id           text PRIMARY KEY,
+    account_id   text NOT NULL REFERENCES accounts (id),
+    name         text NOT NULL,
+    mime         text NOT NULL,
+    size         integer NOT NULL,
+    data         bytea NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    last_used_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS pnl_backgrounds_account_idx ON pnl_backgrounds (account_id, last_used_at DESC)`,
   // The CoTraders a person has made (several are allowed): each has a name, a tone, a note on how they like to be spoken to, and a picture.
   `CREATE TABLE IF NOT EXISTS agents (
     id          text PRIMARY KEY,
