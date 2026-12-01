@@ -46,7 +46,7 @@ export function SettingsPanel() {
     <div className="flex max-w-3xl flex-col gap-6">
       <Section title="Appearance" icon={Palette}>
         <SettingRow title="Theme" text="Light, dark, or follow your device.">
-          <ThemeSelector className="w-full sm:w-72" />
+          <ThemeSelector className="w-full sm:w-[26rem]" />
         </SettingRow>
         <SettingRow title="High contrast" text="Stronger text, borders and focus rings, and a plain background.">
           <Toggle on={settings.highContrast} onChange={(highContrast) => set({ highContrast })} label="High contrast" />

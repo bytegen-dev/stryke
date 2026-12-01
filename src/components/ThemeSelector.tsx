@@ -54,7 +54,7 @@ export function ThemeSelector({ compact = false, className }: { compact?: boolea
             className={cn("relative z-10 flex items-center justify-center gap-2 text-sm transition-colors duration-300", compact ? "h-8 px-3" : "h-10 px-3", on ? "font-bold text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
           >
             <Icon className="size-4 shrink-0" aria-hidden />
-            {!compact && label}
+            {!compact && <span className="hidden sm:inline">{label}</span>}
           </button>
         );
       })}
