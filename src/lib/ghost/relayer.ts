@@ -43,8 +43,13 @@ async function call(path: string, body: Record<string, unknown>): Promise<Record
   if (!res.ok || !json) {
     // The relayer's own words (a rate limit, an amount it will not sponsor) help the person; credit running out is ours to fix, so it is only said generally.
     const said = typeof json?.error === "string" ? json.error : "";
+    // What the relayer answered goes in the server's log (never the note), so a refusal can be told apart from a failure of ours.
+    console.warn(`[ghost] ${path} answered ${res.status}: ${said || "no message"}`);
     if (res.status === 402) throw new GhostError("Fees can't be covered right now.", 503);
-    if (res.status === 429) throw new GhostError("Too many sponsored transfers just now. Try again in a little while.", 429);
+    if (res.status === 429) {
+      const wait = typeof json?.retryAfterSec === "number" && json.retryAfterSec > 0 ? Math.ceil(json.retryAfterSec / 60) : 0;
+      throw new GhostError(wait > 0 ? `Ghost Gas has covered the most transfers it allows for now. Try again in about ${wait} minute${wait === 1 ? "" : "s"}.` : "Ghost Gas has covered the most transfers it allows for now. Try again in a little while.", 429);
+    }
     throw new GhostError(said && said.length < 200 ? said : "The fee couldn't be covered for this transfer.", res.status >= 400 && res.status < 500 ? 400 : 502);
   }
   return json;
