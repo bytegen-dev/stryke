@@ -11,6 +11,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useWallets } from "@/components/useWallets";
 import { isAddressFor } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
+import { readHoldings } from "@/lib/wallet/holdings.ts";
+import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { buildTransferBatchTx } from "@/lib/wallet/transfer.ts";
 import { tokenBalance } from "@/lib/wallet/swap.ts";
 import { cn } from "@/lib/utils";
@@ -42,9 +44,12 @@ async function solBalance(owner: string): Promise<number> {
   return j.result.value / 1e9;
 }
 
-export function TransferDialog({ open, onClose, onDone, target: first, choices, saved = [] }: { open: boolean; onClose: () => void; onDone: () => void; target: TransferToken & { wallet: string }; /** Other tokens the wallet holds, to choose between in the dialog. */ choices?: TransferToken[]; /** The person's other wallets, to pick a recipient from. */ saved?: { wallet: string; label: string }[] }) {
+export function TransferDialog({ open, onClose, onDone, target: first, pick = false, saved = [] }: { open: boolean; onClose: () => void; onDone: () => void; target: TransferToken & { wallet: string }; /** Offer a choice between the tokens the wallet holds (read from the chain). */ pick?: boolean; /** The person's other wallets, to pick a recipient from. */ saved?: { wallet: string; label: string }[] }) {
   const [picked, setPicked] = useState<TransferToken | null>(null);
   const [pickOpen, setPickOpen] = useState(false);
+  const [held, setHeld] = useState<{ mint: string; amount: number }[]>([]);
+  const briefs = useTokenBriefs(held.map((h) => h.mint));
+  const choices: TransferToken[] = pick ? held.map((h) => ({ mint: h.mint, symbol: briefs[h.mint]?.symbol ?? "", name: briefs[h.mint]?.name ?? "" })) : [];
   const target = { ...first, ...(picked ?? {}) };
   const { liveSigner: signer, isReplayWallet, connect, disconnect } = useSigningWallet();
   const { wallets } = useWallets();
@@ -68,6 +73,18 @@ export function TransferDialog({ open, onClose, onDone, target: first, choices, 
     setRows((r) => r.map((x) => ({ ...x, amount: "" })));
     setPickOpen(false);
   };
+
+  // The tokens the wallet holds, for the picker (a failure just leaves SOL on its own).
+  useEffect(() => {
+    if (!open || !right || !signer || !pick) return;
+    let alive = true;
+    readHoldings(signer.address)
+      .then((list) => alive && setHeld(list))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [open, right, signer, pick]);
 
   useEffect(() => {
     if (!open || !right || !signer) return;
@@ -150,7 +167,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, choices, 
           </div>
           {right && (
             <>
-              {choices && choices.length > 0 && (
+              {pick && (
                 <div className="flex flex-col gap-2">
                   <span className="text-sm font-bold">Token</span>
                   <Popover open={pickOpen} onOpenChange={setPickOpen}>

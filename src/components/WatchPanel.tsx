@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddWalletDialog } from "@/components/AddWalletDialog";
 import { DepositDialog } from "@/components/DepositDialog";
 import { SOL_TOKEN, TransferDialog } from "@/components/TransferDialog";
-import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useDepositWallets } from "@/components/useDepositWallets";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, Pill, StatTile, Toggle } from "@/components/kit/kit";
@@ -322,7 +321,6 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
   const [depositing, setDepositing] = useState(false);
   const depositWallets = useDepositWallets();
   const [sending, setSending] = useState(false);
-  const briefs = useTokenBriefs(useMemo(() => watch.view.filter((p) => p.tokens > 0).map((p) => p.mint), [watch.view]));
   /** This is a wallet of the person's own, so it is more than watched: the one they connected to sign with, or the one they signed in with (which stays theirs after a reload, when nothing is connected yet). */
   const connected = useSigningWallet().liveSigner?.address === watch.wallet || depositWallets.some((w) => w.address === watch.wallet);
   async function saveName() {
@@ -365,7 +363,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
   return (
     <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
       <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={watch.wallet} />
-      {sending && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} saved={others.filter((w) => w.wallet !== watch.wallet)} target={{ ...SOL_TOKEN, wallet: watch.wallet }} choices={watch.view.filter((p) => p.tokens > 0).map((p) => ({ mint: p.mint, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "" }))} />}
+      {sending && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} saved={others.filter((w) => w.wallet !== watch.wallet)} target={{ ...SOL_TOKEN, wallet: watch.wallet }} pick />}
       <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none">
           {onGrab && (
