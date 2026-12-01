@@ -423,9 +423,13 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
   }, []);
   // The overlay is only active on cramped (medium) screens; if the window widens past the
   // threshold the overlay becomes inert automatically (gated below), so no state reset is needed.
+  /** A press on the border that never moved is a click: it folds the sidebar. */
+  const dragMoved = useRef(false);
+  const collapseRef = useRef<() => void>(() => {});
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       if (!dragging.current) return;
+      if (Math.abs(e.clientX - dragStartX.current) > 3) dragMoved.current = true;
       // Resize from the drag anchor so grabbing anywhere on the handle does not jump the edge under the cursor.
       const next = dragStartW.current + (e.clientX - dragStartX.current);
       // Below the collapse threshold the sidebar would be cramped: snap it to the micro rail instead.
@@ -433,10 +437,12 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       else setWidth(Math.min(MAX_W, next));
     };
     const onUp = () => {
+      const click = dragging.current && !dragMoved.current;
       dragging.current = false;
       setIsDragging(false);
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
+      if (click) collapseRef.current();
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -462,6 +468,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       return;
     }
     dragging.current = true;
+    dragMoved.current = false;
     setIsDragging(true);
     dragStartX.current = e.clientX;
     dragStartW.current = width;
@@ -479,6 +486,10 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
     if (cramped) { setOverlay(false); return; }
     setWidth(MIN_W);
   }, [cramped]);
+
+  useEffect(() => {
+    collapseRef.current = collapseSidebar;
+  }, [collapseSidebar]);
 
   // Cmd+K (Ctrl+K) opens the search window from anywhere, and closes it if it is open. "replay:welcome" shows the intro (Search can ask for it).
   useEffect(() => {
