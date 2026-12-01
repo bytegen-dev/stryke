@@ -1,7 +1,7 @@
 "use client";
 
 import { UserAvatar } from "@/components/UserAvatar";
-import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical } from "lucide-react";
+import { Wallet, BookOpen, Bot, ChartCandlestick, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -47,8 +47,8 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
   { href: "https://x.com/bytegen_dev", label: "X", motion: "ico-pop", Icon: XIcon },
 ];
 
-const SOON: { label: string; Icon: (props: { className?: string }) => React.ReactNode }[] = [
-  { label: "Perps", Icon: HyperliquidIcon },
+const SOON: { label: string; Icon: LucideIcon }[] = [
+  { label: "Perps trading", Icon: ChartCandlestick },
   { label: "Telegram", Icon: Send },
   { label: "Auto mode", Icon: Bot },
   { label: "Rooms", Icon: DoorOpen },
