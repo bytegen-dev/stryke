@@ -9,7 +9,7 @@ import { ConnectSigner } from "@/components/paper/ConnectSigner";
 import { ReplayWalletPrompt } from "@/components/paper/ReplayWalletPrompt";
 import { useMe } from "@/components/useMe";
 import { privyEnabled } from "@/lib/privy/client.ts";
-import { PaperHistoryRows, sellGain } from "@/components/paper/PaperHistoryRows";
+import { PaperHistoryRows } from "@/components/paper/PaperHistoryRows";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDialog";
@@ -23,7 +23,7 @@ import { PaperSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { readPaperAccount, waitForChange } from "@/lib/paper/account";
-import { fetchPaperHistory, type PaperTrade } from "@/lib/paper/history.ts";
+import { closedPaperTrades, fetchPaperHistory, type ClosedPaperTrade, type PaperTrade } from "@/lib/paper/history.ts";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
 import { paperError } from "@/lib/paper/messages.ts";
@@ -75,6 +75,7 @@ export function PaperPanel() {
   /** The trades made, read from the chain when History is opened and again after each trade. */
   const [history, setHistory] = useState<{ key: string; trades: PaperTrade[] | null; failed: boolean } | null>(null);
   const [historyTries, setHistoryTries] = useState(0);
+  const finished = useMemo(() => (history?.trades ? closedPaperTrades(history.trades) : null), [history]);
   const historyKey = account ? `${account.address}:${account.tradeCount}` : null;
   useEffect(() => {
     if (view !== "history" || !account || !historyKey) return;
@@ -243,13 +244,11 @@ export function PaperPanel() {
     const pos = positions.find((x) => x.mint === mint);
     return pos ? positionCard(pos, briefs[mint], { paper: true, hide: settings.hideBalances }) : null;
   };
-  /** The card for a sale in the history. */
-  const cardForSale = (t: PaperTrade): PnlCardData | null => {
-    const gain = sellGain(t);
-    if (!gain) return null;
+  /** The card for a finished trade in the history. */
+  const cardForTrade = (t: ClosedPaperTrade): PnlCardData | null => {
+    if (t.pct === null || !Number.isFinite(t.pct)) return null;
     const brief = briefs[t.mint];
-    const proceeds = Number(t.lamports) / LAMPORTS_PER_SOL;
-    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: gain.pct, put: settings.hideBalances ? null : gain.cost, worth: settings.hideBalances ? null : proceeds, unit: "SOL", openedAt: null, closedAt: t.time };
+    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : Number(t.invested) / LAMPORTS_PER_SOL, worth: settings.hideBalances ? null : Number(t.received) / LAMPORTS_PER_SOL, unit: "SOL", openedAt: t.openedAt, closedAt: t.closedAt };
   };
 
   const rowMenu = (x: { mint: string }) => {
@@ -335,11 +334,11 @@ export function PaperPanel() {
             <EmptyState icon={FlaskConical} title="Your trades couldn't be read" action={<button type="button" onClick={() => { setHistory(null); setHistoryTries((t) => t + 1); }} className={link}>Try again</button>}>
               Check your connection, then try again.
             </EmptyState>
-          ) : history.trades.length === 0 ? (
-            <EmptyState icon={FlaskConical} title="No trades yet">Your trades will show here.</EmptyState>
+          ) : (finished?.length ?? 0) === 0 ? (
+            <EmptyState icon={FlaskConical} title="No finished trades yet">A trade shows here once you sell all of a token.</EmptyState>
           ) : (
             <div className="px-4">
-              <PaperHistoryRows trades={history.trades} now={now} onShare={(t) => setCard(cardForSale(t))} onTrade={(mint) => { const b = briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }} />
+              <PaperHistoryRows trades={finished ?? []} now={now} onShare={(t) => setCard(cardForTrade(t))} onTrade={(mint) => { const b = briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }} />
             </div>
           )
         ) : positions.length === 0 ? (

@@ -75,7 +75,7 @@ const seen = new Map<string, Omit<PaperTrade, "signature" | "time">[] & { time?:
 /**
  * A paper account's trades, newest first: the account's recent transactions, and the trades the program logged in each. `limit` is how many transactions are looked at (at most 50).
  */
-export async function fetchPaperHistory(accountAddress: string, trader: string, limit = 40): Promise<PaperTrade[]> {
+export async function fetchPaperHistory(accountAddress: string, trader: string, limit = 50): Promise<PaperTrade[]> {
   const sigs = await rpc<{ signature: string; err: unknown; blockTime: number | null }[]>("getSignaturesForAddress", [accountAddress, { limit: Math.min(50, limit), commitment: "confirmed" }]);
   const ok = sigs.filter((s) => s.err === null);
   const trades: PaperTrade[] = [];
@@ -95,4 +95,55 @@ export async function fetchPaperHistory(accountAddress: string, trader: string, 
   };
   await Promise.all(Array.from({ length: 6 }, worker));
   return trades.sort((a, b) => (a.tradeNumber === b.tradeNumber ? 0 : a.tradeNumber < b.tradeNumber ? 1 : -1));
+}
+
+/** One finished paper trade: a position from the buy that opened it to the sell that closed it. Paper lamports. */
+export interface ClosedPaperTrade {
+  mint: string;
+  decimals: number;
+  invested: bigint;
+  received: bigint;
+  /** received - invested */
+  result: bigint;
+  /** The gain in percent of what was invested. */
+  pct: number | null;
+  /** Seconds since 1970: the first buy, and the sell that closed it (null when the network did not say). */
+  openedAt: number | null;
+  closedAt: number | null;
+  buys: number;
+  sells: number;
+  /** The signature of the sell that closed it, and its number among the account's trades (for order). */
+  signature: string;
+  tradeNumber: bigint;
+}
+
+/**
+ * The finished trades among a paper account's trades: for each token, a trade starts when the account goes from holding none to holding some and ends when it is back to none,
+ * however many buys and sells were between. A position still open is not a finished trade, and a sell whose buy is not in `trades` (older than what was read) is left out. Newest first.
+ */
+export function closedPaperTrades(trades: PaperTrade[]): ClosedPaperTrade[] {
+  const ordered = [...trades].sort((a, b) => (a.tradeNumber === b.tradeNumber ? 0 : a.tradeNumber < b.tradeNumber ? -1 : 1));
+  type Cycle = { held: bigint; invested: bigint; received: bigint; openedAt: number | null; buys: number; sells: number };
+  const open = new Map<string, Cycle>();
+  const done: ClosedPaperTrade[] = [];
+  for (const t of ordered) {
+    let c = open.get(t.mint);
+    if (t.side === "buy") {
+      if (!c) open.set(t.mint, (c = { held: 0n, invested: 0n, received: 0n, openedAt: t.time, buys: 0, sells: 0 }));
+      c.held += t.tokenAmount;
+      c.invested += t.lamports;
+      c.buys++;
+      continue;
+    }
+    if (!c) continue; // a sell of tokens whose buy is older than what was read
+    c.held -= t.tokenAmount;
+    c.received += t.lamports;
+    c.sells++;
+    if (c.held <= 0n) {
+      const result = c.received - c.invested;
+      done.push({ mint: t.mint, decimals: t.decimals, invested: c.invested, received: c.received, result, pct: c.invested > 0n ? (Number(result) / Number(c.invested)) * 100 : null, openedAt: c.openedAt, closedAt: t.time, buys: c.buys, sells: c.sells, signature: t.signature, tradeNumber: t.tradeNumber });
+      open.delete(t.mint);
+    }
+  }
+  return done.sort((a, b) => (a.tradeNumber === b.tradeNumber ? 0 : a.tradeNumber < b.tradeNumber ? 1 : -1));
 }
