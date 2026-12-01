@@ -115,7 +115,7 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
   }
 
   return (
-    <div className={shell} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)} aria-roledescription="carousel" aria-label="Trending tokens">
+    <div className={shell} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)} aria-roledescription="carousel" aria-label="Hot tokens">
       {tokens.map((t, i) => {
         const brief = briefs[t.mint];
         const active = i === index;
@@ -136,15 +136,15 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
             <Backdrop spark={t.spark} up={up} active={active} id={`${gradient}-${i}`} />
             <div className="relative flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> <span className="hidden @[14rem]:inline">Trending</span>
-                <span className="sr-only @[14rem]:hidden">Trending</span>
+                <Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> <span className="hidden @[14rem]:inline">Hot</span>
+                <span className="sr-only @[14rem]:hidden">Hot</span>
               </div>
               {/* Price over market cap, top right. */}
               <span className="font-heading text-base font-bold leading-none tabular-nums">{fmtPrice(t.priceUsd)}</span>
             </div>
             <div className="relative flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
-                {/* On a card too narrow for it, the picture and the word "Trending" give way to the name and the price. */}
+                {/* On a card too narrow for it, the picture and the word "Hot" give way to the name and the price. */}
                 <span className="hidden @[14rem]:inline-flex">
                   <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={18} />
                 </span>

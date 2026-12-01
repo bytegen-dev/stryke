@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, Coins, EyeOff, FlaskConical, MoreHorizontal, RotateCcw, Search, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, MoreHorizontal, RotateCcw, Search, Target, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -56,6 +56,7 @@ export function PaperPanel() {
   const [showHidden, setShowHidden] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => {
       try {
@@ -238,9 +239,9 @@ export function PaperPanel() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Paper balance" value={fmt(balance, "SOL")} hint="Not in a position" />
-        <StatTile icon={Coins} label="Positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
+        <StatTile icon={Wallet} label="Paper balance" value={fmt(balance, "SOL")} />
         <StatTile icon={Target} label="P&L" value={fmt(result, "SOL")} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={`Since you started with ${START_SOL} SOL`} />
+        <StatTile icon={Coins} label="Positions" value={fmt(inPositions, "SOL")} loading={pricing} hint={`${positions.length} open`} />
         <TrendingTile
           onTrade={(token) => {
             setStartWith(token);
@@ -260,8 +261,8 @@ export function PaperPanel() {
                 <RotateCcw className="size-4" aria-hidden /> Start over
               </button>
             )}
-            <button type="button" onClick={() => setSearching(true)} aria-label="Search for a token" title="Search for a token" className="grid size-9 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-              <Search className="size-4" aria-hidden />
+            <button type="button" onClick={() => setSearching(true)} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+              <Search className="size-4 text-primary" aria-hidden /> <span className="hidden sm:inline">Search for tokens to trade</span><span className="sm:hidden">Search</span>
             </button>
           </div>
         }
@@ -287,7 +288,18 @@ export function PaperPanel() {
           </div>
         )}
       </Section>
-      <p className="text-xs text-muted-foreground">Paper account {shortMint(account.address)} · {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</p>
+      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+        <p className="min-w-0">Paper account {shortMint(account.address)} · {account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</p>
+        <button
+          type="button"
+          onClick={() => void navigator.clipboard?.writeText(account.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
+          aria-label="Copy the paper account address"
+          title={account.address}
+          className="inline-flex shrink-0 items-center gap-1.5 transition-colors hover:text-foreground"
+        >
+          {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied ? "Copied" : "Copy address"}
+        </button>
+      </div>
 
       {solDialog}
       <PaperSearchDialog open={searching} onClose={() => setSearching(false)} />
