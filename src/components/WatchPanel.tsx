@@ -468,7 +468,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
           )}
           {/* Only for a wallet the person can use (their Replay wallet, or the one they connected): a watched wallet is someone else's to receive in. */}
           {connected && (
-            <button type="button" onClick={() => setDepositing(true)} className="inline-flex h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+            <button type="button" onClick={() => setDepositing(true)} className="hidden h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 sm:inline-flex">
               <QrCode className="size-4 text-primary" aria-hidden /> Deposit
             </button>
           )}
@@ -490,6 +490,12 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               {onMove && !isLast && (
                 <button type="button" onClick={() => { setMenuOpen(false); onMove(1); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                   <ArrowDown className="size-4 shrink-0" aria-hidden /> Move down
+                </button>
+              )}
+              {/* On a phone the header has no room for the button, so the same action is here. */}
+              {connected && (
+                <button type="button" onClick={() => { setMenuOpen(false); setDepositing(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary sm:hidden">
+                  <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
                 </button>
               )}
               {chain.id === "solana" && (
