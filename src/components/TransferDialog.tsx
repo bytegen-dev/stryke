@@ -51,7 +51,10 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
   const briefs = useTokenBriefs(held.map((h) => h.mint));
   const choices: TransferToken[] = pick ? held.map((h) => ({ mint: h.mint, symbol: briefs[h.mint]?.symbol ?? "", name: briefs[h.mint]?.name ?? "" })) : [];
   const target = { ...first, ...(picked ?? {}) };
-  const { liveSigner: signer, isReplayWallet, connect, disconnect } = useSigningWallet();
+  const { liveSigner, signerFor, replayAddress, connect, disconnect } = useSigningWallet();
+  // The wallet being sent from signs, whichever other wallet is connected too.
+  const signer = signerFor(first.wallet) ?? liveSigner;
+  const isReplayWallet = signer !== null && signer.address === replayAddress;
   const { wallets } = useWallets();
   const [rows, setRows] = useState<{ id: number; to: string; amount: string }[]>([{ id: 1, to: "", amount: "" }]);
   const nextId = useRef(2);

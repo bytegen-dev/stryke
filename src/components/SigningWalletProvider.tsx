@@ -17,6 +17,10 @@ interface Ctx {
   hasReplayWallet: boolean;
   /** Connect a wallet option for signing and store the signer. */
   connect: (option: WalletOption) => Promise<void>;
+  /** The signer for one wallet: the connected one if that is the wallet, otherwise the Replay wallet if that is, otherwise null. Both can be in use at once, so a wallet is signed with by its own address, not by whichever was chosen last. */
+  signerFor: (address: string) => WalletSigner | null;
+  /** The Replay wallet's address, or null when there is none. */
+  replayAddress: string | null;
   /** Keep a signer that is already connected (the wallet just proved it is theirs), without asking the wallet again. */
   adopt: (signer: WalletSigner) => void;
   /** Drop a wallet connected by choice: signing goes back to the Replay wallet where there is one. */
@@ -28,7 +32,7 @@ interface Ctx {
   setReplayChecked: (checked: boolean) => void;
 }
 
-const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, adopt: () => {}, disconnect: () => {}, setReplayWallet: () => {}, replayChecked: true, setReplayChecked: () => {} });
+const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, signerFor: () => null, replayAddress: null, adopt: () => {}, disconnect: () => {}, setReplayWallet: () => {}, replayChecked: true, setReplayChecked: () => {} });
 export const useSigningWallet = () => useContext(SigningWalletContext);
 
 /**
@@ -46,13 +50,14 @@ export function SigningWalletProvider({ children }: { children: React.ReactNode 
     setChosen(s);
   }, []);
 
+  const signerFor = useCallback((address: string) => (chosen?.address === address ? chosen : replay?.address === address ? replay : null), [chosen, replay]);
   const adopt = useCallback((s: WalletSigner) => setChosen(s), []);
   const disconnect = useCallback(() => setChosen(null), []);
   const setReplayWallet = useCallback((s: WalletSigner | null) => setReplay((prev) => (prev?.address === s?.address ? (s ? prev : null) : s)), []);
 
   const value = useMemo<Ctx>(
-    () => ({ signer: chosen, liveSigner: chosen ?? replay, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, connect, adopt, disconnect, setReplayWallet, replayChecked, setReplayChecked }),
-    [chosen, replay, connect, adopt, disconnect, setReplayWallet, replayChecked],
+    () => ({ signer: chosen, liveSigner: chosen ?? replay, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, signerFor, replayAddress: replay?.address ?? null, connect, adopt, disconnect, setReplayWallet, replayChecked, setReplayChecked }),
+    [chosen, replay, signerFor, connect, adopt, disconnect, setReplayWallet, replayChecked],
   );
   return <SigningWalletContext.Provider value={value}>{children}</SigningWalletContext.Provider>;
 }
