@@ -14,7 +14,9 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TradeDialog } from "@/components/TradeDialog";
-import { useNativeUsd } from "@/components/SettingsProvider";
+import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
+import { useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { useMe } from "@/components/useMe";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
@@ -128,6 +130,9 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
   // The token's own metadata (and its other picture addresses) back up the picture the market data has, or fills it in when that has none.
   const brief = useTokenBriefs([mint])[mint];
   const nativeUsd = useNativeUsd();
+  const fmtMoney = useMoney();
+  const { settings } = useSettings();
+  const [card, setCard] = useState<PnlCardData | null>(null);
   const { data, now } = useWatchData(Boolean(me));
   const [tries, setTries] = useState(0);
 
@@ -184,6 +189,7 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
   const solWallets = (data?.watches ?? []).filter((w) => w.chain === "solana");
   const chosen = solWallets.find((w) => w.id === walletId) ?? solWallets.find((w) => w.view.some((p) => p.mint === mint)) ?? solWallets[0] ?? null;
   const heldHere = (chosen?.view ?? []).filter((p) => p.mint === mint).map((p) => ({ ...p, unit: chosen!.unit }));
+  const shareCard = heldHere[0] ? positionCard(heldHere[0], { symbol: t.symbol, name: t.name, logo: t.logo ?? brief?.logo }, { paper: false, fmt: fmtMoney as never, hide: settings.hideBalances }) : null;
   const trade = venues(mint, t.topPool?.address);
   const links = [...t.links, ...(t.topPool?.url ? [{ label: "DexScreener", url: t.topPool.url }] : [])];
 
@@ -245,6 +251,7 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
         </dl>
       </Section>
 
+      <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {me && paper && <PaperTokenSection token={{ mint: t.mint, symbol: t.symbol, name: t.name, logo: t.logo }} now={now} />}
 
       {me && !paper && (
@@ -252,7 +259,8 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
           title="Your position"
           icon={Wallet}
           action={
-            solWallets.length > 0 && chosen ? (
+            <div className="flex items-center gap-2">
+            {solWallets.length > 0 && chosen ? (
               <Popover open={picking} onOpenChange={setPicking}>
                 <PopoverTrigger asChild>
                   <button type="button" aria-label="Choose a wallet" className="inline-flex h-8 max-w-[14rem] items-center gap-2 border border-border px-2.5 text-sm font-bold transition-colors hover:border-primary/50 aria-expanded:border-primary/50">
@@ -269,7 +277,9 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
                   ))}
                 </PopoverContent>
               </Popover>
-            ) : undefined
+            ) : null}
+            {heldHere.length > 0 && <ShareButton onClick={() => setCard(shareCard)} disabled={!shareCard} />}
+            </div>
           }
         >
           <div className="px-4">
