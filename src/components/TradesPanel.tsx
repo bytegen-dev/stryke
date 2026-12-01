@@ -78,7 +78,7 @@ export function TradesPanel() {
   const [count, setCount] = useState({ positions: PAGE, history: PAGE });
   const [view, setViewState] = useState<TradesView>(DEFAULT_TRADES_VIEW);
   const [options, setOptions] = useState(false);
-  const { liveSigner: signer } = useSigningWallet();
+  const { signerFor } = useSigningWallet();
   /** The buy or sell dialog, when it is open: which, and the token it started from. */
   const [trade, setTrade] = useState<(TradeToken & { side: "buy" | "sell" }) | null>(null);
   const [transfer, setTransfer] = useState<(TradeToken & { wallet: string }) | null>(null);
@@ -154,7 +154,7 @@ export function TradesPanel() {
     const hiddenNote = [hiddenDead > 0 ? `${hiddenDead} dead token${hiddenDead === 1 ? "" : "s"}` : null, hiddenDust > 0 ? `${hiddenDust} dust position${hiddenDust === 1 ? "" : "s"}` : null, hiddenMine > 0 ? `${hiddenMine} hidden by you` : null].filter(Boolean).join(", ");
   const targetFor = (p: { mint: string; wallet: string }): TradeToken & { wallet: string } => ({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "" });
   const actions: ActionProps = {
-    connected: (p) => Boolean(signer && p.chain === "solana" && signer.address === p.wallet),
+    connected: (p) => Boolean(p.chain === "solana" && signerFor(p.wallet)),
     onTrade: (p) => setTrade({ ...targetFor(p), side: "sell" }),
     onTransfer: (p) => setTransfer(targetFor(p)),
     cardFor: (p) => positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances }),
@@ -171,7 +171,7 @@ export function TradesPanel() {
   const history = useMemo(() => applyClosed(allClosed, view, briefs), [allClosed, view, briefs]);
   const hiddenTrades = view.showHidden ? 0 : hiddenClosedCount(allClosed, view);
   const closedActions: ClosedActionProps = {
-    connected: (c) => Boolean(signer && c.chain === "solana" && signer.address === c.wallet),
+    connected: (c) => Boolean(c.chain === "solana" && signerFor(c.wallet)),
     onTrade: (c) => setTrade({ ...targetFor(c), side: "buy" }),
     cardFor: (c) => closedCard(c, briefs[c.mint], settings.hideBalances),
     onShare: (c) => setCard(closedCard(c, briefs[c.mint], settings.hideBalances)),
