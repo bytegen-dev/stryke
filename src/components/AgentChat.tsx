@@ -23,7 +23,8 @@ import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, t
 import { motionReduced } from "@/lib/settings.ts";
 import { cn } from "@/lib/utils";
 import { ProposalCard } from "@/components/paper/ProposalCard";
-import type { PaperProposal } from "@/lib/agent/paperTrade.ts";
+import { PAPER_TRADE_DONE_EVENT } from "@/lib/paper/events.ts";
+import { tradeDoneMessage, type PaperProposal, type PaperTradeDone } from "@/lib/agent/paperTrade.ts";
 
 /** The event that opens the chat from anywhere (the Agent screen, search). */
 export const AGENT_EVENT = "replay:agent";
@@ -302,7 +303,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
                   </button>
                 </div>
               )}
-              {t.proposals?.map((p) => <ProposalCard key={`${p.side}-${p.mint}-${p.amount}`} proposal={p} />)}
+              {t.proposals?.map((p) => <ProposalCard key={`${p.side}-${p.mint}-${p.amount}`} proposal={p} agentId={agentId} />)}
               {t.setup && onSetup && (
                 <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
                   {t.setup === "connect" ? "Connect OpenRouter" : t.setup === "model" ? "Choose another model" : "Reconnect your account"}
@@ -985,6 +986,22 @@ export function AgentChat() {
       announce(def, text, `${def.name} has a question`);
     };
   });
+  // A paper trade the CoTrader suggested has been made: it says so in the chat (the one that suggested it), and tells the person if the chat is not on the screen.
+  const tradeDone = useRef<(d: { agentId?: string; done: PaperTradeDone }) => void>(() => {});
+  useEffect(() => {
+    tradeDone.current = ({ agentId: id, done }) => {
+      const who = agents.find((a) => a.id === id) ?? agents.find((a) => a.isDefault) ?? agents[0];
+      if (!who) return;
+      const text = tradeDoneMessage(done);
+      setTalks((all) => ({ ...all, [who.id]: [...(all[who.id] ?? NONE), { role: "assistant", content: text, at: clock() }] }));
+      announce(who, text, `${done.side === "buy" ? "Buy" : "Sell"} successful`);
+    };
+  });
+  useEffect(() => {
+    const on = (e: Event) => tradeDone.current((e as CustomEvent<{ agentId?: string; done: PaperTradeDone }>).detail);
+    window.addEventListener(PAPER_TRADE_DONE_EVENT, on);
+    return () => window.removeEventListener(PAPER_TRADE_DONE_EVENT, on);
+  }, []);
   useEffect(() => {
     const on = (e: Event) => offerNow.current((e as CustomEvent<{ id: number; mint: string; label: string }>).detail);
     window.addEventListener(NEW_POSITION_EVENT, on);
