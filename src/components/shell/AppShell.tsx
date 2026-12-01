@@ -8,7 +8,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import { AgentChat } from "@/components/AgentChat";
 import { BrandMark } from "@/components/BrandMark";
-import { GithubIcon, XIcon } from "@/components/BrandIcons";
+import { GithubIcon, HyperliquidIcon, XIcon } from "@/components/BrandIcons";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
 import { ShellSkeleton } from "@/components/skeletons";
 import { SignInScreen } from "@/components/SignInScreen";
@@ -47,7 +47,8 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
   { href: "https://x.com/bytegen_dev", label: "X", motion: "ico-pop", Icon: XIcon },
 ];
 
-const SOON: { label: string; Icon: LucideIcon }[] = [
+const SOON: { label: string; Icon: (props: { className?: string }) => React.ReactNode }[] = [
+  { label: "Perps", Icon: HyperliquidIcon },
   { label: "Telegram", Icon: Send },
   { label: "Auto mode", Icon: Bot },
   { label: "Rooms", Icon: DoorOpen },
