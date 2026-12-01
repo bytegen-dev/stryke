@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddWalletDialog } from "@/components/AddWalletDialog";
 import { DepositDialog } from "@/components/DepositDialog";
+import { useDepositWallets } from "@/components/useDepositWallets";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, Pill, StatTile, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -60,7 +61,6 @@ export function WatchPanel() {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [depositing, setDepositing] = useState(false);
   /** Any number of wallets can be open (even a single one can be folded): undefined is "just the first". */
   const [view, setViewState] = useState<View>(DEFAULT_VIEW);
   const [options, setOptions] = useState(false);
@@ -226,12 +226,6 @@ export function WatchPanel() {
                 {activeCount(view) > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground">{activeCount(view)}</span>}
               </button>
             </div>
-            {/* Someone who signed in with email or Google has a Replay wallet of their own: this is how money gets into it. */}
-            {me.account.login && (
-              <button type="button" onClick={() => setDepositing(true)} className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 border border-border px-5 text-sm font-bold transition-colors hover:border-primary/50 sm:w-auto">
-                <QrCode className="size-4 text-primary" aria-hidden /> Deposit
-              </button>
-            )}
             <TooltipProvider delayDuration={100}>
               <Tooltip>
                 {/* A disabled button gets no pointer events, so the tooltip hangs on the span around it. */}
@@ -305,7 +299,6 @@ export function WatchPanel() {
 
       <WalletOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} watches={data?.watches ?? []} />
 
-      {me.account.login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} address={me.account.wallet} title="Deposit to your Replay wallet" />}
       <AddWalletDialog open={adding} onClose={() => setAdding(false)} ownWallet={me.account.wallet} ownLabel={me.account.login === null ? "the wallet I signed in with" : "my Replay wallet"} watched={(data?.watches ?? []).map((w) => w.wallet)} onAdded={() => void added()} />
     </div>
   );
@@ -323,6 +316,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
   const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [depositing, setDepositing] = useState(false);
+  const depositWallets = useDepositWallets();
   /** This is the wallet the person has connected to sign with, so it is more than watched. */
   const connected = useSigningWallet().liveSigner?.address === watch.wallet;
   async function saveName() {
@@ -362,7 +356,7 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
 
   return (
     <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
-      <DepositDialog open={depositing} onClose={() => setDepositing(false)} address={watch.wallet} chain={chain.label} title={`Deposit to ${walletLabel(watch)}`} />
+      <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={watch.wallet} />
       <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none">
           {onGrab && (
@@ -472,6 +466,12 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               {portfolio === null ? "Not read" : fmt(portfolio, watch.unit)}
             </span>
           )}
+          {/* Only for a wallet the person can use (their Replay wallet, or the one they connected): a watched wallet is someone else's to receive in. */}
+          {connected && (
+            <button type="button" onClick={() => setDepositing(true)} className="inline-flex h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+              <QrCode className="size-4 text-primary" aria-hidden /> Deposit
+            </button>
+          )}
           <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger asChild>
               <button type="button" aria-label="Wallet actions" title="More" className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -490,12 +490,6 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
               {onMove && !isLast && (
                 <button type="button" onClick={() => { setMenuOpen(false); onMove(1); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                   <ArrowDown className="size-4 shrink-0" aria-hidden /> Move down
-                </button>
-              )}
-              {/* Only for a wallet the person can use (their Replay wallet, or the one they connected): a watched wallet is someone else's to receive in. */}
-              {connected && (
-                <button type="button" onClick={() => { setMenuOpen(false); setDepositing(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
-                  <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
                 </button>
               )}
               {chain.id === "solana" && (

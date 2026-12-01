@@ -1,6 +1,7 @@
 "use client";
 
 import { DepositDialog } from "@/components/DepositDialog";
+import { useDepositWallets } from "@/components/useDepositWallets";
 import { Check, Copy, LogOut, Pencil, QrCode, Shuffle } from "lucide-react";
 import { useRef, useState } from "react";
 import { ConnectButton, SESSION_EVENT } from "@/components/ConnectButton";
@@ -96,6 +97,7 @@ export function AccountPanel() {
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [depositing, setDepositing] = useState(false);
+  const depositWallets = useDepositWallets();
   const [confirming, setConfirming] = useState(false);
 
   async function signOut() {
@@ -176,7 +178,7 @@ export function AccountPanel() {
         </button>
       </section>
       <Modal open={editing} onClose={() => setEditing(false)} title="Edit your profile" className="sm:max-w-xl">
-        {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} address={wallet} title="Deposit to your Replay wallet" />}
+        {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={wallet} />}
         {editing && <ProfileForm wallet={wallet} displayName={displayName} avatar={avatar} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />}
       </Modal>
       <Modal open={confirming} onClose={() => setConfirming(false)} title="Sign out of Replay?">
