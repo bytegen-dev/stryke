@@ -1,14 +1,14 @@
 "use client";
 
 import { UserAvatar } from "@/components/UserAvatar";
-import { Wallet, BookOpen, Bot, ChartCandlestick, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical } from "lucide-react";
+import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AgentChat } from "@/components/AgentChat";
 import { BrandMark } from "@/components/BrandMark";
-import { GithubIcon, XIcon } from "@/components/BrandIcons";
+import { GithubIcon, HyperliquidIcon, XIcon } from "@/components/BrandIcons";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
 import { ShellSkeleton } from "@/components/skeletons";
 import { SignInScreen } from "@/components/SignInScreen";
@@ -47,8 +47,8 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
   { href: "https://x.com/bytegen_dev", label: "X", motion: "ico-pop", Icon: XIcon },
 ];
 
-const SOON: { label: string; Icon: LucideIcon }[] = [
-  { label: "Perps trading", Icon: ChartCandlestick },
+const SOON: { label: string; Icon: (props: { className?: string }) => React.ReactNode }[] = [
+  { label: "Perps", Icon: HyperliquidIcon },
   { label: "Telegram", Icon: Send },
   { label: "Auto mode", Icon: Bot },
   { label: "Rooms", Icon: DoorOpen },
