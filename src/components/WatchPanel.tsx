@@ -402,22 +402,25 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                       {watch.name && <TooltipContent side="top">{watch.wallet} (click to copy)</TooltipContent>}
                     </Tooltip>
                   </TooltipProvider>
-                  <button type="button" onClick={() => { setDraft(watch.name); setRenaming(true); }} aria-label={watch.name ? "Rename this wallet" : "Name this wallet"} title={watch.name ? "Rename" : "Name this wallet"} className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
-                    <Pencil className="size-4" aria-hidden />
-                  </button>
-                </>
-              )}
+                  {/* The wallet's icons stay together in one row, however narrow the card: rename, copy the address, the chain (a link to the explorer) and, for a wallet that is only watched, the eye. */}
+                  <div className="flex shrink-0 items-center">
+                    <button type="button" onClick={() => { setDraft(watch.name); setRenaming(true); }} aria-label={watch.name ? "Rename this wallet" : "Name this wallet"} title={watch.name ? "Rename" : "Name this wallet"} className="grid size-6 place-items-center text-muted-foreground transition-colors hover:text-primary sm:size-7">
+                      <Pencil className="size-3.5 sm:size-4" aria-hidden />
+                    </button>
+                <button type="button" onClick={copy} aria-label="Copy the address" className="grid size-6 place-items-center text-muted-foreground transition-colors hover:text-primary sm:size-7">
+                  {copied ? <Check className="size-3.5 text-primary sm:size-4" aria-hidden /> : <Copy className="size-3.5 sm:size-4" aria-hidden />}
+                </button>
               {/* Which chain this wallet is on, since watches on different chains sit side by side. Where the chain has a block explorer, the icon is the link to the wallet there. */}
               <TooltipProvider delayDuration={100}>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     {explorer ? (
                       <a href={explorer} target="_blank" rel="noopener noreferrer" aria-label={`${chain.label}: open this wallet on ${explorerHost}`} className="grid size-7 shrink-0 place-items-center transition-opacity hover:opacity-70 focus-visible:opacity-70">
-                        <ChainIcon chain={watch.chain} className="size-4" />
+                        <ChainIcon chain={watch.chain} className="size-3.5 sm:size-4" />
                       </a>
                     ) : (
                       <span role="img" aria-label={`${chain.label} chain`} className="grid size-7 shrink-0 place-items-center">
-                        <ChainIcon chain={watch.chain} className="size-4" />
+                        <ChainIcon chain={watch.chain} className="size-3.5 sm:size-4" />
                       </span>
                     )}
                   </TooltipTrigger>
@@ -430,16 +433,16 @@ export function WatchCard({ watch, now, checking, hidden = false, onHide, open, 
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <span role="img" aria-label="Watching this wallet" tabIndex={0} className="grid size-7 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary">
-                        <Eye className="size-4" aria-hidden />
+                        <Eye className="size-3.5 sm:size-4" aria-hidden />
                       </span>
                     </TooltipTrigger>
                     <TooltipContent side="top">Watching this wallet. Replay only reads it and can&apos;t make transactions from it.</TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               )}
-              <button type="button" onClick={copy} aria-label="Copy the address" className={cn("size-7 place-items-center text-muted-foreground transition-colors hover:text-primary", shut ? "hidden sm:grid" : "grid")}>
-                {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-              </button>
+                  </div>
+                </>
+              )}
             </div>
             {shut && (
               <p className="text-xs text-muted-foreground sm:hidden">
