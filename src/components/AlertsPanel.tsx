@@ -32,7 +32,7 @@ function dayLabel(at: number, now: number): string {
   return new Date(at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function AlertRow({ a, now, symbol }: { a: StoredAlert; now: number; symbol?: string }) {
+function AlertRow({ a, now, symbol, onNavigate }: { a: StoredAlert; now: number; symbol?: string; onNavigate?: () => void }) {
   const agent = useDefaultAgent();
   const kind = ALERT_KINDS[a.kind] ?? ALERT_KINDS.opened;
   const tone = a.severity === "alert" && kind.tone === "muted" ? "bad" : kind.tone;
@@ -46,7 +46,25 @@ function AlertRow({ a, now, symbol }: { a: StoredAlert; now: number; symbol?: st
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold">{title}</span>
+            <span className="text-sm font-bold">
+              {a.mint ? (() => {
+                // The coin's name in the title is a link to its page; the rest of the title stays as it is.
+                const name = symbol || shortMint(a.mint);
+                const at = title.indexOf(name);
+                const link = (text: string) => (
+                  <Link href={`/token/${a.mint}`} onClick={onNavigate} className="underline-offset-4 hover:underline focus-visible:underline">
+                    {text}
+                  </Link>
+                );
+                return at < 0 ? link(title) : (
+                  <>
+                    {title.slice(0, at)}
+                    {link(name)}
+                    {title.slice(at + name.length)}
+                  </>
+                );
+              })() : title}
+            </span>
             <Pill tone={tone}>{kind.label}</Pill>
           </div>
           <span className="shrink-0 text-xs text-muted-foreground">{ago(a.at, now)}</span>
@@ -64,7 +82,7 @@ function AlertRow({ a, now, symbol }: { a: StoredAlert; now: number; symbol?: st
 }
 
 /** Alerts, newest first. Grouped by day on the Alerts screen; `flat` is a plain short list for the Overview. */
-export function AlertList({ alerts, now, empty, flat = false }: { alerts: StoredAlert[]; now: number; empty: React.ReactNode; flat?: boolean }) {
+export function AlertList({ alerts, now, empty, flat = false, onNavigate }: { alerts: StoredAlert[]; now: number; empty: React.ReactNode; flat?: boolean; onNavigate?: () => void }) {
   const mints = alerts.map((a) => a.mint).filter((m): m is string => !!m);
   const briefs = useTokenBriefs(mints);
   const symbolOf = (mint?: string) => (mint ? briefs[mint]?.symbol : undefined);
@@ -79,7 +97,7 @@ export function AlertList({ alerts, now, empty, flat = false }: { alerts: Stored
     return (
       <ul>
         {alerts.map((a) => (
-          <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} />
+          <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} onNavigate={onNavigate} />
         ))}
       </ul>
     );
@@ -98,7 +116,7 @@ export function AlertList({ alerts, now, empty, flat = false }: { alerts: Stored
           <h3 className="border-b border-border/60 bg-background/40 px-4 py-2 text-xs font-bold text-muted-foreground">{g.label}</h3>
           <ul>
             {g.items.map((a) => (
-              <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} />
+              <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} onNavigate={onNavigate} />
             ))}
           </ul>
         </div>

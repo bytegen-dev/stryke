@@ -37,7 +37,7 @@ export function AlertsDropdownBody({ alerts, now, onSeen, onClose }: { alerts: S
         </div>
       </div>
       <div className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {alerts.length > 0 ? <AlertList alerts={alerts.slice(0, SHOWN)} now={now} flat empty="" /> : <p className="px-4 py-6 text-sm text-muted-foreground">You&apos;re all caught up. New alerts show here as they arrive.</p>}
+        {alerts.length > 0 ? <AlertList alerts={alerts.slice(0, SHOWN)} now={now} flat empty="" onNavigate={onClose} /> : <p className="px-4 py-6 text-sm text-muted-foreground">You&apos;re all caught up. New alerts show here as they arrive.</p>}
       </div>
       <div className="border-t border-border p-3">
         {/* Opening the Alerts page counts as having looked, the same as "Mark all as read". */}
