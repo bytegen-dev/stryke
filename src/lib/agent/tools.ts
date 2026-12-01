@@ -30,6 +30,16 @@ export interface ToolContext {
   project?: (mint: string, info: TokenInfo | null) => Promise<TokenProject | null>;
   /** Takes a paper trade proposal to show the person. Returns false when it cannot take another (too many in one reply). Missing where proposals cannot be shown. */
   propose?: (proposal: PaperProposal) => boolean;
+  /** The person's paper accounts (practice trading on the test network), read now: the wallets they sign paper trades with. Missing where they cannot be read. */
+  paper?: () => Promise<PaperSnapshot[]>;
+}
+
+/** One paper account as the tool shows it: its balance and what it holds, in whole tokens and paper SOL. */
+export interface PaperSnapshot {
+  wallet: string;
+  balanceSol: number;
+  trades: number;
+  positions: { mint: string; tokens: number; costSol: number; openedAt: number }[];
 }
 
 export interface ToolDefinition {
@@ -67,6 +77,12 @@ export const TOOLS: ToolDefinition[] = [
     input_schema: { type: "object", properties: { mint: { type: "string", description: "The token's address." } }, additionalProperties: false, required: ["mint"] },
   },
 ];
+
+TOOLS.push({
+  name: "get_paper_account",
+  description: "The person's PAPER trading account (practice, with pretend SOL, on the test network), which is separate from the wallets they watch: its paper SOL balance, how many trades it has made, and the tokens it holds (tokens, what they cost in paper SOL, when opened). Use it when they ask about their paper trades, positions or balance, and before suggesting a paper sell, to see what is held and the token's address. It does not include the watched wallets: for those use get_positions.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+});
 
 TOOLS.push({
   name: "propose_paper_trade",
@@ -189,6 +205,13 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         ...(project ? { project } : {}),
         your_positions: mine,
       };
+    }
+    if (name === "get_paper_account") {
+      if (!ctx.paper) return { error: "The paper account cannot be read here." };
+      const accounts = await ctx.paper();
+      if (accounts.length === 0) return { found: false, note: "No paper account was found for this person's wallets. They open one on the Paper trading screen." };
+      const tok = await tokenLabels(ctx, accounts.flatMap((a) => a.positions.map((p) => p.mint)));
+      return accounts.map((a) => ({ wallet: shortMint(a.wallet), paper_sol_balance: round(a.balanceSol), trades_made: a.trades, positions: a.positions.map((p) => ({ ...tok(p.mint), tokens: round(p.tokens, 2), cost_paper_sol: round(p.costSol), opened: iso(p.openedAt) })) }));
     }
     if (name === "propose_paper_trade") {
       if (!ctx.propose) return { error: "Paper trades cannot be suggested here." };
