@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { BookUser, Check, ChevronDown, ExternalLink, LockKeyhole, Plus, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { DepositDialog } from "@/components/DepositDialog";
+import { DepositContent } from "@/components/DepositDialog";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
@@ -192,9 +192,14 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
   }
 
   return (
-    <>
-    <Modal open={open} onClose={onClose} title={done ? "Transfer sent" : `Transfer ${label}`} className="sm:max-w-lg">
-      {done ? (
+    // Depositing takes the dialog's place and going back brings the transfer back as it was (what was typed is kept above, in this component): one dialog, one backdrop.
+    <Modal open={open} onClose={depositing ? () => setDepositing(false) : onClose} title={depositing ? "Deposit to your wallet" : done ? "Transfer sent" : `Transfer ${label}`} className="sm:max-w-lg">
+      {depositing ? (
+        <div className="flex flex-col gap-4">
+          <DepositContent wallets={depositWallets} initial={signer?.address ?? first.wallet} />
+          <button type="button" onClick={() => setDepositing(false)} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">Back to the transfer</button>
+        </div>
+      ) : done ? (
         <div className="flex flex-col gap-4">
           <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it and sent it to the network.</p>
           <a href={`https://solscan.io/tx/${done}`} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-4">
@@ -343,7 +348,5 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
         </div>
       )}
     </Modal>
-    {depositing && <DepositDialog open onClose={() => setDepositing(false)} wallets={depositWallets} initial={signer?.address ?? first.wallet} />}
-    </>
   );
 }
