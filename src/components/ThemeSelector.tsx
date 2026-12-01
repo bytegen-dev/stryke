@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, MoonStar, Sun } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useSettings } from "@/components/SettingsProvider";
 import { applySettings, resolveTheme, type ThemePref } from "@/lib/settings.ts";
@@ -11,9 +11,10 @@ const OPTIONS: { value: ThemePref; label: string; Icon: typeof Sun }[] = [
   { value: "light", label: "Light", Icon: Sun },
   { value: "system", label: "System", Icon: Monitor },
   { value: "dark", label: "Dark", Icon: Moon },
+  { value: "black", label: "Black", Icon: MoonStar },
 ];
 
-/** Light, System or Dark as one segmented control with a highlight that slides to the chosen option. */
+/** Light, System, Dark or Black as one segmented control with a highlight that slides to the chosen option. */
 export function ThemeSelector({ compact = false, className }: { compact?: boolean; className?: string }) {
   const { settings, set } = useSettings();
   const index = OPTIONS.findIndex((o) => o.value === settings.theme);
@@ -33,11 +34,11 @@ export function ThemeSelector({ compact = false, className }: { compact?: boolea
   }
 
   return (
-    <div role="radiogroup" aria-label="Theme" className={cn("relative grid grid-cols-3 border border-border", className)}>
-      {/* The sliding highlight sits under the three buttons and moves a full third per step. */}
+    <div role="radiogroup" aria-label="Theme" className={cn("relative grid grid-cols-4 border border-border", className)}>
+      {/* The sliding highlight sits under the four buttons and moves a full quarter per step. */}
       <span
         aria-hidden
-        className="absolute inset-y-0 left-0 w-1/3 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.5,1)]"
+        className="absolute inset-y-0 left-0 w-1/4 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.5,1)]"
         style={{ transform: `translateX(${Math.max(index, 0) * 100}%)` }}
       />
       {OPTIONS.map(({ value, label, Icon }) => {
