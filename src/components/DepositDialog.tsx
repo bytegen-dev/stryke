@@ -29,29 +29,32 @@ function qrCells(text: string): { size: number; path: string } | null {
   }
 }
 
-/** Where the Solana marks sit on the dialog's background: place as a share of its width and height, size in pixels, turn, and how long one drift takes. They stay toward the sides so the code and address stay clear. */
+/** The Solana marks on the dialog's background: size in pixels, how long one trip across and one trip down take (seconds, different for each, so each takes its own path), and where in that trip it starts (a share of the trip). */
 const DOODLES = [
-  { x: 4, y: 4, size: 52, turn: -18, secs: 19 },
-  { x: 84, y: 9, size: 38, turn: 14, secs: 23 },
-  { x: 2, y: 34, size: 34, turn: 22, secs: 21 },
-  { x: 86, y: 44, size: 56, turn: -12, secs: 26 },
-  { x: 5, y: 68, size: 44, turn: -26, secs: 22 },
-  { x: 82, y: 80, size: 32, turn: 20, secs: 18 },
-  { x: 40, y: 91, size: 40, turn: -8, secs: 24 },
-  { x: 62, y: 3, size: 22, turn: 30, secs: 20 },
+  { size: 52, across: 21, down: 17, x0: 0.05, y0: 0.1 },
+  { size: 38, across: 27, down: 19, x0: 0.8, y0: 0.2 },
+  { size: 34, across: 18, down: 25, x0: 0.15, y0: 0.55 },
+  { size: 56, across: 29, down: 23, x0: 0.6, y0: 0.7 },
+  { size: 44, across: 24, down: 31, x0: 0.35, y0: 0.35 },
+  { size: 30, across: 16, down: 22, x0: 0.9, y0: 0.85 },
+  { size: 40, across: 26, down: 20, x0: 0.5, y0: 0.05 },
+  { size: 24, across: 20, down: 28, x0: 0.25, y0: 0.9 },
 ] as const;
 
-/** The Solana mark drawn over and over, small and muted, on the dialog's background. Each drifts slowly (not at all with reduced motion). It is clipped to the dialog and ignores the pointer. */
+/**
+ * The Solana mark drawn over and over, small and muted, bouncing slowly around the dialog's background: each goes across and down at its own pace and turns back at every edge
+ * (two straight-line trips that go back and forth, one for each way). Reduced motion leaves them where they start. It is clipped to the dialog and ignores the pointer.
+ */
 function Doodles() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden text-muted-foreground opacity-[0.14]">
       {DOODLES.map((d, i) => (
         <span
           key={i}
-          className="absolute motion-safe:animate-[doodle-drift_var(--secs)_ease-in-out_infinite_alternate]"
-          style={{ left: `${d.x}%`, top: `${d.y}%`, width: d.size, height: d.size, "--turn": `${d.turn}deg`, "--secs": `${d.secs}s`, animationDelay: `-${i * 3}s`, transform: `rotate(${d.turn}deg)` } as React.CSSProperties}
+          className="absolute motion-safe:animate-[doodle-x_var(--across)_linear_infinite_alternate,doodle-y_var(--down)_linear_infinite_alternate]"
+          style={{ left: `calc((100% - ${d.size}px) * ${d.x0})`, top: `calc((100% - ${d.size}px) * ${d.y0})`, width: d.size, height: d.size, "--size": `${d.size}px`, "--across": `${d.across}s`, "--down": `${d.down}s`, animationDelay: `-${d.x0 * d.across}s, -${d.y0 * d.down}s` } as React.CSSProperties}
         >
-          <NetworkSolana variant="mono" size={d.size} />
+          <NetworkSolana variant="mono" size={d.size} className="motion-safe:animate-[spin_90s_linear_infinite]" />
         </span>
       ))}
     </div>
