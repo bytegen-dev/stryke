@@ -4,13 +4,15 @@ import { FlaskConical, Wallet, Zap } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Section } from "@/components/kit/kit";
+import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { PositionRows } from "@/components/PositionRows";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { PaperTradeDialog } from "@/components/paper/PaperTradeDialog";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
-import { useNativeUsd } from "@/components/SettingsProvider";
+import { useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { readTrade } from "@/lib/paper/link.ts";
+import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { paperPositions, priceInSol } from "@/lib/paper/positions.ts";
 import { WSOL } from "@/lib/wallet/swap.ts";
 
@@ -22,6 +24,9 @@ import { WSOL } from "@/lib/wallet/swap.ts";
 export function PaperTokenSection({ token, now }: { token: { mint: string; symbol: string; name: string; logo: string | null }; now: number }) {
   const p = usePaperAccount();
   const ratesSolUsd = useNativeUsd()("SOL");
+  const fmtMoney = useMoney();
+  const { settings } = useSettings();
+  const [card, setCard] = useState<PnlCardData | null>(null);
   const briefs = useTokenBriefs([token.mint, WSOL]);
   const solUsd = briefs[WSOL]?.priceUsd ?? ratesSolUsd;
   const [dialog, setDialog] = useState<"buy" | "sell" | null>(null);
@@ -29,6 +34,8 @@ export function PaperTokenSection({ token, now }: { token: { mint: string; symbo
   const [auto, setAuto] = useState<"buy" | "sell" | null>(() => (typeof window === "undefined" ? null : readTrade(window.location.search)));
 
   const positions = useMemo(() => paperPositions((p.account?.lots ?? []).filter((l) => l.mint === token.mint), () => priceInSol(briefs[token.mint]?.priceUsd, solUsd)), [p.account, token.mint, briefs, solUsd]);
+
+  const shareCard = positions[0] ? positionCard(positions[0], { symbol: token.symbol, name: token.name, logo: token.logo ?? briefs[token.mint]?.logo }, { paper: true, fmt: fmtMoney as never, hide: settings.hideBalances }) : null;
 
   /** Asks for a trade: with too little test SOL for the network fee, the Get test SOL dialog comes first. */
   const ask = useCallback((side: "buy" | "sell") => (p.lowFee ? setSol(side) : setDialog(side)), [p.lowFee]);
@@ -52,7 +59,7 @@ export function PaperTokenSection({ token, now }: { token: { mint: string; symbo
   const ready = Boolean(p.signer && p.account);
 
   return (
-    <Section title="Your paper position" icon={FlaskConical}>
+    <Section title="Your paper position" icon={FlaskConical} action={positions.length > 0 ? <ShareButton onClick={() => setCard(shareCard)} disabled={!shareCard} /> : undefined}>
       <div className="px-4">
         {positions.length > 0 ? (
           <PositionRows positions={positions} now={now} hrefFor={(m) => `/paper/token/${m}`} />
@@ -78,6 +85,7 @@ export function PaperTokenSection({ token, now }: { token: { mint: string; symbo
         )}
       </div>
 
+      <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {p.signer && p.account && (
         <TestSolDialog
           open={sol !== null}

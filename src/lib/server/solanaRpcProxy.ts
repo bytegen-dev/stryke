@@ -5,7 +5,9 @@ import { isPaperTransaction } from "./paperTx.ts";
 import { accountFor } from "./auth.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
-const METHODS = new Set(["getAccountInfo", "getBalance", "getLatestBlockhash", "getTokenAccountsByOwner", "sendTransaction"]);
+const METHODS = new Set(["getAccountInfo", "getBalance", "getLatestBlockhash", "getTokenAccountsByOwner", "sendTransaction", "getSignaturesForAddress", "getTransaction"]);
+/** The reads of an account's history: for paper trading (devnet) only. */
+const HISTORY = new Set(["getSignaturesForAddress", "getTransaction"]);
 const COMMITMENTS = new Set(["processed", "confirmed", "finalized"]);
 
 interface RpcRequest {
@@ -51,6 +53,12 @@ export async function proxySolanaRpc(request: Request, cluster: SolanaCluster = 
     const limit = await hitRateLimit(`rpc-send:${account.id}`, 60, 60);
     if (!limit.ok) return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32005, message: "Too many transactions. Try again in a moment." } }, { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.resetSeconds) } });
   }
+  // The history reads (what a paper account did) are for devnet only, a limited number a minute.
+  if (body.method && HISTORY.has(body.method)) {
+    if (cluster !== "devnet") return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32600, message: "Unsupported Solana RPC request." } }, { status: 400, headers: NO_STORE });
+    const limit = await hitRateLimit(`rpc-history:${account.id}`, 300, 60);
+    if (!limit.ok) return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32005, message: "Too many requests. Try again in a moment." } }, { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.resetSeconds) } });
+  }
   if (!body.method || !METHODS.has(body.method) || !validParams(body.method, params)) {
     return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32600, message: "Unsupported Solana RPC request." } }, { status: 400, headers: NO_STORE });
   }
@@ -75,7 +83,25 @@ export async function proxySolanaRpc(request: Request, cluster: SolanaCluster = 
   }
 }
 
+/** A base58 transaction signature (64 bytes: 86 to 88 characters). */
+const SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{80,90}$/;
+
 function validParams(method: string, params: unknown[]): boolean {
+  if (method === "getSignaturesForAddress") {
+    const [addr, options] = params;
+    if (params.length > 2 || typeof addr !== "string" || !isAddressFor("solana", addr)) return false;
+    if (options === undefined) return true;
+    if (!options || typeof options !== "object" || Array.isArray(options)) return false;
+    const o = options as Record<string, unknown>;
+    if (Object.keys(o).some((k) => k !== "limit" && k !== "commitment")) return false;
+    return (o.limit === undefined || (Number.isInteger(o.limit) && (o.limit as number) >= 1 && (o.limit as number) <= 50)) && isConfig(o);
+  }
+  if (method === "getTransaction") {
+    const [sig, options] = params;
+    if (params.length !== 2 || typeof sig !== "string" || !SIGNATURE.test(sig) || !options || typeof options !== "object" || Array.isArray(options)) return false;
+    const o = options as Record<string, unknown>;
+    return Object.keys(o).every((k) => ["encoding", "maxSupportedTransactionVersion", "commitment"].includes(k)) && o.encoding === "json" && o.maxSupportedTransactionVersion === 0 && isConfig(o);
+  }
   if (method === "getLatestBlockhash") {
     return params.length <= 1 && (!params[0] || isConfig(params[0]));
   }
