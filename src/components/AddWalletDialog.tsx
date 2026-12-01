@@ -183,7 +183,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wall
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         {canWatchOwn && (
           <button type="button" disabled={busy} onClick={() => void run(() => post({}))} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary disabled:opacity-60">
-            Track {ownLabel} ({shortMint(ownWallet)})
+            Add {ownLabel} ({shortMint(ownWallet)})
           </button>
         )}
         {/* The other way in, as plain to see as the first: paste an address, nothing to sign. */}
