@@ -8,11 +8,11 @@ import { useWallets } from "@/components/useWallets";
 import { WalletCancelled } from "@/lib/wallet/standard.ts";
 
 /** The wallets in this browser, each one a button that connects it for signing. Nothing is sent by connecting. */
-export function ConnectSigner({ onConnected }: { onConnected?: () => void } = {}) {
+export function ConnectSigner({ onConnected, quietWhenEmpty = false }: { onConnected?: () => void; /** Says nothing when there is no wallet in the browser (another way in is shown). */ quietWhenEmpty?: boolean } = {}) {
   const { connect } = useSigningWallet();
   const { wallets } = useWallets();
   const [error, setError] = useState<string | null>(null);
-  if (wallets.length === 0) return <p className="text-sm text-muted-foreground">No Solana wallet was found in this browser. Install one, then reload this page.</p>;
+  if (wallets.length === 0) return quietWhenEmpty ? null : <p className="text-sm text-muted-foreground">No Solana wallet was found in this browser. Install one, then reload this page.</p>;
   return (
     <div className="flex w-full max-w-xs flex-col gap-2">
       {wallets.map((w) => (
