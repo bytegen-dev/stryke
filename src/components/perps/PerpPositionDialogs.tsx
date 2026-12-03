@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
+import { Slider } from "@/components/kit/Slider";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ExitFields, useExits } from "@/components/perps/ExitFields";
 import { fmtSize } from "@/components/perps/PerpOrderDialog";
@@ -35,7 +36,11 @@ export function PerpCloseDialog({ position: p, onClose, act }: { position: Posit
     <Modal open onClose={() => !busy && onClose()} title={`Close ${label(p)}`} className="sm:max-w-md">
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold">Amount</span>
+          <span className="flex items-baseline justify-between gap-3 text-sm font-bold">
+            Amount
+            <span className="font-heading text-base tabular-nums">{Math.round(share * 100)}%</span>
+          </span>
+          <Slider label="Share of the position to close" min={1} max={100} step={1} value={Math.round(share * 100)} onChange={(p) => setShare(p / 100)} />
           <div className="flex flex-wrap gap-2">
             {[0.25, 0.5, 0.75, 1].map((s) => (
               <button key={s} type="button" aria-pressed={share === s} onClick={() => setShare(s)} className={chip(share === s)}>
@@ -57,7 +62,7 @@ export function PerpCloseDialog({ position: p, onClose, act }: { position: Posit
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={onClose} disabled={busy} className={cancel}>Cancel</button>
           <button type="button" onClick={() => void submit()} disabled={busy} className={solid}>
-            {busy && <MarkLoader className="size-4" />} {share === 1 ? "Close position" : `Close ${share * 100}%`}
+            {busy && <MarkLoader className="size-4" />} {share === 1 ? "Close position" : `Close ${Math.round(share * 100)}%`}
           </button>
         </div>
       </div>
