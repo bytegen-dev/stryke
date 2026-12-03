@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { shortMint } from "@/lib/format.ts";
 import { cn } from "@/lib/utils";
 import { rememberOwnWallet } from "@/lib/ownWallets.ts";
-import { isDefaultName, privyWalletName, REPLAY_WALLET_NAME } from "@/lib/watch/name.ts";
+import { cleanWalletName, isDefaultName, MAX_NAME_LENGTH, privyWalletName, REPLAY_WALLET_NAME } from "@/lib/watch/name.ts";
 import { addressUrl, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { Hint } from "@/components/Hint";
 import { NetworkHyperEvm } from "@web3icons/react";
@@ -52,6 +52,12 @@ export function WalletKeys() {
   const [confirmed, setConfirmed] = useState(false);
   /** What each wallet is called on the Wallets screen, once read. */
   const [names, setNames] = useState<Record<string, string>>({});
+  /** The watch behind each watched wallet, so a new name is saved on it. */
+  const [watchIds, setWatchIds] = useState<Record<string, string>>({});
+  /** Names given here to wallets that are not watched, kept in this browser (a watch is where a name is kept on the account). */
+  const [localNames, setLocalNames] = useState<Record<string, string>>(readLocalNames);
+  /** The wallet whose name is being edited, and what is typed. */
+  const [renaming, setRenaming] = useState<{ address: string; draft: string } | null>(null);
   const [importing, setImporting] = useState(false);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -66,7 +72,10 @@ export function WalletKeys() {
   const readNames = () =>
     fetch("/api/watch", { cache: "no-store" })
       .then((r) => r.json())
-      .then((j: { watches?: { name?: string; wallet: string }[] }) => setNames(Object.fromEntries((j.watches ?? []).filter((w) => w.name).map((w) => [w.wallet, w.name!]))))
+      .then((j: { watches?: { id: string; name?: string; wallet: string }[] }) => {
+        setNames(Object.fromEntries((j.watches ?? []).filter((w) => w.name).map((w) => [w.wallet, w.name!])));
+        setWatchIds(Object.fromEntries((j.watches ?? []).map((w) => [w.wallet, w.id])));
+      })
       .catch(() => {});
   useEffect(() => {
     void readNames();
@@ -77,7 +86,26 @@ export function WalletKeys() {
   const importedSet = new Set((user?.linkedAccounts ?? []).filter((a) => a.type === "wallet" && (a as { imported?: boolean }).imported).map((a) => (a as { address: string }).address));
   // A wallet is called what the person named it on the Wallets screen; otherwise by its kind and place: the Replay wallet, then My SOL wallet, My SOL wallet 2, and My EVM
   // wallet, My EVM wallet 2. The place is the order Privy lists them in, which does not change, so a name is the same on every device and whether or not it is watched.
-  const chosenName = (address: string, fallback: string) => (names[address] && !isDefaultName(names[address]) ? names[address] : fallback);
+  const chosenName = (address: string, fallback: string) => (names[address] && !isDefaultName(names[address]) ? names[address] : localNames[address] || fallback);
+
+  /** Saves a wallet's new name: on its watch when it is watched, otherwise in this browser. An empty name puts back the one it had. */
+  async function saveName(address: string, draft: string) {
+    setRenaming(null);
+    const name = cleanWalletName(draft);
+    const current = wallets.find((w) => w.address === address)?.name;
+    if (!name || name === current) return;
+    const id = watchIds[address];
+    if (id) {
+      setNames((n) => ({ ...n, [address]: name }));
+      const res = await fetch("/api/watch/rename", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, name }) }).catch(() => null);
+      if (!res?.ok) setNotice("That name didn't save. Try again.");
+      void readNames();
+    } else {
+      const next = { ...localNames, [address]: name };
+      setLocalNames(next);
+      writeLocalNames(next);
+    }
+  }
   const wallets = [
     ...(replayAddress ? [{ address: replayAddress, evm: false, imported: false, name: chosenName(replayAddress, REPLAY_WALLET_NAME) }] : []),
     ...otherSigners.map((s, i) => ({ address: s.address, evm: false, imported: importedSet.has(s.address), name: chosenName(s.address, privyWalletName("SOL", i + 1)) })),
@@ -94,9 +122,10 @@ export function WalletKeys() {
 
   async function showKey() {
     if (!backup) return;
-    // The key is on screen once Privy's window opens, so the checkbox is ready then: Privy does not always say when its window closes.
-    setShown(true);
+    // The key is on screen once Privy's window opens, so the checkbox is ready then (Privy does not always say when its window closes). It waits a moment, so it is not seen
+    // turning on before Privy's window has come up over it.
     setRevealing(true);
+    setTimeout(() => setShown(true), 1200);
     try {
       await (backup.evm ? exportEvmWallet : exportWallet)({ address: backup.address });
     } catch (e) {
@@ -222,7 +251,25 @@ export function WalletKeys() {
               <WalletAvatar address={w.address} size={32} />
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold">
-                  <span className="truncate">{w.name}</span>
+                  {renaming?.address === w.address ? (
+                    <input
+                      autoFocus
+                      value={renaming.draft}
+                      maxLength={MAX_NAME_LENGTH}
+                      aria-label="Wallet name"
+                      onChange={(e) => setRenaming({ address: w.address, draft: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") void saveName(w.address, renaming.draft);
+                        if (e.key === "Escape") setRenaming(null);
+                      }}
+                      onBlur={() => void saveName(w.address, renaming.draft)}
+                      className="h-7 w-44 min-w-0 border border-primary bg-background px-2 text-sm font-bold outline-none"
+                    />
+                  ) : (
+                    <button type="button" onClick={() => setRenaming({ address: w.address, draft: w.name })} aria-label={`Rename ${w.name}`} className="truncate text-left underline-offset-4 hover:underline">
+                      {w.name}
+                    </button>
+                  )}
                   {w.imported && <Pill tone="muted">Imported</Pill>}
                   {w.unsaved && <Pill tone="warn">Key not saved</Pill>}
                 </span>
@@ -366,4 +413,24 @@ function ChainLinks({ address, evm }: { address: string; evm: boolean }) {
       )}
     </span>
   );
+}
+
+const NAMES_KEY = "replay.privyWalletNames";
+
+/** The names given in this browser to Privy wallets that are not watched. */
+function readLocalNames(): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(NAMES_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" ? Object.fromEntries(Object.entries(parsed).filter((e): e is [string, string] => typeof e[1] === "string")) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalNames(names: Record<string, string>): void {
+  try {
+    localStorage.setItem(NAMES_KEY, JSON.stringify(names));
+  } catch {
+    // Storage can be blocked; the name then lasts until the page is left.
+  }
 }
