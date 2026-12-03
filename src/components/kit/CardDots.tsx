@@ -51,7 +51,7 @@ export function CardDots() {
         cy = p.y;
         place();
         hovering = true;
-        el.style.opacity = "0.5";
+        el.style.opacity = "0.25";
         if (!frame) frame = requestAnimationFrame(tick);
       }
     };
