@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { TradesOptions } from "@/components/TradesOptions";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
-import { PnlCardDialog } from "@/components/PnlCardDialog";
+import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -163,7 +163,8 @@ export function TradesPanel() {
   const targetFor = (p: { mint: string; wallet: string }): TradeToken & { wallet: string } => ({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "" });
   const actions: ActionProps = {
     connected: (p) => Boolean(p.chain === "solana" && signerFor(p.wallet)),
-    onTrade: (p) => setTrade({ ...targetFor(p), side: "sell" }),
+    onTrade: (p) => setTrade({ ...targetFor(p), side: "buy" }),
+    onSell: (p) => setTrade({ ...targetFor(p), side: "sell" }),
     onTransfer: (p) => setTransfer(targetFor(p)),
     cardFor: (p) => positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances }),
     onShare: (p) => setCard(positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances })),
@@ -398,8 +399,8 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
       </PopoverTrigger>
       <PopoverContent align="end" className="w-40 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
         <MenuItem onClick={run(actions.onTrade)} disabled={!on || p.value === null} why={why("trading")} className={cn(item, "font-bold")}>Trade</MenuItem>
+        <MenuItem onClick={run(actions.onSell)} disabled={!on || p.value === null} why={why("trading")} className={cn(item, "font-bold")}>Sell</MenuItem>
         <MenuItem onClick={run(actions.onTransfer)} disabled={!on} why={why("transfers")} className={cn(item, "font-bold")}>Transfer</MenuItem>
-        <MenuItem onClick={run(actions.onShare)} disabled={!actions.cardFor(p)} why="No gain to share yet: it needs a cost and a price" className={cn(item, "font-bold")}>Share P&amp;L</MenuItem>
         <button type="button" onClick={run(actions.onHide)} className={cn(item, "font-bold")}>
           {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
         </button>
@@ -468,7 +469,9 @@ interface TableProps<T extends Row> {
 type ActionProps = {
   /** The connected wallet is this position's own (so it can sign for it). */
   connected: (p: PosRow) => boolean;
+  /** Opens the trade dialog on Buy; `onSell` opens it on Sell. */
   onTrade: (p: PosRow) => void;
+  onSell: (p: PosRow) => void;
   onTransfer: (p: PosRow) => void;
   /** The P&L card for a position, or null when it has no cost or no price to measure a gain by. */
   cardFor: (p: PosRow) => PnlCardData | null;
@@ -522,7 +525,10 @@ function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several, act
                 {several && <TableCell className="whitespace-nowrap text-muted-foreground">{p.walletName}</TableCell>}
                 <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{ago(p.openedAt, now)}</TableCell>
                 <TableCell className={lastCell}>
-                  <ActionsMenu p={p} brief={brief} actions={actions} />
+                  <span className="flex items-center justify-end gap-2">
+                    <ActionsMenu p={p} brief={brief} actions={actions} />
+                    <ShareButton className="size-8" disabled={!actions.cardFor(p)} onClick={() => actions.onShare(p)} />
+                  </span>
                 </TableCell>
               </TableRow>
             );
@@ -565,7 +571,6 @@ function ClosedMenu({ c, brief, actions }: { c: ClosedRow; brief: TokenBrief | u
     f(c);
   };
   const hidden = actions.isHidden(c);
-  const card = actions.cardFor(c);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -575,7 +580,6 @@ function ClosedMenu({ c, brief, actions }: { c: ClosedRow; brief: TokenBrief | u
       </PopoverTrigger>
       <PopoverContent align="end" className="w-44 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
         <MenuItem onClick={run(actions.onTrade)} disabled={!on} why={why} className={item}>Trade</MenuItem>
-        <MenuItem onClick={run(actions.onShare)} disabled={!card} why="No gain to share: nothing was invested" className={item}>Share P&amp;L</MenuItem>
         <button type="button" onClick={run(actions.onHide)} className={item}>
           {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
         </button>
@@ -618,7 +622,10 @@ function ClosedTable({ rows, slant, briefs, now, fmt, several, actions }: TableP
                 {several && <TableCell className="whitespace-nowrap text-muted-foreground">{c.walletName}</TableCell>}
                 <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{ago(c.closedAt, now)}</TableCell>
                 <TableCell className={lastCell}>
-                  <ClosedMenu c={c} brief={brief} actions={actions} />
+                  <span className="flex items-center justify-end gap-2">
+                    <ClosedMenu c={c} brief={brief} actions={actions} />
+                    <ShareButton className="size-8" disabled={!actions.cardFor(c)} onClick={() => actions.onShare(c)} />
+                  </span>
                 </TableCell>
               </TableRow>
             );
@@ -646,7 +653,10 @@ function PositionCards({ rows, slant, briefs, nativeUsd, now, fmt, several, acti
                 {p.value === null ? <span className="text-sm text-muted-foreground">Dead</span> : <span className="font-bold tabular-nums">{fmt(p.value, p.unit)}</span>}
                 {p.free ? <Pill>Free</Pill> : p.gainPct !== null && <GainPill pct={p.gainPct} />}
               </div>
-              <ActionsMenu p={p} brief={brief} actions={actions} />
+              <span className="flex items-center justify-end gap-2">
+                    <ActionsMenu p={p} brief={brief} actions={actions} />
+                    <ShareButton className="size-8" disabled={!actions.cardFor(p)} onClick={() => actions.onShare(p)} />
+                  </span>
             </div>
             <p className="truncate text-xs text-muted-foreground">
               {p.free ? "Received free" : `Entry ${entry === null ? "n/a" : fmtPrice(entry)}${mcap === null ? "" : ` \u00b7 ${fmtCompactUsd(mcap)} mcap`}`} &middot; {compact(p.tokens)} held &middot; opened {ago(p.openedAt, now)}
@@ -674,7 +684,10 @@ function ClosedCards({ rows, slant, briefs, now, fmt, several, actions }: TableP
                 <span className="font-bold tabular-nums">{fmt(c.received, c.unit)}</span>
                 {c.pct !== null ? <GainPill pct={c.pct} /> : <Pill>Free</Pill>}
               </div>
-              <ClosedMenu c={c} brief={brief} actions={actions} />
+              <span className="flex items-center justify-end gap-2">
+                    <ClosedMenu c={c} brief={brief} actions={actions} />
+                    <ShareButton className="size-8" disabled={!actions.cardFor(c)} onClick={() => actions.onShare(c)} />
+                  </span>
             </div>
             <p className="truncate text-xs text-muted-foreground">
               {c.invested > 0 ? `Invested ${fmt(c.invested, c.unit)}` : "Received free"} &middot; held {heldText(c)} &middot; closed {ago(c.closedAt, now)}

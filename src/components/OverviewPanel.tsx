@@ -15,6 +15,8 @@ import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { PositionMenu } from "@/components/PositionMenu";
 import { PositionRows } from "@/components/PositionRows";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
+import { TradeDialog, type TradeToken } from "@/components/TradeDialog";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { SyncButton } from "@/components/SyncButton";
@@ -181,7 +183,10 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const nativeUsd = useNativeUsd();
   const hasWallets = data.watches.length > 0;
   const [card, setCard] = useState<PnlCardData | null>(null);
-  const everyPosition = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit })));
+  const { signerFor } = useSigningWallet();
+  /** The token being traded from a position's menu, with the side the dialog starts on. */
+  const [trade, setTrade] = useState<(TradeToken & { side: "buy" | "sell" }) | null>(null);
+  const everyPosition = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit, wallet: w.wallet, chain: w.chain })));
   // Dead tokens (no recent price) are left out of the Overview; the Trades screen can show them.
   const live = everyPosition.filter((p) => p.value !== null);
   const positions = live.filter((p) => !isDust(p, nativeUsd));
@@ -264,7 +269,16 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
                 now={now}
                 actions={(p) => {
                   const card = positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances });
-                  return <PositionMenu name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)} href={`/token/${p.mint}`} onShare={card ? () => setCard(card) : null} />;
+                  const whyNot = p.chain !== "solana" ? "Trading is for Solana wallets only" : !signerFor(p.wallet) ? "Connect this wallet to trade" : null;
+                  return (
+                    <PositionMenu
+                      name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)}
+                      href={`/token/${p.mint}`}
+                      onShare={card ? () => setCard(card) : null}
+                      whyNot={whyNot}
+                      onTrade={(side) => setTrade({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", side })}
+                    />
+                  );
                 }}
               />
               {positions.length > SHOWN && (
@@ -283,6 +297,8 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
         <AgentsAndAlerts agents={agents} alerts={data.alerts} now={now} />
       </div>
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
+      {/* After a swap the wallets are synced again once the provider has it, so the positions follow. */}
+      {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}-${trade.side}`} open onClose={() => setTrade(null)} onDone={() => onSync && setTimeout(() => void onSync(), 8_000)} token={trade} startSide={trade.side} solUsd={nativeUsd("SOL")} />}
     </div>
   );
 }
