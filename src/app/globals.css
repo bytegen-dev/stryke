@@ -1700,7 +1700,7 @@ html[data-motion="reduce"] [data-slot="button"] {
   }
   .pulse-once:hover::before,
   .pulse-once:focus-visible::before {
-    animation: ring-once var(--pulse-speed, 1.6s) linear 1;
+    animation: ring-once var(--pulse-speed, 3s) linear 1;
   }
 
   /* A hard shadow: an unblurred copy of the card's own outline, set down and to the left. drop-shadow follows what is drawn,
