@@ -6,6 +6,7 @@ import { getBase58Decoder } from "@solana/kit";
 import { useEffect, useMemo, useRef } from "react";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { sendSignedPaperTx } from "@/lib/paper/send.ts";
+import type { WalletSigner } from "@/lib/wallet/standard.ts";
 
 /**
  * Offers the signed-in person's own Replay wallet (the embedded Solana wallet Privy made for their email or Google login) as the wallet that signs: paper trades, and real trades and
@@ -18,60 +19,72 @@ export function PrivySigner() {
   const { signMessage } = useSignMessage();
   const { signTransaction } = useSignTransaction();
   const { signAndSendTransaction } = useSignAndSendTransaction();
-  const { setReplayWallet, setReplayChecked } = useSigningWallet();
+  const { setReplayWallet, setReplayChecked, setImportedSigners } = useSigningWallet();
 
-  // The login's own embedded Solana wallet: a connected list can also hold external wallets, so it is matched to what this login owns.
-  const embedded = useMemo(() => {
-    if (!authenticated || !user || !ready) return null;
-    const owned = user.linkedAccounts ?? [];
-    return wallets.find((w) => owned.some((a) => a.type === "wallet" && a.address === w.address)) ?? null;
+  // The login's own embedded Solana wallets: a connected list can also hold external wallets, so each is matched to what this login owns. The one Privy made is the Replay
+  // wallet; any others were imported by their private key.
+  const { main, imported } = useMemo(() => {
+    if (!authenticated || !user || !ready) return { main: null, imported: [] as string[] };
+    const owned = (user.linkedAccounts ?? []).filter((a) => a.type === "wallet" && wallets.some((w) => w.address === a.address)) as { address: string; imported?: boolean }[];
+    const made = owned.find((a) => !a.imported) ?? null;
+    return { main: made?.address ?? null, imported: owned.filter((a) => a.imported && a.address !== made?.address).map((a) => a.address) };
   }, [authenticated, user, ready, wallets]);
 
-  // The hooks give new functions on every render; the signer reads the latest through these, so it does not have to be remade each time.
-  const latest = useRef({ signMessage, signTransaction, signAndSendTransaction, embedded });
+  // The hooks give new functions on every render; the signers read the latest through these, so they do not have to be remade each time.
+  const latest = useRef({ signMessage, signTransaction, signAndSendTransaction, wallets });
   useEffect(() => {
-    latest.current = { signMessage, signTransaction, signAndSendTransaction, embedded };
+    latest.current = { signMessage, signTransaction, signAndSendTransaction, wallets };
   });
 
-  const address = embedded?.address ?? null;
+  const importedKey = imported.join(",");
   useEffect(() => {
-    if (!address) {
-      setReplayWallet(null);
-      return;
-    }
-    setReplayWallet({
-      address,
-      async signMessage(message) {
-        const { embedded: wallet, signMessage: sign } = latest.current;
-        if (!wallet) throw new Error("Your Replay wallet isn't ready. Try again in a moment.");
-        return (await sign({ wallet, message })).signature;
-      },
-      async signTransaction(transaction) {
-        const { embedded: wallet, signTransaction: sign } = latest.current;
-        if (!wallet) throw new Error("Your Replay wallet isn't ready. Try again in a moment.");
-        return (await sign({ transaction, wallet, chain: "solana:mainnet" })).signedTransaction;
-      },
-      async signAndSendTransaction(transaction, options) {
-        const { embedded: wallet, signTransaction: sign, signAndSendTransaction: send } = latest.current;
-        if (!wallet) throw new Error("Your Replay wallet isn't ready. Try again in a moment.");
-        // A paper trade is signed here and sent to devnet through the app's own route. Anything else is a real transaction on the main network: Privy shows what it is, the person
-        // approves it, and Privy signs and sends it.
-        if (options?.chain === "solana:devnet") {
-          const { signedTransaction } = await sign({ transaction, wallet, chain: "solana:devnet" });
-          return sendSignedPaperTx(signedTransaction);
-        }
-        const { signature } = await send({ transaction, wallet, chain: "solana:mainnet" });
-        return getBase58Decoder().decode(signature);
-      },
-    });
+    setReplayWallet(main ? privySigner(main, latest) : null);
     return () => setReplayWallet(null);
-  }, [address, setReplayWallet]);
+  }, [main, setReplayWallet]);
+  useEffect(() => {
+    setImportedSigners(importedKey ? importedKey.split(",").map((a) => privySigner(a, latest)) : []);
+    return () => setImportedSigners([]);
+  }, [importedKey, setImportedSigners]);
 
   // Known once Privy has started and, for someone logged in, has said which wallets they have: before that, "no Replay wallet" would only be a guess.
   const checked = privyReady && (!authenticated || (ready && !!user));
   useEffect(() => {
     setReplayChecked(checked);
-  }, [checked, address, setReplayChecked]);
+  }, [checked, main, setReplayChecked]);
 
   return null;
+}
+
+type Latest = React.RefObject<{ signMessage: ReturnType<typeof useSignMessage>["signMessage"]; signTransaction: ReturnType<typeof useSignTransaction>["signTransaction"]; signAndSendTransaction: ReturnType<typeof useSignAndSendTransaction>["signAndSendTransaction"]; wallets: ReturnType<typeof useWallets>["wallets"] }>;
+
+/** A signer for one of the login's embedded wallets, which Privy signs for. */
+function privySigner(address: string, latest: Latest): WalletSigner {
+  const get = () => {
+    const l = latest.current;
+    const wallet = l.wallets.find((w) => w.address === address);
+    if (!wallet) throw new Error("This wallet isn't ready. Try again in a moment.");
+    return { ...l, wallet };
+  };
+  return {
+    address,
+    async signMessage(message) {
+      const { wallet, signMessage: sign } = get();
+      return (await sign({ wallet, message })).signature;
+    },
+    async signTransaction(transaction) {
+      const { wallet, signTransaction: sign } = get();
+      return (await sign({ transaction, wallet, chain: "solana:mainnet" })).signedTransaction;
+    },
+    async signAndSendTransaction(transaction, options) {
+      const { wallet, signTransaction: sign, signAndSendTransaction: send } = get();
+      // A paper trade is signed here and sent to devnet through the app's own route. Anything else is a real transaction on the main network: Privy shows what it is, the person
+      // approves it, and Privy signs and sends it.
+      if (options?.chain === "solana:devnet") {
+        const { signedTransaction } = await sign({ transaction, wallet, chain: "solana:devnet" });
+        return sendSignedPaperTx(signedTransaction);
+      }
+      const { signature } = await send({ transaction, wallet, chain: "solana:mainnet" });
+      return getBase58Decoder().decode(signature);
+    },
+  };
 }

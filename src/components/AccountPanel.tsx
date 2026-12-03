@@ -15,7 +15,8 @@ import { useMe } from "@/components/useMe";
 import { MAX_NAME, newSeed } from "@/lib/agent/profile.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { shortMint } from "@/lib/format.ts";
-import { SIGNOUT_EVENT } from "@/lib/privy/client.ts";
+import { privyEnabled, SIGNOUT_EVENT } from "@/lib/privy/client.ts";
+import { WalletKeys } from "@/components/WalletKeys";
 
 const LOGIN_NAMES: Record<string, string> = { email: "Email", google: "Google", twitter: "X" };
 
@@ -177,6 +178,7 @@ export function AccountPanel() {
           <LogOut className="size-4" aria-hidden /> Sign out
         </button>
       </section>
+      {login && privyEnabled() && <WalletKeys />}
       <Modal open={editing} onClose={() => setEditing(false)} title="Edit your profile" className="sm:max-w-xl">
         {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={wallet} />}
         {editing && <ProfileForm wallet={wallet} displayName={displayName} avatar={avatar} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />}
