@@ -6,6 +6,7 @@ import { Check, Copy, LogOut, Pencil, QrCode, Shuffle } from "lucide-react";
 import { useRef, useState } from "react";
 import { ConnectButton, SESSION_EVENT } from "@/components/ConnectButton";
 import { Pill } from "@/components/kit/kit";
+import { BandDots } from "@/components/kit/BandDots";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { AccountSkeleton } from "@/components/skeletons";
@@ -139,13 +140,11 @@ export function AccountPanel() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <section aria-label="Your account" className="cut-card relative flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.tex-layer)]:relative">
-        {/* The site's dotted texture, as Replay's figure cards wear it: very faint, still, and fading out from the top right corner so it never competes with the words. */}
-        <span
-          aria-hidden
-          className="tex-layer"
-          style={{ opacity: 0.13, animation: "none", maskImage: "linear-gradient(205deg, #000 0%, rgb(0 0 0 / 0.35) 32%, transparent 62%)", WebkitMaskImage: "linear-gradient(205deg, #000 0%, rgb(0 0 0 / 0.35) 32%, transparent 62%)" }}
-        />
+      <section data-band-area aria-label="Your account" className="cut-card relative flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.band-clip)]:relative">
+        {/* Replay's dotted background with its light: a band sweeps across, and while a mouse is over the card a pool of light follows it. Clipped to the card's cut corners. */}
+        <span aria-hidden className="band-clip pointer-events-none absolute inset-0 overflow-hidden [clip-path:polygon(0_0,calc(100%-18px)_0,100%_18px,100%_100%,18px_100%,0_calc(100%-18px))]">
+          <BandDots className="pointer-events-none absolute" />
+        </span>
         <div className="flex items-center gap-4">
           <UserAvatar wallet={wallet} avatar={avatar} size={64} />
           <div className="flex min-w-0 flex-col gap-1">
