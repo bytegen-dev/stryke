@@ -185,8 +185,8 @@ export function AccountPanel() {
         </button>
       </section>
       {login && privyEnabled() && <WalletKeys />}
+      {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={wallet} />}
       <Modal open={editing} onClose={() => setEditing(false)} title="Edit your profile" className="sm:max-w-xl">
-        {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={wallet} />}
         {editing && <ProfileForm wallet={wallet} displayName={displayName} avatar={avatar} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />}
       </Modal>
       <Modal open={confirming} onClose={() => setConfirming(false)} title="Sign out of Replay?">
