@@ -147,7 +147,7 @@ export const CHAINS: Record<ChainId, Chain> = {
     dexScreener: null, // DexScreener does not index it yet, so tokens there have no live price
     gecko: null, // nor does GeckoTerminal, so there is no candle history either
     stables: [], // no known dollar stablecoin to read yet
-    explorer: null, // no public explorer to link yet
+    explorer: "https://robinhoodchain.blockscout.com",
     paths: EVM_PATHS,
     isAddress: isEvmAddress,
   },
