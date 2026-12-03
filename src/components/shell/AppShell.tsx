@@ -79,6 +79,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
       onMouseEnter={micro && onEnter ? (e) => onEnter(e, `${display} · ${me.account.plan} plan`) : undefined}
       className={cn("bg-background/40 transition-colors hover:border-primary/50", micro ? "grid size-9 place-items-center" : "pulse-once flex items-center gap-3 border border-border px-3 py-2.5")}
     >
+      {!micro && <span aria-hidden className="pulse-layer" />}
       {/* In micro mode the avatar fills its 36px box; the avatar keeps its own border so there is no double frame. */}
       <UserAvatar wallet={me.account.wallet} avatar={me.account.avatar} size={micro ? 36 : 32} />
       {!micro && (
