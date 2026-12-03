@@ -42,7 +42,7 @@ export function PerpCloseDialog({ position: p, onClose, act }: { position: Posit
     <Modal open onClose={() => !busy && onClose()} title={`Close ${label(p)}`} className="sm:max-w-md">
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold">How much to close</span>
+          <span className="text-sm font-bold">Amount</span>
           <div className="flex flex-wrap gap-2">
             {[0.25, 0.5, 0.75, 1].map((s) => (
               <button key={s} type="button" aria-pressed={share === s} onClick={() => setShare(s)} className={chip(share === s)}>
@@ -52,14 +52,14 @@ export function PerpCloseDialog({ position: p, onClose, act }: { position: Posit
           </div>
         </div>
         <dl className="flex flex-col gap-1.5 border border-border bg-background/40 p-3 text-sm">
-          <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Closing</dt><dd className="font-bold tabular-nums">{fmtSize(p.size * share)} {p.symbol}</dd></div>
-          <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Price, about</dt><dd className="tabular-nums">{fmtPrice(p.markPx)}</dd></div>
+          <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Size</dt><dd className="font-bold tabular-nums">{fmtSize(p.size * share)} {p.symbol}</dd></div>
+          <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Est. price</dt><dd className="tabular-nums">{fmtPrice(p.markPx)}</dd></div>
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-muted-foreground">Result, about</dt>
+            <dt className="text-muted-foreground">Est. P&amp;L</dt>
             <dd className={cn("font-bold tabular-nums", result !== null && (result >= 0 ? "text-primary" : "text-destructive"))}>{result === null ? "n/a" : `${result >= 0 ? "+" : ""}${fmt(result, "USD")}`}</dd>
           </div>
         </dl>
-        <p className="-mt-2 text-xs text-muted-foreground">After the closing fee. Funding paid so far is already in it.</p>
+        <p className="-mt-2 text-xs text-muted-foreground">Includes fees and funding.</p>
         {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={onClose} disabled={busy} className={cancel}>Cancel</button>
@@ -105,30 +105,30 @@ export function PerpExitsDialog({ position: p, onClose, act }: { position: Posit
   };
 
   return (
-    <Modal open onClose={() => !busy && onClose()} title={`Stop and take-profit for ${label(p)}`} className="sm:max-w-md">
+    <Modal open onClose={() => !busy && onClose()} title={`Stop loss and take profit: ${label(p)}`} className="sm:max-w-md">
       <div className="flex flex-col gap-5">
-        <p className="text-sm text-muted-foreground">Entered at {fmtPrice(p.entryPx)} with {p.leverage}x. Percentages are of the money you put in. Leave a field empty to remove it.</p>
+        <p className="text-sm text-muted-foreground">Entry {fmtPrice(p.entryPx)} at {p.leverage}x. Percent of your amount. Leave a field empty to remove it.</p>
         <label className="flex flex-col gap-2">
-          <span className="text-sm font-bold">Stop at a loss of</span>
-          <UnitInput value={stopPct} onChange={setStopPct} unit="%" label="Stop at a loss of, percent" placeholder="None" />
+          <span className="text-sm font-bold">Stop loss</span>
+          <UnitInput value={stopPct} onChange={setStopPct} unit="%" label="Stop loss, percent" placeholder="None" />
           <span className={cn("text-xs", plan.badStop ? "font-bold text-destructive" : "text-muted-foreground")}>
-            {plan.badStop ? `Under ${Math.floor(plan.maxStop)}%, or it is liquidated first.` : plan.stopPx ? `Stops at ${fmtPrice(plan.stopPx)}` : "No stop"}
+            {plan.badStop ? `Keep it under ${Math.floor(plan.maxStop)}%, or liquidation comes first.` : plan.stopPx ? `Stops at ${fmtPrice(plan.stopPx)}` : "None"}
           </span>
         </label>
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold">Take profit at a gain of</span>
-          <UnitInput value={takePct} onChange={setTakePct} unit="%" label="Take profit at a gain of, percent" placeholder="None" />
+          <span className="text-sm font-bold">Take profit</span>
+          <UnitInput value={takePct} onChange={setTakePct} unit="%" label="Take profit, percent" placeholder="None" />
           {takePct.trim() !== "" && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               Sell
               <div className="w-28">
                 <UnitInput small value={takeShare} onChange={setTakeShare} unit="%" label="Share to sell at the take-profit" />
               </div>
-              of what it opened with
+              of the position
             </div>
           )}
           <span className={cn("text-xs", plan.badTake ? "font-bold text-destructive" : "text-muted-foreground")}>
-            {plan.badTake ? "Enter a gain above 0%, and a share to sell from 1% to 100%." : plan.takePx ? `Takes profit at ${fmtPrice(plan.takePx)}` : "No take-profit"}
+            {plan.badTake ? "Enter a gain above 0% and a sell share from 1% to 100%." : plan.takePx ? `Takes profit at ${fmtPrice(plan.takePx)}` : "None"}
           </span>
         </div>
         {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}

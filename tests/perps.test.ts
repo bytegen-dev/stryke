@@ -96,8 +96,8 @@ test("an order is refused, with a reason, when it breaks a market's limits or th
   assert.match(err(try_({ leverage: 51 })), /1x to 50x/);
   assert.match(err(try_({ leverage: 2.5 })), /1x to 50x/);
   assert.match(err(try_({ margin: 0.5, leverage: 1 })), new RegExp(`\\$${MIN_NOTIONAL}`));
-  assert.match(err(try_({ margin: PAPER_PERPS_START })), /Not enough/); // the fee comes on top
-  assert.match(err(try_({ margin: Number.NaN })), /how much/);
+  assert.match(err(try_({ margin: PAPER_PERPS_START })), /Not enough balance/); // the fee comes on top
+  assert.match(err(try_({ margin: Number.NaN })), /an amount/);
   assert.match(err(openPosition(acc, { market: "BTC", side: "long", margin: 100, leverage: 10 }, undefined, T0)), /isn't available/);
   assert.match(err(openPosition(opened(), { market: "BTC", side: "short", margin: 100, leverage: 2 }, market(), T0)), /already have/);
 });

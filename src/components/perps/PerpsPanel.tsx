@@ -10,6 +10,7 @@ import { PerpCloseDialog, PerpExitsDialog } from "@/components/perps/PerpPositio
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { useFigure, useMoney } from "@/components/SettingsProvider";
 import { PerpsSkeleton } from "@/components/skeletons";
+import { MarketIcon } from "@/components/perps/MarketIcon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ago } from "@/lib/ago.ts";
 import { heldFor } from "@/lib/pnlCard.ts";
@@ -86,7 +87,7 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
             <X className="size-4 shrink-0" aria-hidden /> Close
           </button>
           <button type="button" onClick={() => { setMenu(null); setEditing(p); }} className={item}>
-            <Target className="size-4 shrink-0" aria-hidden /> Stop and take-profit
+            <Target className="size-4 shrink-0" aria-hidden /> Stop loss and take profit
           </button>
         </PopoverContent>
       </Popover>
@@ -96,20 +97,21 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
   const positionsList =
     account.positions.length === 0 ? (
       <EmptyState icon={CandlestickChart} title="No open positions" action={markets && <button type="button" onClick={() => setOrdering(true)} className={link}>Open a position</button>}>
-        Go long or short on crypto or stocks with paper USDC and up to the leverage each market allows.
+        Go long or short on crypto and stocks with paper money.
       </EmptyState>
     ) : (
       <ul className="px-4">
         {account.positions.map((p) => (
           <li key={p.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <MarketIcon market={p.market} symbol={p.symbol} size={28} />
               <strong>{p.symbol}</strong>
               <SidePill side={p.side} leverage={p.leverage} />
             </span>
             <div className="flex flex-col items-end gap-1">
               {p.unrealizedPnl === null ? <span className="text-muted-foreground">n/a</span> : <Signed amount={p.unrealizedPnl} />}
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                on {fmt(p.marginIn, "USD")} <PctPill pct={p.roePct} />
+                Margin {fmt(p.marginIn, "USD")} <PctPill pct={p.roePct} />
               </span>
             </div>
             {rowMenu(p)}
@@ -129,12 +131,13 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
 
   const historyList =
     account.history.length === 0 ? (
-      <EmptyState icon={History} title="No finished trades yet">A trade shows here once a position is closed, stopped, takes profit or is liquidated.</EmptyState>
+      <EmptyState icon={History} title="No finished trades yet">Closed positions show here.</EmptyState>
     ) : (
       <ul className="px-4">
         {account.history.map((t) => (
           <li key={t.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <MarketIcon market={t.market} symbol={t.symbol} size={28} />
               <strong>{t.symbol}</strong>
               <SidePill side={t.side} leverage={t.leverage} />
               <Pill tone={t.reason === "liquidated" ? "bad" : "muted"}>{REASON[t.reason]}</Pill>
@@ -142,7 +145,7 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
             <div className="flex flex-col items-end gap-1">
               <Signed amount={t.pnl} />
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                on {fmt(t.marginIn, "USD")} <PctPill pct={t.marginIn > 0 ? (t.pnl / t.marginIn) * 100 : null} />
+                Margin {fmt(t.marginIn, "USD")} <PctPill pct={t.marginIn > 0 ? (t.pnl / t.marginIn) * 100 : null} />
               </span>
             </div>
             <span className="col-span-2 text-xs leading-relaxed text-muted-foreground">
@@ -165,10 +168,10 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Equity" value={figure(account.equity, "USD").main} hint={`Started with ${fmt(PAPER_PERPS_START, "USD")}`} />
-        <StatTile icon={Target} label="P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${((account.totalPnl / PAPER_PERPS_START) * 100).toFixed(2)}% since the start`} />
+        <StatTile icon={Wallet} label="Equity" value={figure(account.equity, "USD").main} />
+        <StatTile icon={Target} label="P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${((account.totalPnl / PAPER_PERPS_START) * 100).toFixed(2)}% all time`} />
         <StatTile icon={Layers} label="In positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
-        <StatTile icon={Coins} label="Available" value={figure(account.balance, "USD").main} hint="Paper USDC not in a position" />
+        <StatTile icon={Coins} label="Available" value={figure(account.balance, "USD").main} />
       </div>
 
       <Section
@@ -189,7 +192,7 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
       </Section>
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p className="max-w-md text-xs leading-relaxed text-muted-foreground">Paper USDC, kept by Replay: nothing is sent to Hyperliquid. Prices, fees, funding and liquidations follow Hyperliquid&apos;s real markets.</p>
+        <p className="max-w-md text-xs leading-relaxed text-muted-foreground">Paper money. Prices, fees and funding come from Hyperliquid.</p>
         {(account.positions.length > 0 || account.history.length > 0) && (
           <button type="button" onClick={() => setResetting(true)} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
             <RotateCcw className="size-4" aria-hidden /> Reset account
@@ -202,7 +205,7 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
       {editing && <PerpExitsDialog key={editing.id} position={editing} onClose={() => setEditing(null)} act={act} />}
       <Modal open={resetting} onClose={() => !busy && setResetting(false)} title="Reset your paper perps" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position without a result, clears your history and gives you {fmt(PAPER_PERPS_START, "USD")} of paper USDC again. It cannot be undone.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">Closes every position, clears your history and sets your balance back to {fmt(PAPER_PERPS_START, "USD")}. This can&apos;t be undone.</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button type="button" onClick={() => setResetting(false)} disabled={busy} className={link}>Cancel</button>

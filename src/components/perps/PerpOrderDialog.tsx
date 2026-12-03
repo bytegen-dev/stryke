@@ -1,5 +1,6 @@
 "use client";
 
+import { Info } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { Slider } from "@/components/kit/Slider";
@@ -43,7 +44,9 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial 
   const fmt = useMoney();
   const [market, setMarket] = useState<PerpMarket | null>(initial ?? null);
   const [side, setSide] = useState<Side>("long");
-  const [margin, setMargin] = useState("");
+  const [typed, setTyped] = useState("");
+  /** A share of the balance chosen with the 10% to Max buttons: the amount then follows the leverage, so the fee always fits. Null once an amount is typed. */
+  const [share, setShare] = useState<number | null>(null);
   const [leverage, setLeverage] = useState(() => Math.min(5, initial?.maxLeverage ?? 5));
   const [stopPct, setStopPct] = useState("");
   const [takePct, setTakePct] = useState("");
@@ -54,6 +57,9 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial 
   // The market chosen, at its latest price.
   const m = market ? (markets.find((x) => x.name === market.name) ?? market) : null;
   const lev = m ? Math.min(leverage, m.maxLeverage) : leverage;
+  /** The most that can go in as margin, leaving room for the fee at this leverage. */
+  const maxMargin = (part: number) => roundDown((balance * part) / (1 + lev * TAKER_FEE), 2);
+  const margin = share === null ? typed : String(maxMargin(share));
 
   const plan = useMemo(() => {
     if (!m) return null;
@@ -110,9 +116,6 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial 
     else onClose();
   };
 
-  /** The most that can go in as margin, leaving room for the fee. */
-  const maxMargin = (share: number) => roundDown((balance * share) / (1 + lev * TAKER_FEE), 2);
-
   return (
     <Modal open={open} onClose={() => !busy && onClose()} title={m ? `Trade ${m.symbol}` : "Open a position"} className="sm:max-w-lg">
       <div className="flex flex-col gap-5">
@@ -147,13 +150,13 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial 
 
         <div className="flex flex-col gap-2">
           <span className="flex items-baseline justify-between gap-3 text-sm font-bold">
-            Paper USDC to put in
-            <span className="text-xs font-normal text-muted-foreground">You have {fmt(balance, "USD")}</span>
+            Amount
+            <button type="button" onClick={() => setShare(1)} aria-label={`Use the most you can, ${fmt(balance, "USD")} available`} className="text-xs font-normal text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline">Available {fmt(balance, "USD")}</button>
           </span>
-          <UnitInput value={margin} onChange={setMargin} unit="USDC" label="Paper USDC to put in" />
+          <UnitInput value={margin} onChange={(v) => { setShare(null); setTyped(v); }} unit="USDC" label="Amount" />
           <div className="flex flex-wrap gap-2">
             {[0.1, 0.25, 0.5, 1].map((s) => (
-              <button key={s} type="button" onClick={() => setMargin(String(maxMargin(s)))} className={chip}>
+              <button key={s} type="button" aria-pressed={share === s} onClick={() => setShare(s)} className={cn(chip, share === s && "border-primary bg-primary/10 text-primary")}>
                 {s === 1 ? "Max" : `${s * 100}%`}
               </button>
             ))}
@@ -166,23 +169,27 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial 
             <span className="font-heading text-base tabular-nums">{lev}x</span>
           </span>
           <Slider value={lev} onChange={setLeverage} min={1} max={m?.maxLeverage ?? 10} step={1} label="Leverage" disabled={!m} />
-          <span className="flex justify-between text-xs text-muted-foreground tabular-nums">
-            <span>1x</span>
-            <span>{m ? `${m.maxLeverage}x` : ""}</span>
-          </span>
+          {/* Common leverages below the market's highest, then Max: the market's highest. */}
+          <div className="flex flex-wrap gap-2">
+            {[...[2, 5, 10, 20].filter((x) => x < (m?.maxLeverage ?? 10)), m?.maxLeverage ?? 10].map((x, i, all) => (
+              <button key={x} type="button" disabled={!m} aria-pressed={lev === x} onClick={() => setLeverage(x)} className={cn(chip, lev === x && "border-primary bg-primary/10 text-primary", "disabled:pointer-events-none disabled:opacity-40")}>
+                {i === all.length - 1 ? `Max ${x}x` : `${x}x`}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-2">
-            <span className="text-sm font-bold">Stop at a loss of</span>
-            <UnitInput value={stopPct} onChange={setStopPct} unit="%" label="Stop at a loss of, percent" placeholder="None" />
+            <span className="text-sm font-bold">Stop loss</span>
+            <UnitInput value={stopPct} onChange={setStopPct} unit="%" label="Stop loss, percent" placeholder="None" />
             <span className={cn("text-xs", plan?.badStop ? "font-bold text-destructive" : "text-muted-foreground")}>
-              {plan?.badStop ? `Under ${Math.floor(plan.maxStop)}%, or it is liquidated first.` : plan?.stopPx ? `Stops at ${fmtPrice(plan.stopPx)}` : "Optional"}
+              {plan?.badStop ? `Keep it under ${Math.floor(plan.maxStop)}%, or liquidation comes first.` : plan?.stopPx ? `Stops at ${fmtPrice(plan.stopPx)}` : "Optional"}
             </span>
           </label>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-bold">Take profit at a gain of</span>
-            <UnitInput value={takePct} onChange={setTakePct} unit="%" label="Take profit at a gain of, percent" placeholder="None" />
+            <span className="text-sm font-bold">Take profit</span>
+            <UnitInput value={takePct} onChange={setTakePct} unit="%" label="Take profit, percent" placeholder="None" />
             {takePct.trim() !== "" && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 Sell
@@ -192,19 +199,19 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial 
               </div>
             )}
             <span className={cn("text-xs", plan?.badTake ? "font-bold text-destructive" : "text-muted-foreground")}>
-              {plan?.badTake ? "Enter a gain above 0%, and a share to sell from 1% to 100%." : plan?.takePx ? `Takes profit at ${fmtPrice(plan.takePx)}` : "Optional"}
+              {plan?.badTake ? "Enter a gain above 0% and a sell share from 1% to 100%." : plan?.takePx ? `Takes profit at ${fmtPrice(plan.takePx)}` : "Optional"}
             </span>
           </div>
         </div>
-        <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">Percentages are of the money you put in: at {lev}x, a 10% loss is a {(10 / lev).toLocaleString("en-US", { maximumFractionDigits: 2 })}% move in the price.</p>
+        <p className="-mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> <span>Percent of your amount: at {lev}x, a 10% loss is a {(10 / lev).toLocaleString("en-US", { maximumFractionDigits: 2 })}% price move.</span></p>
 
-        {plan?.tooSmall && <p role="alert" className="text-xs font-bold text-destructive">A position has to be worth at least ${MIN_NOTIONAL} with leverage.</p>}
-        {plan?.tooMuch && !plan.tooSmall && <p role="alert" className="text-xs font-bold text-destructive">That is more paper USDC than you have, with the fee.</p>}
+        {plan?.tooSmall && <p role="alert" className="text-xs font-bold text-destructive">Minimum position size is ${MIN_NOTIONAL}.</p>}
+        {plan?.tooMuch && !plan.tooSmall && <p role="alert" className="text-xs font-bold text-destructive">Not enough balance, including the fee.</p>}
         {m && plan && !plan.tooSmall && !plan.tooMuch && (
           <dl className="flex flex-col gap-1.5 border border-border bg-background/40 p-3 text-sm">
             <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Position</dt><dd className="font-bold tabular-nums">{fmtSize(plan.size)} {m.symbol} · {fmt(plan.notional, "USD")}</dd></div>
-            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Entry, about</dt><dd className="tabular-nums">{fmtPrice(plan.px)}</dd></div>
-            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Liquidation, about</dt><dd className="tabular-nums text-destructive">{plan.liq === null ? "None" : fmtPrice(plan.liq)}</dd></div>
+            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Est. entry</dt><dd className="tabular-nums">{fmtPrice(plan.px)}</dd></div>
+            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Est. liquidation</dt><dd className="tabular-nums text-destructive">{plan.liq === null ? "None" : fmtPrice(plan.liq)}</dd></div>
             <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Fee</dt><dd className="tabular-nums">{fmt(plan.fee, "USD")}</dd></div>
           </dl>
         )}
