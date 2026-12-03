@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { randomDisplayName } from "./randomName.ts";
 import { ensureSchema } from "../db/schema.ts";
 import { isDuplicate, type Query } from "../db/query.ts";
 import { NO_PROFILE, type UserProfile } from "./profile.ts";
@@ -69,6 +70,7 @@ export function createMemoryAccountStore(now: () => number = () => Math.floor(Da
       const account: Account = { id: `acct_${randomUUID()}`, wallet, email: null, plan: "free", createdAt: now() };
       byId.set(account.id, account);
       byWallet.set(wallet, account);
+      profiles.set(account.id, { displayName: randomDisplayName(), avatar: "" });
       return { ...account };
     },
     async get(id) {
@@ -120,12 +122,12 @@ export function createSqlAccountStore(query: Query): AccountStore {
     },
     async upsertByWallet(wallet) {
       await ensureSchema(query);
-      // A no-op update, so the row comes back whether it was just made or already there.
+      // A no-op update, so the row comes back whether it was just made or already there. A new account starts with a random display name; one that was already there keeps its own.
       const rows = await query(
-        `INSERT INTO accounts (id, wallet) VALUES ($1, $2)
+        `INSERT INTO accounts (id, wallet, display_name) VALUES ($1, $2, $3)
          ON CONFLICT (wallet) DO UPDATE SET wallet = EXCLUDED.wallet
          RETURNING id, wallet, email, plan, created_at`,
-        [`acct_${randomUUID()}`, wallet],
+        [`acct_${randomUUID()}`, wallet, randomDisplayName()],
       );
       return toAccount(rows[0]);
     },
