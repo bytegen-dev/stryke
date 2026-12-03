@@ -10,7 +10,6 @@ import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { TradeDialog, type TradeToken } from "@/components/TradeDialog";
 import { TransferDialog } from "@/components/TransferDialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { TradesOptions } from "@/components/TradesOptions";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
@@ -383,7 +382,6 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
   const [open, setOpen] = useState(false);
   const name = brief?.symbol || shortMint(p.mint);
   const on = actions.connected(p);
-  const why = (what: "trading" | "transfers") => (p.chain !== "solana" ? (what === "trading" ? "Trading is for Solana wallets only" : "Transfers are for Solana wallets only") : what === "trading" && p.value === null ? "No price, so it can't be traded here" : `Connect this wallet to enable ${what}`);
   const item = "flex h-9 w-full items-center justify-between gap-3 px-3 text-left text-sm transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-50";
   const run = (f: (p: PosRow) => void) => () => {
     setOpen(false);
@@ -398,9 +396,9 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-40 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
-        <MenuItem onClick={run(actions.onTrade)} disabled={!on || p.value === null} why={why("trading")} className={cn(item, "font-bold")}>Trade</MenuItem>
-        <MenuItem onClick={run(actions.onSell)} disabled={!on || p.value === null} why={why("trading")} className={cn(item, "font-bold")}>Sell</MenuItem>
-        <MenuItem onClick={run(actions.onTransfer)} disabled={!on} why={why("transfers")} className={cn(item, "font-bold")}>Transfer</MenuItem>
+        <MenuItem onClick={run(actions.onTrade)} disabled={!on || p.value === null} className={cn(item, "font-bold")}>Trade</MenuItem>
+        <MenuItem onClick={run(actions.onSell)} disabled={!on || p.value === null} className={cn(item, "font-bold")}>Sell</MenuItem>
+        <MenuItem onClick={run(actions.onTransfer)} disabled={!on} className={cn(item, "font-bold")}>Transfer</MenuItem>
         <button type="button" onClick={run(actions.onHide)} className={cn(item, "font-bold")}>
           {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
         </button>
@@ -409,23 +407,12 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
   );
 }
 
-/** A menu item. When it is off, hovering the item says why in a tooltip above it (a disabled button gets no hover, so the tooltip sits on a wrapper around it). */
-function MenuItem({ onClick, disabled, why, className, children }: { onClick: () => void; disabled: boolean; why: string; className: string; children: React.ReactNode }) {
-  const button = (
+/** A menu item: a button that is dimmed when it is off. */
+function MenuItem({ onClick, disabled, className, children }: { onClick: () => void; disabled: boolean; className: string; children: React.ReactNode }) {
+  return (
     <button type="button" onClick={onClick} disabled={disabled} className={className}>
       {children}
     </button>
-  );
-  if (!disabled) return button;
-  return (
-    <TooltipProvider delayDuration={100}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span tabIndex={0} aria-label={why} className="block w-full cursor-not-allowed">{button}</span>
-        </TooltipTrigger>
-        <TooltipContent side="top" className="pointer-events-none z-[120]">{why}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
   );
 }
 
@@ -564,7 +551,6 @@ function ClosedMenu({ c, brief, actions }: { c: ClosedRow; brief: TokenBrief | u
   const [open, setOpen] = useState(false);
   const name = brief?.symbol || shortMint(c.mint);
   const on = actions.connected(c);
-  const why = c.chain !== "solana" ? "Trading is for Solana wallets only" : `Connect ${c.walletName} to trade`;
   const item = "flex h-9 w-full items-center justify-between gap-3 px-3 text-left text-sm font-bold transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-50";
   const run = (f: (c: ClosedRow) => void) => () => {
     setOpen(false);
@@ -579,7 +565,7 @@ function ClosedMenu({ c, brief, actions }: { c: ClosedRow; brief: TokenBrief | u
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-44 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
-        <MenuItem onClick={run(actions.onTrade)} disabled={!on} why={why} className={item}>Trade</MenuItem>
+        <MenuItem onClick={run(actions.onTrade)} disabled={!on} className={item}>Trade</MenuItem>
         <button type="button" onClick={run(actions.onHide)} className={item}>
           {hidden ? "Unhide" : "Hide"} {hidden ? <Eye className="size-4 text-muted-foreground" aria-hidden /> : <EyeOff className="size-4 text-muted-foreground" aria-hidden />}
         </button>
