@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, CandlestickChart, Coins, History, Layers, MoreHorizontal, RotateCcw, Upload, Target, Wallet, X } from "lucide-react";
+import { ArrowLeftRight, CandlestickChart, Coins, History, Layers, LogOut, MoreHorizontal, RotateCcw, Target, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EmptyState, Pill, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -113,14 +113,14 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-56 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+          <button type="button" disabled={!open(p)} onClick={() => { const m = open(p); setMenu(null); if (m) setOrderFor(m); }} className={cn(item, "disabled:pointer-events-none disabled:opacity-40")}>
+            <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade
+          </button>
           <button type="button" disabled={!open(p)} onClick={() => { setMenu(null); setClosing(p); }} className={cn(item, "disabled:pointer-events-none disabled:opacity-40")}>
-            <X className="size-4 shrink-0" aria-hidden /> Close
+            <LogOut className="size-4 shrink-0" aria-hidden /> Close
           </button>
           <button type="button" onClick={() => { setMenu(null); setEditing(p); }} className={item}>
             <Target className="size-4 shrink-0" aria-hidden /> Stop loss and take profit
-          </button>
-          <button type="button" disabled={p.unrealizedPnl === null} onClick={() => { setMenu(null); setCard(perpCard(p, p.unrealizedPnl, null, settings.hideBalances)); }} className={cn(item, "disabled:pointer-events-none disabled:opacity-40")}>
-            <Upload className="size-4 shrink-0" aria-hidden /> Share P&amp;L
           </button>
         </PopoverContent>
       </Popover>
@@ -147,7 +147,10 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
                 Margin {fmt(p.marginIn, "USD")} <PctPill pct={p.roePct} />
               </span>
             </div>
-            {rowMenu(p)}
+            <span className="flex items-center gap-2">
+              {rowMenu(p)}
+              <ShareButton disabled={p.unrealizedPnl === null} onClick={() => setCard(perpCard(p, p.unrealizedPnl, null, settings.hideBalances))} />
+            </span>
             {/* The details run the whole width of the row, under the name and the result. */}
             <span className="col-span-3 text-xs leading-relaxed text-muted-foreground">
               {fmtSize(p.size)} {p.symbol} · Entry {fmtPrice(p.entryPx)} · Now {fmtPrice(p.markPx)} · <span className="text-destructive">Liquidation {p.liquidationPx === null ? "none" : fmtPrice(p.liquidationPx)}</span> · opened {ago(p.openedAt, now)}
