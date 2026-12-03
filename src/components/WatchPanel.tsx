@@ -304,7 +304,7 @@ export function WatchPanel() {
 
       <WalletOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} watches={data?.watches ?? []} />
 
-      <AddWalletDialog open={adding} onClose={() => setAdding(false)} ownWallet={me.account.wallet} ownLabel={me.account.login === null ? "the wallet I signed in with" : "my Replay wallet"} replayWallet={me.account.login !== null} taken={(data?.watches ?? []).map((w) => w.name)} watched={(data?.watches ?? []).map((w) => w.wallet)} onAdded={() => void added()} />
+      <AddWalletDialog open={adding} onClose={() => setAdding(false)} ownWallet={me.account.wallet} ownLabel={me.account.login === null ? "the wallet I signed in with" : "my Privy wallet"} replayWallet={me.account.login !== null} taken={(data?.watches ?? []).map((w) => w.name)} watched={(data?.watches ?? []).map((w) => w.wallet)} onAdded={() => void added()} />
     </div>
   );
 }

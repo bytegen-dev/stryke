@@ -87,13 +87,15 @@ export interface Settings {
   fadePinned: boolean;
   /** How visible a faded chat is, in percent: never below the lowest, so it can always be seen. */
   fadeOpacity: number;
+  /** Tell CoTraders the display name, so they can call the person by it. Off unless turned on: the name stays out of the chats. */
+  shareName: boolean;
 }
 
 /** The lowest and highest opacity a faded chat may be given, in percent. */
 export const FADE_MIN = 20;
 export const FADE_MAX = 90;
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", accent: DEFAULT_ACCENT, customAccent: DEFAULT_CUSTOM_ACCENT, reduceMotion: false, highContrast: false, currency: "USD", second: NATIVE, hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, pinByDefault: true, fadePinned: true, fadeOpacity: 40 };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", accent: DEFAULT_ACCENT, customAccent: DEFAULT_CUSTOM_ACCENT, reduceMotion: false, highContrast: false, currency: "USD", second: NATIVE, hideBalances: false, popups: true, sound: true, volume: 60, chatButton: true, pinByDefault: true, fadePinned: true, fadeOpacity: 40, shareName: false };
 export const STORAGE_KEY = "replay-cotrader-settings";
 
 /** Reads stored settings, ignoring anything that is not a known value. */
@@ -115,6 +117,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
       chatButton: p?.chatButton !== false,
       pinByDefault: p?.pinByDefault !== false,
       fadePinned: p?.fadePinned !== false,
+      shareName: p?.shareName === true,
       fadeOpacity: typeof p?.fadeOpacity === "number" && Number.isFinite(p.fadeOpacity) ? Math.min(FADE_MAX, Math.max(FADE_MIN, Math.round(p.fadeOpacity))) : DEFAULT_SETTINGS.fadeOpacity,
       volume: typeof p?.volume === "number" && Number.isFinite(p.volume) ? Math.min(100, Math.max(0, Math.round(p.volume))) : DEFAULT_SETTINGS.volume,
     };

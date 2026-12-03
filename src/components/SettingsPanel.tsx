@@ -88,6 +88,9 @@ export function SettingsPanel() {
       </Section>
 
       <Section id="cotrader" title="CoTrader" icon={Bot} className={cn("transition-[box-shadow,border-color] duration-700", lit === "cotrader" && "border-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_35%,transparent)]")}>
+        <SettingRow title="Tell CoTraders my name" text="Lets your CoTraders call you by your display name. While it's off, they don't know it.">
+          <Toggle on={settings.shareName} onChange={(shareName) => set({ shareName })} label="Tell CoTraders my name" />
+        </SettingRow>
         <SettingRow title="Floating action button" text="The button in the corner that opens your CoTrader. You can still chat from the Agents screen.">
           <Toggle on={settings.chatButton} onChange={(chatButton) => set({ chatButton })} label="Floating action button" />
         </SettingRow>

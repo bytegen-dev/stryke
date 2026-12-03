@@ -19,3 +19,9 @@ export function nextConnectedName(taken: string[]): string {
 
 /** The name given to the Replay wallet when it is watched. */
 export const REPLAY_WALLET_NAME = "Replay wallet";
+
+/** What a Privy wallet is called, by its kind and its place among the login's wallets of that kind: "My SOL wallet", "My SOL wallet 2", "My EVM wallet", and so on. */
+export const privyWalletName = (kind: "SOL" | "EVM", n: number): string => (n <= 1 ? `My ${kind} wallet` : `My ${kind} wallet ${n}`);
+
+/** Whether a wallet's name is one the app gave it by default rather than one the person chose, so a newer default can stand in for it. */
+export const isDefaultName = (name: string): boolean => /^(My wallet( \d+)?|My (SOL|EVM) wallet( \d+)?|EVM wallet|New wallet|Imported wallet)$/.test(name);

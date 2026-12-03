@@ -541,7 +541,12 @@ test("the person's display name: cleaned, kept per account, and told to the CoTr
   assert.deepEqual(cleanUserProfile(null), { displayName: "", avatar: "" });
   const store = createMemoryAccountStore();
   const a = await store.upsertByWallet("w1");
-  assert.deepEqual(await store.getProfile(a.id), { displayName: "", avatar: "" });
+  // A new account starts with a random name, such as "Neon Kestrel 417", and signing in again does not change it.
+  const first = await store.getProfile(a.id);
+  assert.match(first.displayName, /^[A-Z][a-z]+ [A-Z][a-z]+ [1-9]\d{2}$/);
+  assert.equal(first.avatar, "");
+  await store.upsertByWallet("w1");
+  assert.equal((await store.getProfile(a.id)).displayName, first.displayName);
   await store.setProfile(a.id, { displayName: "Ada", avatar: "seed:z" });
   assert.equal((await store.getProfile(a.id)).displayName, "Ada");
   assert.match(systemPrompt(DEFAULT_PROFILE, "Ada"), /called "Ada"/);
