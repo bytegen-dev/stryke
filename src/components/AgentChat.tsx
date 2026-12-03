@@ -1183,6 +1183,8 @@ export function AgentChat() {
   if (!active || !fab) return null;
   // On a CoTrader's own chat screen the button would only point at itself.
   // Nor when the default CoTrader's chat is already on the screen, pinned. (Other chats on the screen do not hide it: it opens the default one.)
+  // On the Account screen the button steps aside: it slides down and fades out (and back in when they leave), rather than vanishing.
+  const away = pathname === "/account";
   const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(fab.id)) && dockNow !== fab.id;
 
   const windowFor = (id: string, order: number) => {
@@ -1264,7 +1266,14 @@ export function AgentChat() {
     <>
       {showButton && (
         // The cut-corner button sets its own position, so the fixed place is the wrapper's.
-        <div className="group/chat fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
+        <div
+          inert={away}
+          aria-hidden={away || undefined}
+          className={cn(
+            "group/chat fixed bottom-4 right-4 z-40 transition-[opacity,translate,scale] duration-300 ease-out motion-reduce:transition-none md:bottom-6 md:right-6",
+            away && "pointer-events-none translate-y-4 scale-95 opacity-0",
+          )}
+        >
           {/* Shows on hover or focus, at the top right: hides the button, and the toast says where it comes back. */}
           <button
             type="button"
