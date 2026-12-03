@@ -40,6 +40,8 @@ function perpCard(t: { market: string; symbol: string; side: "long" | "short"; l
     unit: "USD",
     openedAt: t.openedAt,
     closedAt,
+    roundLogo: true,
+    link: "replay.money/perps",
     doodle: "hyperliquid",
   };
 }

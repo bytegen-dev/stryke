@@ -21,6 +21,10 @@ export interface PnlCardData {
   /** Seconds since 1970: when the position was opened, and (for a sale) when it was sold. */
   openedAt: number | null;
   closedAt: number | null;
+  /** The site address at the foot: replay.money, or a page of it (replay.money/perps). */
+  link?: string;
+  /** The picture is a round icon (a perps market's, as the app shows it in a circle): drawn in a dark circle instead of a white square. */
+  roundLogo?: boolean;
   /** Whose marks are doodled on the right: Hyperliquid's for perps. When not given, Solana's for a trade in SOL, and none otherwise. */
   doodle?: Doodle;
 }
@@ -145,6 +149,8 @@ export interface PnlCardOptions {
   gain?: string;
   /** The colour of a loss, as `#rrggbb`. The app's red when not given. */
   loss?: string;
+  /** The card's accent (`#rrggbb`): its inner border, doodles and diagonal lines. When not given it follows the result: the gain colour or the loss colour. */
+  accent?: string;
   /** Leave the token's picture off: the ticker starts at the edge. */
   hideLogo?: boolean;
   /** Leave off the inner border with the cut corners. */
@@ -202,6 +208,8 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     const gain = o.gain && /^#[0-9a-f]{6}$/i.test(o.gain) ? o.gain : INK.gain;
     const loss = o.loss && /^#[0-9a-f]{6}$/i.test(o.loss) ? o.loss : INK.loss;
     const accent = up ? gain : loss;
+    /** What dresses the card (border, doodles, lines): its own colour, or the result's. */
+    const deco = o.accent && /^#[0-9a-f]{6}$/i.test(o.accent) ? o.accent : accent;
 
     // Ground, a glow of the result's colour from the top right, and the brand's 45-degree lines fading down.
     ctx.fillStyle = INK.bg;
@@ -222,16 +230,16 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
     const glow2 = ctx.createRadialGradient(0, CARD_H + 40, 0, 0, CARD_H + 40, 520);
-    glow2.addColorStop(0, "rgba(105,170,193,0.2)");
+    glow2.addColorStop(0, alpha(deco, 0.16));
     glow2.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = glow2;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
     ctx.save();
     // The lines show only toward the top right and fade out away from it, so the top left and the bottom are clear.
     const fade = ctx.createRadialGradient(CARD_W, 0, 0, CARD_W, 0, 780);
-    fade.addColorStop(0, "rgba(105,170,193,0.26)");
-    fade.addColorStop(0.55, "rgba(105,170,193,0.08)");
-    fade.addColorStop(1, "rgba(105,170,193,0)");
+    fade.addColorStop(0, alpha(deco, 0.26));
+    fade.addColorStop(0.55, alpha(deco, 0.08));
+    fade.addColorStop(1, alpha(deco, 0));
     ctx.strokeStyle = fade;
     ctx.lineWidth = 1;
     for (let x = -CARD_H; x < CARD_W + CARD_H; x += 26) {
@@ -242,7 +250,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     }
     ctx.restore();
 
-    // Doodles on the right: the chain's (or exchange's) mark drawn as outlines in the result's colour, a few sizes and turns, with sparkles between.
+    // Doodles on the right: the chain's (or exchange's) mark drawn in the card's accent, a few sizes and turns, with sparkles between.
     const doodle = d.doodle ?? (d.unit === "SOL" ? "solana" : null);
     if (doodle && !o.hideDoodles) {
       const shape = new Path2D(MARKS[doodle]);
@@ -262,7 +270,10 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
         const k = q.size / 24;
         ctx.scale(k, k);
         ctx.translate(-12, -12);
-        ctx.strokeStyle = alpha(accent, q.a);
+        // Filled softly and outlined, so the mark reads as itself rather than as a loose line.
+        ctx.fillStyle = alpha(deco, q.a * 0.35);
+        ctx.fill(shape);
+        ctx.strokeStyle = alpha(deco, q.a);
         ctx.lineWidth = 2.4 / k;
         ctx.stroke(shape);
         ctx.restore();
@@ -270,7 +281,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
       SPARKS.forEach((p, i) => {
         const pulse = 0.55 + 0.45 * Math.sin(w * t * 3 + i * 2.1);
         const r = p.r * (0.6 + 0.4 * pulse);
-        ctx.strokeStyle = alpha(accent, 0.4 * pulse);
+        ctx.strokeStyle = alpha(deco, 0.4 * pulse);
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(p.x - r, p.y);
@@ -293,9 +304,9 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     ctx.lineTo(m + cut, CARD_H - m);
     ctx.lineTo(m, CARD_H - m - cut);
     ctx.closePath();
-    // In the person's accent, the way the app draws a card's cut border, unless they left it off.
+    // In the card's accent (by default the result's colour), the way the app draws a card's cut border, unless they left it off.
     if (!o.hideFrame) {
-      ctx.strokeStyle = alpha(gain, 0.6);
+      ctx.strokeStyle = alpha(deco, 0.6);
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -320,12 +331,17 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     const ty = 140;
     const size = 72;
     if (!o.hideLogo) {
+      const round = Boolean(d.roundLogo);
+      const shapePath = () => {
+        ctx.beginPath();
+        if (round) ctx.arc(pad + size / 2, ty + size / 2, size / 2, 0, Math.PI * 2);
+        else ctx.rect(pad, ty, size, size);
+      };
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(pad, ty, size, size);
+      shapePath();
       ctx.clip();
       if (logo) {
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = round ? "#0f1a1e" : "#ffffff";
         ctx.fillRect(pad, ty, size, size);
         ctx.drawImage(logo, pad, ty, size, size);
       } else {
@@ -338,9 +354,12 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
         ctx.textAlign = "left";
       }
       ctx.restore();
-      ctx.strokeStyle = INK.edge;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(pad, ty, size, size);
+      // A round icon has no frame, as in the app; a square picture keeps its border.
+      if (!round) {
+        ctx.strokeStyle = INK.edge;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad, ty, size, size);
+      }
     }
     const tx = o.hideLogo ? pad : pad + size + 24;
     ctx.fillStyle = INK.text;
@@ -479,7 +498,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     ctx.restore();
     ctx.fillStyle = INK.muted;
     ctx.font = `400 26px ${body}`;
-    ctx.fillText("replay.money", nx + ic + 10, mid);
+    ctx.fillText(d.link ?? "replay.money", nx + ic + 10, mid);
     ctx.textBaseline = "alphabetic";
   };
   return { paint };
