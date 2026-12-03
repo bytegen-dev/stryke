@@ -119,6 +119,9 @@ export function PaperPanel() {
   const pricing = mints.length > 0 && !mints.some((m) => briefs[m]) && !briefs[WSOL];
   const shown = showHidden ? positions : positions.filter((x) => !hidden.includes(x.mint));
   const hiddenOut = positions.length - shown.length;
+  // Finished trades are hidden one by one, by the sell's signature (kept in the same list as hidden tokens).
+  const shownFinished = (finished ?? []).filter((t) => showHidden || !hidden.includes(t.signature));
+  const hiddenFinished = (finished?.length ?? 0) - shownFinished.length;
 
   const balance = account ? Number(account.balanceLamports) / LAMPORTS_PER_SOL : 0;
   const inPositions = positions.reduce((n, x) => n + (x.value ?? 0), 0);
@@ -353,7 +356,22 @@ export function PaperPanel() {
             <EmptyState icon={FlaskConical} title="No finished trades yet">A trade shows here once you sell all of a token.</EmptyState>
           ) : (
             <div className="px-4">
-              <PaperHistoryRows trades={finished ?? []} now={now} onShare={(t) => setCard(cardForTrade(t))} onTrade={(mint) => { const b = briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }} />
+              {shownFinished.length > 0 && (
+                <PaperHistoryRows
+                  trades={shownFinished}
+                  now={now}
+                  onShare={(t) => setCard(cardForTrade(t))}
+                  onTrade={(mint) => { const b = briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }}
+                  isHidden={(t) => hidden.includes(t.signature)}
+                  onHide={(t, on) => hide(t.signature, on)}
+                />
+              )}
+              {hiddenFinished > 0 && (
+                <p className="py-3.5 text-sm text-muted-foreground">
+                  {hiddenFinished} hidden trade{hiddenFinished === 1 ? "" : "s"}.{" "}
+                  <button type="button" onClick={() => setShowHidden(true)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">Show</button>
+                </p>
+              )}
             </div>
           )
         ) : positions.length === 0 ? (
