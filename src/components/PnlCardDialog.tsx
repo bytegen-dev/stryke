@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 /** A stored colour, if it is one. */
 const hex = (v: unknown): string | null => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
 /** The card's red for a loss, the same as the dark themes'. */
-const LOSS = "#fb7185";
+const LOSS = "#fa0025";
 
 /** A colour as one joined box: its swatch (which opens the colour picker) and its code, then a reset back to the default when it has been changed. */
 function ColorField({ label, value, changed, onChange, onReset, disabled = false }: { label: string; value: string; changed: boolean; onChange: (hex: string) => void; onReset: () => void; disabled?: boolean }) {
