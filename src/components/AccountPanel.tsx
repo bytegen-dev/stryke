@@ -152,6 +152,7 @@ export function AccountPanel() {
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span>Your account</span>
+              <span className="inline-flex items-center gap-4 whitespace-nowrap">
               <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
                 <Pencil className="size-3.5" aria-hidden /> Edit profile
               </button>
@@ -160,6 +161,7 @@ export function AccountPanel() {
                   <QrCode className="size-3.5" aria-hidden /> Deposit
                 </button>
               )}
+              </span>
             </div>
           </div>
         </div>
