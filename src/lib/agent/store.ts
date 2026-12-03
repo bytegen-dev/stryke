@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Query } from "../db/query.ts";
 import { ensureSchema } from "../db/schema.ts";
 import { cleanProfile, newSeed, type Agent, type AgentProfile } from "./profile.ts";
-import { readProposals, type PaperProposal } from "./paperTrade.ts";
+import { readProposals, type Proposal } from "./paperTrade.ts";
 
 /**
  * The CoTraders each account has made, and how many messages the account has sent today. There is a version in memory (local runs without a database) and one on
@@ -30,7 +30,7 @@ export interface SavedTurn {
   /** What the CoTrader looked at to answer. */
   looked?: string[];
   /** The paper trades it suggested in this answer, for the cards that open them for review. */
-  proposals?: PaperProposal[];
+  proposals?: Proposal[];
   /** The earlier message this one replies to (a short quote of it). */
   replyTo?: { from: "user" | "assistant"; text: string };
   at: number;

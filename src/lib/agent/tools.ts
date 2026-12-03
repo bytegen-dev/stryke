@@ -2,15 +2,18 @@ import { shortMint } from "../format.ts";
 import type { TokenInfo } from "../tokens/info.ts";
 import { isMint } from "../tokens/search.ts";
 import type { TokenProject } from "../tokens/project.ts";
-import { cleanProposal, type PaperProposal } from "./paperTrade.ts";
+import { cleanProposal, type Proposal } from "./paperTrade.ts";
+import { cleanPerpProposal, findMarket } from "./perpTrade.ts";
+import type { PerpMarket } from "../perps/markets.ts";
+import type { AccountView } from "../perps/paper.ts";
 import { tradeHistory } from "../watch/history.ts";
 import { toPublic } from "../watch/public.ts";
 import type { StoredAlert, Watch } from "../watch/types.ts";
 
 /**
  * What the CoTrader can look at. Every tool only reads what the app has already stored for the signed-in account: none trades, moves anything, changes a rule or touches
- * another account. The one that looks like an exception, `propose_paper_trade`, places nothing either: it suggests a practice trade, which the person is shown in the chat
- * and has to approve in their own wallet. Tool results are plain JSON text, kept short.
+ * another account. The ones that look like exceptions, `propose_paper_trade` and `propose_paper_perp`, place nothing either: each suggests a practice trade, which the
+ * person is shown in the chat and has to approve themselves. Tool results are plain JSON text, kept short.
  */
 
 export interface TokenName {
@@ -29,9 +32,13 @@ export interface ToolContext {
   /** What is known of the token beyond its market: its links, who made it, what its creator can still do. Missing where there is no source. */
   project?: (mint: string, info: TokenInfo | null) => Promise<TokenProject | null>;
   /** Takes a paper trade proposal to show the person. Returns false when it cannot take another (too many in one reply). Missing where proposals cannot be shown. */
-  propose?: (proposal: PaperProposal) => boolean;
+  propose?: (proposal: Proposal) => boolean;
   /** The person's paper accounts (practice trading on the test network), read now: the wallets they sign paper trades with. Missing where they cannot be read. */
   paper?: () => Promise<PaperSnapshot[]>;
+  /** The person's paper perps account (practice with leverage on Hyperliquid's prices, in paper USDC), settled to now, and Hyperliquid's markets. Missing where they cannot be read. */
+  perps?: () => Promise<{ account: AccountView; markets: Map<string, PerpMarket> }>;
+  /** Hyperliquid's markets alone, for market data. Missing where they cannot be read. */
+  perpMarkets?: () => Promise<Map<string, PerpMarket>>;
 }
 
 /** One paper account as the tool shows it: its balance and what it holds, in whole tokens and paper SOL. */
@@ -98,6 +105,56 @@ TOOLS.push({
     required: ["side", "mint", "amount"],
   },
 });
+
+TOOLS.push({
+  name: "get_paper_perps",
+  description: "The person's PAPER PERPS account (practice trading with leverage on Hyperliquid's real prices, with pretend USDC), separate from the paper spot account and the watched wallets: its paper USDC balance, equity and total result, each open position (market, long or short, size, entry, current price, leverage, margin, liquidation price, unrealized result, return on margin, stop loss, take profits, funding paid) and the latest closed ones. Use it for any question about their perps or leverage, and before suggesting to add to or close a position.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+});
+
+TOOLS.push({
+  name: "get_perp_market",
+  description: "Market data for Hyperliquid perps, live: for one market, its current (mark) price, the price a market buy and sell would fill at, the 24 hour change and volume, open interest, the funding rate (per hour and per year, positive means longs pay shorts) and its highest leverage. With no market named, the busiest markets by 24 hour volume with their price and change. Use it to answer about a perps market and before suggesting an order, so a stop or take profit is set from the real price.",
+  input_schema: { type: "object", properties: { market: { type: "string", description: 'The market\'s name or ticker, for example "BTC", "ETH", "HYPE", or "TSLA" for a stock market. Leave out for the busiest markets.' } }, additionalProperties: false },
+});
+
+TOOLS.push({
+  name: "propose_paper_perp",
+  description: "Suggests one PAPER perps order for the person to review: opening a position (or adding to one on the same side and leverage), or closing all or part of one. It places nothing: the person is shown the order dialog, filled in, at the price of that moment, and decides there. Use it only when the person asks you to make a perps trade or says yes to your offer of one, with the market, direction, amount and leverage they want (ask if they have not said; never pick a leverage for them). Never for real money.",
+  input_schema: {
+    type: "object",
+    properties: {
+      action: { type: "string", enum: ["open", "close"], description: "open (or add to) a position, or close one." },
+      market: { type: "string", description: 'The market\'s name or ticker, for example "BTC".' },
+      side: { type: "string", enum: ["long", "short"], description: "For open: long or short." },
+      margin_usdc: { type: "number", description: "For open: the paper USDC to put in as margin (the position is this times the leverage)." },
+      leverage: { type: "integer", description: "For open: the leverage, a whole number up to the market's highest." },
+      stop_price: { type: "number", description: "For open, optional: the stop loss price." },
+      take_profit_price: { type: "number", description: "For open, optional: the take profit price." },
+      close_percent: { type: "number", description: "For close: the share of the position to close, 1 to 100. Default 100." },
+    },
+    additionalProperties: false,
+    required: ["action", "market"],
+  },
+});
+
+/** One market's figures as the tools show them. */
+function marketForTool(m: PerpMarket) {
+  return {
+    market: m.name,
+    symbol: m.symbol,
+    exchange: m.dex || "hyperliquid",
+    price: m.markPx,
+    market_buy_fills_at: m.buyPx,
+    market_sell_fills_at: m.sellPx,
+    change_24h_percent: m.prevDayPx ? round(((m.markPx - m.prevDayPx) / m.prevDayPx) * 100, 2) : null,
+    volume_24h_usd: round(m.dayVolumeUsd, 0),
+    open_interest_usd: round(m.openInterestUsd, 0),
+    funding_percent_per_hour: round(m.fundingHourly * 100, 5),
+    funding_percent_per_year: round(m.fundingHourly * 100 * 24 * 365, 2),
+    max_leverage: m.maxLeverage,
+  };
+}
 
 /** A token's project facts as the tool shows them. What came from the token's own metadata is labelled as a claim by its creator, and the numbers that could not be read are null. */
 function projectForTool(p: TokenProject | null) {
@@ -221,6 +278,53 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       if (!cleaned.ok) return { error: cleaned.error };
       if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
       return { suggested: true, note: "The person is being shown this to review. Nothing has been placed: they approve it in their own wallet, and you cannot see whether they do. Say it is ready for them to review, and do not say it was placed." };
+    }
+    if (name === "get_paper_perps") {
+      if (!ctx.perps) return { error: "The paper perps account cannot be read here." };
+      const { account: a } = await ctx.perps();
+      return {
+        paper_usdc_balance: round(a.balance, 2),
+        equity_usdc: round(a.equity, 2),
+        total_result_usdc: round(a.totalPnl, 2),
+        open_positions: a.positions.map((p) => ({
+          market: p.market,
+          symbol: p.symbol,
+          side: p.side,
+          size: p.size,
+          entry_price: p.entryPx,
+          current_price: p.markPx,
+          leverage: p.leverage,
+          margin_usdc: round(p.margin, 2),
+          liquidation_price: p.liquidationPx === null ? null : round(p.liquidationPx, 6),
+          unrealized_result_usdc: round(p.unrealizedPnl, 2),
+          return_on_margin_percent: round(p.roePct, 1),
+          stop_loss: p.stopPx,
+          take_profits: p.trims.map((t) => ({ price: t.px, percent_of_size: round(t.fraction * 100, 0) })),
+          funding_paid_usdc: round(p.funding, 2),
+          opened: iso(p.openedAt),
+        })),
+        latest_closed: a.history.slice(0, 5).map((h) => ({ symbol: h.symbol, side: h.side, entry_price: h.entryPx, exit_price: h.exitPx, leverage: h.leverage, result_usdc: round(h.pnl, 2), how: h.reason, closed: iso(h.closedAt) })),
+      };
+    }
+    if (name === "get_perp_market") {
+      if (!ctx.perpMarkets) return { error: "Market data cannot be read here." };
+      const markets = await ctx.perpMarkets();
+      if (typeof args.market === "string" && args.market.trim()) {
+        const m = findMarket(markets, args.market);
+        return m ? marketForTool(m) : { error: `There is no perps market called ${args.market.trim().slice(0, 24)}.` };
+      }
+      return [...markets.values()]
+        .sort((x, y) => y.dayVolumeUsd - x.dayVolumeUsd)
+        .slice(0, 15)
+        .map((m) => ({ market: m.name, symbol: m.symbol, price: m.markPx, change_24h_percent: m.prevDayPx ? round(((m.markPx - m.prevDayPx) / m.prevDayPx) * 100, 2) : null, volume_24h_usd: round(m.dayVolumeUsd, 0), max_leverage: m.maxLeverage }));
+    }
+    if (name === "propose_paper_perp") {
+      if (!ctx.propose || !ctx.perps) return { error: "Paper perps orders cannot be suggested here." };
+      const { account, markets } = await ctx.perps();
+      const cleaned = cleanPerpProposal(args, markets, account.positions);
+      if (!cleaned.ok) return { error: cleaned.error };
+      if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
+      return { suggested: true, note: "The person is being shown the order to review. Nothing has been placed: they decide in the order dialog, at the price of that moment, and you cannot see whether they do. Say it is ready for them to review, and do not say it was placed." };
     }
     return { error: `There is no tool called ${name}.` };
   };

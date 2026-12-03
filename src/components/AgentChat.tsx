@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
+import { ArrowDown, Check, Upload, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
@@ -23,8 +23,10 @@ import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, t
 import { motionReduced } from "@/lib/settings.ts";
 import { cn } from "@/lib/utils";
 import { ProposalCard } from "@/components/paper/ProposalCard";
+import { PnlCardDialog } from "@/components/PnlCardDialog";
+import type { PnlCardData } from "@/lib/pnlCard.ts";
 import { PAPER_TRADE_DONE_EVENT } from "@/lib/paper/events.ts";
-import { tradeDoneMessage, type PaperProposal, type PaperTradeDone } from "@/lib/agent/paperTrade.ts";
+import { tradeDoneMessage, type PaperTradeDone, type Proposal } from "@/lib/agent/paperTrade.ts";
 
 /** The event that opens the chat from anywhere (the Agent screen, search). */
 export const AGENT_EVENT = "replay:agent";
@@ -117,7 +119,7 @@ export interface Turn {
   /** What it looked at to answer, for a small line under the answer. */
   looked?: string[];
   /** Paper trades it suggested, shown under the answer with a button to review each. */
-  proposals?: PaperProposal[];
+  proposals?: Proposal[];
   failed?: boolean;
   /** When the answer arrived (ms), so it can be typed in from the right place. */
   at?: number;
@@ -125,6 +127,8 @@ export interface Turn {
   setup?: "connect" | "reconnect" | "model";
   /** The earlier message this one replies to (a short quote of it), so the CoTrader knows which one the person means. */
   replyTo?: Quote;
+  /** A trade made through the CoTrader that has closed: its P&L card, to share from the chat. */
+  card?: PnlCardData;
   /** An offer the CoTrader made on its own (an analysis of a new position): Yes and No under it until one is chosen. */
   offer?: { mint: string; label: string; answered?: "yes" | "no" };
 }
@@ -167,6 +171,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   const [away, setAway] = useState(false);
   // The message just copied (its place in the conversation), for the check mark that says so.
   const [copied, setCopied] = useState<number | null>(null);
+  const [sharing, setSharing] = useState<PnlCardData | null>(null);
   // The relative time under each message is refreshed every 15 seconds.
   const [tick, setTick] = useState(() => clock());
   useEffect(() => {
@@ -249,7 +254,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setBusy(true);
     try {
       const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
-      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; proposals?: PaperProposal[]; left?: number; error?: string; setup?: string };
+      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
         onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, ...(j.proposals?.length ? { proposals: j.proposals } : {}), at: clock() }]);
@@ -304,7 +309,12 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
                   </button>
                 </div>
               )}
-              {t.proposals?.map((p) => <ProposalCard key={`${p.side}-${p.mint}-${p.amount}`} proposal={p} agentId={agentId} />)}
+              {t.proposals?.map((p) => <ProposalCard key={JSON.stringify(p)} proposal={p} agentId={agentId} />)}
+              {t.card && (
+                <button type="button" onClick={() => setSharing(t.card ?? null)} className="inline-flex h-8 w-fit items-center gap-1.5 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                  <Upload className="size-3.5" aria-hidden /> Share P&amp;L card
+                </button>
+              )}
               {t.setup && onSetup && (
                 <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
                   {t.setup === "connect" ? "Connect OpenRouter" : t.setup === "model" ? "Choose another model" : "Reconnect your account"}
@@ -386,6 +396,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
           </Button>
         </div>
       </form>
+      <PnlCardDialog card={sharing} onClose={() => setSharing(null)} />
     </>
   );
 }
@@ -988,18 +999,20 @@ export function AgentChat() {
     };
   });
   // A paper trade the CoTrader suggested has been made: it says so in the chat (the one that suggested it), and tells the person if the chat is not on the screen.
-  const tradeDone = useRef<(d: { agentId?: string; done: PaperTradeDone }) => void>(() => {});
+  // A perps order says what it was in `text` and `title`, already written.
+  type Done = { agentId?: string; done?: PaperTradeDone; text?: string; title?: string; card?: PnlCardData | null };
+  const tradeDone = useRef<(d: Done) => void>(() => {});
   useEffect(() => {
-    tradeDone.current = ({ agentId: id, done }) => {
+    tradeDone.current = ({ agentId: id, done, text: said, title, card }) => {
       const who = agents.find((a) => a.id === id) ?? agents.find((a) => a.isDefault) ?? agents[0];
-      if (!who) return;
-      const text = tradeDoneMessage(done);
-      setTalks((all) => ({ ...all, [who.id]: [...(all[who.id] ?? NONE), { role: "assistant", content: text, at: clock() }] }));
-      announce(who, text, `${done.side === "buy" ? "Buy" : "Sell"} successful`);
+      const text = said ?? (done ? tradeDoneMessage(done) : "");
+      if (!who || !text) return;
+      setTalks((all) => ({ ...all, [who.id]: [...(all[who.id] ?? NONE), { role: "assistant", content: text, at: clock(), ...(card ? { card } : {}) }] }));
+      announce(who, text, title ?? `${done?.side === "buy" ? "Buy" : "Sell"} successful`);
     };
   });
   useEffect(() => {
-    const on = (e: Event) => tradeDone.current((e as CustomEvent<{ agentId?: string; done: PaperTradeDone }>).detail);
+    const on = (e: Event) => tradeDone.current((e as CustomEvent<Done>).detail);
     window.addEventListener(PAPER_TRADE_DONE_EVENT, on);
     return () => window.removeEventListener(PAPER_TRADE_DONE_EVENT, on);
   }, []);
