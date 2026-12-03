@@ -27,12 +27,16 @@ interface Ctx {
   disconnect: () => void;
   /** For the Privy bridge: the Replay wallet as a signer (null when there is none). */
   setReplayWallet: (signer: WalletSigner | null) => void;
+  /** Wallets the person imported into Privy by their private key. They sign like the Replay wallet, each for its own address. */
+  importedSigners: WalletSigner[];
+  /** For the Privy bridge: the imported wallets as signers. */
+  setImportedSigners: (signers: WalletSigner[]) => void;
   /** Whether it is known yet if there is a Replay wallet. On a reload Privy takes a moment to say, and until then "no wallet" would be a guess. Always true where Privy is not set up. */
   replayChecked: boolean;
   setReplayChecked: (checked: boolean) => void;
 }
 
-const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, signerFor: () => null, replayAddress: null, adopt: () => {}, disconnect: () => {}, setReplayWallet: () => {}, replayChecked: true, setReplayChecked: () => {} });
+const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, signerFor: () => null, replayAddress: null, adopt: () => {}, disconnect: () => {}, setReplayWallet: () => {}, importedSigners: [], setImportedSigners: () => {}, replayChecked: true, setReplayChecked: () => {} });
 export const useSigningWallet = () => useContext(SigningWalletContext);
 
 /**
@@ -43,6 +47,7 @@ export const useSigningWallet = () => useContext(SigningWalletContext);
 export function SigningWalletProvider({ children }: { children: React.ReactNode }) {
   const [chosen, setChosen] = useState<WalletSigner | null>(null);
   const [replay, setReplay] = useState<WalletSigner | null>(null);
+  const [imported, setImported] = useState<WalletSigner[]>([]);
   const [replayChecked, setReplayChecked] = useState(() => !privyEnabled());
 
   const connect = useCallback(async (option: WalletOption) => {
@@ -50,14 +55,15 @@ export function SigningWalletProvider({ children }: { children: React.ReactNode 
     setChosen(s);
   }, []);
 
-  const signerFor = useCallback((address: string) => (chosen?.address === address ? chosen : replay?.address === address ? replay : null), [chosen, replay]);
+  const signerFor = useCallback((address: string) => (chosen?.address === address ? chosen : replay?.address === address ? replay : (imported.find((s) => s.address === address) ?? null)), [chosen, replay, imported]);
+  const setImportedSigners = useCallback((list: WalletSigner[]) => setImported((prev) => (prev.length === list.length && prev.every((s, i) => s.address === list[i].address) ? prev : list)), []);
   const adopt = useCallback((s: WalletSigner) => setChosen(s), []);
   const disconnect = useCallback(() => setChosen(null), []);
   const setReplayWallet = useCallback((s: WalletSigner | null) => setReplay((prev) => (prev?.address === s?.address ? (s ? prev : null) : s)), []);
 
   const value = useMemo<Ctx>(
-    () => ({ signer: chosen, liveSigner: chosen ?? replay, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, signerFor, replayAddress: replay?.address ?? null, connect, adopt, disconnect, setReplayWallet, replayChecked, setReplayChecked }),
-    [chosen, replay, signerFor, connect, adopt, disconnect, setReplayWallet, replayChecked],
+    () => ({ signer: chosen, liveSigner: chosen ?? replay, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, signerFor, replayAddress: replay?.address ?? null, connect, adopt, disconnect, setReplayWallet, importedSigners: imported, setImportedSigners, replayChecked, setReplayChecked }),
+    [chosen, replay, imported, signerFor, connect, adopt, disconnect, setReplayWallet, setImportedSigners, replayChecked],
   );
   return <SigningWalletContext.Provider value={value}>{children}</SigningWalletContext.Provider>;
 }
