@@ -1316,20 +1316,6 @@ html[data-motion="reduce"] [data-reveal] {
     --ang: 360deg;
   }
 }
-/* Once round, then the light fades out where it started. */
-@keyframes ring-once {
-  0% {
-    --ang: 0deg;
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    --ang: 360deg;
-    opacity: 0;
-  }
-}
 @keyframes glow-x {
   from {
     --gx: -3%;
@@ -1366,17 +1352,22 @@ html[data-motion="reduce"] [data-reveal] {
 /* People who ask for less motion (in the app's settings or in their system) get everything standing still. */
 html[data-motion="reduce"] .pulse-ring::before,
 html[data-motion="reduce"] .pulse-hover:hover::before,
-html[data-motion="reduce"] .pulse-once::before,
 html[data-motion="reduce"] body::before,
 html[data-motion="reduce"] body::after,
 html[data-motion="reduce"] [data-slot="button"]::after,
 html[data-motion="reduce"] [data-slot="button"] {
   animation: none !important;
 }
+/* The one-round pulse on plain boxes is left out altogether. */
+html[data-motion="reduce"] .pulse-layer {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
+  .pulse-layer {
+    display: none;
+  }
   .pulse-ring::before,
   .pulse-hover:hover::before,
-  .pulse-once::before,
   body::before,
   body::after,
   [data-slot="button"]::after,
@@ -1681,26 +1672,41 @@ html[data-motion="reduce"] [data-slot="button"] {
   .cut-card.pulse-hover:hover::before {
     animation-duration: var(--pulse-speed, 2.6s);
   }
-  /* .pulse-once: the same comet of light, on a plain square box, going round its border once when the pointer comes over it, then fading. It is drawn on a layer
-     cut to the 1px border (a mask with the inside taken out), so the box's own border and fill are left as they are. */
+  /* .pulse-once: the same comet of light, on a plain square box, going round its border once when the pointer comes over it. The box holds a `.pulse-layer` span:
+     the span fades in when the pointer arrives and out when it leaves, and the light on it (its ::before, cut to the 1px border by a mask) goes round once and then
+     fades by itself. Both are transitions, so leaving part way round fades the light out instead of cutting it off; it is put back to the start once it is hidden. */
   .pulse-once {
     position: relative;
   }
-  .pulse-once::before {
-    content: "";
+  .pulse-once > .pulse-layer {
     position: absolute;
     inset: -1px;
-    padding: 1px;
     pointer-events: none;
     opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+  .pulse-once:hover > .pulse-layer,
+  .pulse-once:focus-visible > .pulse-layer {
+    opacity: 1;
+  }
+  .pulse-once > .pulse-layer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    --ang: 0deg;
     background: conic-gradient(from var(--ang), transparent 0deg 190deg, color-mix(in srgb, var(--pulse, var(--primary)) 30%, transparent) 250deg, color-mix(in srgb, var(--pulse, var(--primary)) 78%, transparent) 322deg, color-mix(in srgb, var(--pulse, var(--primary)) 55%, white) 356deg, transparent 360deg);
     mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
     mask-clip: content-box, border-box;
     mask-composite: exclude;
+    /* Back to the start, and visible again, only after the layer has faded out. */
+    transition: --ang 0s 0.45s, opacity 0s 0.45s;
   }
-  .pulse-once:hover::before,
-  .pulse-once:focus-visible::before {
-    animation: ring-once var(--pulse-speed, 3s) linear 1;
+  .pulse-once:hover > .pulse-layer::before,
+  .pulse-once:focus-visible > .pulse-layer::before {
+    --ang: 360deg;
+    opacity: 0;
+    transition: --ang var(--pulse-speed, 3s) linear, opacity 0.6s ease calc(var(--pulse-speed, 3s) - 0.6s);
   }
 
   /* A hard shadow: an unblurred copy of the card's own outline, set down and to the left. drop-shadow follows what is drawn,
