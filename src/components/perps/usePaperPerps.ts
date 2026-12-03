@@ -18,6 +18,8 @@ export function usePaperPerps() {
   const [failed, setFailed] = useState(false);
   /** Counts reads and orders: a read's answer is used only if nothing was read or ordered after it started, so a slow read never puts back the account an order replaced. */
   const seq = useRef(0);
+  /** The account the last order left, read right after `act` (the state has not been drawn yet then). */
+  const after = useRef<AccountView | null>(null);
 
   const load = useCallback(async () => {
     const mine = ++seq.current;
@@ -59,6 +61,7 @@ export function usePaperPerps() {
       // The account after the order is the newest there is: it is used, and any read still on its way is dropped.
       if (j?.account) {
         seq.current++;
+        after.current = j.account;
         setAccount(j.account);
       }
       return res.ok ? null : (j?.error ?? "That didn't go through. Try again.");
@@ -73,5 +76,7 @@ export function usePaperPerps() {
     void load();
   }, [load]);
 
-  return { account, markets, byName, failed, act, retry };
+  const lastAfterOrder = useCallback(() => after.current, []);
+
+  return { account, markets, byName, failed, act, retry, lastAfterOrder };
 }

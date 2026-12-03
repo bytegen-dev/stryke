@@ -26,6 +26,7 @@ import { useSwipeClose } from "@/components/shell/useSwipeClose";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 import { cn } from "@/lib/utils";
 import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
+import { PerpTradeHost } from "@/components/perps/PerpTradeHost";
 import { SyncOnOpen } from "@/components/SyncOnOpen";
 
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
@@ -76,8 +77,9 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
       onClick={onNavigate}
       title={me.account.wallet}
       onMouseEnter={micro && onEnter ? (e) => onEnter(e, `${display} · ${me.account.plan} plan`) : undefined}
-      className={cn("bg-background/40 transition-colors hover:border-primary/50", micro ? "grid size-9 place-items-center" : "flex items-center gap-3 border border-border px-3 py-2.5")}
+      className={cn("bg-background/40 transition-colors hover:border-primary/50", micro ? "grid size-9 place-items-center" : "pulse-once flex items-center gap-3 border border-border px-3 py-2.5")}
     >
+      {!micro && <span aria-hidden className="pulse-layer" />}
       {/* In micro mode the avatar fills its 36px box; the avatar keeps its own border so there is no double frame. */}
       <UserAvatar wallet={me.account.wallet} avatar={me.account.avatar} size={micro ? 36 : 32} />
       {!micro && (
@@ -649,6 +651,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
 
       <AgentChat />
       <PaperTradeHost />
+      <PerpTradeHost />
       <SyncOnOpen />
       <ToastHost />
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} initialQuery={searchQuery} />

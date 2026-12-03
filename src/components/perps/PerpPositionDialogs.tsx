@@ -18,9 +18,9 @@ const solid = "cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 te
 const label = (p: PositionView) => `${p.symbol} ${p.side === "long" ? "long" : "short"}`;
 
 /** Closing all or part of a position at the market's price, with what it would come to. */
-export function PerpCloseDialog({ position: p, onClose, act }: { position: PositionView; onClose: () => void; act: (a: PerpAction) => Promise<string | null> }) {
+export function PerpCloseDialog({ position: p, onClose, act, startShare = 1 }: { position: PositionView; onClose: () => void; act: (a: PerpAction) => Promise<string | null>; /** The share to start with (one a CoTrader suggested). */ startShare?: number }) {
   const fmt = useMoney();
-  const [share, setShare] = useState(1);
+  const [share, setShare] = useState(startShare);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const result = p.unrealizedPnl === null || p.markPx === null ? null : share * p.unrealizedPnl - share * p.size * p.markPx * TAKER_FEE;

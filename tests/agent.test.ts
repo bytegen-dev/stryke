@@ -56,10 +56,11 @@ test("the prompt names the agent, says it never trades with real money, allows a
   assert.doesNotMatch(systemPrompt(DEFAULT_PROFILE), /A note from the person/);
 });
 
-test("no tool trades or changes anything: they read, and one suggests a paper trade that places nothing", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "propose_paper_trade"]);
+test("no tool trades or changes anything: they read, and two suggest a paper trade that places nothing", () => {
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "propose_paper_perp"]);
   assert.match(TOOLS[6].description, /places nothing/);
   assert.match(TOOLS[6].description, /approve it in their own wallet/);
+  assert.match(TOOLS[9].description, /places nothing/);
 });
 
 test("propose_paper_trade only hands a suggestion to the page: it checks it, names the token, and never places anything", async () => {
@@ -89,7 +90,7 @@ test("the chat gathers the suggestions a reply made: the same one once, at most 
   const answers = [buy("a", "1"), buy("b", "1"), buy("c", "2"), buy("d", "3"), text("Four ideas, three kept.")];
   const complete: Complete = async () => answers.shift()!;
   const r = await chat(complete, DEFAULT_PROFILE, [{ role: "user", content: "make some paper trades" }], ctx());
-  assert.deepEqual(r.proposals.map((p) => p.amount), ["1", "2", "3"]);
+  assert.deepEqual(r.proposals.map((p) => ("amount" in p ? p.amount : null)), ["1", "2", "3"]);
   assert.deepEqual(r.looked, ["propose_paper_trade", "propose_paper_trade", "propose_paper_trade", "propose_paper_trade"]);
   const none = await chat(async () => text("Hi."), DEFAULT_PROFILE, [{ role: "user", content: "hi" }], ctx());
   assert.deepEqual(none.proposals, []);
@@ -145,7 +146,7 @@ test("the chat answers straight when no tool is needed, with the profile as the 
   assert.deepEqual(r.looked, []);
   assert.match(seen[0].system, /You are Ada/);
   assert.deepEqual(seen[0].messages, [{ role: "user", content: "hi" }]);
-  assert.equal(seen[0].tools.length, 7);
+  assert.equal(seen[0].tools.length, TOOLS.length);
 });
 
 test("the chat runs the tools it is asked for, sends every result back and then answers", async () => {

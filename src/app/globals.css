@@ -1358,7 +1358,14 @@ html[data-motion="reduce"] [data-slot="button"]::after,
 html[data-motion="reduce"] [data-slot="button"] {
   animation: none !important;
 }
+/* The one-round pulse on plain boxes is left out altogether. */
+html[data-motion="reduce"] .pulse-layer {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
+  .pulse-layer {
+    display: none;
+  }
   .pulse-ring::before,
   .pulse-hover:hover::before,
   body::before,
@@ -1664,6 +1671,42 @@ html[data-motion="reduce"] [data-slot="button"] {
   /* .pulse-hover cards start the same light when the pointer is over them, a little faster, and let it go when it leaves. A card can set --pulse-speed to turn it slower or faster. */
   .cut-card.pulse-hover:hover::before {
     animation-duration: var(--pulse-speed, 2.6s);
+  }
+  /* .pulse-once: the same comet of light, on a plain square box, going round its border once when the pointer comes over it. The box holds a `.pulse-layer` span:
+     the span fades in when the pointer arrives and out when it leaves, and the light on it (its ::before, cut to the 1px border by a mask) goes round once and then
+     fades by itself. Both are transitions, so leaving part way round fades the light out instead of cutting it off; it is put back to the start once it is hidden. */
+  .pulse-once {
+    position: relative;
+  }
+  .pulse-once > .pulse-layer {
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+  .pulse-once:hover > .pulse-layer,
+  .pulse-once:focus-visible > .pulse-layer {
+    opacity: 1;
+  }
+  .pulse-once > .pulse-layer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    --ang: 0deg;
+    background: conic-gradient(from var(--ang), transparent 0deg 190deg, color-mix(in srgb, var(--pulse, var(--primary)) 30%, transparent) 250deg, color-mix(in srgb, var(--pulse, var(--primary)) 78%, transparent) 322deg, color-mix(in srgb, var(--pulse, var(--primary)) 55%, white) 356deg, transparent 360deg);
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
+    /* Back to the start, and visible again, only after the layer has faded out. */
+    transition: --ang 0s 0.45s, opacity 0s 0.45s;
+  }
+  .pulse-once:hover > .pulse-layer::before,
+  .pulse-once:focus-visible > .pulse-layer::before {
+    --ang: 360deg;
+    opacity: 0;
+    transition: --ang var(--pulse-speed, 3s) linear, opacity 0.6s ease calc(var(--pulse-speed, 3s) - 0.6s);
   }
 
   /* A hard shadow: an unblurred copy of the card's own outline, set down and to the left. drop-shadow follows what is drawn,
