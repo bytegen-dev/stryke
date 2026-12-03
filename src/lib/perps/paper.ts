@@ -170,18 +170,18 @@ export function openPosition(acc: PaperPerpsAccount, order: OpenOrder, market: P
   if (!market || market.name !== order.market) return fail("That market isn't available.");
   if (order.side !== "long" && order.side !== "short") return fail("Choose long or short.");
   if (!Number.isInteger(order.leverage) || order.leverage < 1 || order.leverage > market.maxLeverage) return fail(`Leverage on ${market.symbol} is 1x to ${market.maxLeverage}x.`);
-  if (!finite(order.margin) || order.margin <= 0) return fail("Enter how much to put in.");
-  if (acc.positions.some((p) => p.market === market.name)) return fail(`You already have a ${market.symbol} position. Close it first, or change its stop and take-profits.`);
+  if (!finite(order.margin) || order.margin <= 0) return fail("Enter an amount.");
+  if (acc.positions.some((p) => p.market === market.name)) return fail(`You already have an open ${market.symbol} position.`);
   if (acc.positions.length >= MAX_POSITIONS) return fail(`You can hold up to ${MAX_POSITIONS} positions at once.`);
 
   const px = fillPrice(market, order.side === "long" ? "buy" : "sell");
   const size = roundDown((order.margin * order.leverage) / px, market.szDecimals);
   const notional = size * px;
-  if (size <= 0 || notional < MIN_NOTIONAL) return fail(`A position has to be worth at least $${MIN_NOTIONAL} with leverage.`);
+  if (size <= 0 || notional < MIN_NOTIONAL) return fail(`Minimum position size is $${MIN_NOTIONAL}.`);
   // The margin actually used is what the rounded size needs, so nothing is left behind the position by rounding.
   const margin = notional / order.leverage;
   const fee = notional * TAKER_FEE;
-  if (margin + fee > acc.balance + 1e-9) return fail("Not enough paper USDC for that, with the fee.");
+  if (margin + fee > acc.balance + 1e-9) return fail("Not enough balance, including the fee.");
 
   const maintenanceRate = maintenanceRateFor(market.maxLeverage);
   const base = { side: order.side, size, entryPx: px, margin, maintenanceRate };

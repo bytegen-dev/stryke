@@ -139,5 +139,8 @@ export async function getMarkets(now: number = Date.now(), fetcher: Fetch = fetc
   }
 }
 
+/** A market's icon, as Hyperliquid's own app shows it: one for every market, stocks included ("xyz:TSLA"), and its own stand-in for a name it has none for. */
+export const marketIcon = (name: string): string => `https://app.hyperliquid.xyz/coins/${encodeURIComponent(name)}.svg`;
+
 /** The markets as a map by name. */
 export const byName = (markets: PerpMarket[]): Map<string, PerpMarket> => new Map(markets.map((m) => [m.name, m]));

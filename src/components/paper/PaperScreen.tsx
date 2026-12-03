@@ -35,7 +35,7 @@ export function PaperScreen() {
             </button>
           )
         } learnMore={DOC_PAGES.paper}>
-        {tab === "spot" ? "Practice buying and selling with paper SOL,\nat the market's real prices." : "Practice longs and shorts with leverage and paper USDC,\non Hyperliquid's real markets."}
+        {tab === "spot" ? "Practice buying and selling with paper SOL,\nat the market's real prices." : "Trade perps with paper money,\nat Hyperliquid's real prices."}
       </PageHeader>
       <div className="flex flex-col gap-6">
         <Tabs<Tab> label="Spot or perps" value={tab} onChange={choose} tabs={[{ id: "spot", label: "Spot" }, { id: "perps", label: "Perps" }]} />

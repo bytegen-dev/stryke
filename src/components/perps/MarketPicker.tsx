@@ -2,6 +2,7 @@
 
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { MarketIcon } from "@/components/perps/MarketIcon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
 import { fmtChange, fmtPrice } from "@/lib/tokens/format.ts";
@@ -47,7 +48,7 @@ function List({ markets, value, onPick }: { markets: PerpMarket[]; value: string
               if (items[at]) onPick(items[at]);
             }
           }}
-          placeholder="Search by ticker, such as BTC or TSLA"
+          placeholder="Search by ticker"
           aria-label="Search markets"
           role="combobox"
           aria-expanded
@@ -73,7 +74,8 @@ function List({ markets, value, onPick }: { markets: PerpMarket[]; value: string
               onClick={() => onPick(m)}
               className={cn("grid cursor-pointer grid-cols-[1fr_auto_auto] items-center gap-3 px-3 py-2 text-sm", i === at && "bg-secondary", m.name === value && "font-bold")}
             >
-              <span className="flex min-w-0 items-baseline gap-2">
+              <span className="flex min-w-0 items-center gap-2">
+                <MarketIcon market={m.name} symbol={m.symbol} size={20} />
                 <span className="truncate font-bold">{m.symbol}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">{m.maxLeverage}x</span>
               </span>
@@ -101,7 +103,8 @@ export function MarketPicker({ markets, value, onChange }: { markets: PerpMarket
           className="flex h-11 w-full items-center justify-between gap-2 border border-input bg-transparent px-3 text-sm outline-none transition-colors hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {value ? (
-            <span className="flex min-w-0 items-baseline gap-2">
+            <span className="flex min-w-0 items-center gap-2">
+              <MarketIcon market={value.name} symbol={value.symbol} size={20} />
               <span className="font-bold">{value.symbol}</span>
               <span className="tabular-nums text-muted-foreground">{fmtPrice(value.markPx)}</span>
             </span>
