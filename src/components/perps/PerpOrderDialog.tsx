@@ -27,20 +27,29 @@ export const fmtSize = (n: number) => n.toLocaleString("en-US", { maximumFractio
 
 export { UnitInput } from "@/components/perps/ExitFields";
 
+/** An order filled in to start from: the side, the paper USDC put in, the leverage, and a stop and take profit as prices. */
+export interface OrderStart {
+  side: Side;
+  margin: number;
+  leverage: number;
+  stopPx?: number | null;
+  takePx?: number | null;
+}
+
 /**
  * Opening a paper perps position: the market, long or short, how much paper USDC to put in and with what leverage, and, if wanted, a stop and a take-profit, each typed
  * as a price, a percent of the money put in (at 4x, a 10% loss is a 2.5% move) or dollars. The figures are worked out here
  * from the market's price for a preview; the order itself is priced and checked on the server. On a market already held, it adds to that position instead: the same side and
  * leverage, no stop or take-profit of its own (the position keeps its), and a preview of what the position becomes.
  */
-export function PerpOrderDialog({ open, onClose, markets, balance, act, initial, positions = [] }: { open: boolean; onClose: () => void; markets: PerpMarket[]; balance: number; act: (a: PerpAction) => Promise<string | null>; /** A market to start with. */ initial?: PerpMarket | null; /** Open positions: an order on one of their markets adds to it. */ positions?: PositionView[] }) {
+export function PerpOrderDialog({ open, onClose, markets, balance, act, initial, positions = [], start }: { open: boolean; onClose: () => void; markets: PerpMarket[]; balance: number; act: (a: PerpAction) => Promise<string | null>; /** A market to start with. */ initial?: PerpMarket | null; /** Open positions: an order on one of their markets adds to it. */ positions?: PositionView[]; /** An order to start from, filled in (one a CoTrader suggested). */ start?: OrderStart }) {
   const fmt = useMoney();
   const [market, setMarket] = useState<PerpMarket | null>(initial ?? null);
-  const [picked, setSide] = useState<Side>("long");
-  const [typed, setTyped] = useState("");
+  const [picked, setSide] = useState<Side>(start?.side ?? "long");
+  const [typed, setTyped] = useState(start ? String(start.margin) : "");
   /** A share of the balance chosen with the 10% to Max buttons: the amount then follows the leverage, so the fee always fits. Null once an amount is typed. */
   const [share, setShare] = useState<number | null>(null);
-  const [leverage, setLeverage] = useState(() => Math.min(5, initial?.maxLeverage ?? 5));
+  const [leverage, setLeverage] = useState(() => Math.min(start?.leverage ?? 5, initial?.maxLeverage ?? 5));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,7 +83,7 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial,
   }, [m, margin, side, lev, balance, held]);
   // The stop and take-profit, measured from the estimated entry: typed as a price, a percent of the amount, or dollars.
   const basis = useMemo(() => (plan ? { entryPx: plan.px, side, leverage: lev, size: plan.size, liqPx: plan.liq } : null), [plan, side, lev]);
-  const exits = useExits(basis);
+  const exits = useExits(basis, start && (start.stopPx || start.takePx) ? { stopPx: start.stopPx ?? null, takePx: start.takePx ?? null, share: 1 } : undefined);
 
   const ok = Boolean(m && plan && !plan.tooSmall && !plan.tooMuch && !(held ? plan.exitsPast : exits.bad) && !busy);
 

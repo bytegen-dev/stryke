@@ -6,3 +6,6 @@ export const PAPER_CHANGED_EVENT = "replay:paper-changed";
 
 /** Sent (with a PaperTradeDone, and the id of the CoTrader that suggested it) once a paper trade that a CoTrader suggested has been made, so the chat can say so. */
 export const PAPER_TRADE_DONE_EVENT = "replay:paper-trade-done";
+
+/** Sent (with a PerpProposal and the id of the CoTrader that suggested it) when someone chooses to review a paper perps order a CoTrader suggested: the perps host opens the order dialog for it. */
+export const PERP_TRADE_EVENT = "replay:perp-trade";
