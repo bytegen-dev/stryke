@@ -12,6 +12,7 @@ import { AccountSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useMe } from "@/components/useMe";
+import { useSettings } from "@/components/SettingsProvider";
 import { MAX_NAME, newSeed } from "@/lib/agent/profile.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -26,6 +27,9 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
   const [name, setName] = useState(displayName);
   const [picture, setPicture] = useState(avatar);
   const [busy, setBusy] = useState(false);
+  // The same choice as "Tell CoTraders my name" on the Settings screen, kept in this browser; it is applied with the rest when they save.
+  const { settings, set } = useSettings();
+  const [shareName, setShareName] = useState(settings.shareName);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -43,6 +47,7 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
     try {
       const res = await fetch("/api/account", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ displayName: name, avatar: picture }) });
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "That didn't save. Try again.");
+      if (shareName !== settings.shareName) set({ shareName });
       window.dispatchEvent(new Event(SESSION_EVENT));
       onDone();
     } catch (e) {
@@ -75,6 +80,10 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
         </button>
         <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Picture file" />
       </div>
+      <label className="flex items-start gap-2.5 text-sm leading-relaxed">
+        <input type="checkbox" checked={shareName} onChange={(e) => setShareName(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-primary" />
+        <span>Tell CoTraders my name</span>
+      </label>
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
       <div className="flex flex-wrap items-center justify-end gap-3">
         <button type="button" onClick={onCancel} disabled={busy} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
