@@ -133,8 +133,13 @@ export function AccountPanel() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <section aria-label="Your account" className="cut-card relative flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.tex-card)]:relative">
-        <span aria-hidden className="tex-card" />
+      <section aria-label="Your account" className="cut-card relative flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.tex-layer)]:relative">
+        {/* The site's dotted texture, as Replay's figure cards wear it: very faint, still, and fading out from the top right corner so it never competes with the words. */}
+        <span
+          aria-hidden
+          className="tex-layer"
+          style={{ opacity: 0.13, animation: "none", maskImage: "linear-gradient(205deg, #000 0%, rgb(0 0 0 / 0.35) 32%, transparent 62%)", WebkitMaskImage: "linear-gradient(205deg, #000 0%, rgb(0 0 0 / 0.35) 32%, transparent 62%)" }}
+        />
         <div className="flex items-center gap-4">
           <UserAvatar wallet={wallet} avatar={avatar} size={64} />
           <div className="flex min-w-0 flex-col gap-1">
