@@ -120,7 +120,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
             <LogOut className="size-4 shrink-0" aria-hidden /> Close
           </button>
           <button type="button" onClick={() => { setMenu(null); setEditing(p); }} className={item}>
-            <Target className="size-4 shrink-0" aria-hidden /> Stop loss and take profit
+            <Target className="size-4 shrink-0" aria-hidden /> SL &amp; TP
           </button>
         </PopoverContent>
       </Popover>
