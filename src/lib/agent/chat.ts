@@ -1,4 +1,4 @@
-import { MAX_PROPOSALS, type PaperProposal } from "./paperTrade.ts";
+import { MAX_PROPOSALS, type Proposal } from "./paperTrade.ts";
 import { systemPrompt, type AgentProfile } from "./profile.ts";
 import { runTool, TOOLS, type ToolContext, type ToolDefinition } from "./tools.ts";
 
@@ -44,20 +44,20 @@ export interface ChatResult {
   reply: string;
   /** The tools it looked at, in order, for the page to say what it checked. */
   looked: string[];
-  /** Paper trades it suggested, for the page to show with a button to review each. Nothing has been placed. */
-  proposals: PaperProposal[];
+  /** Paper trades (spot or perps) it suggested, for the page to show with a button to review each. Nothing has been placed. */
+  proposals: Proposal[];
 }
 
 /** `userName` is how the person asked to be called ("" when they have not chosen one). */
 export async function chat(complete: Complete, profile: AgentProfile, history: ChatMessage[], ctx: ToolContext, userName = ""): Promise<ChatResult> {
   const messages: Message[] = history.map((m) => ({ role: m.role, content: m.content }));
   const looked: string[] = [];
-  const proposals: PaperProposal[] = [];
+  const proposals: Proposal[] = [];
   // A suggestion is only kept, never carried out; the same one twice is one, and a reply carries only a few.
   const tools: ToolContext = {
     ...ctx,
     propose: (p) => {
-      if (proposals.some((q) => q.side === p.side && q.mint === p.mint && q.amount === p.amount)) return true;
+      if (proposals.some((q) => JSON.stringify(q) === JSON.stringify(p))) return true;
       if (proposals.length >= MAX_PROPOSALS) return false;
       proposals.push(p);
       return true;

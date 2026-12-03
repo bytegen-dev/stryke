@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { EmptyState, Pill, Section } from "@/components/kit/kit";
 import { Marquee } from "@/components/kit/Marquee";
-import { MarketIcon, marketIconPicture } from "@/components/perps/MarketIcon";
+import { MarketIcon } from "@/components/perps/MarketIcon";
+import { perpCard } from "@/components/perps/perpCard";
 import { fmtSize, PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpCloseDialog, PerpExitsDialog } from "@/components/perps/PerpPositionDialogs";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
@@ -22,27 +23,6 @@ import { cn } from "@/lib/utils";
 
 const REASON: Record<ClosedPerp["reason"], string> = { close: "Closed", stop: "Stop", trim: "Take-profit", liquidated: "Liquidated" };
 
-/** A position or a finished trade as a P&L card: the gain on the margin put in, with the side and leverage under the market's name. */
-function perpCard(t: { market: string; symbol: string; side: "long" | "short"; leverage: number; marginIn: number; openedAt: number }, pnl: number | null, closedAt: number | null, hide: boolean): PnlCardData | null {
-  if (pnl === null || !(t.marginIn > 0)) return null;
-  return {
-    symbol: t.symbol,
-    name: `${t.side === "long" ? "Long" : "Short"} ${t.leverage}x`,
-    mint: t.market,
-    logo: marketIconPicture(t.market),
-    kind: closedAt === null ? "position" : "closed",
-    paper: true,
-    pct: (pnl / t.marginIn) * 100,
-    put: hide ? null : t.marginIn,
-    worth: hide ? null : t.marginIn + pnl,
-    unit: "USD",
-    openedAt: t.openedAt,
-    closedAt,
-    roundLogo: true,
-    link: "replay.money/perps",
-    doodle: "hyperliquid",
-  };
-}
 
 /** A gain or loss in money, with its sign, in mint or red. */
 function Signed({ amount, className }: { amount: number; className?: string }) {

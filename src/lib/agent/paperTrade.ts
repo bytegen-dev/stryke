@@ -1,5 +1,6 @@
 import { shortMint } from "../format.ts";
 import { isMint } from "../tokens/search.ts";
+import { isPerpProposal, readPerpProposal, type PerpProposal } from "./perpTrade.ts";
 
 /**
  * A paper trade the CoTrader suggests. It is only a suggestion: nothing is placed until the person reviews it in the chat and approves it in their own wallet, in the
@@ -44,11 +45,20 @@ export function cleanProposal(input: unknown, known?: { name: string; symbol: st
   return { ok: true, proposal: { side, mint, symbol, name: known?.name || symbol, amount } };
 }
 
+/** Any trade a CoTrader can suggest: a paper spot trade, or a paper perps one (marked `kind: "perp"`). */
+export type Proposal = PaperProposal | PerpProposal;
+
 /** What a saved proposal must look like to be shown again: anything else in a stored message is left out. */
-export function readProposals(value: unknown): PaperProposal[] {
+export function readProposals(value: unknown): Proposal[] {
   if (!Array.isArray(value)) return [];
-  const out: PaperProposal[] = [];
+  const out: Proposal[] = [];
   for (const v of value) {
+    if (isPerpProposal(v)) {
+      const perp = readPerpProposal(v);
+      if (perp) out.push(perp);
+      if (out.length >= MAX_PROPOSALS) break;
+      continue;
+    }
     const p = v as Partial<PaperProposal> | null;
     if (!p || typeof p.mint !== "string" || typeof p.amount !== "string" || (p.side !== "buy" && p.side !== "sell") || !isMint(p.mint)) continue;
     out.push({ side: p.side, mint: p.mint, symbol: typeof p.symbol === "string" ? p.symbol.slice(0, 24) : shortMint(p.mint), name: typeof p.name === "string" ? p.name.slice(0, 60) : "", amount: p.amount.slice(0, 24) });
@@ -71,6 +81,8 @@ export interface PaperTradeDone {
   /** Whole tokens bought or sold, and the paper SOL spent or received. */
   tokens: number;
   sol: number;
+  /** A sell whose P&L card comes with the message. */
+  withCard?: boolean;
 }
 
 const num = (n: number) => (n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n >= 1 ? Number(n.toFixed(4)).toString() : Number(n.toPrecision(3)).toString());
@@ -78,5 +90,23 @@ const num = (n: number) => (n >= 1000 ? n.toLocaleString("en-US", { maximumFract
 /** The line the CoTrader says once a paper trade it suggested has been made: "Done: bought 1,234 ANSEM for 2 SOL." */
 export function tradeDoneMessage(d: PaperTradeDone): string {
   const what = d.side === "buy" ? `bought ${num(d.tokens)} ${d.symbol} for ${num(d.sol)} SOL` : `sold ${num(d.tokens)} ${d.symbol} for ${num(d.sol)} SOL`;
-  return `${d.side === "buy" ? "Buy" : "Sell"} successful: ${what}, in your paper account. Anything else?`;
+  return `${d.side === "buy" ? "Buy" : "Sell"} successful: ${what}, in your paper account. ${d.side === "sell" && d.withCard ? "Your P&L card is below, to share if you like." : "Anything else?"}`;
+}
+
+/**
+ * What the tokens a sell took had cost, in paper SOL, and when the oldest of them was bought: a sell uses the oldest lots first (first in, first out), as the paper program
+ * does. Null when the lots do not hold that many.
+ */
+export function soldCost(lots: { mint: string; tokenAmount: bigint; costLamports: bigint; openedAt: number }[], mint: string, tokensRaw: bigint): { costSol: number; openedAt: number } | null {
+  const mine = lots.filter((l) => l.mint === mint && l.tokenAmount > 0n).sort((a, b) => a.openedAt - b.openedAt);
+  let left = tokensRaw;
+  let cost = 0n;
+  for (const lot of mine) {
+    if (left <= 0n) break;
+    const take = left < lot.tokenAmount ? left : lot.tokenAmount;
+    cost += (lot.costLamports * take) / lot.tokenAmount;
+    left -= take;
+  }
+  if (left > 0n || mine.length === 0 || tokensRaw <= 0n) return null;
+  return { costSol: Number(cost) / 1e9, openedAt: mine[0].openedAt };
 }

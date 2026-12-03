@@ -10,6 +10,8 @@ import { open, secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { paperSnapshots } from "@/lib/server/paperSnapshot.ts";
+import { runPaperPerps } from "@/lib/server/paperPerps.ts";
+import { byName, getMarkets } from "@/lib/perps/markets.ts";
 import { getStores } from "@/lib/server/stores.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -57,8 +59,13 @@ export async function POST(request: Request) {
   const left = taken ? { left: taken.left } : {};
 
   try {
+    const perpMarkets = once(async () => byName(await getMarkets()));
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
-    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, project: tokenProject, paper: () => paperSnapshots([account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]) }, body?.shareName === true ? who.displayName : "");
+    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, project: tokenProject, paper: () => paperSnapshots([account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
+      // Paper perps, settled to now (as the Paper trading screen reads it), and Hyperliquid's markets: both read once per reply, however many tools ask.
+      perps: once(async () => ({ account: (await runPaperPerps(account.id)).view, markets: await perpMarkets() })),
+      perpMarkets,
+    }, body?.shareName === true ? who.displayName : "");
     // The exchange is kept, so the conversation is still there after a reload. (A failed one is not: nothing was answered.)
     const said = lastUserTurn(body?.messages);
     if (said) {
@@ -79,4 +86,13 @@ export async function POST(request: Request) {
     const failure = chatFailure({ own: !!own, status, canConnect: secretFromEnv() !== null });
     return NextResponse.json({ error: failure.error, ...(failure.setup ? { setup: failure.setup } : {}), ...(taken?.ok ? { left: taken.left + 1 } : left) }, { status: 503, headers: NO_STORE });
   }
+}
+
+/** Runs `f` the first time it is called and gives every later call the same answer (a failure is not kept, so a later call tries again). */
+function once<T>(f: () => Promise<T>): () => Promise<T> {
+  let p: Promise<T> | null = null;
+  return () => (p ??= f().catch((e: unknown) => {
+    p = null;
+    throw e;
+  }));
 }
