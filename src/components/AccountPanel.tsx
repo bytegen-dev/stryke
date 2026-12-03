@@ -140,7 +140,8 @@ export function AccountPanel() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <section data-band-area aria-label="Your account" className="cut-card relative flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.band-clip)]:relative">
+      <section data-band-area aria-label="Your account" className="cut-card relative [--fill:var(--secondary)]! flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.band-clip)]:relative">
+        {/* The card is filled like the other cards on the screen (bg-secondary), not with the darker card colour, so it matches them on every theme. */}
         {/* Replay's dotted background with its light: a band sweeps across, and while a mouse is over the card a pool of light follows it. Clipped to the card's cut corners. */}
         <span aria-hidden className="band-clip pointer-events-none absolute inset-0 overflow-hidden [clip-path:polygon(0_0,calc(100%-18px)_0,100%_18px,100%_100%,18px_100%,0_calc(100%-18px))]">
           <BandDots className="pointer-events-none absolute" />
