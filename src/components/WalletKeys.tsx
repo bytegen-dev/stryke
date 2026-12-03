@@ -1,16 +1,18 @@
 "use client";
 
-import { usePrivy } from "@privy-io/react-auth";
+import { useCreateWallet as useCreateEvmWallet, useExportWallet as useExportEvmWallet, usePrivy } from "@privy-io/react-auth";
 import { useCreateWallet, useExportWallet, useImportWallet } from "@privy-io/react-auth/solana";
 import { Download, KeyRound, Plus, ShieldCheck, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Pill, Section } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
+import { ChainIcon } from "@/components/kit/ChainIcon";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { Input } from "@/components/ui/input";
 import { shortMint } from "@/lib/format.ts";
+import { cn } from "@/lib/utils";
 import { rememberOwnWallet } from "@/lib/ownWallets.ts";
 import { nextConnectedName, REPLAY_WALLET_NAME } from "@/lib/watch/name.ts";
 import { markKeySaved, markKeyUnsaved, useUnsavedKeys } from "@/lib/unsavedKeys.ts";
@@ -32,11 +34,15 @@ export function WalletKeys() {
   const { exportWallet } = useExportWallet();
   const { importWallet } = useImportWallet();
   const { createWallet } = useCreateWallet();
+  const { createWallet: createEvmWallet } = useCreateEvmWallet();
+  const { exportWallet: exportEvmWallet } = useExportEvmWallet();
+  /** Which kind of wallet the new-wallet dialog makes: Solana, or EVM (one address for Ethereum, Base, BNB Chain, Arbitrum and the rest). */
+  const [kind, setKind] = useState<"solana" | "evm">("solana");
   const { user } = usePrivy();
   const unsaved = useUnsavedKeys();
   const [creating, setCreating] = useState(false);
   /** The wallet whose key is being saved, in the backup dialog. */
-  const [backup, setBackup] = useState<string | null>(null);
+  const [backup, setBackup] = useState<{ address: string; evm: boolean } | null>(null);
   const [shown, setShown] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   /** What each wallet is called on the Wallets screen, once read. */
@@ -61,22 +67,25 @@ export function WalletKeys() {
     void readNames();
   }, []);
 
+  // The login's EVM wallets that Privy keeps. They are watched by address on EVM chains; Replay does not sign with them.
+  const evm = (user?.linkedAccounts ?? []).filter((a) => a.type === "wallet" && a.chainType === "ethereum" && (a.walletClientType === "privy" || a.walletClientType === "privy-v2")).map((a) => (a as { address: string }).address);
   const importedSet = new Set((user?.linkedAccounts ?? []).filter((a) => a.type === "wallet" && (a as { imported?: boolean }).imported).map((a) => (a as { address: string }).address));
   const wallets = [...(replayAddress ? [replayAddress] : []), ...otherSigners.map((s) => s.address)].map((address) => {
     const imported = importedSet.has(address);
-    return { address, imported, name: names[address] ?? (address === replayAddress ? REPLAY_WALLET_NAME : imported ? "Imported wallet" : "New wallet"), unsaved: unsaved.includes(address) };
-  });
+    return { address, evm: false, imported, name: names[address] ?? (address === replayAddress ? REPLAY_WALLET_NAME : imported ? "Imported wallet" : "New wallet"), unsaved: unsaved.includes(address) };
+  }).concat(evm.map((address) => ({ address, evm: true, imported: false, name: names[address] ?? "EVM wallet", unsaved: unsaved.includes(address) })));
 
-  function openBackup(address: string) {
+  function openBackup(address: string, evm: boolean) {
     setShown(false);
     setConfirmed(false);
-    setBackup(address);
+    setError(null);
+    setBackup({ address, evm });
   }
 
   async function showKey() {
     if (!backup) return;
     try {
-      await exportWallet({ address: backup });
+      await (backup.evm ? exportEvmWallet : exportWallet)({ address: backup.address });
       setShown(true);
     } catch (e) {
       if (closed(e)) setShown(true);
@@ -87,9 +96,11 @@ export function WalletKeys() {
   async function create() {
     setBusy(true);
     setError(null);
+    const isEvm = kind === "evm";
     let address: string;
     try {
-      address = (await createWallet({ createAdditional: true })).wallet.address;
+      // Privy makes the first EVM wallet plainly and any after it as additional ones; Solana always has the Replay wallet first.
+      address = isEvm ? (await createEvmWallet(evm.length ? { createAdditional: true } : undefined)).address : (await createWallet({ createAdditional: true })).wallet.address;
     } catch (e) {
       setBusy(false);
       if (!closed(e)) setError("A new wallet couldn't be made. Try again in a moment.");
@@ -97,17 +108,18 @@ export function WalletKeys() {
     }
     markKeyUnsaved(address);
     rememberOwnWallet(address);
-    await watch(address);
+    if (isEvm) await watchEvm(address);
+    else await watch(address);
     void readNames();
     setBusy(false);
     setCreating(false);
-    openBackup(address);
+    openBackup(address, isEvm);
   }
 
-  async function exportKey(address: string) {
+  async function exportKey(address: string, evm: boolean) {
     setNotice(null);
     try {
-      await exportWallet({ address });
+      await (evm ? exportEvmWallet : exportWallet)({ address });
     } catch (e) {
       if (!closed(e)) setNotice("Privy couldn't open your key. Try again in a moment.");
     }
@@ -135,6 +147,18 @@ export function WalletKeys() {
     setBusy(false);
     setImporting(false);
     setNotice(watched ? "Wallet imported. It is on your Wallets screen and can sign trades." : "Wallet imported, but it isn't watched yet. Add it from the Wallets screen.");
+  }
+
+  /** Watches a new EVM wallet on Ethereum by its address, named "My wallet" after the others. Replay only reads it, so nothing is signed. */
+  async function watchEvm(address: string): Promise<boolean> {
+    try {
+      const list = (await (await fetch("/api/watch", { cache: "no-store" })).json().catch(() => null)) as { watches?: { name?: string; wallet: string }[] } | null;
+      const watches = list?.watches ?? [];
+      const res = await fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: address, chain: "ethereum", name: nextConnectedName(watches.map((w) => w.name ?? "")) }) });
+      return res.ok;
+    } catch {
+      return false;
+    }
   }
 
   /** Watches a wallet just made or imported, as one you connect is: it signs the watch message, and is named "My wallet" after the others. True when it is watched. */
@@ -184,6 +208,7 @@ export function WalletKeys() {
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold">
                   <span className="truncate">{w.name}</span>
+                  {w.evm && <Pill tone="muted"><ChainIcon chain="ethereum" className="size-3" /> EVM</Pill>}
                   {w.imported && <Pill tone="muted">Imported</Pill>}
                   {w.unsaved && <Pill tone="warn">Key not saved</Pill>}
                 </span>
@@ -191,11 +216,11 @@ export function WalletKeys() {
               </div>
             </div>
             {w.unsaved ? (
-              <button type="button" onClick={() => openBackup(w.address)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
+              <button type="button" onClick={() => openBackup(w.address, w.evm)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
                 <ShieldCheck className="size-4" aria-hidden /> Save key
               </button>
             ) : (
-              <button type="button" onClick={() => void exportKey(w.address)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
+              <button type="button" onClick={() => void exportKey(w.address, w.evm)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
                 <Upload className="size-4" aria-hidden /> Export key
               </button>
             )}
@@ -203,12 +228,23 @@ export function WalletKeys() {
         ))}
       </ul>
       <p className="border-t border-border/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-        {notice ?? "Export shows a wallet's private key in Privy's own window, so you can use the wallet in Phantom or Solflare. Anyone with the key controls the wallet: keep it to yourself."}
+        {notice ?? "Export shows a wallet's private key in Privy's own window, so you can use the wallet in Phantom, Solflare or MetaMask. Anyone with the key controls the wallet: keep it to yourself."}
       </p>
 
       <Modal open={creating} onClose={() => !busy && setCreating(false)} title="Make a new wallet" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">A new Solana wallet on your account, kept by Privy like your Replay wallet. It is added to your Wallets screen and can sign trades.</p>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Kind of wallet">
+            {(["solana", "evm"] as const).map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={kind === k} disabled={busy} onClick={() => setKind(k)} className={cn("inline-flex h-10 items-center justify-center gap-2 border text-sm font-bold transition-colors", kind === k ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
+                <ChainIcon chain={k === "solana" ? "solana" : "ethereum"} className="size-4" /> {k === "solana" ? "Solana" : "EVM"}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {kind === "solana"
+              ? "A new Solana wallet on your account, kept by Privy like your Replay wallet. It is added to your Wallets screen and can sign trades."
+              : "A new EVM wallet on your account, kept by Privy. One address works on Ethereum, Base, BNB Chain and Arbitrum. It is added to your Wallets screen on Ethereum."}
+          </p>
           <p className="text-sm leading-relaxed text-muted-foreground">Next you save its private key. It is the only way to use the wallet outside Replay.</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
@@ -224,9 +260,9 @@ export function WalletKeys() {
         <div className="flex flex-col gap-4">
           {backup && (
             <div className="flex items-center gap-3 border border-border bg-secondary px-3 py-2.5">
-              <WalletAvatar address={backup} size={28} />
-              <span className="text-sm font-bold">{names[backup] ?? "New wallet"}</span>
-              <span className="text-xs text-muted-foreground">{shortMint(backup)}</span>
+              <WalletAvatar address={backup.address} size={28} />
+              <span className="text-sm font-bold">{names[backup.address] ?? (backup.evm ? "EVM wallet" : "New wallet")}</span>
+              <span className="text-xs text-muted-foreground">{shortMint(backup.address)}</span>
             </div>
           )}
           <p className="text-sm leading-relaxed text-muted-foreground">The private key is the only way to use this wallet outside Replay, or to reach its funds if you lose your login. Copy it into a password manager or write it down, and never share it.</p>
@@ -244,7 +280,7 @@ export function WalletKeys() {
               type="button"
               disabled={!confirmed}
               onClick={() => {
-                if (backup) markKeySaved(backup);
+                if (backup) markKeySaved(backup.address);
                 setBackup(null);
               }}
               className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60"
