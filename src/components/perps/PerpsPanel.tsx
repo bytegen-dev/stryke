@@ -136,24 +136,24 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
     ) : (
       <ul className="px-4">
         {account.positions.map((p) => (
-          <li key={p.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0">
+          <li key={p.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b sm:gap-x-10 border-border/60 py-3.5 last:border-b-0">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <MarketIcon market={p.market} symbol={p.symbol} size={28} />
               <strong>{p.symbol}</strong>
               <SidePill side={p.side} leverage={p.leverage} />
             </span>
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-col items-end gap-1 sm:row-span-2">
               {p.unrealizedPnl === null ? <span className="text-muted-foreground">n/a</span> : <Signed amount={p.unrealizedPnl} />}
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 Margin {fmt(p.marginIn, "USD")} <PctPill pct={p.roePct} />
               </span>
             </div>
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-2 sm:row-span-2">
               {rowMenu(p)}
               <ShareButton disabled={p.unrealizedPnl === null} onClick={() => setCard(perpCard(p, p.unrealizedPnl, null, settings.hideBalances))} />
             </span>
-            {/* The details run the whole width of the row, under the name and the result, on one line: pointing at it slides it along. */}
-            <Marquee onHover className="col-span-3 text-xs leading-relaxed text-muted-foreground">
+            {/* The details on one line, under the name: the whole width of the row on a phone, beside the result on wider screens. Pointing at it slides it along. */}
+            <Marquee onHover className="col-span-3 min-w-0 text-xs sm:col-span-1 leading-relaxed text-muted-foreground">
               {fmtSize(p.size)} {p.symbol} · Entry {fmtPrice(p.entryPx)} · Now {fmtPrice(p.markPx)} · <span className="text-destructive">Liq {p.liquidationPx === null ? "none" : fmtPrice(p.liquidationPx)}</span>
               {p.stopPx !== null && ` · SL ${fmtPrice(p.stopPx)}`}
               {p.trims.map((t) => ` · TP ${fmtPrice(t.px)} (${Math.round(t.fraction * 100)}%)`).join("")} · opened {ago(p.openedAt, now)}
@@ -169,21 +169,21 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
     ) : (
       <ul className="px-4">
         {account.history.map((t) => (
-          <li key={t.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0">
+          <li key={t.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b sm:gap-x-10 border-border/60 py-3.5 last:border-b-0">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <MarketIcon market={t.market} symbol={t.symbol} size={28} />
               <strong>{t.symbol}</strong>
               <SidePill side={t.side} leverage={t.leverage} />
               <Pill tone={t.reason === "liquidated" ? "bad" : "muted"}>{REASON[t.reason]}</Pill>
             </span>
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-col items-end gap-1 sm:row-span-2">
               <Signed amount={t.pnl} />
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 Margin {fmt(t.marginIn, "USD")} <PctPill pct={t.marginIn > 0 ? (t.pnl / t.marginIn) * 100 : null} />
               </span>
             </div>
-            <ShareButton disabled={!(t.marginIn > 0)} onClick={() => setCard(perpCard(t, t.pnl, t.closedAt, settings.hideBalances))} />
-            <Marquee onHover className="col-span-3 text-xs leading-relaxed text-muted-foreground">
+            <ShareButton className="sm:row-span-2" disabled={!(t.marginIn > 0)} onClick={() => setCard(perpCard(t, t.pnl, t.closedAt, settings.hideBalances))} />
+            <Marquee onHover className="col-span-3 min-w-0 text-xs sm:col-span-1 leading-relaxed text-muted-foreground">
               {fmtSize(t.size)} {t.symbol} · {fmtPrice(t.entryPx)} to {fmtPrice(t.exitPx)} · held {heldFor(t.openedAt, t.closedAt, now)} · closed {ago(t.closedAt, now)}
             </Marquee>
           </li>
