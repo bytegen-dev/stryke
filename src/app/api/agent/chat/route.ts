@@ -23,7 +23,7 @@ const NO_STORE = { "cache-control": "no-store" };
 export async function POST(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
-  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown } | null;
   const history = cleanHistory(body?.messages);
   if (!history) return NextResponse.json({ error: "Write a message first." }, { status: 400, headers: NO_STORE });
 
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
 
   try {
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
-    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, project: tokenProject, paper: () => paperSnapshots([account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]) }, who.displayName);
+    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, project: tokenProject, paper: () => paperSnapshots([account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]) }, body?.shareName === true ? who.displayName : "");
     // The exchange is kept, so the conversation is still there after a reload. (A failed one is not: nothing was answered.)
     const said = lastUserTurn(body?.messages);
     if (said) {
