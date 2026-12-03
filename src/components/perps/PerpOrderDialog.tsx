@@ -5,11 +5,11 @@ import { useMemo, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { Slider } from "@/components/kit/Slider";
 import { MarkLoader } from "@/components/MarkLoader";
+import { ExitFields, UnitInput, useExits } from "@/components/perps/ExitFields";
 import { MarketPicker } from "@/components/perps/MarketPicker";
 import { useMoney } from "@/components/SettingsProvider";
-import { Input } from "@/components/ui/input";
 import { fillPrice, type PerpMarket } from "@/lib/perps/markets.ts";
-import { liquidationPx, maintenanceRateFor, MIN_NOTIONAL, pxForReturn, TAKER_FEE, type Side } from "@/lib/perps/paper.ts";
+import { liquidationPx, maintenanceRateFor, MIN_NOTIONAL, TAKER_FEE, type Side } from "@/lib/perps/paper.ts";
 import type { PerpAction } from "@/lib/server/paperPerps.ts";
 import { fmtPrice } from "@/lib/tokens/format.ts";
 import { cn } from "@/lib/utils";
@@ -25,19 +25,11 @@ const roundDown = (n: number, decimals: number) => Math.floor(n * 10 ** decimals
 /** A size without trailing zeros: 2.9, 0.015. */
 export const fmtSize = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 6 });
 
-/** A number with its unit after it, joined into one box: the field, then the unit. */
-export function UnitInput({ value, onChange, unit, label, placeholder = "0", small = false }: { value: string; onChange: (v: string) => void; unit: string; label: string; placeholder?: string; /** A short field inside a sentence: a narrower unit box, so the number has the room. */ small?: boolean }) {
-  return (
-    <div className="flex h-11">
-      <Input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
-      <span className={cn("grid place-items-center border border-l-0 border-input bg-background/60 text-xs font-bold text-muted-foreground", small ? "min-w-9 px-2" : "min-w-16 px-3")}>{unit}</span>
-    </div>
-  );
-}
+export { UnitInput } from "@/components/perps/ExitFields";
 
 /**
- * Opening a paper perps position: the market, long or short, how much paper USDC to put in and with what leverage, and, if wanted, a stop and a take-profit. The stop and
- * the take-profit are written as a percent of the money put in (at 4x, a 10% loss is a 2.5% move), and shown as the price each one is at. The figures are worked out here
+ * Opening a paper perps position: the market, long or short, how much paper USDC to put in and with what leverage, and, if wanted, a stop and a take-profit, each typed
+ * as a price, a percent of the money put in (at 4x, a 10% loss is a 2.5% move) or dollars. The figures are worked out here
  * from the market's price for a preview; the order itself is priced and checked on the server.
  */
 export function PerpOrderDialog({ open, onClose, markets, balance, act, initial }: { open: boolean; onClose: () => void; markets: PerpMarket[]; balance: number; act: (a: PerpAction) => Promise<string | null>; /** A market to start with. */ initial?: PerpMarket | null }) {
@@ -48,9 +40,6 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial 
   /** A share of the balance chosen with the 10% to Max buttons: the amount then follows the leverage, so the fee always fits. Null once an amount is typed. */
   const [share, setShare] = useState<number | null>(null);
   const [leverage, setLeverage] = useState(() => Math.min(5, initial?.maxLeverage ?? 5));
-  const [stopPct, setStopPct] = useState("");
-  const [takePct, setTakePct] = useState("");
-  const [takeShare, setTakeShare] = useState("100");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,45 +60,26 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial 
     const used = notional / lev;
     const fee = notional * TAKER_FEE;
     const liq = size > 0 ? liquidationPx({ side, size, entryPx: px, margin: used, maintenanceRate: maintenanceRateFor(m.maxLeverage) }) : null;
-    // The most a stop can be, in percent of the money put in: where liquidation would come first.
-    const maxStop = liq === null ? 100 : (Math.abs(px - liq) / px) * lev * 100;
-    const stop = num(stopPct);
-    const stopPx = stop && stop > 0 ? pxForReturn(px, side, lev, -stop) : null;
-    const take = num(takePct);
-    const takePx = take && take > 0 ? pxForReturn(px, side, lev, take) : null;
-    const share = num(takeShare);
-    return {
-      px,
-      size,
-      notional,
-      used,
-      fee,
-      liq,
-      maxStop,
-      stopPx,
-      takePx,
-      tooSmall: notional < MIN_NOTIONAL,
-      tooMuch: used + fee > balance + 1e-9,
-      badStop: Number.isNaN(stop) || (stop !== null && (stop <= 0 || stop >= maxStop)),
-      badTake: Number.isNaN(take) || (take !== null && take <= 0) || (take !== null && (share === null || Number.isNaN(share) || share <= 0 || share > 100)) || (takePx !== null && takePx <= 0),
-    };
-  }, [m, margin, side, lev, stopPct, takePct, takeShare, balance]);
+    return { px, size, notional, used, fee, liq, tooSmall: notional < MIN_NOTIONAL, tooMuch: used + fee > balance + 1e-9 };
+  }, [m, margin, side, lev, balance]);
+  // The stop and take-profit, measured from the estimated entry: typed as a price, a percent of the amount, or dollars.
+  const basis = useMemo(() => (plan ? { entryPx: plan.px, side, leverage: lev, size: plan.size, liqPx: plan.liq } : null), [plan, side, lev]);
+  const exits = useExits(basis);
 
-  const ok = Boolean(m && plan && !plan.tooSmall && !plan.tooMuch && !plan.badStop && !plan.badTake && !busy);
+  const ok = Boolean(m && plan && !plan.tooSmall && !plan.tooMuch && !exits.bad && !busy);
 
   const submit = async () => {
     if (!m || !plan) return;
     setBusy(true);
     setError(null);
-    const share = (num(takeShare) ?? 100) / 100;
     const err = await act({
       action: "open",
       market: m.name,
       side,
       margin: num(margin) ?? 0,
       leverage: lev,
-      stopPx: plan.stopPx,
-      trims: plan.takePx ? [{ px: plan.takePx, fraction: share }] : null,
+      stopPx: exits.stopPx,
+      trims: exits.takePx ? [{ px: exits.takePx, fraction: exits.share }] : null,
     });
     setBusy(false);
     if (err) setError(err);
@@ -179,31 +149,8 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial 
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-bold">Stop loss</span>
-            <UnitInput value={stopPct} onChange={setStopPct} unit="%" label="Stop loss, percent" placeholder="None" />
-            <span className={cn("text-xs", plan?.badStop ? "font-bold text-destructive" : "text-muted-foreground")}>
-              {plan?.badStop ? `Keep it under ${Math.floor(plan.maxStop)}%, or liquidation comes first.` : plan?.stopPx ? `Stops at ${fmtPrice(plan.stopPx)}` : "Optional"}
-            </span>
-          </label>
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-bold">Take profit</span>
-            <UnitInput value={takePct} onChange={setTakePct} unit="%" label="Take profit, percent" placeholder="None" />
-            {takePct.trim() !== "" && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                Sell
-                <div className="w-28">
-                  <UnitInput small value={takeShare} onChange={setTakeShare} unit="%" label="Share to sell at the take-profit" />
-                </div>
-              </div>
-            )}
-            <span className={cn("text-xs", plan?.badTake ? "font-bold text-destructive" : "text-muted-foreground")}>
-              {plan?.badTake ? "Enter a gain above 0% and a sell share from 1% to 100%." : plan?.takePx ? `Takes profit at ${fmtPrice(plan.takePx)}` : "Optional"}
-            </span>
-          </div>
-        </div>
-        <p className="-mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> <span>Percent of your amount: at {lev}x, a 10% loss is a {(10 / lev).toLocaleString("en-US", { maximumFractionDigits: 2 })}% price move.</span></p>
+        <ExitFields {...exits.fields} />
+        <p className="-mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> <span>At {lev}x, 10% is a {(10 / lev).toLocaleString("en-US", { maximumFractionDigits: 2 })}% price move.</span></p>
 
         {plan?.tooSmall && <p role="alert" className="text-xs font-bold text-destructive">Minimum position size is ${MIN_NOTIONAL}.</p>}
         {plan?.tooMuch && !plan.tooSmall && <p role="alert" className="text-xs font-bold text-destructive">Not enough balance, including the fee.</p>}

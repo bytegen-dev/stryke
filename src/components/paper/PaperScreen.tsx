@@ -1,14 +1,14 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Tabs } from "@/components/kit/Tabs";
+import { PaperGuide } from "@/components/paper/PaperGuide";
 import { PaperPanel } from "@/components/paper/PaperPanel";
 import { PaperSearchButton } from "@/components/paper/PaperSearchButton";
 import { PerpsPanel } from "@/components/perps/PerpsPanel";
 import { PageHeader } from "@/components/shell/PageHeader";
-import { DOC_PAGES } from "@/lib/links.ts";
 
 type Tab = "spot" | "perps";
 
@@ -21,8 +21,10 @@ export function PaperScreen() {
   const router = useRouter();
   const path = usePathname();
   const tab: Tab = params.get("tab") === "perps" ? "perps" : "spot";
-  /** The order dialog on the Perps tab, opened from the button at the top. */
-  const [ordering, setOrdering] = useState(false);
+  /** The market search on the Perps tab, opened from the search button at the top. */
+  const [searching, setSearching] = useState(false);
+  /** The guide to paper trading: opens by itself the first time, and from "How it works". */
+  const [guiding, setGuiding] = useState(false);
   const choose = (next: Tab) => router.replace(next === "spot" ? path : `${path}?tab=perps`, { scroll: false });
   return (
     <div className="flex flex-col gap-8">
@@ -30,17 +32,19 @@ export function PaperScreen() {
           tab === "spot" ? (
             <PaperSearchButton />
           ) : (
-            <button type="button" onClick={() => setOrdering(true)} className="cut-btn cut-btn-solid inline-flex h-11 shrink-0 items-center gap-2 px-6 text-sm font-bold">
-              <Plus className="size-4" aria-hidden /> Open a position
+            // The same search box as on Spot (PaperSearchButton): choosing a market opens the order for it.
+            <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-hover inline-flex h-11 max-w-full shrink-0 items-center gap-2 px-4 text-sm font-normal text-muted-foreground transition-colors [--cut:11px] hover:text-foreground">
+              <Search className="size-4 transition-colors group-hover:text-primary" aria-hidden /> Search for a market or commodity
             </button>
           )
-        } learnMore={DOC_PAGES.paper}>
+        } guide={() => setGuiding(true)}>
         {tab === "spot" ? "Practice buying and selling with paper SOL,\nat the market's real prices." : "Trade perps with paper money,\nat Hyperliquid's real prices."}
       </PageHeader>
       <div className="flex flex-col gap-6">
         <Tabs<Tab> label="Spot or perps" value={tab} onChange={choose} tabs={[{ id: "spot", label: "Spot" }, { id: "perps", label: "Perps" }]} />
-        {tab === "spot" ? <PaperPanel /> : <PerpsPanel ordering={ordering} setOrdering={setOrdering} />}
+        {tab === "spot" ? <PaperPanel /> : <PerpsPanel searching={searching} setSearching={setSearching} />}
       </div>
+      <PaperGuide open={guiding} setOpen={setGuiding} />
     </div>
   );
 }

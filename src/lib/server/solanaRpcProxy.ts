@@ -3,6 +3,7 @@ import { isAddressFor } from "../chain/chains.ts";
 import { hitRateLimit } from "../rateLimit.ts";
 import { isPaperTransaction } from "./paperTx.ts";
 import { accountFor } from "./auth.ts";
+import { solanaEndpoint, solanaRpcRaw, type SolanaCluster } from "../chain/solanaRpc.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
 const METHODS = new Set(["getAccountInfo", "getBalance", "getLatestBlockhash", "getTokenAccountsByOwner", "sendTransaction", "getSignaturesForAddress", "getTransaction"]);
@@ -17,18 +18,9 @@ interface RpcRequest {
   params?: unknown[];
 }
 
-/**
- * Where a cluster's RPC is: PAPER_RPC_URL points the paper trading (devnet) one at another chain, such as a local validator for trying the whole thing before it is
- * deployed; otherwise Helius when there is a key, and the public endpoint when not.
- */
-export function rpcEndpoint(cluster: SolanaCluster): string {
-  const apiKey = process.env.HELIUS_API_KEY;
-  const override = cluster === "devnet" ? process.env.PAPER_RPC_URL : undefined;
-  return override || (apiKey ? `https://${cluster}.helius-rpc.com/?api-key=${encodeURIComponent(apiKey)}` : `https://api.${cluster === "devnet" ? "devnet" : "mainnet-beta"}.solana.com`);
-}
-
-/** Which network a proxied request goes to. Paper trading runs on devnet only; everything else is mainnet. */
-export type SolanaCluster = "mainnet" | "devnet";
+/** Where a cluster's RPC is: see solanaRpc.ts (Alchemy first, never Helius for paper trading). Kept under this name for the callers that take one address. */
+export const rpcEndpoint = solanaEndpoint;
+export type { SolanaCluster };
 
 /** Authenticated, method-limited Solana RPC proxy; provider credentials stay on the server. */
 export async function proxySolanaRpc(request: Request, cluster: SolanaCluster = "mainnet") {
@@ -63,24 +55,16 @@ export async function proxySolanaRpc(request: Request, cluster: SolanaCluster = 
     return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32600, message: "Unsupported Solana RPC request." } }, { status: 400, headers: NO_STORE });
   }
 
-  const endpoint = rpcEndpoint(cluster);
-  try {
-    const upstream = await fetch(endpoint, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: raw,
-      cache: "no-store",
-    });
-    if (!upstream.ok) {
-      return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32000, message: "The Solana RPC provider is unavailable." } }, { status: 502, headers: NO_STORE });
-    }
-    return new Response(await upstream.text(), {
-      status: 200,
-      headers: { ...NO_STORE, "content-type": "application/json" },
-    });
-  } catch {
-    return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32000, message: "The Solana RPC provider is unavailable." } }, { status: 502, headers: NO_STORE });
+  // Each place in turn (solanaRpc.ts), so one that is busy or out of credits does not stop the page. When all of them are busy, that is what the page is told.
+  const upstream = await solanaRpcRaw(cluster, raw, 15_000);
+  if (!upstream.ok) {
+    const busy = upstream.status === 429;
+    return NextResponse.json(
+      { jsonrpc: "2.0", id: body.id ?? null, error: { code: busy ? -32005 : -32000, message: busy ? "The Solana network is busy. Try again in a moment." : "The Solana network couldn't be reached." } },
+      { status: busy ? 429 : 502, headers: NO_STORE },
+    );
   }
+  return new Response(upstream.text, { status: 200, headers: { ...NO_STORE, "content-type": "application/json" } });
 }
 
 /** A base58 transaction signature (64 bytes: 86 to 88 characters). */

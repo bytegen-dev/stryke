@@ -70,6 +70,8 @@ export async function POST(request: Request) {
     const signature = await sendClaim(proof.wallet);
     return NextResponse.json({ signature, sol: SOL }, { headers: NO_STORE });
   } catch (e) {
+    // The person sees a plain message; the operator needs the real reason (a fee payer that can't pay, say) in the server log.
+    console.error("paper claim failed:", e instanceof Error ? (e.cause ?? e.message) : e);
     const text = e instanceof Error && /taking too long|couldn't be sent/.test(e.message) ? e.message : "The test SOL couldn't be sent. Try again in a moment, or use the public faucet.";
     return NextResponse.json({ error: text }, { status: 502, headers: NO_STORE });
   }

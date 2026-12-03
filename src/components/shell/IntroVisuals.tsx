@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, Eye, ListChecks, type LucideIcon, Radar, ShieldAlert, Smartphone, TrendingDown, Wallet } from "lucide-react";
+import { BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, Layers, LineChart, ListChecks, type LucideIcon, PenLine, Radar, Search, ShieldAlert, Smartphone, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { cn } from "@/lib/utils";
@@ -115,12 +115,84 @@ export function AlertsVisual() {
   );
 }
 
-/** The welcome: the mark turns in, then the words follow one after the other. */
-export function Welcome({ title, text }: { title: string; text: string }) {
+/** Paper trading, step 1: one paper account, money for each kind of trading. */
+export function PaperMoneyVisual() {
+  const p = usePhase([200, 650]);
+  return (
+    <Stage>
+      <div className="w-full max-w-[300px]">
+        <div className="mx-auto w-full max-w-[210px]">
+          <Node icon={FlaskConical} label="Your paper account" visible={p >= 1} highlighted />
+        </div>
+        <Fork visible={p >= 2} />
+        <div className="-mt-px grid grid-cols-2 gap-3">
+          <Branch icon={Coins} label="100 paper SOL for spot" visible={p >= 2} />
+          <Branch icon={DollarSign} label="$10,000 paper USDC for perps" visible={p >= 2} />
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+/** Paper trading, step 2: a spot trade, from choosing a token to a tracked position. */
+export function PaperSpotVisual() {
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Search} label="Pick a token" visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={PenLine} label="Your wallet signs the trade" visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={LineChart} label="It is tracked at the real price" visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Paper trading, step 3: leverage turns a small amount into a bigger position. */
+export function PaperLeverageVisual() {
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Wallet} label="You put in $100" visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={Gauge} label="At 10x leverage" visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Layers} label="You trade a $1,000 position" visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Paper trading, step 4: a stop and a take profit, each closing part or all of a position. */
+export function PaperExitsVisual() {
+  const p = usePhase([200, 650]);
+  return (
+    <Stage>
+      <div className="w-full max-w-[300px]">
+        <div className="mx-auto w-full max-w-[210px]">
+          <Node icon={Layers} label="Your open position" visible={p >= 1} highlighted />
+        </div>
+        <Fork visible={p >= 2} />
+        <div className="-mt-px grid grid-cols-2 gap-3">
+          <Branch icon={TrendingDown} label="Price hits your stop: it closes" visible={p >= 2} />
+          <Branch icon={TrendingUp} label="Price hits your take profit: part is sold" visible={p >= 2} />
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+/** The welcome: the mark (or the icon of what the intro is about) turns in, then the words follow one after the other. */
+export function Welcome({ title, text, icon: Icon }: { title: string; text: string; icon?: LucideIcon }) {
   const p = usePhase([480, 780]);
   return (
     <>
-      <BrandMark size={72} className="intro-logo size-[72px] object-contain" />
+      {Icon ? (
+        <div className="intro-logo grid size-[72px] place-items-center border border-primary/40 bg-primary/10 text-primary">
+          <Icon className="size-8" strokeWidth={1.5} aria-hidden />
+        </div>
+      ) : (
+        <BrandMark size={72} className="intro-logo size-[72px] object-contain" />
+      )}
       <h2 className={cn("mt-8 font-heading text-3xl font-medium tracking-tight", reveal(p >= 1))}>
         {title}
       </h2>

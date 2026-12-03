@@ -63,6 +63,7 @@ Look at Replay first, every time, for anything that looks or behaves like a dial
 - This is for traders, not for developers or AI agents. Before adding any card, message or control, ask what the person wants to do right now. If nothing is asked of them, show nothing: a prompt appears only while there is something to do (turn on notifications) and goes away once done.
 - Messages about how the server is set up (keys, configuration) are for the operator and do not go on a user's screen. A feature that cannot work for them says so in their words ("Notifications aren't available right now").
 - No control may wrap onto two lines or look cramped because of its container: give it room or shorten the label.
+- Text that wraps never leaves one word alone on its last line. Paragraphs wrap `pretty` and headings `balance` (set for every `p`, `li`, label and heading in `globals.css`; anything else that holds a sentence gets `text-pretty`). A link or button that ends a sentence ("Show", "Learn more", "Try again") is kept on the line with the word before it: wrap the two in `whitespace-nowrap`.
 
 ## Words
 
