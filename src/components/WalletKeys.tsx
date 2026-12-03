@@ -245,7 +245,6 @@ export function WalletKeys() {
               ? "A new Solana wallet on your account, kept by Privy like your Replay wallet. It is added to your Wallets screen and can sign trades."
               : "A new EVM wallet on your account, kept by Privy. One address works on Ethereum, Base, BNB Chain and Arbitrum. It is added to your Wallets screen on Ethereum."}
           </p>
-          <p className="text-sm leading-relaxed text-muted-foreground">Next you save its private key. It is the only way to use the wallet outside Replay.</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button type="button" onClick={() => setCreating(false)} disabled={busy} className={link}>Cancel</button>
