@@ -164,16 +164,34 @@ export function AccountPanel() {
           </div>
         </div>
         <dl className="flex flex-col divide-y divide-border/60 border-y border-border/60 text-sm">
-          {rows.map(([k, v]) => (
-            <div key={k} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-              <dt className="text-muted-foreground">{k}</dt>
-              <dd className="font-bold">{v}</dd>
-            </div>
-          ))}
+          {rows.map(([k, v], i) =>
+            // Only how they signed in (a name and an email) may wrap below its label on a phone; the rest stay on one line, a long value cut short with an ellipsis.
+            i === 0 ? (
+              <div key={k} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <dt className="text-muted-foreground">{k}</dt>
+                <dd className="font-bold">{v}</dd>
+              </div>
+            ) : (
+              <div key={k} className="flex items-center justify-between gap-4 py-3 sm:gap-6">
+                <dt className="shrink-0 text-muted-foreground">{k}</dt>
+                <dd className="flex min-w-0 justify-end font-bold">{v}</dd>
+              </div>
+            ),
+          )}
         </dl>
-        <button type="button" onClick={() => setConfirming(true)} disabled={leaving} className="cut-btn cut-btn-danger inline-flex h-11 w-fit items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
-          <LogOut className="size-4" aria-hidden /> Sign out
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <button type="button" onClick={() => setConfirming(true)} disabled={leaving} className="cut-btn cut-btn-danger inline-flex h-11 w-fit items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+            <LogOut className="size-4" aria-hidden /> Sign out
+          </button>
+          {login && privyEnabled() && (
+            <p className="ml-auto text-xs text-muted-foreground">
+              Secured by{" "}
+              <a href="https://www.privy.io" target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4 hover:text-primary">
+                Privy
+              </a>
+            </p>
+          )}
+        </div>
       </section>
       {login && privyEnabled() && <WalletKeys />}
       {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={wallet} />}
@@ -208,8 +226,8 @@ export function AccountPanel() {
 function CopyValue({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="break-all font-bold">{value}</span>
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+      <span className="min-w-0 truncate font-bold" title={value}>{value}</span>
       <button
         type="button"
         aria-label={label}
