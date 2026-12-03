@@ -1951,6 +1951,21 @@ html[data-motion="reduce"] .tex-layer {
   }
 }
 
+/* The dotted texture as a card's standing background (the account card), drawn the way Replay's dotted band is: still, with no box of its
+   own, every edge fading out, and the top right (the cut corner) fading out most, from a soft centre low on the left. A real element, since a
+   cut card uses both its pseudo-elements for its edge and fill. */
+.tex-card {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--primary) 45%, transparent) 1.1px, transparent 1.7px);
+  background-size: 14px 14px;
+  background-position: 7px 7px;
+  -webkit-mask-image: radial-gradient(110% 120% at 22% 78%, #000 10%, rgb(0 0 0 / 0.45) 45%, transparent 80%);
+  mask-image: radial-gradient(110% 120% at 22% 78%, #000 10%, rgb(0 0 0 / 0.45) 45%, transparent 80%);
+}
+
 /* A letter of a heading drawn twice as wide (see RollText's `wide`): scaled sideways from its left edge, with room made for the extra
    half so what follows does not overlap it. The room is one letter's width, about half an em for an e. */
 .wide-letter {
