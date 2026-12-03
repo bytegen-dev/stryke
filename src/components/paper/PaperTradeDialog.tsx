@@ -3,6 +3,7 @@
 import { ArrowDownUp, Check, Copy, ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
+import { Slider } from "@/components/kit/Slider";
 import { MarkLoader } from "@/components/MarkLoader";
 import { fmtAmount } from "@/components/TradeDialog";
 import { TokenLogo } from "@/components/TokenLogo";
@@ -298,6 +299,19 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
                   <span className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground">{side === "buy" ? "SOL" : label.slice(0, 8)}</span>
                 </div>
               </label>
+              {/* How much of the holding to sell, as a share of it: the slider and the amount follow each other. */}
+              {side === "sell" && (
+                <div className="flex items-center gap-3">
+                  <Slider
+                    label={`Share of ${label} to sell`}
+                    step={1}
+                    disabled={held.raw === 0n}
+                    value={held.raw > 0n ? Math.min(100, Number(((wholeToRaw(amount, held.decimals) ?? 0n) * 100n) / held.raw)) : 0}
+                    onChange={(p) => setAmount(p === 0 ? "" : rawToText(p === 100 ? held.raw : (held.raw * BigInt(p)) / 100n, held.decimals))}
+                  />
+                  <span className="w-11 shrink-0 text-right text-xs font-bold tabular-nums">{held.raw > 0n ? Math.min(100, Number(((wholeToRaw(amount, held.decimals) ?? 0n) * 100n) / held.raw)) : 0}%</span>
+                </div>
+              )}
               <div className="flex flex-wrap gap-2">
                 {side === "sell"
                   ? [25, 50, 75, 100].map((p) => <button key={p} type="button" onClick={() => setAmount(rawToText((held.raw * BigInt(p)) / 100n, held.decimals))} className={chip}>{p === 100 ? "Max" : `${p}%`}</button>)
