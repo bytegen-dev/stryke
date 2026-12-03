@@ -129,7 +129,7 @@ function loadLogo(src: string | null): Promise<HTMLImageElement | null> {
 export const tokenImageSrc = (src: string | null): string | null => (src && /^https?:\/\//i.test(src) ? `/api/img?u=${encodeURIComponent(src)}` : src);
 
 /** The card's own colours: it looks the same whatever theme the person uses, so a shared picture is always the same. */
-const INK = { bg: "#03090b", edge: "#25414a", text: "#f3f8f8", muted: "#8ea4ad", gain: "#39d6a3", loss: "#fa0025" };
+const INK = { bg: "#03090b", edge: "#25414a", text: "#f3f8f8", muted: "#8ea4ad", gain: "#12e26d", loss: "#fa0025" };
 
 /** What the person can change about how the card looks. */
 export interface PnlCardOptions {
