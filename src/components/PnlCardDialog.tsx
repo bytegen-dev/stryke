@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 /** A stored colour, if it is one. */
 const hex = (v: unknown): string | null => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
 /** The card's red for a loss, the same as the dark themes'. */
+const GAIN = "#12e26d";
 const LOSS = "#fa0025";
 
 /** A colour as one joined box: its swatch (which opens the colour picker) and its code, then a reset back to the default when it has been changed. */
@@ -160,7 +161,7 @@ function CardBody({ card }: { card: PnlCardData }) {
   const [currency, setCurrency] = useState(settings.currency);
   /** Gains on the card are drawn in the app's accent, as it looks on the dark themes (the card is always dark), unless the card has its own. */
   const appAccent = settings.accent === "custom" ? settings.customAccent : (ACCENTS.find((a) => a.id === settings.accent)?.swatch ?? ACCENTS[0].swatch);
-  const gain = gainColor ?? appAccent;
+  const gain = gainColor ?? GAIN;
   const loss = lossColor ?? LOSS;
   /** The result's colour, which the accent takes while it is on Auto. */
   const resultColor = card && card.pct < 0 ? loss : gain;
@@ -396,7 +397,7 @@ function CardBody({ card }: { card: PnlCardData }) {
             <Group title="Colors" />
             <div className="flex items-center justify-between gap-3 px-4 py-2">
               <span className="text-sm">Gain</span>
-              <div className="w-36"><ColorField label="Gain color" value={gain} changed={gainColor !== null} onChange={(c) => choose({ gainColor: c === appAccent ? null : c })} onReset={() => choose({ gainColor: null })} /></div>
+              <div className="w-36"><ColorField label="Gain color" value={gain} changed={gainColor !== null} onChange={(c) => choose({ gainColor: c === GAIN ? null : c })} onReset={() => choose({ gainColor: null })} /></div>
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-2">
               <span className="text-sm">Loss</span>
