@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download, ImagePlus, Info, Pause, Play, RotateCcw, Settings, Upload, X } from "lucide-react";
+import { Check, CircleHelp, Copy, Download, ImagePlus, Pause, Play, RotateCcw, Settings, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { Hint } from "@/components/Hint";
@@ -27,13 +27,13 @@ const hex = (v: unknown): string | null => (typeof v === "string" && /^#[0-9a-f]
 const LOSS = "#fb7185";
 
 /** A colour as one joined box: its swatch (which opens the colour picker) and its code, then a reset back to the default when it has been changed. */
-function ColorField({ label, value, changed, onChange, onReset }: { label: string; value: string; changed: boolean; onChange: (hex: string) => void; onReset: () => void }) {
+function ColorField({ label, value, changed, onChange, onReset, disabled = false }: { label: string; value: string; changed: boolean; onChange: (hex: string) => void; onReset: () => void; disabled?: boolean }) {
   return (
-    <div className="flex h-9 border border-border">
+    <div className={cn("flex h-9 border border-border", disabled && "pointer-events-none opacity-40")} aria-disabled={disabled || undefined}>
       <label className="relative flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 transition-colors focus-within:bg-secondary hover:bg-secondary">
         <span className="size-5 shrink-0 ring-1 ring-inset ring-foreground/25" style={{ backgroundColor: value }} />
         <span className="font-mono text-xs uppercase">{value.slice(1)}</span>
-        <input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value.toLowerCase())} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+        <input type="color" aria-label={label} disabled={disabled} value={value} onChange={(e) => onChange(e.target.value.toLowerCase())} className="absolute inset-0 size-full cursor-pointer opacity-0" />
       </label>
       <button type="button" onClick={onReset} disabled={!changed} aria-label={`Reset ${label.toLowerCase()}`} title={changed ? "Back to the default" : "The default"} className="grid w-9 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-30">
         <RotateCcw className="size-3.5" aria-hidden />
@@ -69,6 +69,9 @@ interface Options {
   /** The card's own colours for a gain and a loss (`#rrggbb`), or null to follow the app's accent and its red. */
   gainColor: string | null;
   lossColor: string | null;
+  /** The card's accent (border, doodles, lines) follows the result when on; otherwise it is `accentColor`. */
+  accentAuto: boolean;
+  accentColor: string | null;
   /** Leave the token's picture off the card. */
   hideLogo: boolean;
   /** Leave the person's name and picture off the card. */
@@ -80,12 +83,12 @@ interface Options {
 }
 /** The look the person chose last time, kept in this browser. */
 function readOptions(): Options {
-  const none: Options = { hidePaper: false, hideValues: false, big: "percent", solid: false, gainColor: null, lossColor: null, hideLogo: false, hideUser: false, hideFrame: false, hideDoodles: false };
+  const none: Options = { hidePaper: false, hideValues: false, big: "percent", solid: false, gainColor: null, lossColor: null, accentAuto: true, accentColor: null, hideLogo: false, hideUser: false, hideFrame: false, hideDoodles: false };
   try {
     const raw = localStorage.getItem(OPTIONS_KEY);
     if (raw === "hide-paper") return { ...none, hidePaper: true }; // how it was kept before
     const v = JSON.parse(raw ?? "null") as Partial<Options> | null;
-    return { hidePaper: v?.hidePaper === true, hideValues: v?.hideValues === true, big: v?.big === "amount" ? "amount" : "percent", solid: v?.solid === true, gainColor: hex(v?.gainColor), lossColor: hex(v?.lossColor), hideLogo: v?.hideLogo === true, hideUser: v?.hideUser === true, hideFrame: v?.hideFrame === true, hideDoodles: v?.hideDoodles === true };
+    return { hidePaper: v?.hidePaper === true, hideValues: v?.hideValues === true, big: v?.big === "amount" ? "amount" : "percent", solid: v?.solid === true, gainColor: hex(v?.gainColor), lossColor: hex(v?.lossColor), accentAuto: v?.accentAuto !== false, accentColor: hex(v?.accentColor), hideLogo: v?.hideLogo === true, hideUser: v?.hideUser === true, hideFrame: v?.hideFrame === true, hideDoodles: v?.hideDoodles === true };
   } catch {
     return none;
   }
@@ -141,7 +144,7 @@ function CardBody({ card }: { card: PnlCardData }) {
   /** The doodles moving: off until the person presses play, and then Download saves a video. */
   const [playing, setPlaying] = useState(false);
   const [look, setLook] = useState<Options>(readOptions);
-  const { hidePaper, hideValues, big, solid, gainColor, lossColor, hideLogo, hideUser, hideFrame, hideDoodles } = look;
+  const { hidePaper, hideValues, big, solid, gainColor, lossColor, accentAuto, accentColor, hideLogo, hideUser, hideFrame, hideDoodles } = look;
   const me = useMe();
   const account = me?.account ?? null;
   /** The person's picture, drawn off screen so the card can copy it. */
@@ -159,6 +162,9 @@ function CardBody({ card }: { card: PnlCardData }) {
   const appAccent = settings.accent === "custom" ? settings.customAccent : (ACCENTS.find((a) => a.id === settings.accent)?.swatch ?? ACCENTS[0].swatch);
   const gain = gainColor ?? appAccent;
   const loss = lossColor ?? LOSS;
+  /** The result's colour, which the accent takes while it is on Auto. */
+  const resultColor = card && card.pct < 0 ? loss : gain;
+  const deco = accentAuto ? resultColor : (accentColor ?? resultColor);
   const file = useRef<HTMLInputElement>(null);
   const media = background?.media ?? null;
 
@@ -169,7 +175,7 @@ function CardBody({ card }: { card: PnlCardData }) {
     let alive = true;
     let raf = 0;
     const who = account && !hideUser ? { name: account.displayName || shortMint(account.wallet), picture: facePicture(account.avatar, face.current) } : null;
-    void prepareCard(el, card, { hidePaper, hideValues, big, solid, gain, loss, hideLogo, hideFrame, hideDoodles, shine: playing && !media?.animated, who, format: (n, u) => showMoney(n, { unit: u as Unit, currency, rates }) }).then(
+    void prepareCard(el, card, { hidePaper, hideValues, big, solid, gain, loss, accent: accentAuto ? undefined : deco, hideLogo, hideFrame, hideDoodles, shine: playing && !media?.animated, who, format: (n, u) => showMoney(n, { unit: u as Unit, currency, rates }) }).then(
       (painter) => {
         if (!alive) return;
         const start = performance.now();
@@ -187,7 +193,7 @@ function CardBody({ card }: { card: PnlCardData }) {
       alive = false;
       cancelAnimationFrame(raf);
     };
-  }, [card, hidePaper, hideValues, big, solid, gain, loss, hideLogo, hideUser, hideFrame, hideDoodles, account, media, playing, currency, rates]);
+  }, [card, hidePaper, hideValues, big, solid, gain, loss, accentAuto, deco, hideLogo, hideUser, hideFrame, hideDoodles, account, media, playing, currency, rates]);
   // What the background holds is let go when it is replaced and when the dialog closes.
   useEffect(() => {
     return () => media?.dispose();
@@ -369,8 +375,8 @@ function CardBody({ card }: { card: PnlCardData }) {
           {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} <span className="hidden sm:inline">{copied ? "Copied" : moving ? "Copy frame" : "Copy"}</span>
         </button>
         {moving && (
-          <Hint text="Copies the card as it looks right now, as a still picture you can paste. Download video saves it moving." className="inline-flex items-center no-underline">
-            <Info className="size-4 text-muted-foreground" aria-label="What Copy frame does" />
+          <Hint text="Copies the card as it looks right now, as a still picture you can paste. Download video saves the full video." className="inline-flex items-center no-underline">
+            <CircleHelp className="size-4 text-muted-foreground" aria-label="What Copy frame does" />
           </Hint>
         )}
         {/* How the card looks: its currency, whether it says it is a paper trade, and a picture, GIF or video of their own behind it. */}
@@ -391,9 +397,20 @@ function CardBody({ card }: { card: PnlCardData }) {
               <span className="text-sm">Gain</span>
               <div className="w-36"><ColorField label="Gain color" value={gain} changed={gainColor !== null} onChange={(c) => choose({ gainColor: c === appAccent ? null : c })} onReset={() => choose({ gainColor: null })} /></div>
             </div>
-            <div className="flex items-center justify-between gap-3 px-4 py-2 pb-3">
+            <div className="flex items-center justify-between gap-3 px-4 py-2">
               <span className="text-sm">Loss</span>
               <div className="w-36"><ColorField label="Loss color" value={loss} changed={lossColor !== null} onChange={(c) => choose({ lossColor: c === LOSS ? null : c })} onReset={() => choose({ lossColor: null })} /></div>
+            </div>
+            {/* The accent dresses the card: its inner border, the doodles and the diagonal lines. On Auto it takes the result's colour. */}
+            <div className="flex items-center justify-between gap-3 px-4 py-2">
+              <span className="text-sm">Accent</span>
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                Auto (P&amp;L)
+                <Toggle on={accentAuto} onChange={(on) => choose({ accentAuto: on })} label="The accent follows the profit or loss colour" />
+              </span>
+            </div>
+            <div className="flex items-center justify-end gap-3 px-4 pb-3">
+              <div className="w-36"><ColorField label="Accent color" value={deco} disabled={accentAuto} changed={!accentAuto && accentColor !== null} onChange={(c) => choose({ accentColor: c })} onReset={() => choose({ accentColor: null })} /></div>
             </div>
 
             <div className="border-t border-border" />
