@@ -1316,6 +1316,20 @@ html[data-motion="reduce"] [data-reveal] {
     --ang: 360deg;
   }
 }
+/* Once round, then the light fades out where it started. */
+@keyframes ring-once {
+  0% {
+    --ang: 0deg;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    --ang: 360deg;
+    opacity: 0;
+  }
+}
 @keyframes glow-x {
   from {
     --gx: -3%;
@@ -1352,6 +1366,7 @@ html[data-motion="reduce"] [data-reveal] {
 /* People who ask for less motion (in the app's settings or in their system) get everything standing still. */
 html[data-motion="reduce"] .pulse-ring::before,
 html[data-motion="reduce"] .pulse-hover:hover::before,
+html[data-motion="reduce"] .pulse-once::before,
 html[data-motion="reduce"] body::before,
 html[data-motion="reduce"] body::after,
 html[data-motion="reduce"] [data-slot="button"]::after,
@@ -1361,6 +1376,7 @@ html[data-motion="reduce"] [data-slot="button"] {
 @media (prefers-reduced-motion: reduce) {
   .pulse-ring::before,
   .pulse-hover:hover::before,
+  .pulse-once::before,
   body::before,
   body::after,
   [data-slot="button"]::after,
@@ -1664,6 +1680,27 @@ html[data-motion="reduce"] [data-slot="button"] {
   /* .pulse-hover cards start the same light when the pointer is over them, a little faster, and let it go when it leaves. A card can set --pulse-speed to turn it slower or faster. */
   .cut-card.pulse-hover:hover::before {
     animation-duration: var(--pulse-speed, 2.6s);
+  }
+  /* .pulse-once: the same comet of light, on a plain square box, going round its border once when the pointer comes over it, then fading. It is drawn on a layer
+     cut to the 1px border (a mask with the inside taken out), so the box's own border and fill are left as they are. */
+  .pulse-once {
+    position: relative;
+  }
+  .pulse-once::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    pointer-events: none;
+    opacity: 0;
+    background: conic-gradient(from var(--ang), transparent 0deg 190deg, color-mix(in srgb, var(--pulse, var(--primary)) 30%, transparent) 250deg, color-mix(in srgb, var(--pulse, var(--primary)) 78%, transparent) 322deg, color-mix(in srgb, var(--pulse, var(--primary)) 55%, white) 356deg, transparent 360deg);
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
+  }
+  .pulse-once:hover::before,
+  .pulse-once:focus-visible::before {
+    animation: ring-once var(--pulse-speed, 1.6s) linear 1;
   }
 
   /* A hard shadow: an unblurred copy of the card's own outline, set down and to the left. drop-shadow follows what is drawn,
