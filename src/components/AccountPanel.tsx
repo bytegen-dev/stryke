@@ -133,7 +133,8 @@ export function AccountPanel() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <section aria-label="Your account" className="cut-card flex flex-col gap-6 p-5 sm:p-6">
+      <section aria-label="Your account" className="cut-card relative flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.tex-layer)]:relative">
+        <span aria-hidden className="tex-layer" />
         <div className="flex items-center gap-4">
           <UserAvatar wallet={wallet} avatar={avatar} size={64} />
           <div className="flex min-w-0 flex-col gap-1">
