@@ -251,7 +251,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
           )}
         </div>
       </Modal>
-      {orderFor && markets && <PerpOrderDialog key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.balance} act={act} initial={orderFor} />}
+      {orderFor && markets && <PerpOrderDialog key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.balance} act={act} initial={orderFor} positions={account.positions} />}
       {closing && <PerpCloseDialog key={closing.id} position={account.positions.find((x) => x.id === closing.id) ?? closing} onClose={() => setClosing(null)} act={act} />}
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {editing && <PerpExitsDialog key={editing.id} position={editing} onClose={() => setEditing(null)} act={act} />}

@@ -99,7 +99,30 @@ test("an order is refused, with a reason, when it breaks a market's limits or th
   assert.match(err(try_({ margin: PAPER_PERPS_START })), /Not enough balance/); // the fee comes on top
   assert.match(err(try_({ margin: Number.NaN })), /an amount/);
   assert.match(err(openPosition(acc, { market: "BTC", side: "long", margin: 100, leverage: 10 }, undefined, T0)), /isn't available/);
-  assert.match(err(openPosition(opened(), { market: "BTC", side: "short", margin: 100, leverage: 2 }, market(), T0)), /already have/);
+  assert.match(err(openPosition(opened(), { market: "BTC", side: "short", margin: 100, leverage: 10 }, market(), T0)), /Close it before going short/);
+  assert.match(err(openPosition(opened(), { market: "BTC", side: "long", margin: 100, leverage: 2 }, market(), T0)), /at 10x/);
+});
+
+test("an order on the same side and leverage adds to the open position: the entry is the average by size, and the stop and take profit stay", () => {
+  // 10 BTC long at 100 (100 margin at 10x), then 100 more margin at 90: 11.111 BTC more.
+  const acc = opened({ stopPx: 92, trims: [{ px: 150, fraction: 0.5 }] });
+  const r = openPosition(acc, { market: "BTC", side: "long", margin: 100, leverage: 10 }, at(90), T0 + 60);
+  assert.ok(r.ok, r.ok ? "" : r.error);
+  const { account, position: p } = r.value;
+  assert.equal(account.positions.length, 1);
+  close(p.size, 21.111);
+  close(p.entryPx, (10 * 100 + 11.111 * 90) / 21.111);
+  close(p.marginIn, 100 + (11.111 * 90) / 10);
+  close(p.sizeAtOpen, 21.111);
+  assert.equal(p.stopPx, 92);
+  assert.deepEqual(p.trims, [{ px: 150, fraction: 0.5 }]);
+  close(account.balance, acc.balance - (11.111 * 90) / 10 - 11.111 * 90 * TAKER_FEE);
+  // Adding higher up can lift the liquidation price past the stop: refused, and nothing changes.
+  assert.ok(!openPosition(acc, { market: "BTC", side: "long", margin: 100, leverage: 10 }, at(120), T0).ok);
+  // A take profit the new average entry would pass is refused, and nothing changes.
+  const near = opened({ trims: [{ px: 105, fraction: 1 }] });
+  const bad = openPosition(near, { market: "BTC", side: "long", margin: 500, leverage: 10 }, at(110), T0);
+  assert.ok(!bad.ok && /take profit/.test(bad.error));
 });
 
 test("the liquidation price is where the margin left falls to Hyperliquid's maintenance margin, and the mark crossing it takes the margin", () => {

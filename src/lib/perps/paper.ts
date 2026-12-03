@@ -165,14 +165,19 @@ export interface OpenOrder {
   trims?: Trim[] | null;
 }
 
-/** Opens a position at the market's real price for a market order. */
+/**
+ * Opens a position at the market's real price for a market order. With one already open on that market, an order on the same side and at the same leverage
+ * adds to it: the entry becomes the average and its stop and take-profits stay. The other side is refused: that position is closed first.
+ */
 export function openPosition(acc: PaperPerpsAccount, order: OpenOrder, market: PerpMarket | undefined, now: number): Result<{ account: PaperPerpsAccount; position: PerpPosition }> {
   if (!market || market.name !== order.market) return fail("That market isn't available.");
   if (order.side !== "long" && order.side !== "short") return fail("Choose long or short.");
   if (!Number.isInteger(order.leverage) || order.leverage < 1 || order.leverage > market.maxLeverage) return fail(`Leverage on ${market.symbol} is 1x to ${market.maxLeverage}x.`);
   if (!finite(order.margin) || order.margin <= 0) return fail("Enter an amount.");
-  if (acc.positions.some((p) => p.market === market.name)) return fail(`You already have an open ${market.symbol} position.`);
-  if (acc.positions.length >= MAX_POSITIONS) return fail(`You can hold up to ${MAX_POSITIONS} positions at once.`);
+  const held = acc.positions.find((p) => p.market === market.name);
+  if (held && held.side !== order.side) return fail(`You hold a ${market.symbol} ${held.side}. Close it before going ${order.side}.`);
+  if (held && held.leverage !== order.leverage) return fail(`Your ${market.symbol} ${held.side} is at ${held.leverage}x. Add to it at ${held.leverage}x.`);
+  if (!held && acc.positions.length >= MAX_POSITIONS) return fail(`You can hold up to ${MAX_POSITIONS} positions at once.`);
 
   const px = fillPrice(market, order.side === "long" ? "buy" : "sell");
   const size = roundDown((order.margin * order.leverage) / px, market.szDecimals);
@@ -182,6 +187,8 @@ export function openPosition(acc: PaperPerpsAccount, order: OpenOrder, market: P
   const margin = notional / order.leverage;
   const fee = notional * TAKER_FEE;
   if (margin + fee > acc.balance + 1e-9) return fail("Not enough balance, including the fee.");
+
+  if (held) return addTo(acc, held, { size, px, margin, fee });
 
   const maintenanceRate = maintenanceRateFor(market.maxLeverage);
   const base = { side: order.side, size, entryPx: px, margin, maintenanceRate };
@@ -217,6 +224,17 @@ export function openPosition(acc: PaperPerpsAccount, order: OpenOrder, market: P
     fundingAt: now,
   };
   return { ok: true, value: { account: { ...acc, seq, balance: acc.balance - margin - fee, positions: [...acc.positions, position] }, position } };
+}
+
+/** Adds a fill to an open position on the same side: the entry is the average of the two, by size. */
+function addTo(acc: PaperPerpsAccount, p: PerpPosition, fill: { size: number; px: number; margin: number; fee: number }): Result<{ account: PaperPerpsAccount; position: PerpPosition }> {
+  const size = p.size + fill.size;
+  const entryPx = (p.size * p.entryPx + fill.size * fill.px) / size;
+  const merged: PerpPosition = { ...p, size, sizeAtOpen: p.sizeAtOpen + fill.size, entryPx, marginIn: p.marginIn + fill.margin, margin: p.margin + fill.margin, openFee: p.openFee + fill.fee };
+  // The stop and take-profits are kept only if they still make sense from the new entry.
+  if (merged.stopPx !== null && !validStop(merged.side, entryPx, liquidationPx(merged), merged.stopPx)) return fail("Your stop loss would be on the wrong side of the new entry. Change or remove it first.");
+  if (!checkTrims(merged.side, entryPx, merged.trims).ok) return fail("Your take profit would be on the wrong side of the new entry. Change or remove it first.");
+  return { ok: true, value: { account: { ...acc, balance: acc.balance - fill.margin - fill.fee, positions: acc.positions.map((x) => (x.id === p.id ? merged : x)) }, position: merged } };
 }
 
 /** Changes a position's stop and take-profits. Null (or an empty list) removes them. */
