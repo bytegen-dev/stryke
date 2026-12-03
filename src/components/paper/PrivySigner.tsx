@@ -5,6 +5,7 @@ import { useSignAndSendTransaction, useSignMessage, useSignTransaction, useWalle
 import { getBase58Decoder } from "@solana/kit";
 import { useEffect, useMemo, useRef } from "react";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
+import { rememberOwnWallet } from "@/lib/ownWallets.ts";
 import { sendSignedPaperTx } from "@/lib/paper/send.ts";
 import type { WalletSigner } from "@/lib/wallet/standard.ts";
 
@@ -29,6 +30,12 @@ export function PrivySigner() {
     const made = owned.filter((a) => !a.imported).sort((a, b) => (a.walletIndex ?? 0) - (b.walletIndex ?? 0))[0] ?? null;
     return { main: made?.address ?? null, others: owned.filter((a) => a.address !== made?.address).map((a) => a.address) };
   }, [authenticated, user, ready, wallets]);
+
+  // Every wallet Privy keeps for this login (Solana or EVM, made here or imported) is the person's own, so it is offered for deposits like any wallet they proved.
+  const privyOwned = (user?.linkedAccounts ?? []).filter((a) => a.type === "wallet" && (a.walletClientType === "privy" || a.walletClientType === "privy-v2")).map((a) => (a as { address: string }).address).join(",");
+  useEffect(() => {
+    if (authenticated && privyOwned) for (const address of privyOwned.split(",")) rememberOwnWallet(address);
+  }, [authenticated, privyOwned]);
 
   // The hooks give new functions on every render; the signers read the latest through these, so they do not have to be remade each time.
   const latest = useRef({ signMessage, signTransaction, signAndSendTransaction, wallets });
