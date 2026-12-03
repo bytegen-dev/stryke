@@ -19,15 +19,15 @@ export function PrivySigner() {
   const { signMessage } = useSignMessage();
   const { signTransaction } = useSignTransaction();
   const { signAndSendTransaction } = useSignAndSendTransaction();
-  const { setReplayWallet, setReplayChecked, setImportedSigners } = useSigningWallet();
+  const { setReplayWallet, setReplayChecked, setOtherSigners } = useSigningWallet();
 
-  // The login's own embedded Solana wallets: a connected list can also hold external wallets, so each is matched to what this login owns. The one Privy made is the Replay
-  // wallet; any others were imported by their private key.
-  const { main, imported } = useMemo(() => {
-    if (!authenticated || !user || !ready) return { main: null, imported: [] as string[] };
-    const owned = (user.linkedAccounts ?? []).filter((a) => a.type === "wallet" && wallets.some((w) => w.address === a.address)) as { address: string; imported?: boolean }[];
-    const made = owned.find((a) => !a.imported) ?? null;
-    return { main: made?.address ?? null, imported: owned.filter((a) => a.imported && a.address !== made?.address).map((a) => a.address) };
+  // The login's own embedded Solana wallets: a connected list can also hold external wallets, so each is matched to what this login owns. The first one Privy made (HD index 0)
+  // is the Replay wallet; the others were made later on the Account screen or imported by their private key.
+  const { main, others } = useMemo(() => {
+    if (!authenticated || !user || !ready) return { main: null, others: [] as string[] };
+    const owned = (user.linkedAccounts ?? []).filter((a) => a.type === "wallet" && wallets.some((w) => w.address === a.address)) as { address: string; imported?: boolean; walletIndex?: number | null }[];
+    const made = owned.filter((a) => !a.imported).sort((a, b) => (a.walletIndex ?? 0) - (b.walletIndex ?? 0))[0] ?? null;
+    return { main: made?.address ?? null, others: owned.filter((a) => a.address !== made?.address).map((a) => a.address) };
   }, [authenticated, user, ready, wallets]);
 
   // The hooks give new functions on every render; the signers read the latest through these, so they do not have to be remade each time.
@@ -36,15 +36,15 @@ export function PrivySigner() {
     latest.current = { signMessage, signTransaction, signAndSendTransaction, wallets };
   });
 
-  const importedKey = imported.join(",");
+  const othersKey = others.join(",");
   useEffect(() => {
     setReplayWallet(main ? privySigner(main, latest) : null);
     return () => setReplayWallet(null);
   }, [main, setReplayWallet]);
   useEffect(() => {
-    setImportedSigners(importedKey ? importedKey.split(",").map((a) => privySigner(a, latest)) : []);
-    return () => setImportedSigners([]);
-  }, [importedKey, setImportedSigners]);
+    setOtherSigners(othersKey ? othersKey.split(",").map((a) => privySigner(a, latest)) : []);
+    return () => setOtherSigners([]);
+  }, [othersKey, setOtherSigners]);
 
   // Known once Privy has started and, for someone logged in, has said which wallets they have: before that, "no Replay wallet" would only be a guess.
   const checked = privyReady && (!authenticated || (ready && !!user));

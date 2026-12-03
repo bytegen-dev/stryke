@@ -1,7 +1,8 @@
 "use client";
 
-import { useExportWallet, useImportWallet } from "@privy-io/react-auth/solana";
-import { Download, KeyRound, Upload } from "lucide-react";
+import { usePrivy } from "@privy-io/react-auth";
+import { useCreateWallet, useExportWallet, useImportWallet } from "@privy-io/react-auth/solana";
+import { Download, KeyRound, Plus, ShieldCheck, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Pill, Section } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -12,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { shortMint } from "@/lib/format.ts";
 import { rememberOwnWallet } from "@/lib/ownWallets.ts";
 import { nextConnectedName, REPLAY_WALLET_NAME } from "@/lib/watch/name.ts";
+import { markKeySaved, markKeyUnsaved, useUnsavedKeys } from "@/lib/unsavedKeys.ts";
 import { toBase64 } from "@/lib/wallet/standard.ts";
 
 const link = "inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary";
@@ -20,14 +22,25 @@ const link = "inline-flex h-11 items-center px-3 text-sm font-bold underline und
 const closed = (e: unknown) => e instanceof Error && /exit|closed|cancel/i.test(e.message);
 
 /**
- * The private keys of the wallets Privy holds for an email or Google login. Export opens Privy's own window, on Privy's domain, where the person copies the key: this page
+ * The wallets Privy holds for an email or Google login, and their private keys. A new wallet can be made here; its key is then shown at once and the person is asked to save
+ * it, and until they say they have, the wallet is marked "Key not saved" with the way to do it. Export opens Privy's own window, on Privy's domain, where the person copies the key: this page
  * never sees it. Import takes the private key of a Solana wallet the person already has; Privy encrypts it in the browser before it leaves, and it is not kept here. An
  * imported wallet signs like the Replay wallet and is watched straight away, once it has signed the watch message. Mounted only inside PrivyProvider, for a Privy login.
  */
 export function WalletKeys() {
-  const { replayAddress, importedSigners, signerFor } = useSigningWallet();
+  const { replayAddress, otherSigners, signerFor } = useSigningWallet();
   const { exportWallet } = useExportWallet();
   const { importWallet } = useImportWallet();
+  const { createWallet } = useCreateWallet();
+  const { user } = usePrivy();
+  const unsaved = useUnsavedKeys();
+  const [creating, setCreating] = useState(false);
+  /** The wallet whose key is being saved, in the backup dialog. */
+  const [backup, setBackup] = useState<string | null>(null);
+  const [shown, setShown] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  /** What each wallet is called on the Wallets screen, once read. */
+  const [names, setNames] = useState<Record<string, string>>({});
   const [importing, setImporting] = useState(false);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,7 +52,57 @@ export function WalletKeys() {
     signers.current = signerFor;
   });
 
-  const wallets = [...(replayAddress ? [{ address: replayAddress, imported: false }] : []), ...importedSigners.map((s) => ({ address: s.address, imported: true }))];
+  const readNames = () =>
+    fetch("/api/watch", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { watches?: { name?: string; wallet: string }[] }) => setNames(Object.fromEntries((j.watches ?? []).filter((w) => w.name).map((w) => [w.wallet, w.name!]))))
+      .catch(() => {});
+  useEffect(() => {
+    void readNames();
+  }, []);
+
+  const importedSet = new Set((user?.linkedAccounts ?? []).filter((a) => a.type === "wallet" && (a as { imported?: boolean }).imported).map((a) => (a as { address: string }).address));
+  const wallets = [...(replayAddress ? [replayAddress] : []), ...otherSigners.map((s) => s.address)].map((address) => {
+    const imported = importedSet.has(address);
+    return { address, imported, name: names[address] ?? (address === replayAddress ? REPLAY_WALLET_NAME : imported ? "Imported wallet" : "New wallet"), unsaved: unsaved.includes(address) };
+  });
+
+  function openBackup(address: string) {
+    setShown(false);
+    setConfirmed(false);
+    setBackup(address);
+  }
+
+  async function showKey() {
+    if (!backup) return;
+    try {
+      await exportWallet({ address: backup });
+      setShown(true);
+    } catch (e) {
+      if (closed(e)) setShown(true);
+      else setError("Privy couldn't open your key. Try again in a moment.");
+    }
+  }
+
+  async function create() {
+    setBusy(true);
+    setError(null);
+    let address: string;
+    try {
+      address = (await createWallet({ createAdditional: true })).wallet.address;
+    } catch (e) {
+      setBusy(false);
+      if (!closed(e)) setError("A new wallet couldn't be made. Try again in a moment.");
+      return;
+    }
+    markKeyUnsaved(address);
+    rememberOwnWallet(address);
+    await watch(address);
+    void readNames();
+    setBusy(false);
+    setCreating(false);
+    openBackup(address);
+  }
 
   async function exportKey(address: string) {
     setNotice(null);
@@ -68,12 +131,13 @@ export function WalletKeys() {
     }
     rememberOwnWallet(address);
     const watched = await watch(address);
+    void readNames();
     setBusy(false);
     setImporting(false);
     setNotice(watched ? "Wallet imported. It is on your Wallets screen and can sign trades." : "Wallet imported, but it isn't watched yet. Add it from the Wallets screen.");
   }
 
-  /** Watches a wallet just imported, as one you connect is: it signs the watch message, and is named "My wallet" after the others. True when it is watched. */
+  /** Watches a wallet just made or imported, as one you connect is: it signs the watch message, and is named "My wallet" after the others. True when it is watched. */
   async function watch(address: string): Promise<boolean> {
     try {
       let signer = signers.current(address);
@@ -98,12 +162,17 @@ export function WalletKeys() {
 
   return (
     <Section
-      title="Wallet keys"
+      title="Privy wallets"
       icon={KeyRound}
       action={
-        <button type="button" onClick={() => { setError(null); setImporting(true); }} className="cut-btn inline-flex h-9 items-center gap-2 px-4 text-sm font-bold">
-          <Download className="size-4" aria-hidden /> Import
-        </button>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => { setError(null); setImporting(true); }} className="inline-flex h-9 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
+            Import
+          </button>
+          <button type="button" onClick={() => { setError(null); setCreating(true); }} className="cut-btn inline-flex h-9 items-center gap-2 px-4 text-sm font-bold">
+            <Plus className="size-4" aria-hidden /> New wallet
+          </button>
+        </div>
       }
     >
       <ul className="flex flex-col divide-y divide-border/60">
@@ -112,22 +181,79 @@ export function WalletKeys() {
           <li key={w.address} className="flex items-center justify-between gap-4 px-4 py-3">
             <div className="flex min-w-0 items-center gap-3">
               <WalletAvatar address={w.address} size={32} />
-              <div className="flex min-w-0 flex-col">
-                <span className="flex items-center gap-2 text-sm font-bold">
-                  {w.imported ? "Imported wallet" : REPLAY_WALLET_NAME} {w.imported && <Pill tone="muted">Imported</Pill>}
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold">
+                  <span className="truncate">{w.name}</span>
+                  {w.imported && <Pill tone="muted">Imported</Pill>}
+                  {w.unsaved && <Pill tone="warn">Key not saved</Pill>}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">{shortMint(w.address)}</span>
               </div>
             </div>
-            <button type="button" onClick={() => void exportKey(w.address)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
-              <Upload className="size-4" aria-hidden /> Export key
-            </button>
+            {w.unsaved ? (
+              <button type="button" onClick={() => openBackup(w.address)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
+                <ShieldCheck className="size-4" aria-hidden /> Save key
+              </button>
+            ) : (
+              <button type="button" onClick={() => void exportKey(w.address)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
+                <Upload className="size-4" aria-hidden /> Export key
+              </button>
+            )}
           </li>
         ))}
       </ul>
       <p className="border-t border-border/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
         {notice ?? "Export shows a wallet's private key in Privy's own window, so you can use the wallet in Phantom or Solflare. Anyone with the key controls the wallet: keep it to yourself."}
       </p>
+
+      <Modal open={creating} onClose={() => !busy && setCreating(false)} title="Make a new wallet" className="sm:max-w-md">
+        <div className="flex flex-col gap-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">A new Solana wallet on your account, kept by Privy like your Replay wallet. It is added to your Wallets screen and can sign trades.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">Next you save its private key. It is the only way to use the wallet outside Replay.</p>
+          {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <button type="button" onClick={() => setCreating(false)} disabled={busy} className={link}>Cancel</button>
+            <button type="button" onClick={() => void create()} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+              {busy ? <MarkLoader className="size-4" /> : <Plus className="size-4" aria-hidden />} Make wallet
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={backup !== null} onClose={() => setBackup(null)} title="Save your private key" className="sm:max-w-md">
+        <div className="flex flex-col gap-4">
+          {backup && (
+            <div className="flex items-center gap-3 border border-border bg-secondary px-3 py-2.5">
+              <WalletAvatar address={backup} size={28} />
+              <span className="text-sm font-bold">{names[backup] ?? "New wallet"}</span>
+              <span className="text-xs text-muted-foreground">{shortMint(backup)}</span>
+            </div>
+          )}
+          <p className="text-sm leading-relaxed text-muted-foreground">The private key is the only way to use this wallet outside Replay, or to reach its funds if you lose your login. Copy it into a password manager or write it down, and never share it.</p>
+          <button type="button" onClick={() => void showKey()} className="cut-btn inline-flex h-11 w-fit items-center gap-2 px-5 text-sm font-bold">
+            <KeyRound className="size-4" aria-hidden /> {shown ? "Show it again" : "Show private key"}
+          </button>
+          {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
+          <label className={`flex items-start gap-2.5 text-sm leading-relaxed ${shown ? "" : "opacity-50"}`}>
+            <input type="checkbox" checked={confirmed} disabled={!shown} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-primary" />
+            <span>I saved the private key somewhere safe.</span>
+          </label>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <button type="button" onClick={() => setBackup(null)} className={link}>Later</button>
+            <button
+              type="button"
+              disabled={!confirmed}
+              onClick={() => {
+                if (backup) markKeySaved(backup);
+                setBackup(null);
+              }}
+              className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60"
+            >
+              <ShieldCheck className="size-4" aria-hidden /> Done
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal open={importing} onClose={() => !busy && setImporting(false)} title="Import a wallet" className="sm:max-w-md">
         <form
