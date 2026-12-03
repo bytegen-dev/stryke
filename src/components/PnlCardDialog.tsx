@@ -164,7 +164,8 @@ function CardBody({ card }: { card: PnlCardData }) {
   const loss = lossColor ?? LOSS;
   /** The result's colour, which the accent takes while it is on Auto. */
   const resultColor = card && card.pct < 0 ? loss : gain;
-  const deco = accentAuto ? resultColor : (accentColor ?? resultColor);
+  // Off Auto, the accent is the colour picked here, or the app's accent until one is (and after a reset).
+  const deco = accentAuto ? resultColor : (accentColor ?? appAccent);
   const file = useRef<HTMLInputElement>(null);
   const media = background?.media ?? null;
 
@@ -410,7 +411,7 @@ function CardBody({ card }: { card: PnlCardData }) {
               </span>
             </div>
             <div className="flex items-center justify-end gap-3 px-4 pb-3">
-              <div className="w-36"><ColorField label="Accent color" value={deco} disabled={accentAuto} changed={!accentAuto && accentColor !== null} onChange={(c) => choose({ accentColor: c })} onReset={() => choose({ accentColor: null })} /></div>
+              <div className="w-36"><ColorField label="Accent color" value={deco} disabled={accentAuto} changed={!accentAuto && accentColor !== null} onChange={(c) => choose({ accentColor: c === appAccent ? null : c })} onReset={() => choose({ accentColor: null })} /></div>
             </div>
 
             <div className="border-t border-border" />
