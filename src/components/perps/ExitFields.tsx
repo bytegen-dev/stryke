@@ -136,8 +136,8 @@ export function ExitFields({ b, modes, values, read, share, setShare, setMode, s
     const title = kind === "stop" ? "Stop loss" : "Take profit";
     const mode = modes[kind];
     return (
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-bold">{title}</span>
           {/* Whether the level is typed as a price, a percent of the amount, or dollars. */}
           <div role="radiogroup" aria-label={`${title} in`} className="flex border border-border">
@@ -159,13 +159,14 @@ export function ExitFields({ b, modes, values, read, share, setShare, setMode, s
             ))}
           </div>
         )}
-        <span className={cn("text-xs", read[kind].bad ? "font-bold text-destructive" : "text-muted-foreground")}>{hint(kind)}</span>
+        <span className={cn("text-xs text-pretty", read[kind].bad ? "font-bold text-destructive" : "text-muted-foreground")}>{hint(kind)}</span>
       </div>
     );
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    // Side by side where there is room for both; one above the other on a phone.
+    <div className="grid items-start gap-5 sm:grid-cols-2 sm:gap-4">
       {field("stop")}
       {field("take")}
     </div>
