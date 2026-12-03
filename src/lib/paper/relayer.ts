@@ -13,6 +13,9 @@ import { findVaultPda } from "./generated/pdas/vault";
 /** What one wallet gets, in lamports (the program's CLAIM_LAMPORTS): 0.05 test SOL. */
 export const CLAIM_LAMPORTS = 50_000_000n;
 const programAddress = address(PAPER_PROGRAM_ID);
+const SYSTEM_PROGRAM = "11111111111111111111111111111111";
+/** Enough for the fee and the claim record's rent, with room to spare: 0.01 SOL. */
+const PAYER_FLOOR = 10_000_000n;
 
 /**
  * The key that pays for claims (PAPER_RELAYER_SEED, a 32-byte seed as base64; `pnpm paper:key` makes one). A new wallet holds nothing to pay a transaction fee with, so this
@@ -35,18 +38,25 @@ const rpc = () => createSolanaRpc(rpcEndpoint("devnet"));
 
 /** Whether the wallet can claim: it has not, the vault can cover it, and the server has its keys. */
 export async function claimState(wallet: string): Promise<ClaimState> {
-  if (!priceSigner() || !(await relayer())) return "off";
+  const payer = await relayer();
+  if (!priceSigner() || !payer) return "off";
   const r = rpc();
   const [record] = await findClaimRecordPda({ trader: address(wallet) }, { programAddress });
   const [vault] = await findVaultPda({ programAddress });
   const [configAddress] = await findConfigPda({ programAddress });
-  const [info, balance, keep, config] = await Promise.all([
+  const [info, balance, keep, config, payerInfo] = await Promise.all([
     r.getAccountInfo(record, { encoding: "base64", commitment: "confirmed" }).send(),
     r.getBalance(vault, { commitment: "confirmed" }).send(),
     r.getMinimumBalanceForRentExemption(0n).send(),
     fetchMaybeGlobalConfig(r, configAddress, { commitment: "confirmed" }),
+    r.getAccountInfo(payer.address, { encoding: "base64", dataSlice: { offset: 0, length: 0 }, commitment: "confirmed" }).send(),
   ]);
   if (info.value) return "claimed";
+  // The fee payer has to be a plain wallet with a little SOL: the network refuses any other account as a fee payer, so the claim would fail after the person signed.
+  if (!payerInfo.value || payerInfo.value.owner !== SYSTEM_PROGRAM || payerInfo.value.lamports < PAYER_FLOOR) {
+    console.error(`paper claims are off: the fee payer ${payer.address} ${!payerInfo.value ? "has no SOL" : payerInfo.value.owner !== SYSTEM_PROGRAM ? "is not a plain wallet" : "is nearly out of SOL"} on devnet`);
+    return "off";
+  }
   if (config.exists) {
     const now = Math.floor(Date.now() / 1000);
     if (now - Number(config.data.claimsWindowStart) < CLAIM_WINDOW_SECONDS && config.data.claimsInWindow >= DAILY_CLAIM_LIMIT) return "limit";

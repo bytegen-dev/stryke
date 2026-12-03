@@ -178,6 +178,16 @@ export const SCHEMA: string[] = [
     messages    integer NOT NULL DEFAULT 0,
     PRIMARY KEY (account_id, day)
   )`,
+  // Paper perps: each account's practice account (lib/perps/paper.ts) as JSON. version goes up on each change, so two changes at once cannot overwrite each other;
+  // open_positions lets the scheduler find the accounts that have something to settle.
+  `CREATE TABLE IF NOT EXISTS paper_perps (
+    account_id      text PRIMARY KEY REFERENCES accounts (id),
+    state           text NOT NULL,
+    version         integer NOT NULL DEFAULT 1,
+    open_positions  integer NOT NULL DEFAULT 0,
+    updated_at      timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS paper_perps_open_idx ON paper_perps (updated_at) WHERE open_positions > 0`,
   // Sign-in messages carry a nonce that works once: it is recorded here when used, until it would have expired anyway.
   `CREATE TABLE IF NOT EXISTS auth_nonces (
     nonce       text PRIMARY KEY,

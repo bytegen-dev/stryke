@@ -256,3 +256,13 @@ export function PaperSkeleton() {
     </Status>
   );
 }
+
+/** Paper perps: four tiles (equity, P&L, margin in positions, available), then the positions box. */
+export function PerpsSkeleton() {
+  return (
+    <Status className="flex flex-col gap-6">
+      <TilesSkeleton count={4} />
+      <SectionSkeleton rows={3} titleWidth="w-28" />
+    </Status>
+  );
+}

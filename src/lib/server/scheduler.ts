@@ -1,3 +1,4 @@
+import { settleOpenPaperPerps } from "./paperPerps.ts";
 import { runCheck } from "./runCheck.ts";
 import { getStores } from "./stores.ts";
 import { getCheckDeps, sharedNow } from "../watch/live.ts";
@@ -52,9 +53,14 @@ export function startScheduler(): void {
     if (busy) return; // a slow run is never started over by the next minute
     busy = true;
     try {
-      await runDueChecks(45_000);
+      await runDueChecks(40_000);
     } catch (e) {
       console.error("scheduled check failed:", e instanceof Error ? e.message : "unknown error");
+    }
+    try {
+      await settleOpenPaperPerps(10_000);
+    } catch (e) {
+      console.error("paper perps settle failed:", e instanceof Error ? e.message : "unknown error");
     } finally {
       busy = false;
     }

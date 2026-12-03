@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ArrowDownUp, Check, ExternalLink, Wallet } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
+import { Slider } from "@/components/kit/Slider";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { Input } from "@/components/ui/input";
@@ -194,6 +195,13 @@ export function TradeDialog({ open, onClose, onDone, token, startSide, solUsd }:
                     <span className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground">{unitIn.slice(0, 8)}</span>
                   </div>
                 </label>
+                {/* How much of the holding to sell, as a share of it: the slider and the amount follow each other. */}
+                {side === "sell" && (
+                  <div className="flex items-center gap-3">
+                    <Slider label={`Share of ${label} to sell`} step={1} disabled={!have} value={have ? Math.min(100, Math.round(((Number(amount) || 0) / have) * 100)) : 0} onChange={(p) => (p === 0 ? setAmount("") : pct(p / 100))} />
+                    <span className="w-11 shrink-0 text-right text-xs font-bold tabular-nums">{have ? Math.min(100, Math.round(((Number(amount) || 0) / have) * 100)) : 0}%</span>
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {side === "sell" ? [0.25, 0.5, 0.75, 1].map((p) => <button key={p} type="button" onClick={() => pct(p)} className="h-8 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">{p === 1 ? "Max" : `${p * 100}%`}</button>) : [0.1, 0.5, 1].map((p) => <button key={p} type="button" onClick={() => setAmount(String(p))} className="h-8 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">{p} SOL</button>)}
                 </div>

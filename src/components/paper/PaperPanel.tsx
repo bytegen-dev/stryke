@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, History, Layers, MoreHorizontal, RotateCcw, Share2, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, History, Layers, LogOut, MoreHorizontal, RotateCcw, Target, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -10,7 +10,7 @@ import { ReplayWalletPrompt } from "@/components/paper/ReplayWalletPrompt";
 import { useMe } from "@/components/useMe";
 import { privyEnabled } from "@/lib/privy/client.ts";
 import { PaperHistoryRows } from "@/components/paper/PaperHistoryRows";
-import { PnlCardDialog } from "@/components/PnlCardDialog";
+import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDialog";
 import { TrendingTile } from "@/components/paper/TrendingTile";
@@ -51,7 +51,7 @@ export function PaperPanel() {
   const figure = useFigure();
   const { settings } = useSettings();
   const ratesSolUsd = useNativeUsd()("SOL");
-  const [dialog, setDialog] = useState<"buy" | "reset" | null>(null);
+  const [dialog, setDialog] = useState<"buy" | "sell" | "reset" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
@@ -63,7 +63,7 @@ export function PaperPanel() {
   /** The token the Buy dialog starts from, when it was opened from the trending card or a position's menu. */
   const [startWith, setStartWith] = useState<Chosen | null>(null);
   /** Set while the Get test SOL dialog is up, with what to carry on with once the wallet has enough. */
-  const [sol, setSol] = useState<"open" | "buy" | "reset" | null>(null);
+  const [sol, setSol] = useState<"open" | "buy" | "sell" | "reset" | null>(null);
   /** The positions the person hid from the list. They are still in the account, and still counted in the totals. */
   const [hidden, setHidden] = useState<string[]>([]);
   const [showHidden, setShowHidden] = useState(false);
@@ -119,6 +119,9 @@ export function PaperPanel() {
   const pricing = mints.length > 0 && !mints.some((m) => briefs[m]) && !briefs[WSOL];
   const shown = showHidden ? positions : positions.filter((x) => !hidden.includes(x.mint));
   const hiddenOut = positions.length - shown.length;
+  // Finished trades are hidden one by one, by the sell's signature (kept in the same list as hidden tokens).
+  const shownFinished = (finished ?? []).filter((t) => showHidden || !hidden.includes(t.signature));
+  const hiddenFinished = (finished?.length ?? 0) - shownFinished.length;
 
   const balance = account ? Number(account.balanceLamports) / LAMPORTS_PER_SOL : 0;
   const inPositions = positions.reduce((n, x) => n + (x.value ?? 0), 0);
@@ -192,9 +195,9 @@ export function PaperPanel() {
   );
 
   /** Carries on with what was asked, once the wallet has what it needs. */
-  const run = (next: "open" | "buy" | "reset") => (next === "open" ? void send(buildInitAccountTx, (a) => a !== null) : setDialog(next));
+  const run = (next: "open" | "buy" | "sell" | "reset") => (next === "open" ? void send(buildInitAccountTx, (a) => a !== null) : setDialog(next));
   /** Asks for something that costs a network fee. When the wallet has too little test SOL, the Get test SOL dialog comes first. */
-  const ask = (next: "open" | "buy" | "reset") => (lowFee ? setSol(next) : run(next));
+  const ask = (next: "open" | "buy" | "sell" | "reset") => (lowFee ? setSol(next) : run(next));
   const solDialog = (
     <TestSolDialog
       open={sol !== null}
@@ -203,7 +206,7 @@ export function PaperPanel() {
       balance={fee}
       needed={needed}
       opening={!account}
-      continueLabel={{ open: "Open paper account", buy: "Buy", reset: "Reset account" }[sol ?? "open"]}
+      continueLabel={{ open: "Open paper account", buy: "Buy", sell: "Sell", reset: "Reset account" }[sol ?? "open"]}
       onContinue={() => {
         const next = sol;
         setSol(null);
@@ -274,8 +277,16 @@ export function PaperPanel() {
           >
             <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade
           </button>
-          <button type="button" disabled={!cardFor(x.mint)} title={cardFor(x.mint) ? undefined : "No gain to share yet"} onClick={() => { setMenu(null); setCard(cardFor(x.mint)); }} className={cn(item, "disabled:pointer-events-none disabled:opacity-40")}>
-            <Share2 className="size-4 shrink-0" aria-hidden /> Share P&amp;L
+          <button
+            type="button"
+            onClick={() => {
+              setMenu(null);
+              setStartWith({ mint: x.mint, symbol: brief?.symbol ?? "", name: brief?.name ?? "", logo: brief?.logo ?? null });
+              ask("sell");
+            }}
+            className={item}
+          >
+            <LogOut className="size-4 shrink-0" aria-hidden /> Sell
           </button>
           <button type="button" onClick={() => { setMenu(null); hide(x.mint, !isHidden); }} className={item}>
             <EyeOff className="size-4 shrink-0" aria-hidden /> {isHidden ? "Show" : "Hide"}
@@ -284,6 +295,13 @@ export function PaperPanel() {
       </Popover>
     );
   };
+  /** A position's menu, then its Share P&L beside it. */
+  const rowActions = (x: { mint: string }) => (
+    <span className="flex items-center gap-2">
+      {rowMenu(x)}
+      <ShareButton disabled={!cardFor(x.mint)} onClick={() => setCard(cardFor(x.mint))} />
+    </span>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -338,7 +356,22 @@ export function PaperPanel() {
             <EmptyState icon={FlaskConical} title="No finished trades yet">A trade shows here once you sell all of a token.</EmptyState>
           ) : (
             <div className="px-4">
-              <PaperHistoryRows trades={finished ?? []} now={now} onShare={(t) => setCard(cardForTrade(t))} onTrade={(mint) => { const b = briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }} />
+              {shownFinished.length > 0 && (
+                <PaperHistoryRows
+                  trades={shownFinished}
+                  now={now}
+                  onShare={(t) => setCard(cardForTrade(t))}
+                  onTrade={(mint) => { const b = briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }}
+                  isHidden={(t) => hidden.includes(t.signature)}
+                  onHide={(t, on) => hide(t.signature, on)}
+                />
+              )}
+              {hiddenFinished > 0 && (
+                <p className="py-3.5 text-sm text-muted-foreground">
+                  {hiddenFinished} hidden trade{hiddenFinished === 1 ? "" : "s"}.{" "}
+                  <button type="button" onClick={() => setShowHidden(true)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">Show</button>
+                </p>
+              )}
             </div>
           )
         ) : positions.length === 0 ? (
@@ -347,7 +380,7 @@ export function PaperPanel() {
           </EmptyState>
         ) : (
           <div className="px-4">
-            {shown.length > 0 && <PositionRows positions={shown} now={now} hrefFor={(m) => paperTokenHref(m)} actions={rowMenu} />}
+            {shown.length > 0 && <PositionRows positions={shown} now={now} hrefFor={(m) => paperTokenHref(m)} actions={rowActions} />}
             {hiddenOut > 0 && (
               <p className="py-3.5 text-sm text-muted-foreground">
                 {hiddenOut} hidden position{hiddenOut === 1 ? "" : "s"}. Still in your account.{" "}
@@ -388,6 +421,9 @@ export function PaperPanel() {
 
       {solDialog}
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
+      {dialog === "sell" && (
+        <PaperTradeDialog key={`sell-${startWith?.mint ?? ""}`} startSide="sell" initial={startWith} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
+      )}
       {dialog === "buy" && (
         <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
       )}

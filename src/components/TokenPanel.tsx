@@ -68,18 +68,18 @@ function DexChart({ pool, url }: { pool: string; url: string | null }) {
   );
 }
 
-/** The chart for a range, with its tabs. */
-function PriceChart({ mint, symbol }: { mint: string; symbol: string }) {
+/** The chart for a range, with its tabs. `src` is the chart's address without the range (a token's, or a perps market's). */
+export function PriceChart({ src, symbol, empty = "A new token may not have enough trades." }: { src: string; symbol: string; /** What an empty range says after "No price history yet". */ empty?: string }) {
   const [range, setRange] = useState<Range>("1D");
   const [chart, setChart] = useState<Load<{ points: ChartPoint[]; change: number | null }>>({ state: "loading" });
 
   useEffect(() => {
     let alive = true;
-    void getJson<{ points: ChartPoint[]; change: number | null }>(`/api/tokens/${mint}/chart?range=${range}`).then((r) => alive && setChart(r));
+    void getJson<{ points: ChartPoint[]; change: number | null }>(`${src}?range=${range}`).then((r) => alive && setChart(r));
     return () => {
       alive = false;
     };
-  }, [mint, range]);
+  }, [src, range]);
 
   const pick = (r: Range) => {
     setChart({ state: "loading" });
@@ -99,9 +99,9 @@ function PriceChart({ mint, symbol }: { mint: string; symbol: string }) {
           ))}
         </div>
         {chart.state === "loading" && <Skeleton className="h-72 w-full" role="status" aria-label="Loading the chart" />}
-        {chart.state === "ok" && points.length < 2 && <p className="grid h-72 place-items-center text-center text-sm text-muted-foreground">No price history for {range} yet. A new token may not have enough trades.</p>}
+        {chart.state === "ok" && points.length < 2 && <p className="grid h-72 place-items-center text-center text-sm text-muted-foreground">No price history for {range} yet. {empty}</p>}
         {chart.state === "ok" && points.length >= 2 && (
-          <LineChart series={[{ key: "price", label: symbol || "Price", points, area: true, color: (change ?? 0) >= 0 ? UP : DOWN }]} yFormat={fmtPrice} withClock={range === "1D" || range === "7D"} height={288} ariaLabel={`${symbol || "Token"} price over ${range}`} />
+          <LineChart series={[{ key: "price", label: symbol || "Price", points, area: true, color: (change ?? 0) >= 0 ? UP : DOWN }]} yFormat={fmtPrice} zeroBaseline={false} withClock={range === "1D" || range === "7D"} height={288} ariaLabel={`${symbol || "Token"} price over ${range}`} />
         )}
         {(chart.state === "error" || chart.state === "none") && (
           <p role="alert" className="grid h-72 place-items-center text-center text-sm text-muted-foreground">
@@ -230,7 +230,7 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
 
       {!paper && swap && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
 
-      {t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} /> : <PriceChart mint={mint} symbol={t.symbol} />}
+      {t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} /> : <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Layers} label="Market cap" value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? `${fmtCompactUsd(t.fdv)} fully diluted` : undefined} />
