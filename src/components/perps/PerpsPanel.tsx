@@ -1,0 +1,217 @@
+"use client";
+
+import { ArrowLeftRight, CandlestickChart, Coins, History, Layers, MoreHorizontal, RotateCcw, Target, Wallet, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { EmptyState, Pill, Section, StatTile } from "@/components/kit/kit";
+import { Modal } from "@/components/kit/Modal";
+import { MarkLoader } from "@/components/MarkLoader";
+import { fmtSize, PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
+import { PerpCloseDialog, PerpExitsDialog } from "@/components/perps/PerpPositionDialogs";
+import { usePaperPerps } from "@/components/perps/usePaperPerps";
+import { useFigure, useMoney } from "@/components/SettingsProvider";
+import { PerpsSkeleton } from "@/components/skeletons";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ago } from "@/lib/ago.ts";
+import { heldFor } from "@/lib/pnlCard.ts";
+import { PAPER_PERPS_START, type ClosedPerp, type PositionView } from "@/lib/perps/paper.ts";
+import { fmtPrice } from "@/lib/tokens/format.ts";
+import { cn } from "@/lib/utils";
+
+const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
+const REASON: Record<ClosedPerp["reason"], string> = { close: "Closed", stop: "Stop", trim: "Take-profit", liquidated: "Liquidated" };
+
+/** A gain or loss in money, with its sign, in mint or red. */
+function Signed({ amount, className }: { amount: number; className?: string }) {
+  const fmt = useMoney();
+  return <span className={cn("font-bold tabular-nums", amount > 0 ? "text-primary" : amount < 0 ? "text-destructive" : "text-muted-foreground", className)}>{`${amount > 0 ? "+" : ""}${fmt(amount, "USD")}`}</span>;
+}
+
+/** A percent with its sign in a pill, mint or red, with one decimal under 10%. */
+function PctPill({ pct }: { pct: number | null }) {
+  if (pct === null) return <Pill>n/a</Pill>;
+  const abs = Math.abs(pct);
+  return <Pill tone={pct >= 0 ? "good" : "bad"}>{`${pct >= 0 ? "+" : "-"}${abs < 10 ? abs.toFixed(1) : abs.toFixed(0)}%`}</Pill>;
+}
+
+const SidePill = ({ side, leverage }: { side: "long" | "short"; leverage: number }) => <Pill tone={side === "long" ? "good" : "bad"}>{`${side === "long" ? "Long" : "Short"} ${leverage}x`}</Pill>;
+
+/**
+ * Paper perps: longs and shorts with leverage on Hyperliquid's real markets, with paper USDC that Replay keeps. The account's equity, result, margin in use and what is free;
+ * the open positions with their liquidation price, stop and take-profit; and the finished trades. Orders open in a dialog (`ordering`, from the button at the top of the screen).
+ */
+export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOrdering: (on: boolean) => void }) {
+  const { account, markets, byName, failed, act, retry } = usePaperPerps();
+  const fmt = useMoney();
+  const figure = useFigure();
+  const [view, setView] = useState<"positions" | "history">("positions");
+  const [menu, setMenu] = useState<string | null>(null);
+  const [closing, setClosing] = useState<PositionView | null>(null);
+  const [editing, setEditing] = useState<PositionView | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (!account) {
+    if (!failed) return <PerpsSkeleton />;
+    return (
+      <Section title="Perps" icon={CandlestickChart}>
+        <EmptyState icon={CandlestickChart} title="Your paper perps couldn't be read" action={<button type="button" onClick={retry} className={link}>Try again</button>}>
+          Hyperliquid&apos;s prices may be unavailable for a moment. Check your connection, then try again.
+        </EmptyState>
+      </Section>
+    );
+  }
+
+  const inPositions = account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
+  const tone = account.totalPnl > 0.005 ? "good" : account.totalPnl < -0.005 ? "bad" : undefined;
+  // A position or trade from a market that has since gone is still shown, from what was stored.
+  const open = (p: PositionView) => byName.get(p.market) ?? null;
+
+  const rowMenu = (p: PositionView) => {
+    const item = "flex h-10 w-full items-center gap-2.5 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary";
+    return (
+      <Popover open={menu === p.id} onOpenChange={(o) => setMenu(o ? p.id : null)}>
+        <PopoverTrigger asChild>
+          <button type="button" aria-label={`Actions for ${p.symbol}`} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+            <MoreHorizontal className="size-4" aria-hidden />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-56 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+          <button type="button" disabled={!open(p)} onClick={() => { setMenu(null); setClosing(p); }} className={cn(item, "disabled:pointer-events-none disabled:opacity-40")}>
+            <X className="size-4 shrink-0" aria-hidden /> Close
+          </button>
+          <button type="button" onClick={() => { setMenu(null); setEditing(p); }} className={item}>
+            <Target className="size-4 shrink-0" aria-hidden /> Stop and take-profit
+          </button>
+        </PopoverContent>
+      </Popover>
+    );
+  };
+
+  const positionsList =
+    account.positions.length === 0 ? (
+      <EmptyState icon={CandlestickChart} title="No open positions" action={markets && <button type="button" onClick={() => setOrdering(true)} className={link}>Open a position</button>}>
+        Go long or short on crypto or stocks with paper USDC and up to the leverage each market allows.
+      </EmptyState>
+    ) : (
+      <ul className="px-4">
+        {account.positions.map((p) => (
+          <li key={p.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0">
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <strong>{p.symbol}</strong>
+              <SidePill side={p.side} leverage={p.leverage} />
+            </span>
+            <div className="flex flex-col items-end gap-1">
+              {p.unrealizedPnl === null ? <span className="text-muted-foreground">n/a</span> : <Signed amount={p.unrealizedPnl} />}
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                on {fmt(p.marginIn, "USD")} <PctPill pct={p.roePct} />
+              </span>
+            </div>
+            {rowMenu(p)}
+            {/* The details run the whole width of the row, under the name and the result. */}
+            <span className="col-span-3 text-xs leading-relaxed text-muted-foreground">
+              {fmtSize(p.size)} {p.symbol} · Entry {fmtPrice(p.entryPx)} · Now {fmtPrice(p.markPx)} · <span className="text-destructive">Liquidation {p.liquidationPx === null ? "none" : fmtPrice(p.liquidationPx)}</span> · opened {ago(p.openedAt, now)}
+            </span>
+            {(p.stopPx !== null || p.trims.length > 0) && (
+              <span className="col-span-3 text-xs text-muted-foreground">
+                {[p.stopPx !== null && `Stop ${fmtPrice(p.stopPx)}`, ...p.trims.map((t) => `Take profit ${fmtPrice(t.px)} (${Math.round(t.fraction * 100)}%)`)].filter(Boolean).join(" · ")}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+
+  const historyList =
+    account.history.length === 0 ? (
+      <EmptyState icon={History} title="No finished trades yet">A trade shows here once a position is closed, stopped, takes profit or is liquidated.</EmptyState>
+    ) : (
+      <ul className="px-4">
+        {account.history.map((t) => (
+          <li key={t.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0">
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <strong>{t.symbol}</strong>
+              <SidePill side={t.side} leverage={t.leverage} />
+              <Pill tone={t.reason === "liquidated" ? "bad" : "muted"}>{REASON[t.reason]}</Pill>
+            </span>
+            <div className="flex flex-col items-end gap-1">
+              <Signed amount={t.pnl} />
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                on {fmt(t.marginIn, "USD")} <PctPill pct={t.marginIn > 0 ? (t.pnl / t.marginIn) * 100 : null} />
+              </span>
+            </div>
+            <span className="col-span-2 text-xs leading-relaxed text-muted-foreground">
+              {fmtSize(t.size)} {t.symbol} · {fmtPrice(t.entryPx)} to {fmtPrice(t.exitPx)} · held {heldFor(t.openedAt, t.closedAt, now)} · closed {ago(t.closedAt, now)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+
+  const reset = async () => {
+    setBusy(true);
+    setError(null);
+    const err = await act({ action: "reset" });
+    setBusy(false);
+    if (err) setError(err);
+    else setResetting(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Wallet} label="Equity" value={figure(account.equity, "USD").main} hint={`Started with ${fmt(PAPER_PERPS_START, "USD")}`} />
+        <StatTile icon={Target} label="P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${((account.totalPnl / PAPER_PERPS_START) * 100).toFixed(2)}% since the start`} />
+        <StatTile icon={Layers} label="In positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
+        <StatTile icon={Coins} label="Available" value={figure(account.balance, "USD").main} hint="Paper USDC not in a position" />
+      </div>
+
+      <Section
+        title="Trades"
+        icon={ArrowLeftRight}
+        action={
+          <div role="tablist" aria-label="Positions or history" className="flex items-center border border-border">
+            {(["positions", "history"] as const).map((v) => (
+              <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("inline-flex h-9 items-center gap-2 px-3 text-sm font-bold transition-colors", view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                {v === "positions" ? <Layers className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
+                {v === "positions" ? "Positions" : "History"}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        {view === "positions" ? positionsList : historyList}
+      </Section>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p className="max-w-md text-xs leading-relaxed text-muted-foreground">Paper USDC, kept by Replay: nothing is sent to Hyperliquid. Prices, fees, funding and liquidations follow Hyperliquid&apos;s real markets.</p>
+        {(account.positions.length > 0 || account.history.length > 0) && (
+          <button type="button" onClick={() => setResetting(true)} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
+            <RotateCcw className="size-4" aria-hidden /> Reset account
+          </button>
+        )}
+      </div>
+
+      {ordering && markets && <PerpOrderDialog open onClose={() => setOrdering(false)} markets={markets} balance={account.balance} act={act} />}
+      {closing && <PerpCloseDialog key={closing.id} position={account.positions.find((x) => x.id === closing.id) ?? closing} onClose={() => setClosing(null)} act={act} />}
+      {editing && <PerpExitsDialog key={editing.id} position={editing} onClose={() => setEditing(null)} act={act} />}
+      <Modal open={resetting} onClose={() => !busy && setResetting(false)} title="Reset your paper perps" className="sm:max-w-md">
+        <div className="flex flex-col gap-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position without a result, clears your history and gives you {fmt(PAPER_PERPS_START, "USD")} of paper USDC again. It cannot be undone.</p>
+          {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <button type="button" onClick={() => setResetting(false)} disabled={busy} className={link}>Cancel</button>
+            <button type="button" onClick={() => void reset()} disabled={busy} className="inline-flex h-11 items-center gap-2 border border-destructive bg-destructive px-6 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+              {busy ? <MarkLoader className="size-4" /> : <RotateCcw className="size-4" aria-hidden />} Reset account
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
