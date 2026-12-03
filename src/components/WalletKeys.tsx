@@ -103,7 +103,7 @@ export function WalletKeys() {
       address = isEvm ? (await createEvmWallet(evm.length ? { createAdditional: true } : undefined)).address : (await createWallet({ createAdditional: true })).wallet.address;
     } catch (e) {
       setBusy(false);
-      if (!closed(e)) setError("A new wallet couldn't be made. Try again in a moment.");
+      if (!closed(e)) setError("The wallet couldn't be created. Try again in a moment.");
       return;
     }
     markKeyUnsaved(address);
@@ -231,7 +231,7 @@ export function WalletKeys() {
         {notice ?? "Export shows a wallet's private key in Privy's own window, so you can use the wallet in Phantom, Solflare or MetaMask. Anyone with the key controls the wallet: keep it to yourself."}
       </p>
 
-      <Modal open={creating} onClose={() => !busy && setCreating(false)} title="Make a new wallet" className="sm:max-w-md">
+      <Modal open={creating} onClose={() => !busy && setCreating(false)} title="Create a new wallet" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Kind of wallet">
             {(["solana", "evm"] as const).map((k) => (
@@ -250,7 +250,7 @@ export function WalletKeys() {
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button type="button" onClick={() => setCreating(false)} disabled={busy} className={link}>Cancel</button>
             <button type="button" onClick={() => void create()} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
-              {busy ? <MarkLoader className="size-4" /> : <Plus className="size-4" aria-hidden />} Make wallet
+              {busy ? <MarkLoader className="size-4" /> : <Plus className="size-4" aria-hidden />} Create wallet
             </button>
           </div>
         </div>
