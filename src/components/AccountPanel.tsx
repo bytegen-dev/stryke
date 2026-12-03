@@ -6,16 +6,20 @@ import { Check, Copy, LogOut, Pencil, QrCode, Shuffle } from "lucide-react";
 import { useRef, useState } from "react";
 import { ConnectButton, SESSION_EVENT } from "@/components/ConnectButton";
 import { Pill } from "@/components/kit/kit";
+import { CardDots } from "@/components/kit/CardDots";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { AccountSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useMe } from "@/components/useMe";
+import { useSettings } from "@/components/SettingsProvider";
 import { MAX_NAME, newSeed } from "@/lib/agent/profile.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { shortMint } from "@/lib/format.ts";
-import { SIGNOUT_EVENT } from "@/lib/privy/client.ts";
+import { privyEnabled, SIGNOUT_EVENT } from "@/lib/privy/client.ts";
+import { LoginEmail } from "@/components/LoginEmail";
+import { WalletKeys } from "@/components/WalletKeys";
 
 const LOGIN_NAMES: Record<string, string> = { email: "Email", google: "Google", twitter: "X" };
 
@@ -24,6 +28,9 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
   const [name, setName] = useState(displayName);
   const [picture, setPicture] = useState(avatar);
   const [busy, setBusy] = useState(false);
+  // The same choice as "Tell CoTraders my name" on the Settings screen, kept in this browser; it is applied with the rest when they save.
+  const { settings, set } = useSettings();
+  const [shareName, setShareName] = useState(settings.shareName);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -41,6 +48,7 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
     try {
       const res = await fetch("/api/account", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ displayName: name, avatar: picture }) });
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "That didn't save. Try again.");
+      if (shareName !== settings.shareName) set({ shareName });
       window.dispatchEvent(new Event(SESSION_EVENT));
       onDone();
     } catch (e) {
@@ -57,32 +65,32 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
         void save();
       }}
     >
-      <div className="flex items-center gap-4">
-        <UserAvatar wallet={wallet} avatar={picture} size={64} />
-        <div className="flex flex-col items-start gap-1.5">
-          <span className="text-sm font-bold">Picture</span>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <button type="button" onClick={() => setPicture(newSeed())} className="cut-btn inline-flex h-9 items-center gap-2 px-4 text-sm font-bold">
-              <Shuffle className="size-4" aria-hidden /> Randomize
-            </button>
-            <button type="button" onClick={() => file.current?.click()} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-              Upload your own
-            </button>
-          </div>
-          <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Picture file" />
-        </div>
+      <div className="flex items-end gap-4">
+        <UserAvatar wallet={wallet} avatar={picture} size={56} />
+        <label className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className="text-sm font-bold">Display name</span>
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} required className="h-11 rounded-none px-3 text-sm" />
+        </label>
       </div>
-      <label className="flex flex-col gap-2">
-        <span className="text-sm font-bold">Display name</span>
-        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} placeholder={shortMint(wallet)} className="h-11 rounded-none px-3 text-sm sm:max-w-xs" />
-        <span className="text-xs text-muted-foreground">Your CoTraders call you by this name. Leave it empty to show your wallet address.</span>
+      <div className="-mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+        <button type="button" onClick={() => setPicture(newSeed())} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
+          <Shuffle className="size-3.5" aria-hidden /> New picture
+        </button>
+        <button type="button" onClick={() => file.current?.click()} className="text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+          Upload your own
+        </button>
+        <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Picture file" />
+      </div>
+      <label className="flex items-start gap-2.5 text-sm leading-relaxed">
+        <input type="checkbox" checked={shareName} onChange={(e) => setShareName(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-primary" />
+        <span>Tell CoTraders my name</span>
       </label>
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
       <div className="flex flex-wrap items-center justify-end gap-3">
         <button type="button" onClick={onCancel} disabled={busy} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
           Cancel
         </button>
-        <button type="submit" disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+        <button type="submit" disabled={busy || !name.trim()} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
           {busy && <MarkLoader className="size-4" />} Save
         </button>
       </div>
@@ -94,7 +102,6 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
 export function AccountPanel() {
   const me = useMe();
   const [leaving, setLeaving] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [depositing, setDepositing] = useState(false);
   const depositWallets = useDepositWallets();
@@ -123,37 +130,29 @@ export function AccountPanel() {
     );
   }
 
-  const { wallet, plan, login, displayName, avatar } = me.account;
+  const { id, wallet, plan, login, displayName, avatar } = me.account;
   const rows: [string, React.ReactNode][] = [
-    ["Signed in with", login ? LOGIN_NAMES[login] ?? "Email or Google" : "A wallet extension"],
+    ["Signed in with", login ? <span key="via" className="break-all">{LOGIN_NAMES[login] ?? "Email or Google"}{privyEnabled() && <LoginEmail />}</span> : "A wallet extension"],
     ["Plan", <Pill key="plan" tone="good" className="capitalize">{plan}</Pill>],
-    ["Wallet", <span key="w" className="break-all font-bold">{wallet}</span>],
+    ["Wallet", <CopyValue key="w" value={wallet} label="Copy the address" />],
+    ["UID", <CopyValue key="uid" value={id} label="Copy your UID" />],
   ];
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <section aria-label="Your account" className="cut-card flex flex-col gap-6 p-5 sm:p-6">
+      <section aria-label="Your account" className="cut-card pulse-hover relative [--fill:var(--secondary)]! flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.tex-layer)]:relative">
+        {/* The card is filled like the other cards on the screen (bg-secondary), not with the darker card colour, so it matches them on every theme. */}
+        {/* Replay's figure-card texture (faint dots fading from the top right corner), with a pool of light on the dots that follows the mouse. */}
+        <CardDots />
         <div className="flex items-center gap-4">
           <UserAvatar wallet={wallet} avatar={avatar} size={64} />
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex items-center gap-2">
               <h2 className="font-heading text-2xl font-bold tracking-tight">{displayName || shortMint(wallet)}</h2>
-              <button
-                type="button"
-                aria-label="Copy the address"
-                onClick={() =>
-                  void navigator.clipboard?.writeText(wallet).then(() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1500);
-                  })
-                }
-                className="grid size-8 place-items-center text-muted-foreground transition-colors hover:text-primary"
-              >
-                {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-              </button>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span>Your account</span>
+              <span className="inline-flex items-center gap-4 whitespace-nowrap">
               <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
                 <Pencil className="size-3.5" aria-hidden /> Edit profile
               </button>
@@ -162,28 +161,48 @@ export function AccountPanel() {
                   <QrCode className="size-3.5" aria-hidden /> Deposit
                 </button>
               )}
+              </span>
             </div>
           </div>
         </div>
         <dl className="flex flex-col divide-y divide-border/60 border-y border-border/60 text-sm">
-          {rows.map(([k, v]) => (
-            <div key={k} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-              <dt className="text-muted-foreground">{k}</dt>
-              <dd className="font-bold">{v}</dd>
-            </div>
-          ))}
+          {rows.map(([k, v], i) =>
+            // Only how they signed in (a name and an email) may wrap below its label on a phone; the rest stay on one line, a long value cut short with an ellipsis.
+            i === 0 ? (
+              <div key={k} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <dt className="text-muted-foreground">{k}</dt>
+                <dd className="font-bold">{v}</dd>
+              </div>
+            ) : (
+              <div key={k} className="flex items-center justify-between gap-4 py-3 sm:gap-6">
+                <dt className="shrink-0 text-muted-foreground">{k}</dt>
+                <dd className="flex min-w-0 justify-end font-bold">{v}</dd>
+              </div>
+            ),
+          )}
         </dl>
-        <button type="button" onClick={() => setConfirming(true)} disabled={leaving} className="cut-btn cut-btn-danger inline-flex h-11 w-fit items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
-          <LogOut className="size-4" aria-hidden /> Sign out
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <button type="button" onClick={() => setConfirming(true)} disabled={leaving} className="cut-btn cut-btn-danger inline-flex h-11 w-fit items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+            <LogOut className="size-4" aria-hidden /> Sign out
+          </button>
+          {login && privyEnabled() && (
+            <p className="ml-auto text-xs text-muted-foreground">
+              Secured by{" "}
+              <a href="https://www.privy.io" target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4 hover:text-primary">
+                Privy
+              </a>
+            </p>
+          )}
+        </div>
       </section>
-      <Modal open={editing} onClose={() => setEditing(false)} title="Edit your profile" className="sm:max-w-xl">
-        {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={wallet} />}
+      {login && privyEnabled() && <WalletKeys />}
+      {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={wallet} />}
+      <Modal open={editing} onClose={() => setEditing(false)} title="Edit your profile" className="sm:max-w-md">
         {editing && <ProfileForm wallet={wallet} displayName={displayName} avatar={avatar} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />}
       </Modal>
       <Modal open={confirming} onClose={() => setConfirming(false)} title="Sign out of Replay?">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          You will be signed out of Replay CoTrader on this device. Your wallets, rules and alerts stay on your account — sign back in to pick up where you left off.
+          You will be signed out of Replay CoTrader on this device. Your wallets, rules and alerts stay on your account, so you can sign back in and pick up where you left off.
         </p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={() => setConfirming(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
@@ -202,5 +221,28 @@ export function AccountPanel() {
         </div>
       </Modal>
     </div>
+  );
+}
+
+/** A value to read and copy, such as the account's UID: the text, then a copy mark that ticks once it is copied. */
+function CopyValue({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+      <span className="min-w-0 truncate font-bold" title={value}>{value}</span>
+      <button
+        type="button"
+        aria-label={label}
+        onClick={() =>
+          void navigator.clipboard?.writeText(value).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          })
+        }
+        className="grid size-7 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-primary"
+      >
+        {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+      </button>
+    </span>
   );
 }

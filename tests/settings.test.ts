@@ -9,7 +9,7 @@ const rates: Rates = { native: { SOL: 200 }, perUsd: { NGN: 1500, EUR: 0.9, JPY:
 test("stored settings are read back, and anything unknown falls back to the defaults", () => {
   assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(parseSettings("not json"), DEFAULT_SETTINGS);
-  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", accent: "mint", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true, fadeOpacity: 40, accent: "mint", customAccent: "#ff8a3d" });
+  assert.deepEqual(parseSettings(JSON.stringify({ theme: "light", accent: "mint", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true })), { theme: "light", reduceMotion: true, highContrast: true, currency: "NGN", second: "EUR", hideBalances: true, popups: false, sound: false, volume: 25, chatButton: false, pinByDefault: true, fadePinned: true, fadeOpacity: 40, accent: "mint", customAccent: "#ff8a3d", shareName: false });
   assert.equal(parseSettings(JSON.stringify({ chatButton: false })).fadePinned, true); // on unless turned off
   assert.equal(parseSettings(JSON.stringify({ fadePinned: false })).fadePinned, false);
   assert.deepEqual([DEFAULT_SETTINGS.fadePinned, DEFAULT_SETTINGS.fadeOpacity], [true, 40]);
@@ -18,6 +18,10 @@ test("stored settings are read back, and anything unknown falls back to the defa
   assert.equal(parseSettings(JSON.stringify({ currency: NATIVE })).currency, NATIVE);
   assert.equal(parseSettings(JSON.stringify({ second: "NONE" })).second, "NONE");
   assert.equal(parseSettings(JSON.stringify({ second: "XXX" })).second, DEFAULT_SETTINGS.second);
+  // CoTraders are told the person's name only once they turn it on.
+  assert.equal(DEFAULT_SETTINGS.shareName, false);
+  assert.equal(parseSettings(JSON.stringify({ shareName: true })).shareName, true);
+  assert.equal(parseSettings(JSON.stringify({ shareName: "yes" })).shareName, false);
 });
 
 test("the fade level is kept between its lowest and highest, never zero", () => {

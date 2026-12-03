@@ -162,6 +162,7 @@ const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Whic
  */
 export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
   const [busy, setBusy] = useState(false);
+  const { settings: { shareName } } = useSettings();
   const [replyTo, setReplyTo] = useState<Quote | null>(null);
   const [away, setAway] = useState(false);
   // The message just copied (its place in the conversation), for the check mark that says so.
@@ -247,7 +248,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
       const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; proposals?: PaperProposal[]; left?: number; error?: string; setup?: string };
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
@@ -1182,6 +1183,8 @@ export function AgentChat() {
   if (!active || !fab) return null;
   // On a CoTrader's own chat screen the button would only point at itself.
   // Nor when the default CoTrader's chat is already on the screen, pinned. (Other chats on the screen do not hide it: it opens the default one.)
+  // On the Account screen the button steps aside: it slides down and fades out (and back in when they leave), rather than vanishing.
+  const away = pathname === "/account";
   const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(fab.id)) && dockNow !== fab.id;
 
   const windowFor = (id: string, order: number) => {
@@ -1263,7 +1266,14 @@ export function AgentChat() {
     <>
       {showButton && (
         // The cut-corner button sets its own position, so the fixed place is the wrapper's.
-        <div className="group/chat fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6">
+        <div
+          inert={away}
+          aria-hidden={away || undefined}
+          className={cn(
+            "group/chat fixed bottom-4 right-4 z-40 transition-[opacity,translate,scale] duration-300 ease-out motion-reduce:transition-none md:bottom-6 md:right-6",
+            away && "pointer-events-none translate-y-4 scale-95 opacity-0",
+          )}
+        >
           {/* Shows on hover or focus, at the top right: hides the button, and the toast says where it comes back. */}
           <button
             type="button"
