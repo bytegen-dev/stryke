@@ -193,11 +193,9 @@ export function WalletKeys() {
     setNotice(watched ? "Wallet imported. It is on your Wallets screen and can sign trades." : "Wallet imported, but it isn't watched yet. Add it from the Wallets screen.");
   }
 
-  /** Watches a new EVM wallet on Ethereum by its address, named "My wallet" after the others. Replay only reads it, so nothing is signed. */
+  /** Watches a new EVM wallet on Ethereum by its address, under the name it was given. Replay only reads it, so nothing is signed. */
   async function watchEvm(address: string, name: string): Promise<boolean> {
     try {
-      const list = (await (await fetch("/api/watch", { cache: "no-store" })).json().catch(() => null)) as { watches?: { name?: string; wallet: string }[] } | null;
-      const watches = list?.watches ?? [];
       const res = await fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: address, chain: "ethereum", name }) });
       return res.ok;
     } catch {
@@ -205,7 +203,7 @@ export function WalletKeys() {
     }
   }
 
-  /** Watches a wallet just made or imported, as one you connect is: it signs the watch message, and is named "My wallet" after the others. True when it is watched. */
+  /** Watches a wallet just made or imported, as one you connect is: it signs the watch message, under the name it was given. True when it is watched. */
   async function watch(address: string, name: string): Promise<boolean> {
     try {
       let signer = signers.current(address);
