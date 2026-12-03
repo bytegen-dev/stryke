@@ -1381,6 +1381,24 @@ html[data-motion="reduce"] [data-slot="button"] {
   * {
     @apply border-border outline-ring/50;
   }
+  /* Text that wraps never leaves its last word alone on the last line: paragraphs wrap "pretty", headings are balanced across their lines (UI-RULES). */
+  p,
+  li,
+  dd,
+  dt,
+  label,
+  figcaption,
+  blockquote {
+    text-wrap: pretty;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    text-wrap: balance;
+  }
   /* Scrollbars in the app's own colours, square like the rest of the interface. The thumb is a muted mint that lights up on hover
      and press, and sits inside the track with a little room around it. Browsers that only know the standard properties
      (Firefox, older Safari) get a thin bar in the same two colours; the rest use the finer-grained pieces below. */
@@ -2115,6 +2133,18 @@ html[data-motion="reduce"] .high-flash { display: none; }
 }
 
 
+/* The current step's dot filling up while an intro plays by itself (see IntroDialog). */
+.intro-progress {
+  animation: intro-progress linear both;
+}
+@keyframes intro-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
 /* The intro's welcome mark turns and settles into place (see IntroVisuals). */
 .intro-logo {
   animation: intro-logo 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;

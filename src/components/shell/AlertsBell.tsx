@@ -17,7 +17,7 @@ export const badgeText = (n: number) => (n > 9 ? "9+" : String(n));
  * The body of the alerts dropdown: the header, the list of new alerts and the way to the whole Alerts screen. Closing the dropdown does not mark alerts as read;
  * only the "Mark all as read" button or opening the Alerts page counts as having looked.
  */
-export function AlertsDropdownBody({ alerts, now, onSeen, onClose }: { alerts: StoredAlert[]; now: number; onSeen: () => void; onClose: () => void }) {
+export function AlertsDropdownBody({ alerts, now, onSeen, onClose, onDismiss }: { alerts: StoredAlert[]; now: number; onSeen: () => void; onClose: () => void; /** Puts one alert away with its X. */ onDismiss?: (id: number) => void }) {
   const unseen = alerts.length;
   const seenAndClose = () => {
     onSeen();
@@ -37,7 +37,7 @@ export function AlertsDropdownBody({ alerts, now, onSeen, onClose }: { alerts: S
         </div>
       </div>
       <div className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {alerts.length > 0 ? <AlertList alerts={alerts.slice(0, SHOWN)} now={now} flat empty="" onNavigate={onClose} /> : <p className="px-4 py-6 text-sm text-muted-foreground">You&apos;re all caught up. New alerts show here as they arrive.</p>}
+        {alerts.length > 0 ? <AlertList alerts={alerts.slice(0, SHOWN)} now={now} flat empty="" onNavigate={onClose} onDismiss={onDismiss} /> : <p className="px-4 py-6 text-sm text-muted-foreground">You&apos;re all caught up. New alerts show here as they arrive.</p>}
       </div>
       <div className="border-t border-border p-3">
         {/* Opening the Alerts page counts as having looked, the same as "Mark all as read". */}
@@ -53,7 +53,7 @@ export function AlertsDropdownBody({ alerts, now, onSeen, onClose }: { alerts: S
  * The bell in the phone's top bar: a badge with how many alerts have not been looked at, and a small list of those new ones that opens under it on click.
  * The same list opens on hover from the Alerts link in the desktop sidebar (see AppShell). Closing the list does not mark alerts as read.
  */
-export function AlertsBell({ alerts, now, onSeen }: { /** The alerts that have not been looked at yet, newest first. */ alerts: StoredAlert[]; now: number; onSeen: () => void }) {
+export function AlertsBell({ alerts, now, onSeen, onDismiss }: { /** The alerts that have not been looked at yet, newest first. */ alerts: StoredAlert[]; now: number; onSeen: () => void; onDismiss?: (id: number) => void }) {
   const unseen = alerts.length;
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -66,7 +66,7 @@ export function AlertsBell({ alerts, now, onSeen }: { /** The alerts that have n
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={8} collisionPadding={12} className="w-[min(24rem,calc(100vw-1.5rem))] gap-0 rounded-none border border-border bg-card p-0 shadow-none ring-0">
-        <AlertsDropdownBody alerts={alerts} now={now} onSeen={onSeen} onClose={close} />
+        <AlertsDropdownBody alerts={alerts} now={now} onSeen={onSeen} onClose={close} onDismiss={onDismiss} />
       </PopoverContent>
     </Popover>
   );
@@ -76,7 +76,7 @@ export function AlertsBell({ alerts, now, onSeen }: { /** The alerts that have n
  * An alerts dropdown that opens when its trigger is hovered (and stays open while the pointer is over the trigger or the list). Used by the Alerts link in the
  * desktop sidebar. Closing it (pointer leaves, or it loses focus) does not mark alerts as read; only "Mark all as read" or opening the Alerts page does.
  */
-export function HoverAlertsPopover({ alerts, now, onSeen, trigger, fullWidth = true }: { alerts: StoredAlert[]; now: number; onSeen: () => void; trigger: (open: boolean) => ReactNode; /** Stretch the trigger to its container's width (full sidebar) or size to the icon (micro sidebar). */ fullWidth?: boolean }) {
+export function HoverAlertsPopover({ alerts, now, onSeen, onDismiss, trigger, fullWidth = true }: { alerts: StoredAlert[]; now: number; onSeen: () => void; onDismiss?: (id: number) => void; trigger: (open: boolean) => ReactNode; /** Stretch the trigger to its container's width (full sidebar) or size to the icon (micro sidebar). */ fullWidth?: boolean }) {
   const [open, setOpen] = useState(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelLeave = () => {
@@ -129,7 +129,7 @@ export function HoverAlertsPopover({ alerts, now, onSeen, trigger, fullWidth = t
           <line x1="0" y1="5" x2="10" y2="0" stroke="var(--border)" strokeWidth="1" />
           <line x1="0" y1="5" x2="10" y2="10" stroke="var(--border)" strokeWidth="1" />
         </svg>
-        <AlertsDropdownBody alerts={alerts} now={now} onSeen={onSeen} onClose={close} />
+        <AlertsDropdownBody alerts={alerts} now={now} onSeen={onSeen} onClose={close} onDismiss={onDismiss} />
       </PopoverContent>
     </Popover>
   );

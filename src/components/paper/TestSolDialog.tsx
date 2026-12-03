@@ -160,7 +160,27 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
                 : `${why || "Replay can't give out test SOL right now."} The public faucet has some, but it asks you to sign in with GitHub.`}{" "}
             Test SOL only works on the test network.
           </p>
-          {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
+          {error && (
+            <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">
+              {/* Where the message points to the public faucet, those words open it (with the address copied), kept on one line. */}
+              {(() => {
+                const at = error.indexOf("public faucet");
+                if (at < 0) return error;
+                const before = error.slice(0, at).replace(/(\S+\s*)$/, "");
+                const lastWord = error.slice(before.length, at);
+                return (
+                  <>
+                    {before}
+                    <span className="whitespace-nowrap">
+                      {lastWord}
+                      <button type="button" onClick={() => void openFaucet()} className="font-bold underline underline-offset-4 hover:text-primary">public faucet</button>
+                      {error.slice(at + "public faucet".length)}
+                    </span>
+                  </>
+                );
+              })()}
+            </p>
+          )}
 
           {state === null ? (
             <div className="flex justify-end">

@@ -130,15 +130,23 @@ export function TradesPanel() {
     if (id) setTimeout(() => setWhich(id), 0);
   }, []);
 
-  // The person's search, sort and filters are kept in this browser, so the list is the way they left it.
+  // The person's search, sort and filters are kept in this browser, so the list is the way they left it. Coming from the Overview's "Show" (?show=hidden), dead tokens and
+  // dust are turned on, and kept on.
   useEffect(() => {
+    let view: TradesView | null = null;
     try {
       const saved = localStorage.getItem(VIEW_KEY);
-      if (saved) setTimeout(() => setViewState(parseTradesView(JSON.parse(saved))), 0);
+      if (saved) view = parseTradesView(JSON.parse(saved));
     } catch {
       /* private window: the list simply starts plain */
     }
-  }, []);
+    const showAll = new URLSearchParams(window.location.search).get("show") === "hidden";
+    const id = setTimeout(() => {
+      if (showAll) setView({ ...(view ?? DEFAULT_TRADES_VIEW), showDead: true, showDust: true });
+      else if (view) setViewState(view);
+    }, 0);
+    return () => clearTimeout(id);
+  }, [setView]);
 
   const shown = useMemo(() => (wallets ?? []).filter((w) => which === "all" || w.id === which), [wallets, which]);
   const chains = useMemo<ChainId[]>(() => [...new Set((wallets ?? []).map((w) => w.chain))], [wallets]);

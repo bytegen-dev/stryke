@@ -92,7 +92,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
   return link;
 }
 
-function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, micro, onExpand, onCollapse, onClose }: { /** Closes the menu: set where the sidebar is a menu over the page (a phone), which puts an X in its header. */ onClose?: () => void; onNavigate: () => void; onHelp: () => void; onSearch: () => void; /** How many alerts have not been looked at: shown on the Alerts link. */ unseen?: number; /** When set, hovering the Alerts link opens the alerts dropdown. Only the desktop sidebar passes this. */ hoverAlerts?: { alerts: StoredAlert[]; now: number; onSeen: () => void }; /** True when the sidebar is in its icon-only micro form. */ micro: boolean; /** Expand the sidebar back to its full width (micro mode only). */ onExpand: () => void; /** Collapse the sidebar to its micro form (expanded mode only). When omitted (the drawer and overlay panels), the X button closes it instead, so the two controls do not collide. */ onCollapse?: () => void }) {
+function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, micro, onExpand, onCollapse, onClose }: { /** Closes the menu: set where the sidebar is a menu over the page (a phone), which puts an X in its header. */ onClose?: () => void; onNavigate: () => void; onHelp: () => void; onSearch: () => void; /** How many alerts have not been looked at: shown on the Alerts link. */ unseen?: number; /** When set, hovering the Alerts link opens the alerts dropdown. Only the desktop sidebar passes this. */ hoverAlerts?: { alerts: StoredAlert[]; now: number; onSeen: () => void; onDismiss: (id: number) => void }; /** True when the sidebar is in its icon-only micro form. */ micro: boolean; /** Expand the sidebar back to its full width (micro mode only). */ onExpand: () => void; /** Collapse the sidebar to its micro form (expanded mode only). When omitted (the drawer and overlay panels), the X button closes it instead, so the two controls do not collide. */ onCollapse?: () => void }) {
   const pathname = usePathname();
   const [soonOpen, setSoonOpen] = useState(false);
   // The shortcut is ⌘ K on a Mac and Ctrl K elsewhere; which one is known only in the browser.
@@ -285,7 +285,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
             {hovered.kind === "alerts" && hoverAlerts ? (
               <div className="h-full overflow-hidden">
                 <div className="w-[min(24rem,calc(100vw-1.5rem))]">
-                  <AlertsDropdownBody alerts={hoverAlerts.alerts} now={hoverAlerts.now} onSeen={hoverAlerts.onSeen} onClose={() => setHovered(null)} />
+                  <AlertsDropdownBody alerts={hoverAlerts.alerts} now={hoverAlerts.now} onSeen={hoverAlerts.onSeen} onDismiss={hoverAlerts.onDismiss} onClose={() => setHovered(null)} />
                 </div>
               </div>
             ) : (
@@ -372,7 +372,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
           return (
             <Fragment key={href}>
               {href === "/alerts" && hoverAlerts && pathname !== "/alerts" ? (
-                <HoverAlertsPopover alerts={hoverAlerts.alerts} now={hoverAlerts.now} onSeen={hoverAlerts.onSeen} trigger={() => link} />
+                <HoverAlertsPopover alerts={hoverAlerts.alerts} now={hoverAlerts.now} onSeen={hoverAlerts.onSeen} onDismiss={hoverAlerts.onDismiss} trigger={() => link} />
               ) : (
                 link
               )}
@@ -441,7 +441,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
   const closeWelcome = useCallback(() => setWelcome(false), []);
   const me = useMe();
   const signedIn = Boolean(me);
-  const feed = useUnseenAlerts(signedIn);
+  const feed = useUnseenAlerts(me?.account.id ?? null);
 
   // The desktop sidebar width is remembered between visits. Dragging its right edge resizes it; below COLLAPSE_AT it collapses to the micro form.
   // It starts at the default width on both the server and the first client render so the two match (a different saved
@@ -585,7 +585,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       {/* The frame is the sidebar's full height and does not scroll, so the drag handle on its edge is as tall as the sidebar however far the sidebar itself is scrolled. */}
       <div style={{ width: renderedWidth }} className={cn("sticky top-0 hidden h-dvh shrink-0 md:block", !isDragging && "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]")}>
       <aside className="h-full w-full overflow-y-auto overscroll-contain border-r border-border bg-card [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} hoverAlerts={{ alerts: feed.unseen, now: feed.now, onSeen: feed.markSeen }} micro={microOrCramped} onExpand={expandSidebar} onCollapse={collapseSidebar} />
+        <SidebarBody onNavigate={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} hoverAlerts={{ alerts: feed.unseen, now: feed.now, onSeen: feed.markSeen, onDismiss: feed.dismiss }} micro={microOrCramped} onExpand={expandSidebar} onCollapse={collapseSidebar} />
       </aside>
         {/* The drag handle: a thin strip on the right edge the person can grab to resize the sidebar. */}
         <div
@@ -621,7 +621,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
               </a>
             ))}
             {/* The bell is the last icon: the one nearest the edge, where a thumb reaches. */}
-            <AlertsBell alerts={feed.unseen} now={feed.now} onSeen={feed.markSeen} />
+            <AlertsBell alerts={feed.unseen} now={feed.now} onSeen={feed.markSeen} onDismiss={feed.dismiss} />
           </div>
         </header>
 

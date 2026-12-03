@@ -1,20 +1,59 @@
 "use client";
 
-import { Check, Copy, Download, ImagePlus, Settings, Share2, X } from "lucide-react";
+import { Check, Copy, Download, ImagePlus, Info, Pause, Play, RotateCcw, Settings, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
+import { Hint } from "@/components/Hint";
 import { Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSettings } from "@/components/SettingsProvider";
+import { UserAvatar } from "@/components/UserAvatar";
+import { useMe } from "@/components/useMe";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { showMoney } from "@/lib/displayMoney.ts";
 import { loadBackground, MAX_BACKGROUND_SECONDS, type LoadedBackground } from "@/lib/pnlBackground.ts";
 import { BACKGROUND_TYPES, MAX_BACKGROUND_BYTES, type BackgroundMeta } from "@/lib/pnl/limits.ts";
-import { CARD_H, CARD_W, prepareCard, type PnlCardData } from "@/lib/pnlCard.ts";
+import { CARD_H, CARD_W, DOODLE_LOOP_S, prepareCard, type PnlCardData } from "@/lib/pnlCard.ts";
+import { ACCENTS } from "@/lib/settings.ts";
+import { shortMint } from "@/lib/format.ts";
 import { cn } from "@/lib/utils";
+
+/** A stored colour, if it is one. */
+const hex = (v: unknown): string | null => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
+/** The card's red for a loss, the same as the dark themes'. */
+const LOSS = "#fb7185";
+
+/** A colour as one joined box: its swatch (which opens the colour picker) and its code, then a reset back to the default when it has been changed. */
+function ColorField({ label, value, changed, onChange, onReset }: { label: string; value: string; changed: boolean; onChange: (hex: string) => void; onReset: () => void }) {
+  return (
+    <div className="flex h-9 border border-border">
+      <label className="relative flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 transition-colors focus-within:bg-secondary hover:bg-secondary">
+        <span className="size-5 shrink-0 ring-1 ring-inset ring-foreground/25" style={{ backgroundColor: value }} />
+        <span className="font-mono text-xs uppercase">{value.slice(1)}</span>
+        <input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value.toLowerCase())} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+      </label>
+      <button type="button" onClick={onReset} disabled={!changed} aria-label={`Reset ${label.toLowerCase()}`} title={changed ? "Back to the default" : "The default"} className="grid w-9 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-30">
+        <RotateCcw className="size-3.5" aria-hidden />
+      </button>
+    </div>
+  );
+}
+
+/** The person's picture as an address the card can draw: an uploaded image as it is, or the generated one (drawn off screen in `holder`) written out as an SVG. */
+function facePicture(avatar: string, holder: HTMLElement | null): string | null {
+  if (avatar.startsWith("data:image/")) return avatar;
+  const svg = holder?.querySelector("svg");
+  if (!svg) return null;
+  const copy = svg.cloneNode(true) as SVGElement;
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+}
+
+/** A heading over a group of the card's settings. */
+const Group = ({ title }: { title: string }) => <h3 className="px-4 pt-4 pb-1 text-xs font-bold text-muted-foreground">{title}</h3>;
 
 /** Whether the card leaves "Paper trade" off, kept in this browser. */
 const OPTIONS_KEY = "replay:pnl-card";
@@ -25,15 +64,28 @@ interface Options {
   hidePaper: boolean;
   hideValues: boolean;
   big: "percent" | "amount";
+  /** The big figure on a filled block of its colour, instead of glowing. */
+  solid: boolean;
+  /** The card's own colours for a gain and a loss (`#rrggbb`), or null to follow the app's accent and its red. */
+  gainColor: string | null;
+  lossColor: string | null;
+  /** Leave the token's picture off the card. */
+  hideLogo: boolean;
+  /** Leave the person's name and picture off the card. */
+  hideUser: boolean;
+  /** Leave off the card's inner border. */
+  hideFrame: boolean;
+  /** Leave off the chain's doodles on the right. */
+  hideDoodles: boolean;
 }
 /** The look the person chose last time, kept in this browser. */
 function readOptions(): Options {
-  const none: Options = { hidePaper: false, hideValues: false, big: "percent" };
+  const none: Options = { hidePaper: false, hideValues: false, big: "percent", solid: false, gainColor: null, lossColor: null, hideLogo: false, hideUser: false, hideFrame: false, hideDoodles: false };
   try {
     const raw = localStorage.getItem(OPTIONS_KEY);
     if (raw === "hide-paper") return { ...none, hidePaper: true }; // how it was kept before
     const v = JSON.parse(raw ?? "null") as Partial<Options> | null;
-    return { hidePaper: v?.hidePaper === true, hideValues: v?.hideValues === true, big: v?.big === "amount" ? "amount" : "percent" };
+    return { hidePaper: v?.hidePaper === true, hideValues: v?.hideValues === true, big: v?.big === "amount" ? "amount" : "percent", solid: v?.solid === true, gainColor: hex(v?.gainColor), lossColor: hex(v?.lossColor), hideLogo: v?.hideLogo === true, hideUser: v?.hideUser === true, hideFrame: v?.hideFrame === true, hideDoodles: v?.hideDoodles === true };
   } catch {
     return none;
   }
@@ -52,7 +104,7 @@ export function ShareButton({ onClick, disabled, label = "Share P&L", className 
       title={disabled ? "No gain to share yet: it needs a cost and a price" : label}
       className={cn("grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:pointer-events-none disabled:opacity-40", className)}
     >
-      <Share2 className="size-4" aria-hidden />
+      <Upload className="size-4" aria-hidden />
     </button>
   );
 }
@@ -86,8 +138,14 @@ function CardBody({ card }: { card: PnlCardData }) {
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
+  /** The doodles moving: off until the person presses play, and then Download saves a video. */
+  const [playing, setPlaying] = useState(false);
   const [look, setLook] = useState<Options>(readOptions);
-  const { hidePaper, hideValues, big } = look;
+  const { hidePaper, hideValues, big, solid, gainColor, lossColor, hideLogo, hideUser, hideFrame, hideDoodles } = look;
+  const me = useMe();
+  const account = me?.account ?? null;
+  /** The person's picture, drawn off screen so the card can copy it. */
+  const face = useRef<HTMLSpanElement>(null);
   /** The backgrounds the person has saved (null until they are read), and the one on the card. */
   const [saved, setSaved] = useState<BackgroundMeta[] | null>(null);
   const [background, setBackground] = useState<{ id: string | null; file: string; media: LoadedBackground } | null>(null);
@@ -97,6 +155,10 @@ function CardBody({ card }: { card: PnlCardData }) {
   /** The currency the amounts are written in: the person's main one until they pick another here. */
   const { settings, rates } = useSettings();
   const [currency, setCurrency] = useState(settings.currency);
+  /** Gains on the card are drawn in the app's accent, as it looks on the dark themes (the card is always dark), unless the card has its own. */
+  const appAccent = settings.accent === "custom" ? settings.customAccent : (ACCENTS.find((a) => a.id === settings.accent)?.swatch ?? ACCENTS[0].swatch);
+  const gain = gainColor ?? appAccent;
+  const loss = lossColor ?? LOSS;
   const file = useRef<HTMLInputElement>(null);
   const media = background?.media ?? null;
 
@@ -106,12 +168,14 @@ function CardBody({ card }: { card: PnlCardData }) {
     if (!el) return;
     let alive = true;
     let raf = 0;
-    void prepareCard(el, card, { hidePaper, hideValues, big, format: (n, u) => showMoney(n, { unit: u as Unit, currency, rates }) }).then(
+    const who = account && !hideUser ? { name: account.displayName || shortMint(account.wallet), picture: facePicture(account.avatar, face.current) } : null;
+    void prepareCard(el, card, { hidePaper, hideValues, big, solid, gain, loss, hideLogo, hideFrame, hideDoodles, shine: playing && !media?.animated, who, format: (n, u) => showMoney(n, { unit: u as Unit, currency, rates }) }).then(
       (painter) => {
         if (!alive) return;
+        const start = performance.now();
         const draw = () => {
-          painter.paint(media?.frame() ?? null);
-          if (media?.animated && alive) raf = requestAnimationFrame(draw);
+          painter.paint(media?.frame() ?? null, playing ? (performance.now() - start) / 1000 : 0);
+          if ((media?.animated || playing) && alive) raf = requestAnimationFrame(draw);
         };
         draw();
         setFailed(false);
@@ -123,7 +187,7 @@ function CardBody({ card }: { card: PnlCardData }) {
       alive = false;
       cancelAnimationFrame(raf);
     };
-  }, [card, hidePaper, hideValues, big, media, currency, rates]);
+  }, [card, hidePaper, hideValues, big, solid, gain, loss, hideLogo, hideUser, hideFrame, hideDoodles, account, media, playing, currency, rates]);
   // What the background holds is let go when it is replaced and when the dialog closes.
   useEffect(() => {
     return () => media?.dispose();
@@ -234,12 +298,15 @@ function CardBody({ card }: { card: PnlCardData }) {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
 
-  /** A still card is saved as a PNG; with a moving background the canvas is recorded for one run of it, as a video. */
+  /** Whether the card moves: a video or GIF behind it, or the doodles playing. */
+  const moving = Boolean(media?.animated || playing);
+
+  /** A still card is saved as a PNG; a moving one is recorded for one run, as a video. */
   const download = async () => {
     setNote(null);
     const el = canvas.current;
     if (!el) return;
-    if (!media?.animated) {
+    if (!moving) {
       const b = await stillBlob();
       return b ? save(b, "png") : setNote("The picture couldn't be made. Try again.");
     }
@@ -247,17 +314,18 @@ function CardBody({ card }: { card: PnlCardData }) {
     const mime = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/mp4", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
     setRecording(true);
     try {
-      await media.restart();
+      if (media?.animated) await media.restart();
       const stream = el.captureStream(30);
       // A video with sound keeps it in the recording.
-      const sound = media.audio?.();
+      const sound = media?.animated ? media.audio?.() : null;
       if (sound) stream.addTrack(sound);
       const recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 6_000_000 });
       const chunks: Blob[] = [];
       recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
       const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()));
       recorder.start(250);
-      await new Promise((r) => setTimeout(r, Math.min(media.durationMs, MAX_RECORD_MS)));
+      // One run of the background, or else one run of the doodles (which then loops cleanly).
+      await new Promise((r) => setTimeout(r, Math.min(media?.animated ? media.durationMs : DOODLE_LOOP_S * 1000, MAX_RECORD_MS)));
       recorder.stop();
       await stopped;
       const type = recorder.mimeType || mime || "video/webm";
@@ -265,7 +333,7 @@ function CardBody({ card }: { card: PnlCardData }) {
     } catch {
       setNote("The video couldn't be saved. Try again, or copy a still picture.");
     } finally {
-      media.releaseAudio?.();
+      media?.releaseAudio?.();
       setRecording(false);
     }
   };
@@ -286,57 +354,109 @@ function CardBody({ card }: { card: PnlCardData }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="relative w-full border border-border" style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }}>
+        {account && <span ref={face} aria-hidden className="hidden"><UserAvatar wallet={account.wallet} avatar={account.avatar} size={64} /></span>}
         <canvas ref={canvas} role="img" aria-label={`${card.symbol} ${card.pct >= 0 ? "gain" : "loss"} card`} className="size-full" />
         {!ready && !failed && <Skeleton className="absolute inset-0 size-full" role="status" aria-label="Drawing the card" />}
         {failed && <p role="alert" className="absolute inset-0 grid place-items-center bg-card p-4 text-center text-sm text-muted-foreground">The card couldn&apos;t be drawn. Close this and try again.</p>}
       </div>
       {note && <p role="alert" className="text-sm font-bold text-destructive">{note}</p>}
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => void download()} disabled={!ready || recording} className="inline-flex h-11 items-center gap-2 border border-primary bg-primary px-6 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50">
-          {recording ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} {recording ? "Saving the video" : "Download"}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-3">
+        <button type="button" onClick={() => void download()} disabled={!ready || recording} className="inline-flex h-11 items-center gap-2 border border-primary bg-primary px-4 text-sm font-bold whitespace-nowrap text-primary-foreground sm:px-6 transition-opacity hover:opacity-90 disabled:opacity-50">
+          {recording ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} {recording ? "Saving the video" : moving ? "Download video" : "Download"}
         </button>
-        <button type="button" onClick={() => void copy()} disabled={!ready || recording} className="inline-flex h-11 items-center gap-2 border border-border px-5 text-sm font-bold transition-colors hover:border-primary/50 disabled:opacity-50">
-          {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Copied" : media?.animated ? "Copy still" : "Copy"}
+        {/* On a phone the copy button is its icon alone, so the row stays on one line. */}
+        <button type="button" onClick={() => void copy()} disabled={!ready || recording} aria-label={copied ? "Copied" : moving ? "Copy frame" : "Copy"} className="inline-flex h-11 items-center gap-2 border border-border px-3.5 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50 disabled:opacity-50 sm:px-5">
+          {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} <span className="hidden sm:inline">{copied ? "Copied" : moving ? "Copy frame" : "Copy"}</span>
         </button>
-        {media?.animated && <span className="text-xs text-muted-foreground">Download saves the video. A browser can only copy a still picture.</span>}
+        {moving && (
+          <Hint text="Copies the card as it looks right now, as a still picture you can paste. Download video saves it moving." className="inline-flex items-center no-underline">
+            <Info className="size-4 text-muted-foreground" aria-label="What Copy frame does" />
+          </Hint>
+        )}
         {/* How the card looks: its currency, whether it says it is a paper trade, and a picture, GIF or video of their own behind it. */}
+        {/* Sets the doodles moving; while they move, Download saves a video of one run. */}
+        <button type="button" onClick={() => setPlaying((p) => !p)} aria-pressed={playing} aria-label={playing ? "Stop the movement" : "Play the doodles"} title={playing ? "Stop" : "Play: download as a video"} disabled={recording} className="ml-auto grid size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary disabled:opacity-50">
+          {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+        </button>
         <Popover open={options} onOpenChange={setOptions}>
           <PopoverTrigger asChild>
-            <button type="button" aria-label="Card settings" title="Card settings" className="ml-auto grid size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-expanded:border-primary/50">
+            <button type="button" aria-label="Card settings" title="Card settings" className="grid size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-expanded:border-primary/50">
               <Settings className="size-4" aria-hidden />
             </button>
           </PopoverTrigger>
-          <PopoverContent align="end" onOpenAutoFocus={(e) => e.preventDefault()} className="w-72 gap-0 rounded-none border border-border bg-card p-0 shadow-none ring-0">
-            {card.paper && (
-              <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-                <span className="text-sm font-bold">Hide “Paper trade”</span>
-                <Toggle on={hidePaper} onChange={(on) => choose({ hidePaper: on })} label="Hide Paper trade on the card" />
+          <PopoverContent align="end" onOpenAutoFocus={(e) => e.preventDefault()} className="max-h-[min(36rem,var(--radix-popover-content-available-height))] w-80 gap-0 overflow-y-auto rounded-none border border-border bg-card p-0 shadow-none ring-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {/* Colours: the app's accent and red until changed here. The card is always dark, so the dark themes' colours are the defaults. */}
+            <Group title="Colors" />
+            <div className="flex items-center justify-between gap-3 px-4 py-2">
+              <span className="text-sm">Gain</span>
+              <div className="w-36"><ColorField label="Gain color" value={gain} changed={gainColor !== null} onChange={(c) => choose({ gainColor: c === appAccent ? null : c })} onReset={() => choose({ gainColor: null })} /></div>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2 pb-3">
+              <span className="text-sm">Loss</span>
+              <div className="w-36"><ColorField label="Loss color" value={loss} changed={lossColor !== null} onChange={(c) => choose({ lossColor: c === LOSS ? null : c })} onReset={() => choose({ lossColor: null })} /></div>
+            </div>
+
+            <div className="border-t border-border" />
+            <Group title="Big number" />
+            {card.put !== null && (
+              <div className="px-4 py-2">
+                <div role="radiogroup" aria-label="Big number" className={cn("grid grid-cols-2 border border-border", hideValues && "opacity-50")}>
+                  {(["percent", "amount"] as const).map((v) => (
+                    <button key={v} type="button" role="radio" aria-checked={big === v} disabled={hideValues} onClick={() => choose({ big: v })} className={cn("h-9 text-sm font-bold transition-colors", big === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                      {v === "percent" ? "Percent" : "Amount"}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
+            <div className="flex items-center justify-between gap-3 px-4 py-2 pb-3">
+              <span className="text-sm">On a solid block</span>
+              <Toggle on={solid} onChange={(on) => choose({ solid: on })} label="Put the big number on a solid block instead of a glow" />
+            </div>
+
+            <div className="border-t border-border" />
+            <Group title="Show on the card" />
             {card.put !== null && (
-              <>
-                <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-                  <span className="text-sm font-bold">Hide values</span>
-                  <Toggle on={hideValues} onChange={(on) => choose({ hideValues: on })} label="Hide the amounts on the card" />
-                </div>
-                <div className={cn("flex flex-col gap-2 border-b border-border px-4 py-3", hideValues && "opacity-50")}>
-                  <span className="text-sm font-bold">Big number</span>
-                  <div role="radiogroup" aria-label="Big number" className="grid grid-cols-2 border border-border">
-                    {(["percent", "amount"] as const).map((v) => (
-                      <button key={v} type="button" role="radio" aria-checked={big === v} disabled={hideValues} onClick={() => choose({ big: v })} className={cn("h-9 text-sm font-bold transition-colors", big === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-                        {v === "percent" ? "Percent" : "Amount"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
-                  <span className="text-sm font-bold">Currency</span>
-                  <CurrencyPicker value={currency} onChange={setCurrency} ariaLabel="Currency on the card" />
-                </div>
-              </>
+              <div className="flex items-center justify-between gap-3 px-4 py-2">
+                <span className="text-sm">Amounts</span>
+                <Toggle on={!hideValues} onChange={(on) => choose({ hideValues: !on })} label="Show the amounts (off shows the percent only)" />
+              </div>
             )}
-            <div className="flex flex-col gap-2 px-4 py-3">
-              <span className="text-sm font-bold">Background</span>
+            <div className="flex items-center justify-between gap-3 px-4 py-2">
+              <span className="text-sm">Token picture</span>
+              <Toggle on={!hideLogo} onChange={(on) => choose({ hideLogo: !on })} label="Show the token's picture" />
+            </div>
+            {(card.doodle ?? (card.unit === "SOL" ? "solana" : null)) && (
+              <div className="flex items-center justify-between gap-3 px-4 py-2">
+                <span className="text-sm">{card.doodle === "hyperliquid" ? "Hyperliquid doodles" : "Solana doodles"}</span>
+                <Toggle on={!hideDoodles} onChange={(on) => choose({ hideDoodles: !on })} label="Show the doodles on the right" />
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-3 px-4 py-2">
+              <span className="text-sm">Inner border</span>
+              <Toggle on={!hideFrame} onChange={(on) => choose({ hideFrame: !on })} label="Show the inner border" />
+            </div>
+            {account && (
+              <div className="flex items-center justify-between gap-3 px-4 py-2">
+                <span className="text-sm">Your name and picture</span>
+                <Toggle on={!hideUser} onChange={(on) => choose({ hideUser: !on })} label="Show your name and picture" />
+              </div>
+            )}
+            {card.paper && (
+              <div className="flex items-center justify-between gap-3 px-4 py-2">
+                <span className="text-sm">“Paper trade”</span>
+                <Toggle on={!hidePaper} onChange={(on) => choose({ hidePaper: !on })} label="Say Paper trade on the card" />
+              </div>
+            )}
+            {card.put !== null && !hideValues && (
+              <div className="flex flex-col gap-2 px-4 pt-2 pb-3">
+                <span className="text-sm">Currency</span>
+                <CurrencyPicker value={currency} onChange={setCurrency} ariaLabel="Currency on the card" />
+              </div>
+            )}
+            <div className="mt-1 border-t border-border" />
+            <Group title="Background" />
+            <div className="flex flex-col gap-2 px-4 pt-1 pb-4">
               <input ref={file} type="file" accept="image/*,video/*" className="hidden" onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
               {(saved?.length ?? 0) > 0 && (
                 <ul role="radiogroup" aria-label="Saved backgrounds" className="flex flex-col">

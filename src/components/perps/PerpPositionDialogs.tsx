@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
-import { fmtSize, UnitInput } from "@/components/perps/PerpOrderDialog";
+import { ExitFields, useExits } from "@/components/perps/ExitFields";
+import { fmtSize } from "@/components/perps/PerpOrderDialog";
 import { useMoney } from "@/components/SettingsProvider";
-import { pxForReturn, TAKER_FEE, type PositionView } from "@/lib/perps/paper.ts";
+import { TAKER_FEE, type PositionView } from "@/lib/perps/paper.ts";
 import type { PerpAction } from "@/lib/server/paperPerps.ts";
 import { fmtPrice } from "@/lib/tokens/format.ts";
 import { cn } from "@/lib/utils";
@@ -13,14 +14,6 @@ import { cn } from "@/lib/utils";
 const chip = (on: boolean) => cn("h-8 border px-3 text-xs font-bold transition-colors", on ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground");
 const cancel = "inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary";
 const solid = "cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50";
-const num = (s: string): number | null => {
-  const t = s.trim().replace(",", ".");
-  if (!t) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : NaN;
-};
-/** A price as a percent of the money put in, the way the order dialog writes stops and take-profits. */
-const pctOf = (p: PositionView, px: number) => Math.round((Math.abs(px - p.entryPx) / p.entryPx) * p.leverage * 100 * 10) / 10;
 const label = (p: PositionView) => `${p.symbol} ${p.side === "long" ? "long" : "short"}`;
 
 /** Closing all or part of a position at the market's price, with what it would come to. */
@@ -72,33 +65,17 @@ export function PerpCloseDialog({ position: p, onClose, act }: { position: Posit
   );
 }
 
-/** Changing or removing a position's stop and take-profit, written as a percent of the money put in, like the order dialog. */
+/** Changing or removing a position's stop and take-profit, typed the same ways as in the order dialog. */
 export function PerpExitsDialog({ position: p, onClose, act }: { position: PositionView; onClose: () => void; act: (a: PerpAction) => Promise<string | null> }) {
-  const [stopPct, setStopPct] = useState(p.stopPx === null ? "" : String(pctOf(p, p.stopPx)));
-  const [takePct, setTakePct] = useState(p.trims[0] ? String(pctOf(p, p.trims[0].px)) : "");
-  const [takeShare, setTakeShare] = useState(p.trims[0] ? String(Math.round(p.trims[0].fraction * 100)) : "100");
+  const basis = useMemo(() => ({ entryPx: p.entryPx, side: p.side, leverage: p.leverage, size: p.size, liqPx: p.liquidationPx }), [p.entryPx, p.side, p.leverage, p.size, p.liquidationPx]);
+  const exits = useExits(basis, { stopPx: p.stopPx, takePx: p.trims[0]?.px ?? null, share: p.trims[0]?.fraction ?? 1 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const plan = useMemo(() => {
-    const maxStop = p.liquidationPx === null ? 100 : (Math.abs(p.entryPx - p.liquidationPx) / p.entryPx) * p.leverage * 100;
-    const stop = num(stopPct);
-    const take = num(takePct);
-    const share = num(takeShare);
-    return {
-      maxStop,
-      stopPx: stop && stop > 0 ? pxForReturn(p.entryPx, p.side, p.leverage, -stop) : null,
-      takePx: take && take > 0 ? pxForReturn(p.entryPx, p.side, p.leverage, take) : null,
-      share: share ?? 100,
-      badStop: Number.isNaN(stop) || (stop !== null && (stop <= 0 || stop >= maxStop)),
-      badTake: Number.isNaN(take) || (take !== null && take <= 0) || (take !== null && (share === null || Number.isNaN(share) || share <= 0 || share > 100)),
-    };
-  }, [p, stopPct, takePct, takeShare]);
 
   const submit = async () => {
     setBusy(true);
     setError(null);
-    const err = await act({ action: "exits", id: p.id, stopPx: plan.stopPx, trims: plan.takePx ? [{ px: plan.takePx, fraction: plan.share / 100 }] : [] });
+    const err = await act({ action: "exits", id: p.id, stopPx: exits.stopPx, trims: exits.takePx ? [{ px: exits.takePx, fraction: exits.share }] : [] });
     setBusy(false);
     if (err) setError(err);
     else onClose();
@@ -107,34 +84,12 @@ export function PerpExitsDialog({ position: p, onClose, act }: { position: Posit
   return (
     <Modal open onClose={() => !busy && onClose()} title={`Stop loss and take profit: ${label(p)}`} className="sm:max-w-md">
       <div className="flex flex-col gap-5">
-        <p className="text-sm text-muted-foreground">Entry {fmtPrice(p.entryPx)} at {p.leverage}x. Percent of your amount. Leave a field empty to remove it.</p>
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-bold">Stop loss</span>
-          <UnitInput value={stopPct} onChange={setStopPct} unit="%" label="Stop loss, percent" placeholder="None" />
-          <span className={cn("text-xs", plan.badStop ? "font-bold text-destructive" : "text-muted-foreground")}>
-            {plan.badStop ? `Keep it under ${Math.floor(plan.maxStop)}%, or liquidation comes first.` : plan.stopPx ? `Stops at ${fmtPrice(plan.stopPx)}` : "None"}
-          </span>
-        </label>
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold">Take profit</span>
-          <UnitInput value={takePct} onChange={setTakePct} unit="%" label="Take profit, percent" placeholder="None" />
-          {takePct.trim() !== "" && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              Sell
-              <div className="w-28">
-                <UnitInput small value={takeShare} onChange={setTakeShare} unit="%" label="Share to sell at the take-profit" />
-              </div>
-              of the position
-            </div>
-          )}
-          <span className={cn("text-xs", plan.badTake ? "font-bold text-destructive" : "text-muted-foreground")}>
-            {plan.badTake ? "Enter a gain above 0% and a sell share from 1% to 100%." : plan.takePx ? `Takes profit at ${fmtPrice(plan.takePx)}` : "None"}
-          </span>
-        </div>
+        <p className="text-sm text-muted-foreground">Entry {fmtPrice(p.entryPx)} at {p.leverage}x. Leave a field empty to remove it.</p>
+        <ExitFields {...exits.fields} empty="None" />
         {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={onClose} disabled={busy} className={cancel}>Cancel</button>
-          <button type="button" onClick={() => void submit()} disabled={busy || plan.badStop || plan.badTake} className={solid}>
+          <button type="button" onClick={() => void submit()} disabled={busy || exits.bad} className={solid}>
             {busy && <MarkLoader className="size-4" />} Save
           </button>
         </div>

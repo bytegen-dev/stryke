@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, History, Layers, MoreHorizontal, RotateCcw, Share2, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, History, Layers, MoreHorizontal, RotateCcw, Upload, Target, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -275,7 +275,7 @@ export function PaperPanel() {
             <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade
           </button>
           <button type="button" disabled={!cardFor(x.mint)} title={cardFor(x.mint) ? undefined : "No gain to share yet"} onClick={() => { setMenu(null); setCard(cardFor(x.mint)); }} className={cn(item, "disabled:pointer-events-none disabled:opacity-40")}>
-            <Share2 className="size-4 shrink-0" aria-hidden /> Share P&amp;L
+            <Upload className="size-4 shrink-0" aria-hidden /> Share P&amp;L
           </button>
           <button type="button" onClick={() => { setMenu(null); hide(x.mint, !isHidden); }} className={item}>
             <EyeOff className="size-4 shrink-0" aria-hidden /> {isHidden ? "Show" : "Hide"}

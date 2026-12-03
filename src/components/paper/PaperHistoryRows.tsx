@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, ExternalLink, MoreHorizontal, Share2 } from "lucide-react";
+import { ArrowLeftRight, ExternalLink, MoreHorizontal, Upload } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { GainPill, Pill } from "@/components/kit/kit";
@@ -51,7 +51,7 @@ export function PaperHistoryRows({ trades, now, onShare, onTrade }: { trades: Cl
               </PopoverTrigger>
               <PopoverContent align="end" className="w-48 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
                 <button type="button" disabled={t.pct === null} title={t.pct === null ? "Nothing was invested" : undefined} onClick={() => { setMenu(null); onShare(t); }} className={item}>
-                  <Share2 className="size-4 shrink-0" aria-hidden /> Share P&amp;L
+                  <Upload className="size-4 shrink-0" aria-hidden /> Share P&amp;L
                 </button>
                 <button type="button" onClick={() => { setMenu(null); onTrade(t.mint); }} className={item}>
                   <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade

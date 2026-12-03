@@ -20,7 +20,8 @@ export function filterMarkets(markets: PerpMarket[], query: string): PerpMarket[
   return [...starts, ...has];
 }
 
-function List({ markets, value, onPick }: { markets: PerpMarket[]; value: string | null; onPick: (m: PerpMarket) => void }) {
+/** The searchable list of markets, on its own: inside the picker's dropdown, and in the market search window at the top of the Perps tab. */
+export function MarketList({ markets, value, onPick }: { markets: PerpMarket[]; value: string | null; onPick: (m: PerpMarket) => void }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const items = useMemo(() => filterMarkets(markets, query).slice(0, 80), [markets, query]);
@@ -115,7 +116,7 @@ export function MarketPicker({ markets, value, onChange }: { markets: PerpMarket
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] gap-0 rounded-none border border-border bg-popover p-0 ring-0">
-        <List
+        <MarketList
           markets={markets}
           value={value?.name ?? null}
           onPick={(m) => {

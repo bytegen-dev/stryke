@@ -27,8 +27,20 @@ export function MarketIcon({ market, symbol, size }: { market: string; symbol: s
   // eslint-disable-next-line @next/next/no-img-element -- Hyperliquid's own icon for the market, nothing for the image optimiser to do
   const hyperliquid = <img src={marketIcon(market)} alt="" width={size} height={size} referrerPolicy="no-referrer" className="size-full object-cover" />;
   return (
-    <span aria-hidden className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-background/60" style={{ width: size, height: size }}>
+    <span aria-hidden data-market-icon={market} className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-background/60" style={{ width: size, height: size }}>
       {has === null ? null : has ? <TokenIcon symbol={symbol} variant="branded" size={size} fallback={hyperliquid} /> : hyperliquid}
     </span>
   );
+}
+
+/**
+ * A market's icon as a picture the P&L card can draw: the coin's icon already on the page, written out as an SVG data address. Hyperliquid's own icons are SVG files, which
+ * the picture proxy does not pass on, so a market with no web3icons icon gets null (the card draws its letter instead).
+ */
+export function marketIconPicture(market: string): string | null {
+  const svg = document.querySelector(`[data-market-icon="${CSS.escape(market)}"] svg`);
+  if (!svg) return null;
+  const copy = svg.cloneNode(true) as SVGElement;
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
 }

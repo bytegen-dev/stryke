@@ -1,25 +1,48 @@
 "use client";
 
-import { ArrowLeftRight, CandlestickChart, Coins, History, Layers, MoreHorizontal, RotateCcw, Target, Wallet, X } from "lucide-react";
+import { ArrowLeftRight, CandlestickChart, Coins, History, Layers, MoreHorizontal, RotateCcw, Upload, Target, Wallet, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EmptyState, Pill, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
+import { MarketList } from "@/components/perps/MarketPicker";
 import { MarkLoader } from "@/components/MarkLoader";
+import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { fmtSize, PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpCloseDialog, PerpExitsDialog } from "@/components/perps/PerpPositionDialogs";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
-import { useFigure, useMoney } from "@/components/SettingsProvider";
+import { useFigure, useMoney, useSettings } from "@/components/SettingsProvider";
 import { PerpsSkeleton } from "@/components/skeletons";
-import { MarketIcon } from "@/components/perps/MarketIcon";
+import { MarketIcon, marketIconPicture } from "@/components/perps/MarketIcon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ago } from "@/lib/ago.ts";
-import { heldFor } from "@/lib/pnlCard.ts";
+import { heldFor, type PnlCardData } from "@/lib/pnlCard.ts";
+import type { PerpMarket } from "@/lib/perps/markets.ts";
 import { PAPER_PERPS_START, type ClosedPerp, type PositionView } from "@/lib/perps/paper.ts";
 import { fmtPrice } from "@/lib/tokens/format.ts";
 import { cn } from "@/lib/utils";
 
 const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
 const REASON: Record<ClosedPerp["reason"], string> = { close: "Closed", stop: "Stop", trim: "Take-profit", liquidated: "Liquidated" };
+
+/** A position or a finished trade as a P&L card: the gain on the margin put in, with the side and leverage under the market's name. */
+function perpCard(t: { market: string; symbol: string; side: "long" | "short"; leverage: number; marginIn: number; openedAt: number }, pnl: number | null, closedAt: number | null, hide: boolean): PnlCardData | null {
+  if (pnl === null || !(t.marginIn > 0)) return null;
+  return {
+    symbol: t.symbol,
+    name: `${t.side === "long" ? "Long" : "Short"} ${t.leverage}x`,
+    mint: t.market,
+    logo: marketIconPicture(t.market),
+    kind: closedAt === null ? "position" : "closed",
+    paper: true,
+    pct: (pnl / t.marginIn) * 100,
+    put: hide ? null : t.marginIn,
+    worth: hide ? null : t.marginIn + pnl,
+    unit: "USD",
+    openedAt: t.openedAt,
+    closedAt,
+    doodle: "hyperliquid",
+  };
+}
 
 /** A gain or loss in money, with its sign, in mint or red. */
 function Signed({ amount, className }: { amount: number; className?: string }) {
@@ -38,9 +61,10 @@ const SidePill = ({ side, leverage }: { side: "long" | "short"; leverage: number
 
 /**
  * Paper perps: longs and shorts with leverage on Hyperliquid's real markets, with paper USDC that Replay keeps. The account's equity, result, margin in use and what is free;
- * the open positions with their liquidation price, stop and take-profit; and the finished trades. Orders open in a dialog (`ordering`, from the button at the top of the screen).
+ * the open positions with their liquidation price, stop and take-profit; and the finished trades. A position starts from the market search (`searching`, from the search
+ * button at the top of the screen): choosing a market opens the order for it.
  */
-export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOrdering: (on: boolean) => void }) {
+export function PerpsPanel({ searching, setSearching }: { searching: boolean; setSearching: (on: boolean) => void }) {
   const { account, markets, byName, failed, act, retry } = usePaperPerps();
   const fmt = useMoney();
   const figure = useFigure();
@@ -48,7 +72,11 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
   const [menu, setMenu] = useState<string | null>(null);
   const [closing, setClosing] = useState<PositionView | null>(null);
   const [editing, setEditing] = useState<PositionView | null>(null);
+  const [card, setCard] = useState<PnlCardData | null>(null);
+  const { settings } = useSettings();
   const [resetting, setResetting] = useState(false);
+  /** The market an order is being opened for, once one is chosen from the search. */
+  const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
@@ -89,6 +117,9 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
           <button type="button" onClick={() => { setMenu(null); setEditing(p); }} className={item}>
             <Target className="size-4 shrink-0" aria-hidden /> Stop loss and take profit
           </button>
+          <button type="button" disabled={p.unrealizedPnl === null} onClick={() => { setMenu(null); setCard(perpCard(p, p.unrealizedPnl, null, settings.hideBalances)); }} className={cn(item, "disabled:pointer-events-none disabled:opacity-40")}>
+            <Upload className="size-4 shrink-0" aria-hidden /> Share P&amp;L
+          </button>
         </PopoverContent>
       </Popover>
     );
@@ -96,7 +127,7 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
 
   const positionsList =
     account.positions.length === 0 ? (
-      <EmptyState icon={CandlestickChart} title="No open positions" action={markets && <button type="button" onClick={() => setOrdering(true)} className={link}>Open a position</button>}>
+      <EmptyState icon={CandlestickChart} title="No open positions" action={markets && <button type="button" onClick={() => setSearching(true)} className={link}>Open a position</button>}>
         Go long or short on crypto and stocks with paper money.
       </EmptyState>
     ) : (
@@ -135,7 +166,7 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
     ) : (
       <ul className="px-4">
         {account.history.map((t) => (
-          <li key={t.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0">
+          <li key={t.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <MarketIcon market={t.market} symbol={t.symbol} size={28} />
               <strong>{t.symbol}</strong>
@@ -148,7 +179,8 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
                 Margin {fmt(t.marginIn, "USD")} <PctPill pct={t.marginIn > 0 ? (t.pnl / t.marginIn) * 100 : null} />
               </span>
             </div>
-            <span className="col-span-2 text-xs leading-relaxed text-muted-foreground">
+            <ShareButton disabled={!(t.marginIn > 0)} onClick={() => setCard(perpCard(t, t.pnl, t.closedAt, settings.hideBalances))} />
+            <span className="col-span-3 text-xs leading-relaxed text-muted-foreground">
               {fmtSize(t.size)} {t.symbol} · {fmtPrice(t.entryPx)} to {fmtPrice(t.exitPx)} · held {heldFor(t.openedAt, t.closedAt, now)} · closed {ago(t.closedAt, now)}
             </span>
           </li>
@@ -170,7 +202,7 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Equity" value={figure(account.equity, "USD").main} />
         <StatTile icon={Target} label="P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${((account.totalPnl / PAPER_PERPS_START) * 100).toFixed(2)}% all time`} />
-        <StatTile icon={Layers} label="In positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
+        <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
         <StatTile icon={Coins} label="Available" value={figure(account.balance, "USD").main} />
       </div>
 
@@ -200,8 +232,23 @@ export function PerpsPanel({ ordering, setOrdering }: { ordering: boolean; setOr
         )}
       </div>
 
-      {ordering && markets && <PerpOrderDialog open onClose={() => setOrdering(false)} markets={markets} balance={account.balance} act={act} />}
+      <Modal open={searching && !!markets} onClose={() => setSearching(false)} title="Search for a market or commodity" className="gap-4 sm:max-w-lg">
+        <div className="border border-border">
+          {markets && (
+            <MarketList
+              markets={markets}
+              value={null}
+              onPick={(m) => {
+                setSearching(false);
+                setOrderFor(m);
+              }}
+            />
+          )}
+        </div>
+      </Modal>
+      {orderFor && markets && <PerpOrderDialog key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.balance} act={act} initial={orderFor} />}
       {closing && <PerpCloseDialog key={closing.id} position={account.positions.find((x) => x.id === closing.id) ?? closing} onClose={() => setClosing(null)} act={act} />}
+      <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {editing && <PerpExitsDialog key={editing.id} position={editing} onClose={() => setEditing(null)} act={act} />}
       <Modal open={resetting} onClose={() => !busy && setResetting(false)} title="Reset your paper perps" className="sm:max-w-md">
         <div className="flex flex-col gap-4">

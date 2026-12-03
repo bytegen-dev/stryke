@@ -1,4 +1,3 @@
-import { ago } from "./ago.ts";
 import { fmtChange } from "./tokens/format.ts";
 
 /** What a shareable profit-and-loss card says: one token, what was put in, what it is worth (or was sold for), and the gain. */
@@ -22,7 +21,35 @@ export interface PnlCardData {
   /** Seconds since 1970: when the position was opened, and (for a sale) when it was sold. */
   openedAt: number | null;
   closedAt: number | null;
+  /** Whose marks are doodled on the right: Hyperliquid's for perps. When not given, Solana's for a trade in SOL, and none otherwise. */
+  doodle?: Doodle;
 }
+
+/** A chain or exchange whose mark can be doodled on the card. */
+export type Doodle = "solana" | "hyperliquid";
+
+/** The marks, as 24-unit paths (from web3icons, the app's icon set), drawn as outlines. */
+const MARKS: Record<Doodle, string> = {
+  solana: "M18.413 7.903a.62.62 0 0 1-.411.162H3.58c-.512 0-.77-.585-.416-.928l2.369-2.283a.6.6 0 0 1 .41-.17H20.42c.517 0 .77.591.41.935zm0 11.255a.62.62 0 0 1-.411.157H3.58c-.512 0-.77-.58-.416-.922l2.369-2.29a.6.6 0 0 1 .41-.163H20.42c.517 0 .77.585.41.928zm0-8.686a.62.62 0 0 0-.411-.157H3.58c-.512 0-.77.58-.416.922l2.369 2.29a.6.6 0 0 0 .41.163H20.42c.517 0 .77-.585.41-.928z",
+  hyperliquid: "M21 11.937a9.4 9.4 0 0 1-.901 4.112c-.867 1.863-2.947 3.387-4.846 1.765-1.55-1.322-1.837-4.005-4.157-4.398-3.07-.361-3.145 3.092-5.15 3.482-2.236.44-2.978-3.206-2.945-4.862s.487-3.984 2.43-3.984c2.236 0 2.386 3.283 5.224 3.105 2.81-.186 2.86-3.602 4.696-5.064 1.585-1.264 3.448-.337 4.381 1.184.865 1.406 1.245 3.057 1.265 4.66z",
+};
+
+/** Where the doodles sit on the right of the card: centre, size in pixels, turn in degrees, and how strong. Fixed, so every card of a kind looks the same. */
+const DOODLES: { x: number; y: number; size: number; turn: number; a: number }[] = [
+  { x: 930, y: 250, size: 230, turn: -14, a: 0.5 },
+  { x: 1080, y: 470, size: 120, turn: 18, a: 0.35 },
+  { x: 800, y: 500, size: 84, turn: 32, a: 0.28 },
+  { x: 1100, y: 190, size: 70, turn: -30, a: 0.3 },
+  { x: 900, y: 590, size: 56, turn: -8, a: 0.22 },
+];
+/** Small marks between them: sparkles and dots, as a hand would add. */
+const SPARKS: { x: number; y: number; r: number }[] = [
+  { x: 790, y: 300, r: 10 },
+  { x: 1010, y: 380, r: 7 },
+  { x: 1130, y: 330, r: 6 },
+  { x: 850, y: 170, r: 6 },
+  { x: 1000, y: 600, r: 8 },
+];
 
 /** A position, as the card for it, or null when it has no cost to measure a gain from (received free) or no price. */
 export function positionCard(
@@ -50,15 +77,21 @@ export function positionCard(
 /** The sign and size of the percent on the card: +128%, -34.5%. */
 export const pctText = (pct: number): string => fmtChange(pct);
 
-/** How long a position was held, in words: "3 days", "5 hours", "just now". Null when either time is missing. */
+/** How long a position was held, or has been so far: "3d 4h", "5h 12m", "7m", "40s". Null when it opened at no known time. */
 export function heldFor(openedAt: number | null, closedAt: number | null, now: number): string | null {
   if (openedAt === null) return null;
-  const text = ago(openedAt, closedAt ?? now).replace(" ago", "");
-  return text;
+  const s = Math.max(0, Math.floor((closedAt ?? now) - openedAt));
+  const d = Math.floor(s / 86_400);
+  const h = Math.floor((s % 86_400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return h > 0 ? `${d}d ${h}h` : `${d}d`;
+  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  if (m > 0) return `${m}m`;
+  return `${s}s`;
 }
 
 export const CARD_W = 1200;
-export const CARD_H = 630;
+export const CARD_H = 700;
 
 /** The font families the page uses for headings and for text, read from the page itself (next/font gives them generated names). */
 export function pageFonts(): { heading: string; body: string } {
@@ -92,7 +125,7 @@ function loadLogo(src: string | null): Promise<HTMLImageElement | null> {
 export const tokenImageSrc = (src: string | null): string | null => (src && /^https?:\/\//i.test(src) ? `/api/img?u=${encodeURIComponent(src)}` : src);
 
 /** The card's own colours: it looks the same whatever theme the person uses, so a shared picture is always the same. */
-const INK = { bg: "#03090b", edge: "#25414a", text: "#f3f8f8", muted: "#8ea4ad", gain: "#39d6a3", loss: "#fb7185", teal: "#69aac1" };
+const INK = { bg: "#03090b", edge: "#25414a", text: "#f3f8f8", muted: "#8ea4ad", gain: "#39d6a3", loss: "#fb7185" };
 
 /** What the person can change about how the card looks. */
 export interface PnlCardOptions {
@@ -106,7 +139,26 @@ export interface PnlCardOptions {
   hideValues?: boolean;
   /** What the big number is: the percent (with the amount under it) or the amount (with the percent under it). */
   big?: "percent" | "amount";
+  /** The big figure on a filled block of its colour. Otherwise (the default) it glows in its colour. */
+  solid?: boolean;
+  /** The colour of a gain, as `#rrggbb`: the person's accent. The brand's mint when not given. */
+  gain?: string;
+  /** The colour of a loss, as `#rrggbb`. The app's red when not given. */
+  loss?: string;
+  /** Leave the token's picture off: the ticker starts at the edge. */
+  hideLogo?: boolean;
+  /** Leave off the inner border with the cut corners. */
+  hideFrame?: boolean;
+  /** Leave off the doodles on the right. */
+  hideDoodles?: boolean;
+  /** A slow flash across the big figure once each run of the movement (for a moving card with no video behind it). */
+  shine?: boolean;
+  /** Who shared it, at the foot of the card: their name (or short wallet address) and their picture (an address the page can read). Null leaves it off. */
+  who?: { name: string; picture: string | null } | null;
 }
+
+/** `#rrggbb` at an opacity, for the glows. */
+const alpha = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 
 /** What a trade made, in its coin: worth minus invested. Null when the amounts are not on the card. */
 export const netResult = (d: PnlCardData): number | null => (d.put !== null && d.worth !== null ? d.worth - d.put : null);
@@ -123,11 +175,17 @@ export interface CardBackground {
 
 /** A card that is ready to draw: its fonts and pictures have loaded, and `paint` draws it (again, for each frame of a moving background). */
 export interface CardPainter {
-  paint: (background?: CardBackground | null) => void;
+  /** `t` is seconds into the doodles' movement; a still card is drawn at 0, the first frame of it. */
+  paint: (background?: CardBackground | null, t?: number) => void;
 }
 
-/** Gets a card ready on a canvas (1200 x 630): sets its size and waits for the fonts and the token's picture. Nothing is drawn until `paint` is called. */
-export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: PnlCardOptions = {}, now = Math.floor(Date.now() / 1000)): Promise<CardPainter> {
+/** One run of the doodles' movement, in seconds: every motion repeats in it, so a recording of one run loops without a jump. */
+export const DOODLE_LOOP_S = 5;
+/** How long the flash takes to cross the big figure, in seconds, at the start of each run. */
+const SHINE_S = 1.8;
+
+/** Gets a card ready on a canvas (1200 x 700): sets its size and waits for the fonts and the token's picture. Nothing is drawn until `paint` is called. */
+export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: PnlCardOptions = {}): Promise<CardPainter> {
   canvas.width = CARD_W;
   canvas.height = CARD_H;
   const ctx = canvas.getContext("2d");
@@ -138,10 +196,12 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
   } catch {
     /* the fallback font is used */
   }
-  const [logo, mark] = await Promise.all([loadLogo(tokenImageSrc(d.logo)), loadLogo("/replay-mark.svg")]);
-  const paint = (bg?: CardBackground | null) => {
+  const [logo, mark, face] = await Promise.all([loadLogo(tokenImageSrc(d.logo)), loadLogo("/replay-mark.svg"), loadLogo(o.who?.picture ?? null)]);
+  const paint = (bg?: CardBackground | null, t = 0) => {
     const up = d.pct >= 0;
-    const accent = up ? INK.gain : INK.loss;
+    const gain = o.gain && /^#[0-9a-f]{6}$/i.test(o.gain) ? o.gain : INK.gain;
+    const loss = o.loss && /^#[0-9a-f]{6}$/i.test(o.loss) ? o.loss : INK.loss;
+    const accent = up ? gain : loss;
 
     // Ground, a glow of the result's colour from the top right, and the brand's 45-degree lines fading down.
     ctx.fillStyle = INK.bg;
@@ -157,7 +217,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
       ctx.fillRect(0, 0, CARD_W, CARD_H);
     }
     const glow = ctx.createRadialGradient(CARD_W * 0.92, -40, 0, CARD_W * 0.92, -40, 760);
-    glow.addColorStop(0, up ? "rgba(57,214,163,0.28)" : "rgba(251,113,133,0.24)");
+    glow.addColorStop(0, up ? alpha(gain, 0.28) : alpha(loss, 0.24));
     glow.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
@@ -182,6 +242,46 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     }
     ctx.restore();
 
+    // Doodles on the right: the chain's (or exchange's) mark drawn as outlines in the result's colour, a few sizes and turns, with sparkles between.
+    const doodle = d.doodle ?? (d.unit === "SOL" ? "solana" : null);
+    if (doodle && !o.hideDoodles) {
+      const shape = new Path2D(MARKS[doodle]);
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      // Each mark drifts in a small loop and sways, and the sparkles twinkle; each at its own point in the run. All of it repeats every DOODLE_LOOP_S.
+      const w = (2 * Math.PI) / DOODLE_LOOP_S;
+      DOODLES.forEach((q, i) => {
+        const ph = i * 1.3;
+        const dx = Math.cos(w * t + ph) * 10;
+        const dy = Math.sin(w * t * 2 + ph) * 8;
+        const sway = Math.sin(w * t + ph) * 9;
+        ctx.save();
+        ctx.translate(q.x + dx, q.y + dy);
+        ctx.rotate(((q.turn + sway) * Math.PI) / 180);
+        const k = q.size / 24;
+        ctx.scale(k, k);
+        ctx.translate(-12, -12);
+        ctx.strokeStyle = alpha(accent, q.a);
+        ctx.lineWidth = 2.4 / k;
+        ctx.stroke(shape);
+        ctx.restore();
+      });
+      SPARKS.forEach((p, i) => {
+        const pulse = 0.55 + 0.45 * Math.sin(w * t * 3 + i * 2.1);
+        const r = p.r * (0.6 + 0.4 * pulse);
+        ctx.strokeStyle = alpha(accent, 0.4 * pulse);
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(p.x - r, p.y);
+        ctx.lineTo(p.x + r, p.y);
+        ctx.moveTo(p.x, p.y - r);
+        ctx.lineTo(p.x, p.y + r);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
     // The frame, with the cut corners (top right and bottom left) the app uses.
     const m = 28;
     const cut = 56;
@@ -193,9 +293,12 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     ctx.lineTo(m + cut, CARD_H - m);
     ctx.lineTo(m, CARD_H - m - cut);
     ctx.closePath();
-    ctx.strokeStyle = INK.edge;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    // In the person's accent, the way the app draws a card's cut border, unless they left it off.
+    if (!o.hideFrame) {
+      ctx.strokeStyle = alpha(gain, 0.6);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
     const pad = 76;
     // Top left: the wordmark; top right: what kind of trade it was.
@@ -206,95 +309,184 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     ctx.fillText("Replay", pad + (mark ? 54 : 0), 104);
     ctx.fillStyle = INK.muted;
     ctx.font = `400 24px ${body}`;
-    const what = d.kind === "closed" ? "Sold" : "Open position";
-    const tag = d.paper && !o.hidePaper ? `Paper trade · ${what}` : what;
-    ctx.textAlign = "right";
-    ctx.fillStyle = INK.muted;
-    ctx.fillText(tag, CARD_W - pad - 30, 104);
-    ctx.textAlign = "left";
-
-    // The token: its picture (or a letter), its ticker and name.
-    const ty = 150;
-    const size = 84;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(pad, ty, size, size);
-    ctx.clip();
-    if (logo) {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(pad, ty, size, size);
-      ctx.drawImage(logo, pad, ty, size, size);
-    } else {
-      ctx.fillStyle = "#0f1a1e";
-      ctx.fillRect(pad, ty, size, size);
-      ctx.fillStyle = INK.teal;
-      ctx.font = `700 46px ${heading}`;
-      ctx.textAlign = "center";
-      ctx.fillText((d.symbol[0] ?? "?").toUpperCase(), pad + size / 2, ty + size / 2 + 16);
+    if (d.paper && !o.hidePaper) {
+      ctx.textAlign = "right";
+      ctx.fillStyle = INK.muted;
+      ctx.fillText("Paper trade", CARD_W - pad - 30, 104);
       ctx.textAlign = "left";
     }
-    ctx.restore();
-    ctx.strokeStyle = INK.edge;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(pad, ty, size, size);
+
+    // The token: its picture (or a letter), unless the person left it off, then its ticker and name.
+    const ty = 140;
+    const size = 72;
+    if (!o.hideLogo) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad, ty, size, size);
+      ctx.clip();
+      if (logo) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(pad, ty, size, size);
+        ctx.drawImage(logo, pad, ty, size, size);
+      } else {
+        ctx.fillStyle = "#0f1a1e";
+        ctx.fillRect(pad, ty, size, size);
+        ctx.fillStyle = gain;
+        ctx.font = `700 40px ${heading}`;
+        ctx.textAlign = "center";
+        ctx.fillText((d.symbol[0] ?? "?").toUpperCase(), pad + size / 2, ty + size / 2 + 14);
+        ctx.textAlign = "left";
+      }
+      ctx.restore();
+      ctx.strokeStyle = INK.edge;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, ty, size, size);
+    }
+    const tx = o.hideLogo ? pad : pad + size + 24;
     ctx.fillStyle = INK.text;
-    ctx.font = `700 56px ${heading}`;
+    ctx.font = `700 52px ${heading}`;
     // The words are centred on the picture: the ticker alone sits on its middle, and with a name under it the two are centred together.
     const named = Boolean(d.name && d.name !== d.symbol);
-    ctx.fillText(d.symbol.slice(0, 12), pad + size + 28, ty + (named ? 44 : size / 2 + 20));
+    ctx.fillText(d.symbol.slice(0, 12), tx, ty + (named ? 38 : size / 2 + 18));
     if (named) {
       ctx.fillStyle = INK.muted;
-      ctx.font = `400 26px ${body}`;
-      ctx.fillText(d.name.slice(0, 34), pad + size + 28, ty + 78);
+      ctx.font = `400 24px ${body}`;
+      ctx.fillText(d.name.slice(0, 34), tx, ty + 68);
     }
 
-    // The big number: the percent or the amount, whichever the person chose (the amount only where amounts are shown), and the other under it as the first of the figures.
+    // The result in a filled block of its colour (the accent for a gain, red for a loss): the percent or the amount, whichever the person chose (the amount only where
+    // amounts are shown). The rest of the card's left column lines up with this block; the right side is left for the glow or the person's own picture.
     const f = o.format ?? ((n: number, u: string) => `${n.toFixed(2)} ${u}`);
     const net = o.hideValues ? null : netResult(d);
     const amountText = net === null ? null : signed(net, f(Math.abs(net), d.unit));
     const bigIsAmount = o.big === "amount" && amountText !== null;
     const bigText = bigIsAmount ? amountText : pctText(d.pct);
-    ctx.fillStyle = accent;
-    let bigSize = 168;
+    const colW = 600;
+    const by = 240;
+    const bh = 124;
+    if (o.solid) {
+      ctx.fillStyle = accent;
+      ctx.fillRect(pad, by, colW, bh);
+    }
+    let bigSize = o.solid ? 96 : 112;
     ctx.font = `700 ${bigSize}px ${heading}`;
-    while (ctx.measureText(bigText).width > CARD_W - 2 * pad && bigSize > 70) {
-      bigSize -= 6;
+    const room = o.solid ? colW - 64 : colW;
+    while (ctx.measureText(bigText).width > room && bigSize > 48) {
+      bigSize -= 4;
       ctx.font = `700 ${bigSize}px ${heading}`;
     }
-    ctx.fillText(bigText, pad - 4, 424);
+    ctx.textBaseline = "middle";
+    const bx = o.solid ? pad + 32 : pad - 2;
+    const bmid = by + bh / 2 + 4;
+    if (o.solid) {
+      ctx.fillStyle = INK.bg;
+      ctx.fillText(bigText, bx, bmid);
+    } else {
+      // Neon: the figure in its colour, drawn over two soft glows of the same colour.
+      ctx.save();
+      ctx.fillStyle = accent;
+      ctx.shadowColor = accent;
+      for (const blur of [48, 18]) {
+        ctx.shadowBlur = blur;
+        ctx.fillText(bigText, bx, bmid);
+      }
+      ctx.restore();
+      ctx.fillStyle = accent;
+      ctx.fillText(bigText, bx, bmid);
+    }
+    // The flash: a soft band of light, at a slant, sweeping left to right across the figure (and its block), easing in and out.
+    const sweep = ((t % DOODLE_LOOP_S) + DOODLE_LOOP_S) % DOODLE_LOOP_S / SHINE_S;
+    if (o.shine && sweep < 1) {
+      const e = sweep < 0.5 ? 2 * sweep * sweep : 1 - (-2 * sweep + 2) ** 2 / 2;
+      const tw = o.solid ? colW : ctx.measureText(bigText).width;
+      const left = o.solid ? pad : bx;
+      const cx = left - 120 + e * (tw + 240);
+      const band = ctx.createLinearGradient(cx - 90, by + bh, cx + 90, by);
+      band.addColorStop(0, "rgba(255,255,255,0)");
+      band.addColorStop(0.5, "rgba(255,255,255,0.75)");
+      band.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.save();
+      if (o.solid) {
+        ctx.beginPath();
+        ctx.rect(pad, by, colW, bh);
+        ctx.clip();
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = band;
+        ctx.fillRect(pad, by, colW, bh);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = INK.bg;
+      } else {
+        ctx.fillStyle = band;
+      }
+      ctx.fillText(bigText, bx, bmid);
+      ctx.restore();
+    }
+    ctx.textBaseline = "alphabetic";
 
-    // The figures: what the trade made (or, with the amount big, the percent), what was invested, what it is worth or was sold for, and how long it was held.
+    // The figures as rows, the name on the left and the figure on the right: what the trade made (or, with the amount big, the percent), what was put in, what it is
+    // worth or was sold for.
     const stats: { label: string; value: string; tint?: boolean }[] = [];
     if (net !== null && amountText !== null) {
       stats.push(bigIsAmount ? { label: "Return", value: pctText(d.pct), tint: true } : { label: "P&L", value: amountText, tint: true });
       stats.push({ label: "Invested", value: f(d.put!, d.unit) });
-      stats.push({ label: d.kind === "closed" ? "Sold for" : "Worth now", value: f(d.worth!, d.unit) });
+      stats.push({ label: d.kind === "closed" ? "Sold for" : "Position", value: f(d.worth!, d.unit) });
     }
-    const held = heldFor(d.openedAt, d.closedAt, now);
-    if (held) stats.push({ label: d.kind === "closed" ? "Held for" : "Held", value: held });
-    let x = pad;
-    for (const { label, value, tint } of stats) {
+    stats.slice(0, 4).forEach(({ label, value, tint }, i) => {
+      const y = 418 + i * 44;
       ctx.fillStyle = INK.muted;
-      ctx.font = `400 24px ${body}`;
-      ctx.fillText(label, x, 486);
+      ctx.font = `400 28px ${body}`;
+      ctx.textAlign = "left";
+      ctx.fillText(label, pad + 32, y);
       ctx.fillStyle = tint ? accent : INK.text;
-      ctx.font = `700 38px ${body}`;
-      ctx.fillText(value, x, 532);
-      x += Math.max(ctx.measureText(value).width, ctx.measureText(label).width) + 56;
-    }
-
-    // The foot: where it is from.
-    ctx.fillStyle = INK.muted;
-    ctx.font = `400 22px ${body}`;
-    ctx.textAlign = "right";
-    ctx.fillText("app.replay.money", CARD_W - pad - 30, CARD_H - 52);
+      ctx.font = `700 30px ${body}`;
+      ctx.textAlign = "right";
+      ctx.fillText(value, pad + colW - 32, y);
+    });
     ctx.textAlign = "left";
+
+    // The foot: who shared it (their picture and name, unless left off), then where it is from.
+    const fs = 52;
+    const fy = CARD_H - 116;
+    const mid = fy + fs / 2 + 2;
+    let nx = pad;
+    ctx.textBaseline = "middle";
+    if (o.who) {
+      if (face) {
+        ctx.fillStyle = "#0f1a1e";
+        ctx.fillRect(pad, fy, fs, fs);
+        ctx.drawImage(face, pad, fy, fs, fs);
+        ctx.strokeStyle = INK.edge;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad, fy, fs, fs);
+        nx = pad + fs + 18;
+      }
+      ctx.fillStyle = INK.text;
+      ctx.font = `700 34px ${body}`;
+      const name = o.who.name.slice(0, 24);
+      ctx.fillText(name, nx, mid);
+      nx += ctx.measureText(name).width + 28;
+    }
+    // A link icon (the app's own, Lucide's "link"), then the site.
+    const ic = 26;
+    ctx.save();
+    ctx.translate(nx, mid - ic / 2);
+    ctx.scale(ic / 24, ic / 24);
+    ctx.strokeStyle = INK.muted;
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const d of ["M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71", "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"]) ctx.stroke(new Path2D(d));
+    ctx.restore();
+    ctx.fillStyle = INK.muted;
+    ctx.font = `400 26px ${body}`;
+    ctx.fillText("replay.money", nx + ic + 10, mid);
+    ctx.textBaseline = "alphabetic";
   };
   return { paint };
 }
 
 /** Draws the card once, over a picture the page can read (or none). Resolves when it is on the canvas. */
-export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, o: PnlCardOptions = {}, now = Math.floor(Date.now() / 1000)): Promise<void> {
-  const [painter, picture] = await Promise.all([prepareCard(canvas, d, o, now), loadLogo(o.background ?? null)]);
+export async function drawPnlCard(canvas: HTMLCanvasElement, d: PnlCardData, o: PnlCardOptions = {}): Promise<void> {
+  const [painter, picture] = await Promise.all([prepareCard(canvas, d, o), loadLogo(o.background ?? null)]);
   painter.paint(picture ? { source: picture, width: picture.width, height: picture.height } : null);
 }
