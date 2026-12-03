@@ -44,6 +44,8 @@ export function WalletKeys() {
   /** The wallet whose key is being saved, in the backup dialog. */
   const [backup, setBackup] = useState<{ address: string; evm: boolean } | null>(null);
   const [shown, setShown] = useState(false);
+  /** Privy's key window is open over the dialog: a click on its backdrop or Escape is meant for Privy, not for closing this dialog. */
+  const [revealing, setRevealing] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   /** What each wallet is called on the Wallets screen, once read. */
   const [names, setNames] = useState<Record<string, string>>({});
@@ -84,12 +86,15 @@ export function WalletKeys() {
 
   async function showKey() {
     if (!backup) return;
+    // The key is on screen once Privy's window opens, so the checkbox is ready then: Privy does not always say when its window closes.
+    setShown(true);
+    setRevealing(true);
     try {
       await (backup.evm ? exportEvmWallet : exportWallet)({ address: backup.address });
-      setShown(true);
     } catch (e) {
-      if (closed(e)) setShown(true);
-      else setError("Privy couldn't open your key. Try again in a moment.");
+      if (!closed(e)) setError("Privy couldn't open your key. Try again in a moment.");
+    } finally {
+      setRevealing(false);
     }
   }
 
@@ -256,7 +261,7 @@ export function WalletKeys() {
         </div>
       </Modal>
 
-      <Modal open={backup !== null} onClose={() => setBackup(null)} title="Save your private key" className="sm:max-w-md">
+      <Modal open={backup !== null} onClose={() => !revealing && setBackup(null)} title="Save your private key" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
           {backup && (
             <div className="flex items-center gap-3 border border-border bg-secondary px-3 py-2.5">
