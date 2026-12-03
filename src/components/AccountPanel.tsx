@@ -140,7 +140,7 @@ export function AccountPanel() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <section aria-label="Your account" className="cut-card relative [--fill:var(--secondary)]! flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.tex-layer)]:relative">
+      <section aria-label="Your account" className="cut-card pulse-hover relative [--fill:var(--secondary)]! flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.tex-layer)]:relative">
         {/* The card is filled like the other cards on the screen (bg-secondary), not with the darker card colour, so it matches them on every theme. */}
         {/* Replay's figure-card texture (faint dots fading from the top right corner), with a pool of light on the dots that follows the mouse. */}
         <CardDots />
@@ -182,7 +182,7 @@ export function AccountPanel() {
       </Modal>
       <Modal open={confirming} onClose={() => setConfirming(false)} title="Sign out of Replay?">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          You will be signed out of Replay CoTrader on this device. Your wallets, rules and alerts stay on your account — sign back in to pick up where you left off.
+          You will be signed out of Replay CoTrader on this device. Your wallets, rules and alerts stay on your account, so you can sign back in and pick up where you left off.
         </p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={() => setConfirming(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
