@@ -12,6 +12,7 @@ import { PerpCloseDialog, PerpExitsDialog } from "@/components/perps/PerpPositio
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { useFigure, useMoney, useSettings } from "@/components/SettingsProvider";
 import { PerpsSkeleton } from "@/components/skeletons";
+import { Marquee } from "@/components/kit/Marquee";
 import { MarketIcon, marketIconPicture } from "@/components/perps/MarketIcon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ago } from "@/lib/ago.ts";
@@ -151,14 +152,14 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
               {rowMenu(p)}
               <ShareButton disabled={p.unrealizedPnl === null} onClick={() => setCard(perpCard(p, p.unrealizedPnl, null, settings.hideBalances))} />
             </span>
-            {/* The details run the whole width of the row, under the name and the result. */}
-            <span className="col-span-3 text-xs leading-relaxed text-muted-foreground">
+            {/* The details run the whole width of the row, under the name and the result, on one line: pointing at it slides it along. */}
+            <Marquee onHover className="col-span-3 text-xs leading-relaxed text-muted-foreground">
               {fmtSize(p.size)} {p.symbol} · Entry {fmtPrice(p.entryPx)} · Now {fmtPrice(p.markPx)} · <span className="text-destructive">Liq {p.liquidationPx === null ? "none" : fmtPrice(p.liquidationPx)}</span> · opened {ago(p.openedAt, now)}
-            </span>
+            </Marquee>
             {(p.stopPx !== null || p.trims.length > 0) && (
-              <span className="col-span-3 text-xs text-muted-foreground">
+              <Marquee onHover className="col-span-3 text-xs text-muted-foreground">
                 {[p.stopPx !== null && `SL ${fmtPrice(p.stopPx)}`, ...p.trims.map((t) => `TP ${fmtPrice(t.px)} (${Math.round(t.fraction * 100)}%)`)].filter(Boolean).join(" · ")}
-              </span>
+              </Marquee>
             )}
           </li>
         ))}
@@ -185,9 +186,9 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
               </span>
             </div>
             <ShareButton disabled={!(t.marginIn > 0)} onClick={() => setCard(perpCard(t, t.pnl, t.closedAt, settings.hideBalances))} />
-            <span className="col-span-3 text-xs leading-relaxed text-muted-foreground">
+            <Marquee onHover className="col-span-3 text-xs leading-relaxed text-muted-foreground">
               {fmtSize(t.size)} {t.symbol} · {fmtPrice(t.entryPx)} to {fmtPrice(t.exitPx)} · held {heldFor(t.openedAt, t.closedAt, now)} · closed {ago(t.closedAt, now)}
-            </span>
+            </Marquee>
           </li>
         ))}
       </ul>
