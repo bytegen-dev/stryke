@@ -12,18 +12,18 @@ import type { PositionView } from "@/lib/watch/types.ts";
 import { cn } from "@/lib/utils";
 
 /** Open positions as rows: the token's picture, ticker and name (its shortened address while those are not known), what it cost and when it opened, what it is worth now and the gain. */
-export function PositionRows({
+export function PositionRows<P extends PositionView & { unit: Unit }>({
   positions,
   now,
   hrefFor = (mint) => `/token/${mint}`,
   actions,
 }: {
-  positions: (PositionView & { unit: Unit })[];
+  positions: P[];
   now: number;
   /** Where a row's name goes: the token's page, or its paper trading page. */
   hrefFor?: (mint: string) => string;
   /** Something after each row (a menu of what can be done with it). */
-  actions?: (p: PositionView & { unit: Unit }) => React.ReactNode;
+  actions?: (p: P) => React.ReactNode;
 }) {
   const fmt = useMoney();
   const briefs = useTokenBriefs(positions.map((p) => p.mint));

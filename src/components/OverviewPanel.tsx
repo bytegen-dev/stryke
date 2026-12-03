@@ -15,6 +15,8 @@ import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { PositionMenu } from "@/components/PositionMenu";
 import { PositionRows } from "@/components/PositionRows";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
+import { TradeDialog, type TradeToken } from "@/components/TradeDialog";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { SyncButton } from "@/components/SyncButton";
@@ -181,14 +183,18 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const nativeUsd = useNativeUsd();
   const hasWallets = data.watches.length > 0;
   const [card, setCard] = useState<PnlCardData | null>(null);
-  const everyPosition = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit })));
+  const { signerFor } = useSigningWallet();
+  /** The token being traded from a position's menu, with the side the dialog starts on. */
+  const [trade, setTrade] = useState<(TradeToken & { side: "buy" | "sell" }) | null>(null);
+  const everyPosition = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit, wallet: w.wallet, chain: w.chain })));
   // Dead tokens (no recent price) are left out of the Overview; the Trades screen can show them.
   const live = everyPosition.filter((p) => p.value !== null);
   const positions = live.filter((p) => !isDust(p, nativeUsd));
   const briefs = useTokenBriefs(positions.slice(0, SHOWN).map((p) => p.mint));
   const deadHidden = everyPosition.length - live.length;
   const dustHidden = live.length - positions.length;
-  const hiddenNote = [deadHidden > 0 ? `${deadHidden} dead token${deadHidden === 1 ? "" : "s"}` : null, dustHidden > 0 ? `${dustHidden} dust position${dustHidden === 1 ? "" : "s"}` : null].filter(Boolean).join(" and ");
+  /** How many tokens are left out (dead or dust), for the note under an empty list. */
+  const hiddenTotal = deadHidden + dustHidden;
   const sameUnit = data.watches.every((w) => w.unit === data.watches[0].unit);
   // The totals are shown in the one unit they share, or in dollars when the wallets count in different coins (there is no adding SOL to ETH).
   const unit: Unit = hasWallets && sameUnit ? data.watches[0].unit : "USD";
@@ -240,8 +246,21 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
               A watched wallet&apos;s open positions show here.
             </EmptyState>
           ) : positions.length === 0 ? (
-            <EmptyState icon={Radar} title={hiddenNote ? "Nothing worth showing" : "Waiting for the next trade"}>
-              {hiddenNote ? `${hiddenNote} hidden. They can be shown on the Trades screen.` : "Buys by watched wallets show here."}
+            <EmptyState icon={Radar} title={hiddenTotal > 0 ? "Nothing worth showing" : "Waiting for the next trade"}>
+              {hiddenTotal > 0 ? (
+                <>
+                  {hiddenTotal} hidden{" "}
+                  {/* The link stays on the line with the word before it, never alone. */}
+                  <span className="whitespace-nowrap">
+                    {hiddenTotal === 1 ? "token" : "tokens"}.{" "}
+                    <Link href="/trades?show=hidden" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                      Show
+                    </Link>
+                  </span>
+                </>
+              ) : (
+                "Buys by watched wallets show here."
+              )}
             </EmptyState>
           ) : (
             <div className="px-4">
@@ -250,7 +269,16 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
                 now={now}
                 actions={(p) => {
                   const card = positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances });
-                  return <PositionMenu name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)} href={`/token/${p.mint}`} onShare={card ? () => setCard(card) : null} />;
+                  const whyNot = p.chain !== "solana" ? "Trading is for Solana wallets only" : !signerFor(p.wallet) ? "Connect this wallet to trade" : null;
+                  return (
+                    <PositionMenu
+                      name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)}
+                      href={`/token/${p.mint}`}
+                      onShare={card ? () => setCard(card) : null}
+                      whyNot={whyNot}
+                      onTrade={(side) => setTrade({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", side })}
+                    />
+                  );
                 }}
               />
               {positions.length > SHOWN && (
@@ -269,6 +297,8 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
         <AgentsAndAlerts agents={agents} alerts={data.alerts} now={now} />
       </div>
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
+      {/* After a swap the wallets are synced again once the provider has it, so the positions follow. */}
+      {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}-${trade.side}`} open onClose={() => setTrade(null)} onDone={() => onSync && setTimeout(() => void onSync(), 8_000)} token={trade} startSide={trade.side} solUsd={nativeUsd("SOL")} />}
     </div>
   );
 }

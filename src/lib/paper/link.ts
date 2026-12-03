@@ -6,3 +6,6 @@ export function readTrade(search: string): "buy" | "sell" | null {
   const v = new URLSearchParams(search).get("trade");
   return v === "buy" || v === "sell" ? v : null;
 }
+
+/** The paper trading page of a perps market, by its Hyperliquid name: `/paper/perp/BTC`, `/paper/perp/xyz%3ATSLA`. */
+export const paperPerpHref = (market: string): string => `/paper/perp/${encodeURIComponent(market)}`;

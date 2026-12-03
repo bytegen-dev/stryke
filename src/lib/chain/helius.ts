@@ -1,3 +1,4 @@
+import { solanaRpc } from "./solanaRpc.ts";
 import { fetchRetry, NetError, realSleep, type Fetch, type Sleep } from "../prices/net.ts";
 import type { HeliusTx } from "./trades.ts";
 
@@ -140,42 +141,20 @@ export async function fetchHistory(wallet: string, opts: HistoryOptions): Promis
 /** The mint of USDC on Solana. */
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
-/** The wallet's USDC balance, in dollars (USDC is one dollar each), summed over its USDC accounts. Null when it could not be read right now. */
-export async function fetchUsdcBalance(wallet: string, apiKey: string, timeoutMs = 8_000): Promise<number | null> {
-  try {
-    const res = await fetch(`https://mainnet.helius-rpc.com/?api-key=${encodeURIComponent(apiKey)}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getTokenAccountsByOwner", params: [wallet, { mint: USDC_MINT }, { encoding: "jsonParsed" }] }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) return null;
-    const j = (await res.json()) as { result?: { value?: { account?: { data?: { parsed?: { info?: { tokenAmount?: { uiAmount?: unknown } } } } } }[] } };
-    const accounts = j.result?.value;
-    if (!Array.isArray(accounts)) return null;
-    return accounts.reduce((sum, a) => {
-      const n = a.account?.data?.parsed?.info?.tokenAmount?.uiAmount;
-      return sum + (typeof n === "number" && Number.isFinite(n) ? n : 0);
-    }, 0);
-  } catch {
-    return null;
-  }
+/** The wallet's USDC balance, in dollars (USDC is one dollar each), summed over its USDC accounts. A plain Solana read (solanaRpc.ts), not a Helius credit. Null when it could not be read right now. */
+export async function fetchUsdcBalance(wallet: string, timeoutMs = 8_000): Promise<number | null> {
+  const r = await solanaRpc<{ value?: { account?: { data?: { parsed?: { info?: { tokenAmount?: { uiAmount?: unknown } } } } } }[] }>("mainnet", "getTokenAccountsByOwner", [wallet, { mint: USDC_MINT }, { encoding: "jsonParsed" }], timeoutMs);
+  const accounts = r?.value;
+  if (!Array.isArray(accounts)) return null;
+  return accounts.reduce((sum, a) => {
+    const n = a.account?.data?.parsed?.info?.tokenAmount?.uiAmount;
+    return sum + (typeof n === "number" && Number.isFinite(n) ? n : 0);
+  }, 0);
 }
 
-/** The wallet's SOL balance, in SOL, from Helius's RPC. Null when it could not be read right now (the caller keeps what it knew). */
-export async function fetchSolBalance(wallet: string, apiKey: string, timeoutMs = 8_000): Promise<number | null> {
-  try {
-    const res = await fetch(`https://mainnet.helius-rpc.com/?api-key=${encodeURIComponent(apiKey)}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [wallet] }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) return null;
-    const j = (await res.json()) as { result?: { value?: unknown } };
-    const lamports = j.result?.value;
-    return typeof lamports === "number" && Number.isFinite(lamports) ? lamports / 1e9 : null;
-  } catch {
-    return null;
-  }
+/** The wallet's SOL balance, in SOL. A plain Solana read (solanaRpc.ts), not a Helius credit. Null when it could not be read right now (the caller keeps what it knew). */
+export async function fetchSolBalance(wallet: string, timeoutMs = 8_000): Promise<number | null> {
+  const r = await solanaRpc<{ value?: unknown }>("mainnet", "getBalance", [wallet], timeoutMs);
+  const lamports = r?.value;
+  return typeof lamports === "number" && Number.isFinite(lamports) ? lamports / 1e9 : null;
 }

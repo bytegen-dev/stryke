@@ -23,5 +23,7 @@ test("the gain is written with its sign, and the hold time in words", () => {
   assert.equal(pctText(-34.5), "-34.5%");
   assert.equal(heldFor(0, 3 * 86400, 0), "3d");
   assert.equal(heldFor(null, 5, 10), null);
-  assert.equal(heldFor(100, null, 100), "just now");
+  assert.equal(heldFor(100, null, 140), "40s");
+  assert.equal(heldFor(0, 3 * 86400 + 4 * 3600, 0), "3d 4h");
+  assert.equal(heldFor(0, 5 * 3600 + 12 * 60, 0), "5h 12m");
 });
