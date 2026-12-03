@@ -2717,6 +2717,7 @@ html {
    its end and the fades move with it (the left one comes in, the right one goes). The slide takes its time (--slide, set by how much is hidden) and is level, so it can be read; the
    way back, when the pointer leaves, is quick (a transition takes the timing of the state it is going to, so the resting rule has the quick one and the pointed-at rule the slow one).
    The transitions of the slide and of --fl and --fr take the same time in each direction, so the fades keep step. */
+/* `.marquee-group`: a parent that starts its hover marquees when it is pointed at, such as a whole row. */
 .marquee-hover {
   --fl: 0px;
   --fr: 14px;
@@ -2729,14 +2730,16 @@ html {
 .marquee-hover .marquee-slide {
   transition: transform 0.18s ease-out;
 }
-.marquee-hover:hover {
+.marquee-hover:hover,
+.marquee-group:hover .marquee-hover {
   --fl: 14px;
   --fr: 0px;
   transition:
     --fl var(--slide, 1.5s) linear,
     --fr var(--slide, 1.5s) linear;
 }
-.marquee-hover:hover .marquee-slide {
+.marquee-hover:hover .marquee-slide,
+.marquee-group:hover .marquee-hover .marquee-slide {
   transform: translateX(var(--shift));
   transition: transform var(--slide, 1.5s) linear;
 }
