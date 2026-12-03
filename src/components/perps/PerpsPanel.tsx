@@ -154,13 +154,10 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
             </span>
             {/* The details run the whole width of the row, under the name and the result, on one line: pointing at it slides it along. */}
             <Marquee onHover className="col-span-3 text-xs leading-relaxed text-muted-foreground">
-              {fmtSize(p.size)} {p.symbol} · Entry {fmtPrice(p.entryPx)} · Now {fmtPrice(p.markPx)} · <span className="text-destructive">Liq {p.liquidationPx === null ? "none" : fmtPrice(p.liquidationPx)}</span> · opened {ago(p.openedAt, now)}
+              {fmtSize(p.size)} {p.symbol} · Entry {fmtPrice(p.entryPx)} · Now {fmtPrice(p.markPx)} · <span className="text-destructive">Liq {p.liquidationPx === null ? "none" : fmtPrice(p.liquidationPx)}</span>
+              {p.stopPx !== null && ` · SL ${fmtPrice(p.stopPx)}`}
+              {p.trims.map((t) => ` · TP ${fmtPrice(t.px)} (${Math.round(t.fraction * 100)}%)`).join("")} · opened {ago(p.openedAt, now)}
             </Marquee>
-            {(p.stopPx !== null || p.trims.length > 0) && (
-              <Marquee onHover className="col-span-3 text-xs text-muted-foreground">
-                {[p.stopPx !== null && `SL ${fmtPrice(p.stopPx)}`, ...p.trims.map((t) => `TP ${fmtPrice(t.px)} (${Math.round(t.fraction * 100)}%)`)].filter(Boolean).join(" · ")}
-              </Marquee>
-            )}
           </li>
         ))}
       </ul>
