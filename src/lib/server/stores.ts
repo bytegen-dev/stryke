@@ -4,6 +4,7 @@ import { createMemoryLedger, type Ledger } from "../credits/ledger.ts";
 import { createSqlLedger } from "../credits/sqlLedger.ts";
 import { localQuery } from "../db/local.ts";
 import { neonQuery } from "../db/query.ts";
+import { createMemoryPaperPerpsStore, createSqlPaperPerpsStore, type PaperPerpsStore } from "../perps/store.ts";
 import { createMemoryPnlStore, createSqlPnlStore, type PnlStore } from "../pnl/store.ts";
 import { createMemoryPushStore, createSqlPushStore, type PushStore } from "../push/store.ts";
 import { createMemoryWatchStore, createSqlWatchStore, type WatchStore } from "../watch/store.ts";
@@ -15,6 +16,7 @@ export interface Stores {
   push: PushStore;
   agent: AgentStore;
   pnl: PnlStore;
+  paperPerps: PaperPerpsStore;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface Stores {
 export function getStores(): Stores {
   const g = globalThis as { __replayStores?: Stores };
   // A set built before a store was added (the dev server keeps it across edits) is built again.
-  if (g.__replayStores?.pnl) return g.__replayStores;
+  if (g.__replayStores?.paperPerps) return g.__replayStores;
   const query = neonQuery() ?? localQuery();
-  return (g.__replayStores = query ? { accounts: createSqlAccountStore(query), ledger: createSqlLedger(query), watches: createSqlWatchStore(query), push: createSqlPushStore(query), agent: createSqlAgentStore(query), pnl: createSqlPnlStore(query) } : { accounts: createMemoryAccountStore(), ledger: createMemoryLedger(), watches: createMemoryWatchStore(), push: createMemoryPushStore(), agent: createMemoryAgentStore(), pnl: createMemoryPnlStore() });
+  return (g.__replayStores = query ? { accounts: createSqlAccountStore(query), ledger: createSqlLedger(query), watches: createSqlWatchStore(query), push: createSqlPushStore(query), agent: createSqlAgentStore(query), pnl: createSqlPnlStore(query), paperPerps: createSqlPaperPerpsStore(query) } : { accounts: createMemoryAccountStore(), ledger: createMemoryLedger(), watches: createMemoryWatchStore(), push: createMemoryPushStore(), agent: createMemoryAgentStore(), pnl: createMemoryPnlStore(), paperPerps: createMemoryPaperPerpsStore() });
 }
