@@ -136,7 +136,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
     ) : (
       <ul className="px-4">
         {account.positions.map((p) => (
-          <li key={p.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b sm:gap-x-10 border-border/60 py-3.5 last:border-b-0">
+          <li key={p.id} className="marquee-group grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b sm:gap-x-10 border-border/60 py-3.5 last:border-b-0">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <MarketIcon market={p.market} symbol={p.symbol} size={28} />
               <strong>{p.symbol}</strong>
@@ -152,7 +152,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
               {rowMenu(p)}
               <ShareButton disabled={p.unrealizedPnl === null} onClick={() => setCard(perpCard(p, p.unrealizedPnl, null, settings.hideBalances))} />
             </span>
-            {/* The details on one line, under the name: the whole width of the row on a phone, beside the result on wider screens. Pointing at it slides it along. */}
+            {/* The details on one line, under the name: the whole width of the row on a phone, beside the result on wider screens. Pointing at the row slides it along. */}
             <Marquee onHover className="col-span-3 min-w-0 text-xs sm:col-span-1 leading-relaxed text-muted-foreground">
               {fmtSize(p.size)} {p.symbol} · Entry {fmtPrice(p.entryPx)} · Now {fmtPrice(p.markPx)} · <span className="text-destructive">Liq {p.liquidationPx === null ? "none" : fmtPrice(p.liquidationPx)}</span>
               {p.stopPx !== null && ` · SL ${fmtPrice(p.stopPx)}`}
@@ -169,7 +169,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
     ) : (
       <ul className="px-4">
         {account.history.map((t) => (
-          <li key={t.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b sm:gap-x-10 border-border/60 py-3.5 last:border-b-0">
+          <li key={t.id} className="marquee-group grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b sm:gap-x-10 border-border/60 py-3.5 last:border-b-0">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <MarketIcon market={t.market} symbol={t.symbol} size={28} />
               <strong>{t.symbol}</strong>
