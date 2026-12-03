@@ -1,0 +1,111 @@
+"use client";
+
+import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Pill, Section, StatTile } from "@/components/kit/kit";
+import { MarketIcon } from "@/components/perps/MarketIcon";
+import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
+import { PerpTrades } from "@/components/perps/PerpTrades";
+import { usePaperPerps } from "@/components/perps/usePaperPerps";
+import { TokenSkeleton } from "@/components/skeletons";
+import { PriceChart } from "@/components/TokenPanel";
+import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
+
+/** Funding for an hour as a percent with its sign, to four decimals: "+0.0013%". */
+const fmtFunding = (f: number) => `${f >= 0 ? "+" : "-"}${Math.abs(f * 100).toFixed(4)}%`;
+
+/**
+ * A perps market's paper trading page, the perps counterpart of a token's: its price and the day's move, its chart from Hyperliquid's candles, its volume, open interest,
+ * funding and highest leverage, one button to open (or add to) a position, and your positions and finished trades on it.
+ */
+export function PerpMarketPanel({ market }: { market: string }) {
+  const router = useRouter();
+  const { account, markets, byName, failed, act, retry } = usePaperPerps();
+  const [ordering, setOrdering] = useState(false);
+
+  const back = (
+    <button type="button" onClick={() => router.back()} className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+      <ArrowLeft className="size-4" aria-hidden /> Back
+    </button>
+  );
+
+  const m = byName.get(market) ?? null;
+  if (!markets || !account) {
+    if (!failed)
+      return (
+        <div className="flex flex-col gap-6">
+          <TokenSkeleton />
+        </div>
+      );
+  }
+  if (!m || !account) {
+    const missing = Boolean(markets) && !m;
+    return (
+      <div className="flex flex-col gap-6">
+        {back}
+        <Section title={missing ? "No such market" : "Couldn't load this market"} icon={Search}>
+          <div className="flex flex-col items-start gap-3 p-4">
+            <p className="text-sm leading-relaxed text-muted-foreground">{missing ? "Hyperliquid has no perps market by this name. It may have been delisted." : "Hyperliquid's prices may be unavailable for a moment. Check your connection, then try again."}</p>
+            {!missing && (
+              <button type="button" onClick={retry} className="cut-btn cut-btn-solid inline-flex h-10 items-center px-5 text-sm font-bold">
+                Try again
+              </button>
+            )}
+          </div>
+        </Section>
+      </div>
+    );
+  }
+
+  const change = m.prevDayPx ? ((m.markPx - m.prevDayPx) / m.prevDayPx) * 100 : null;
+  const held = account.positions.find((p) => p.market === m.name) ?? null;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {back}
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <MarketIcon market={m.name} symbol={m.symbol} size={56} />
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{m.symbol}</h1>
+              <span className="inline-flex h-6 shrink-0 items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 text-xs font-bold text-primary">
+                <FlaskConical className="size-3.5" aria-hidden /> Paper trading
+              </span>
+            </div>
+            <span className="text-sm text-muted-foreground">Perps on Hyperliquid · <span className="whitespace-nowrap">up to {m.maxLeverage}x</span></span>
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(m.markPx)}</span>
+          <Pill tone={change === null ? "muted" : change >= 0 ? "good" : "bad"}>{fmtChange(change)} today</Pill>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => setOrdering(true)} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
+          {held ? `Add to ${held.side}` : "Open a position"}
+        </button>
+      </div>
+
+      <PriceChart src={`/api/perps/markets/${encodeURIComponent(m.name)}/chart`} symbol={m.symbol} empty="This market may be new." />
+
+      <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={TrendingUp} label="24h volume" value={fmtCompactUsd(m.dayVolumeUsd)} />
+        <StatTile icon={Layers} label="Open interest" value={fmtCompactUsd(m.openInterestUsd)} />
+        <StatTile icon={Percent} label="Funding" value={fmtFunding(m.fundingHourly)} hint={`an hour, ${m.fundingHourly >= 0 ? "longs pay shorts" : "shorts pay longs"}`} />
+        <StatTile icon={Gauge} label="Leverage" value={`Up to ${m.maxLeverage}x`} />
+      </dl>
+
+      <PerpTrades account={account} markets={markets} byName={byName} act={act} market={m.name} empty={{ text: `Go long or short on ${m.symbol} with paper money.` }} />
+
+      <p className="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
+        <Coins className="size-3.5 shrink-0" aria-hidden /> Paper money. Prices, fees and funding come from Hyperliquid.
+      </p>
+
+      {ordering && markets && <PerpOrderDialog key={m.name} open onClose={() => setOrdering(false)} markets={markets} balance={account.balance} act={act} initial={m} positions={account.positions} />}
+    </div>
+  );
+}
