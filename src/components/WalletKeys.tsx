@@ -14,7 +14,10 @@ import { Input } from "@/components/ui/input";
 import { shortMint } from "@/lib/format.ts";
 import { cn } from "@/lib/utils";
 import { rememberOwnWallet } from "@/lib/ownWallets.ts";
-import { nextConnectedName, REPLAY_WALLET_NAME } from "@/lib/watch/name.ts";
+import { isDefaultName, privyWalletName, REPLAY_WALLET_NAME } from "@/lib/watch/name.ts";
+import { addressUrl, chainOf, type ChainId } from "@/lib/chain/chains.ts";
+import { Hint } from "@/components/Hint";
+import { NetworkHyperEvm } from "@web3icons/react";
 import { markKeySaved, markKeyUnsaved, useUnsavedKeys } from "@/lib/unsavedKeys.ts";
 import { toBase64 } from "@/lib/wallet/standard.ts";
 
@@ -72,10 +75,15 @@ export function WalletKeys() {
   // The login's EVM wallets that Privy keeps. They are watched by address on EVM chains; Replay does not sign with them.
   const evm = (user?.linkedAccounts ?? []).filter((a) => a.type === "wallet" && a.chainType === "ethereum" && (a.walletClientType === "privy" || a.walletClientType === "privy-v2")).map((a) => (a as { address: string }).address);
   const importedSet = new Set((user?.linkedAccounts ?? []).filter((a) => a.type === "wallet" && (a as { imported?: boolean }).imported).map((a) => (a as { address: string }).address));
-  const wallets = [...(replayAddress ? [replayAddress] : []), ...otherSigners.map((s) => s.address)].map((address) => {
-    const imported = importedSet.has(address);
-    return { address, evm: false, imported, name: names[address] ?? (address === replayAddress ? REPLAY_WALLET_NAME : imported ? "Imported wallet" : "New wallet"), unsaved: unsaved.includes(address) };
-  }).concat(evm.map((address) => ({ address, evm: true, imported: false, name: names[address] ?? "EVM wallet", unsaved: unsaved.includes(address) })));
+  // A wallet is called what the person named it on the Wallets screen; otherwise by its kind and place: the Replay wallet, then My SOL wallet, My SOL wallet 2, and My EVM
+  // wallet, My EVM wallet 2. The place is the order Privy lists them in, which does not change, so a name is the same on every device and whether or not it is watched.
+  const chosenName = (address: string, fallback: string) => (names[address] && !isDefaultName(names[address]) ? names[address] : fallback);
+  const wallets = [
+    ...(replayAddress ? [{ address: replayAddress, evm: false, imported: false, name: chosenName(replayAddress, REPLAY_WALLET_NAME) }] : []),
+    ...otherSigners.map((s, i) => ({ address: s.address, evm: false, imported: importedSet.has(s.address), name: chosenName(s.address, privyWalletName("SOL", i + 1)) })),
+    ...evm.map((address, i) => ({ address, evm: true, imported: false, name: chosenName(address, privyWalletName("EVM", i + 1)) })),
+  ].map((w) => ({ ...w, unsaved: unsaved.includes(w.address) }));
+  const nameOf = (address: string, evmWallet: boolean) => wallets.find((w) => w.address === address)?.name ?? privyWalletName(evmWallet ? "EVM" : "SOL", (evmWallet ? evm.length : otherSigners.length) + 1);
 
   function openBackup(address: string, evm: boolean) {
     setShown(false);
@@ -113,8 +121,10 @@ export function WalletKeys() {
     }
     markKeyUnsaved(address);
     rememberOwnWallet(address);
-    if (isEvm) await watchEvm(address);
-    else await watch(address);
+    // Named now, before Privy lists it: it is the next of its kind.
+    const name = privyWalletName(isEvm ? "EVM" : "SOL", (isEvm ? evm.length : otherSigners.length) + 1);
+    if (isEvm) await watchEvm(address, name);
+    else await watch(address, name);
     void readNames();
     setBusy(false);
     setCreating(false);
@@ -147,7 +157,7 @@ export function WalletKeys() {
       return;
     }
     rememberOwnWallet(address);
-    const watched = await watch(address);
+    const watched = await watch(address, privyWalletName("SOL", otherSigners.length + 1));
     void readNames();
     setBusy(false);
     setImporting(false);
@@ -155,11 +165,11 @@ export function WalletKeys() {
   }
 
   /** Watches a new EVM wallet on Ethereum by its address, named "My wallet" after the others. Replay only reads it, so nothing is signed. */
-  async function watchEvm(address: string): Promise<boolean> {
+  async function watchEvm(address: string, name: string): Promise<boolean> {
     try {
       const list = (await (await fetch("/api/watch", { cache: "no-store" })).json().catch(() => null)) as { watches?: { name?: string; wallet: string }[] } | null;
       const watches = list?.watches ?? [];
-      const res = await fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: address, chain: "ethereum", name: nextConnectedName(watches.map((w) => w.name ?? "")) }) });
+      const res = await fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: address, chain: "ethereum", name }) });
       return res.ok;
     } catch {
       return false;
@@ -167,7 +177,7 @@ export function WalletKeys() {
   }
 
   /** Watches a wallet just made or imported, as one you connect is: it signs the watch message, and is named "My wallet" after the others. True when it is watched. */
-  async function watch(address: string): Promise<boolean> {
+  async function watch(address: string, name: string): Promise<boolean> {
     try {
       let signer = signers.current(address);
       for (let i = 0; !signer && i < 40; i++) {
@@ -182,7 +192,7 @@ export function WalletKeys() {
       const { message } = ((await challenge.json().catch(() => ({}))) as { message?: string });
       if (!challenge.ok || !message) return false;
       const signature = toBase64(await signer.signMessage(new TextEncoder().encode(message)));
-      const res = await fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, signature, name: nextConnectedName(watches.map((w) => w.name ?? "")) }) });
+      const res = await fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, signature, name }) });
       return res.ok;
     } catch {
       return false;
@@ -213,11 +223,13 @@ export function WalletKeys() {
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold">
                   <span className="truncate">{w.name}</span>
-                  {w.evm && <Pill tone="muted"><ChainIcon chain="ethereum" className="size-3" /> EVM</Pill>}
                   {w.imported && <Pill tone="muted">Imported</Pill>}
                   {w.unsaved && <Pill tone="warn">Key not saved</Pill>}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">{shortMint(w.address)}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                  {shortMint(w.address)}
+                  <ChainLinks address={w.address} evm={w.evm} />
+                </span>
               </div>
             </div>
             {w.unsaved ? (
@@ -266,7 +278,7 @@ export function WalletKeys() {
           {backup && (
             <div className="flex items-center gap-3 border border-border bg-secondary px-3 py-2.5">
               <WalletAvatar address={backup.address} size={28} />
-              <span className="text-sm font-bold">{names[backup.address] ?? (backup.evm ? "EVM wallet" : "New wallet")}</span>
+              <span className="text-sm font-bold">{nameOf(backup.address, backup.evm)}</span>
               <span className="text-xs text-muted-foreground">{shortMint(backup.address)}</span>
             </div>
           )}
@@ -319,5 +331,39 @@ export function WalletKeys() {
         </form>
       </Modal>
     </Section>
+  );
+}
+
+/** The EVM chains one address receives on, as the app knows them. */
+const EVM_CHAINS: ChainId[] = ["ethereum", "base", "bnb", "arbitrum", "robinhood"];
+
+/**
+ * The chains a wallet is on, as small marks: Solana for a Solana wallet; for an EVM wallet each EVM chain and Hyperliquid. Each opens the wallet on that chain's explorer, in a new
+ * tab; a chain with no public explorer yet is shown but is not a link.
+ */
+function ChainLinks({ address, evm }: { address: string; evm: boolean }) {
+  const links: { key: string; label: string; url: string | null; icon: React.ReactNode }[] = (evm ? EVM_CHAINS : (["solana"] as ChainId[])).map((id) => ({
+    key: id,
+    label: chainOf(id).label,
+    url: addressUrl(chainOf(id), address),
+    icon: <ChainIcon chain={id} className="size-4" />,
+  }));
+  if (evm) links.push({ key: "hyperliquid", label: "Hyperliquid", url: `https://app.hyperliquid.xyz/explorer/address/${address}`, icon: <NetworkHyperEvm variant="branded" className="size-4 shrink-0" /> });
+  return (
+    <span className="flex items-center gap-1.5">
+      {links.map((l) =>
+        l.url ? (
+          <Hint key={l.key} text={`View on ${l.label}`} className="no-underline">
+            <a href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`View on ${l.label}`} className="inline-flex opacity-80 transition-opacity hover:opacity-100">
+              {l.icon}
+            </a>
+          </Hint>
+        ) : (
+          <Hint key={l.key} text={`${l.label} has no public explorer yet`} className="no-underline">
+            <span className="inline-flex opacity-50">{l.icon}</span>
+          </Hint>
+        ),
+      )}
+    </span>
   );
 }
