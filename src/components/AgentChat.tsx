@@ -3,6 +3,8 @@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowDown, Check, Upload, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
+import { usePerpsWallet } from "@/lib/perps/wallet.ts";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
 import { useScrollLock } from "@/components/useScrollLock";
@@ -167,6 +169,9 @@ const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Whic
 export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
   const [busy, setBusy] = useState(false);
   const { settings: { shareName } } = useSettings();
+  // The paper perps the CoTrader reads are those of the EVM wallet they are traded with on this device.
+  const { evmWallets } = useSigningWallet();
+  const [perpsWallet] = usePerpsWallet(evmWallets);
   const [replyTo, setReplyTo] = useState<Quote | null>(null);
   const [away, setAway] = useState(false);
   // The message just copied (its place in the conversation), for the check mark that says so.
@@ -253,7 +258,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, ...(perpsWallet ? { perpsWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
       const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {

@@ -1,0 +1,59 @@
+"use client";
+
+import { Check, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { WalletAvatar } from "@/components/kit/WalletAvatar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { shortMint } from "@/lib/format.ts";
+import { cn } from "@/lib/utils";
+import { privyWalletName } from "@/lib/watch/name.ts";
+
+/**
+ * Which EVM wallet paper perps are traded with. Each wallet has its own paper perps account, and signs every order placed from it. Named as the Account screen names
+ * them. Shows nothing for a login with no EVM wallet.
+ */
+export function PerpsWalletPicker({ wallet, wallets, onChoose, className }: { wallet: string | null; wallets: string[]; onChoose: (wallet: string) => void; className?: string }) {
+  const [open, setOpen] = useState(false);
+  if (!wallet || wallets.length === 0) return null;
+  const nameOf = (w: string) => privyWalletName("EVM", wallets.indexOf(w) + 1);
+  const face = (w: string) => (
+    <>
+      <WalletAvatar address={w} size={20} className="shrink-0" />
+      <span className="min-w-0 truncate">{nameOf(w)}</span>
+      <span className="shrink-0 text-xs font-normal text-muted-foreground">{shortMint(w)}</span>
+    </>
+  );
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label="Wallet that signs paper perps" className={cn("flex h-10 max-w-full items-center gap-2 border border-border bg-secondary px-3 text-sm font-bold transition-colors hover:border-primary/50", className)}>
+          {face(wallet)}
+          <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 max-w-[calc(100vw-2rem)] gap-0 rounded-none border border-border bg-popover p-1 shadow-none ring-0">
+        <p className="px-2.5 pt-1.5 pb-2 text-xs text-muted-foreground">Each wallet has its own paper account and signs its orders.</p>
+        <div role="listbox" aria-label="Wallet that signs paper perps">
+          {wallets.map((w) => (
+            <button
+              key={w}
+              type="button"
+              role="option"
+              aria-selected={w === wallet}
+              aria-label={`${nameOf(w)}, ${shortMint(w)}`}
+              onClick={() => {
+                onChoose(w);
+                setOpen(false);
+              }}
+              className={cn("flex h-10 w-full items-center gap-2 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary", w === wallet && "bg-secondary")}
+            >
+              {face(w)}
+              <span className="flex-1" />
+              {w === wallet && <Check className="size-4 shrink-0 text-primary" aria-hidden />}
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
