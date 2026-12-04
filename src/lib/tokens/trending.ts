@@ -9,6 +9,8 @@ export interface TrendingToken {
   change24h: number | null;
   /** What the price was 24 hours, 6 hours, 1 hour, 30, 15 and 5 minutes ago, and now, oldest first: worked out from the changes the data source gives. Empty when too few are known. */
   spark: number[];
+  /** The token's picture, when the data source has one. */
+  logo?: string | null;
 }
 
 /** The coins that are money here, not something to trade into: wrapped SOL and the dollar stablecoins. */
@@ -26,23 +28,42 @@ const num = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** GeckoTerminal's trending pools as tokens, in its order: one per token (its first pool), none of the money coins, none without real liquidity, at most `limit`. */
-export function parseTrending(json: unknown, limit = 6): TrendingToken[] {
+/** The pictures GeckoTerminal sends alongside the pools (asked for with include=base_token), by token id. Its "missing" placeholder counts as none. */
+function logosOf(json: unknown): Map<string, string> {
+  const out = new Map<string, string>();
+  const included = (json as { included?: unknown } | null)?.included;
+  if (!Array.isArray(included)) return out;
+  for (const t of included) {
+    const id = (t as { id?: unknown })?.id;
+    const url = (t as { attributes?: { image_url?: unknown } })?.attributes?.image_url;
+    if (typeof id === "string" && typeof url === "string" && /^https:\/\//.test(url) && !url.includes("missing")) out.set(id, url);
+  }
+  return out;
+}
+
+/**
+ * GeckoTerminal's trending pools on one network as tokens, in its order: one per token (its first pool), none of the money coins (`skip`), none without real liquidity, at most
+ * `limit`. `network` is GeckoTerminal's name for the chain ("solana", "eth", "base"); addresses on EVM networks are compared without regard to case.
+ */
+export function parseTrending(json: unknown, limit = 6, network = "solana", skip: Set<string> = SKIP): TrendingToken[] {
   const data = (json as { data?: unknown } | null)?.data;
   if (!Array.isArray(data)) return [];
+  const logos = logosOf(json);
+  const prefix = `${network}_`;
+  const skipped = new Set([...skip].map((a) => a.toLowerCase()));
   const seen = new Set<string>();
   const out: TrendingToken[] = [];
   for (const item of data) {
     const a = (item as { attributes?: Record<string, unknown> })?.attributes;
     const id = (item as { relationships?: { base_token?: { data?: { id?: unknown } } } })?.relationships?.base_token?.data?.id;
-    if (!a || typeof id !== "string" || !id.startsWith("solana_")) continue;
-    const mint = id.slice("solana_".length);
+    if (!a || typeof id !== "string" || !id.startsWith(prefix)) continue;
+    const mint = id.slice(prefix.length);
     const price = num(a.base_token_price_usd);
     const pool = typeof a.address === "string" ? a.address : "";
     const name = typeof a.name === "string" ? a.name : "";
     const liquidity = num(a.reserve_in_usd) ?? 0;
-    if (!pool || !name || price === null || price <= 0 || SKIP.has(mint) || seen.has(mint) || liquidity < MIN_TRENDING_LIQUIDITY_USD) continue;
-    seen.add(mint);
+    if (!pool || !name || price === null || price <= 0 || skipped.has(mint.toLowerCase()) || seen.has(mint.toLowerCase()) || liquidity < MIN_TRENDING_LIQUIDITY_USD) continue;
+    seen.add(mint.toLowerCase());
     out.push({
       mint,
       symbol: name.split(" / ")[0].trim() || name,
@@ -50,6 +71,7 @@ export function parseTrending(json: unknown, limit = 6): TrendingToken[] {
       marketCap: num(a.market_cap_usd) ?? num(a.fdv_usd),
       change24h: num((a.price_change_percentage as { h24?: unknown } | undefined)?.h24),
       spark: sparkFromChanges(price, a.price_change_percentage as Record<string, unknown> | undefined),
+      logo: logos.get(id) ?? null,
     });
     if (out.length >= limit) break;
   }

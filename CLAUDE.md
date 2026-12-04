@@ -1,4 +1,4 @@
-# Replay CoTrader
+# Stryke CoTrader
 
 Next.js app that watches a wallet against its owner's own rules. See `README.md` for what is built and how to run it.
 

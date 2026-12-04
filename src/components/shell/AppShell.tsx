@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AgentChat } from "@/components/AgentChat";
-import { BrandMark } from "@/components/BrandMark";
+import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, HyperliquidIcon, XIcon } from "@/components/BrandIcons";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
 import { ShellSkeleton } from "@/components/skeletons";
@@ -97,6 +97,14 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
 function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, micro, onExpand, onCollapse, onClose }: { /** Closes the menu: set where the sidebar is a menu over the page (a phone), which puts an X in its header. */ onClose?: () => void; onNavigate: () => void; onHelp: () => void; onSearch: () => void; /** How many alerts have not been looked at: shown on the Alerts link. */ unseen?: number; /** When set, hovering the Alerts link opens the alerts dropdown. Only the desktop sidebar passes this. */ hoverAlerts?: { alerts: StoredAlert[]; now: number; onSeen: () => void; onDismiss: (id: number) => void }; /** True when the sidebar is in its icon-only micro form. */ micro: boolean; /** Expand the sidebar back to its full width (micro mode only). */ onExpand: () => void; /** Collapse the sidebar to its micro form (expanded mode only). When omitted (the drawer and overlay panels), the X button closes it instead, so the two controls do not collide. */ onCollapse?: () => void }) {
   const pathname = usePathname();
   const [soonOpen, setSoonOpen] = useState(false);
+  // Whether the sidebar has just been collapsed by the person (not loaded collapsed): then the expand button slides down from the
+  // logo row, where the collapse button was, to its place under the logo. Worked out while rendering, from the previous mode.
+  const [prevMicro, setPrevMicro] = useState(micro);
+  const [expandArrives, setExpandArrives] = useState(false);
+  if (prevMicro !== micro) {
+    setPrevMicro(micro);
+    setExpandArrives(micro);
+  }
   // The shortcut is ⌘ K on a Mac and Ctrl K elsewhere; which one is known only in the browser.
   const [modifier, setModifier] = useState("");
   useEffect(() => {
@@ -208,11 +216,11 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   if (micro) {
     return (
       <div className="flex min-h-full flex-col items-center gap-2 px-2 py-4" onMouseLeave={leaveRail}>
-        <div className="flex w-full items-center justify-center gap-1">
-          <Link href="/dashboard" onClick={onNavigate} aria-label="Replay CoTrader overview" className="grid place-items-center">
+        <div className="flex w-full flex-col items-center gap-2">
+          <Link href="/dashboard" onClick={onNavigate} aria-label="Stryke CoTrader overview" className="bolt-hover grid size-9 place-items-center">
             <BrandMark size={28} priority className="size-7 object-contain" />
           </Link>
-          <button type="button" onClick={onExpand} aria-label="Expand sidebar" className="grid size-7 place-items-center rounded-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+          <button type="button" onClick={onExpand} aria-label="Expand sidebar" onMouseEnter={(e) => enterItem(e, "Expand sidebar")} className={cn("grid size-9 place-items-center rounded-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground", expandArrives && "expand-arrive")}>
             <PanelLeftOpen className="size-4" aria-hidden />
           </button>
         </div>
@@ -322,9 +330,9 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-0 pt-[calc(env(safe-area-inset-top)+1rem)]">
       <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-full h-8 bg-gradient-to-b from-card to-transparent transition-opacity duration-200", edge.top ? "opacity-0" : "opacity-100")} />
       <div className="flex items-center justify-between">
-        <Link href="/dashboard" onClick={onNavigate} className="group/logo flex items-center gap-3 px-1" aria-label="Replay CoTrader overview">
-          <BrandMark size={36} priority className="size-8 shrink-0 object-contain transition-transform duration-300 group-hover/logo:-rotate-6" />
-          <span className="font-heading text-2xl font-bold tracking-tight">Replay</span>
+        <Link href="/dashboard" onClick={onNavigate} className="bolt-hover flex items-center gap-3 px-1" aria-label="Stryke CoTrader overview">
+          <BrandMark size={36} priority className="size-8 shrink-0" />
+          <Wordmark className="h-6" />
         </Link>
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close menu" className="grid size-9 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
@@ -608,9 +616,9 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="-ml-2 grid size-10 place-items-center">
             <PanelLeft className="size-5" aria-hidden />
           </button>
-          <Link href="/dashboard" aria-label="Replay CoTrader overview" className="flex items-center gap-3">
+          <Link href="/dashboard" aria-label="Stryke CoTrader overview" className="bolt-hover flex items-center gap-3">
             <BrandMark size={28} className="size-7 object-contain" />
-            <span className="font-heading text-xl font-bold tracking-tight">Replay</span>
+            <Wordmark className="h-5" />
           </Link>
           <div className="-mr-2 ml-auto flex items-center">
             <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label="Search" className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">

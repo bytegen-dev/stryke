@@ -19,13 +19,13 @@ export function SignInScreen() {
       <section className="relative z-10 flex flex-1 items-center justify-center py-10">
         <div className="cut-card pulse-ring relative flex w-full max-w-md flex-col gap-8 border border-border bg-card px-6 py-9 sm:px-9 sm:py-11">
           <div className="flex items-center justify-center">
-            <span className="group/logo inline-flex">
-              <BrandMark size={56} priority className="size-12 object-contain transition-transform duration-300 group-hover/logo:-rotate-6" />
+            <span className="bolt-hover inline-flex">
+              <BrandMark size={56} priority className="size-12" />
             </span>
           </div>
           <div className="flex flex-col gap-2 text-center">
             <h1 className="font-heading text-3xl font-medium tracking-tight">
-              Sign in to Replay
+              Sign in to Stryke
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
               Manage your wallets and CoTraders, follow each signal, and act by
@@ -70,7 +70,7 @@ export function SignInScreen() {
         />
         <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 pt-3">
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Replay
+            © {new Date().getFullYear()} Stryke
           </p>
           <nav
             aria-label="External links"

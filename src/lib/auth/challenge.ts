@@ -20,10 +20,10 @@ const tag = (secret: string, purpose: Purpose, domain: string, address: string, 
  * alphanumeric nonce), and refuse to show a message that is not exactly in it ("cannot be shown due to invalid formatting"). Ours is plain, readable text instead.
  */
 const LINES: Record<Purpose, { prefix: string; body: string }> = {
-  signin: { prefix: "Sign in to", body: "Sign in to Replay CoTrader. This only proves the wallet is yours: it sends no transaction and costs nothing." },
-  watch: { prefix: "Prove wallet ownership to", body: "Prove this wallet is yours so Replay CoTrader can watch it. It sends no transaction and costs nothing." },
-  sponsor: { prefix: "Ask for a covered network fee from", body: "Ask Replay CoTrader to cover the network fee of a transfer from this wallet. This message sends no transaction and costs nothing." },
-  claim: { prefix: "Ask for test SOL from", body: "Ask Replay CoTrader for test SOL for this wallet, to use on the test network. It sends no transaction and costs nothing." },
+  signin: { prefix: "Sign in to", body: "Sign in to Stryke CoTrader. This only proves the wallet is yours: it sends no transaction and costs nothing." },
+  watch: { prefix: "Prove wallet ownership to", body: "Prove this wallet is yours so Stryke CoTrader can watch it. It sends no transaction and costs nothing." },
+  sponsor: { prefix: "Ask for a covered network fee from", body: "Ask Stryke CoTrader to cover the network fee of a transfer from this wallet. This message sends no transaction and costs nothing." },
+  claim: { prefix: "Ask for test SOL from", body: "Ask Stryke CoTrader for test SOL for this wallet, to use on the test network. It sends no transaction and costs nothing." },
 };
 
 export interface Challenge {

@@ -177,12 +177,6 @@
     --selection: rgba(12, 143, 105, 0.25);
     color-scheme: light;
   }
-  :root:not([data-theme]) .brand-on-dark {
-    display: none;
-  }
-  :root:not([data-theme]) .brand-on-light {
-    display: inline-block;
-  }
 }
 
 /* Accent colours: the data-accent on <html> (see settings.ts) swaps the brand's mint for another colour in buttons, highlights and glows. Mint, the default, is the tokens above. Before the
@@ -322,20 +316,9 @@
   scroll-behavior: auto !important;
 }
 
-/* The logo mark comes in a white-outline and a dark-outline version; show the one that suits the theme. */
-.brand-on-light {
-  display: none;
-}
-:root[data-theme="light"] .brand-on-dark {
-  display: none;
-}
-:root[data-theme="light"] .brand-on-light {
-  display: inline-block;
-}
-
 @keyframes mark-fill {
   0% {
-    clip-path: inset(0 100% 0 0);
+    clip-path: inset(0 0 100% 0);
     opacity: 1;
   }
   60% {
@@ -351,6 +334,75 @@
     opacity: 0;
   }
 }
+/* The Stryke mark striking when its link is hovered or focused (BrandMark): a bright band runs down the bolt, the bolt flickers,
+   two sparks fly off the tip. At rest the band and the sparks are hidden; the motion itself is inside the reduced-motion check below. */
+.bolt-flash {
+  fill: color-mix(in oklab, currentColor 25%, #ffffff);
+  clip-path: inset(0 0 100% 0);
+}
+.bolt-sparks {
+  opacity: 0;
+}
+@keyframes bolt-flash {
+  0% {
+    clip-path: inset(-35% 0 100% 0);
+  }
+  100% {
+    clip-path: inset(100% 0 -35% 0);
+  }
+}
+@keyframes bolt-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.45;
+  }
+  45% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.7;
+  }
+}
+@keyframes bolt-sparks {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+/* The collapsed sidebar's expand button arriving under the logo, from the logo row where the collapse button was. */
+@keyframes expand-arrive {
+  from {
+    opacity: 0;
+    transform: translate(18px, -44px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The Overview's trending bar (TrendingSection): the chain's timer fills over 14 seconds (TREND_MS) and holds while the bar is pointed at; each token rises in after the one before. */
+@keyframes trend-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 @keyframes spin-once {
   from {
     transform: rotate(0deg);
@@ -361,9 +413,29 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The loading mark: the outline fills left to right, holds, then fades and starts over. */
+  /* The loading mark: the bolt strikes down from top to bottom, holds, then fades and starts over. */
   .mark-loader-fill {
     animation: mark-fill 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .bolt-hover:hover .bolt-flash,
+  .bolt-hover:focus-visible .bolt-flash {
+    animation: bolt-flash 0.45s cubic-bezier(0.3, 0, 0.6, 1) 1;
+  }
+  .bolt-hover:hover .bolt-body,
+  .bolt-hover:focus-visible .bolt-body {
+    animation: bolt-flicker 0.5s linear 1;
+  }
+  .bolt-hover:hover .bolt-sparks,
+  .bolt-hover:focus-visible .bolt-sparks {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: bolt-sparks 0.6s ease-out 1;
+  }
+  .trend-in {
+    animation: trend-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .expand-arrive {
+    animation: expand-arrive 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .animate-spin-once {
     transform-origin: center;
@@ -2523,7 +2595,8 @@ html {
 .empty-swap,
 .empty-pulse,
 .empty-wiggle,
-.empty-bob {
+.empty-bob,
+.empty-aim {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -2624,6 +2697,43 @@ html {
   }
   50% {
     transform: translateY(-2.5px);
+  }
+}
+/* The crosshair (nothing near a rule): it turns a quarter turn and closes in a little, as if taking aim, then rests. */
+.empty-aim {
+  animation: empty-aim 4.5s ease-in-out infinite;
+}
+@keyframes empty-aim {
+  0%,
+  40%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  20% {
+    transform: rotate(90deg) scale(0.86);
+  }
+}
+/* The chart (an empty P&L): the line fades, then draws itself again from left to right, and rests drawn. Its path runs right to left, so it is revealed from its end
+   (a negative offset); 18 is a little more than the line's length. With reduced motion it ends, and stays, drawn. */
+.empty-draw path:nth-child(2) {
+  stroke-dasharray: 18 20;
+  animation: empty-draw 4.5s ease-in-out infinite;
+}
+@keyframes empty-draw {
+  0%,
+  40%,
+  80%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  46% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  47% {
+    stroke-dashoffset: -18;
+    opacity: 1;
   }
 }
 
