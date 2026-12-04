@@ -11,7 +11,8 @@ import { readFileSync } from "node:fs";
 import { fetchGlobalConfig } from "../src/lib/paper/generated/accounts/globalConfig";
 import { getAdminInitConfigInstructionAsync } from "../src/lib/paper/generated/instructions/adminInitConfig";
 import { buildInitAccountTx, buildResetTx, buildTradeTx } from "../src/lib/paper/tx";
-import { readPaperAccount } from "../src/lib/paper/account";
+import { readPaperAccount, PAPER_RPC } from "../src/lib/paper/account";
+import { tokenKey, STARTING_BALANCE_USD, type PaperBook } from "../src/lib/paper/book";
 import { buildQuoteMessage, type PaperSide } from "../src/lib/paper/message";
 import { PAPER_PROGRAM_ID } from "../src/lib/paper/program";
 import type { SignedPrice } from "../src/lib/paper/signedPrice";
@@ -69,12 +70,13 @@ async function airdrop(to: string, sol: bigint) {
 }
 
 /** A price signed the way the server does it, with the choices a test needs to get wrong. */
-async function priceFor(o: { mint: string; side: PaperSide; trader: string; tradeNumber: bigint; priceSol: number; decimals: number; expiresIn?: number; signedBy?: PriceSigner }): Promise<SignedPrice> {
+async function priceFor(o: { mint: string; side: PaperSide; trader: string; tradeNumber: bigint; priceSol: number; decimals: number; expiresIn?: number; signedBy?: PriceSigner; book?: PaperBook }): Promise<SignedPrice> {
   const signer = o.signedBy ?? priceSigner;
   const priceLamports = BigInt(Math.round(o.priceSol * Number(SOL)));
   const expiresAt = BigInt(Math.floor(Date.now() / 1000) + (o.expiresIn ?? 60));
-  const message = buildQuoteMessage({ programId: PAPER_PROGRAM_ID, trader: o.trader, mint: o.mint, side: o.side, decimals: o.decimals, priceLamports, tradeNumber: o.tradeNumber, expiresAt });
-  return { mint: o.mint, decimals: o.decimals, priceLamports, expiresAt: Number(expiresAt), signer: signer.address, signature: await signer.sign(message), message };
+  const book = o.book ?? "sol";
+  const message = buildQuoteMessage({ book, programId: PAPER_PROGRAM_ID, trader: o.trader, mint: o.mint, side: o.side, decimals: o.decimals, priceLamports, tradeNumber: o.tradeNumber, expiresAt });
+  return { token: o.mint, mint: o.mint, book, decimals: o.decimals, priceLamports, expiresAt: Number(expiresAt), signer: signer.address, signature: await signer.sign(message), message };
 }
 
 let passed = 0;
@@ -167,8 +169,43 @@ async function e2e() {
   await walletSends(await buildResetTx(me), wallet);
   a = (await readPaperAccount(me))!;
   check(a.balanceLamports === 100n * SOL && a.lots.length === 0 && a.resetCount === 1, "starting over gives 100 paper SOL and no positions");
+  await usdFlow(wallet);
   await claimFlow();
   console.log(`\n${passed} checks passed.`);
+}
+
+/** The pUSD account, beside the paper SOL one: opened, a buy and a sell of a Base token in dollars, a price signed for paper SOL refused, and a reset. */
+async function usdFlow(wallet: KeyPairSigner) {
+  const me = wallet.address;
+  const usd = (t: string) => readPaperAccount(t, PAPER_RPC, "usd");
+  const base = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"; // USDC on Base: any address will do, as for paper SOL
+  const key = tokenKey("base", base);
+  check((await usd(me)) === null, "a wallet has no pUSD account until it opens one");
+  await walletSends(await buildInitAccountTx(me, "usd"), wallet);
+  let u = (await usd(me))!;
+  check(u.balanceLamports === STARTING_BALANCE_USD && u.book === "usd" && u.lots.length === 0, "opening a pUSD account gives 10,000 pUSD");
+
+  // Buy $100 of a token at $2 (18 decimals): 50 tokens.
+  let price = await priceFor({ book: "usd", mint: key, side: "buy", trader: me, tradeNumber: u.tradeCount, priceSol: 2, decimals: 18 });
+  const tokens = tokensForSpend(100n * SOL, price.priceLamports, 18);
+  await walletSends(await buildTradeTx({ trader: me, side: "buy", tokenAmount: tokens, price }), wallet);
+  u = (await usd(me))!;
+  check(tokens === 50n * 10n ** 18n && u.balanceLamports === STARTING_BALANCE_USD - 100n * SOL, "a pUSD buy spends $100 for 50 tokens");
+  check(u.lots[0].mint === base && u.lots[0].chain === "base" && u.lots[0].decimals === 18, "the lot reads back as the token's chain and address");
+  const sol = (await readPaperAccount(me))!;
+  check(sol.lots.length === 0 && sol.tradeCount === 4n, "the paper SOL account did not move");
+
+  const wrongBook = await priceFor({ book: "sol", mint: key, side: "buy", trader: me, tradeNumber: u.tradeCount, priceSol: 2, decimals: 18 });
+  await mustFail("a price signed for paper SOL is refused in the pUSD account", async () => walletSends(await buildTradeTx({ trader: me, side: "buy", tokenAmount: 10n ** 18n, price: { ...wrongBook, book: "usd" } }), wallet), /6006|0x1776/);
+
+  price = await priceFor({ book: "usd", mint: key, side: "sell", trader: me, tradeNumber: u.tradeCount, priceSol: 3, decimals: 18 });
+  await walletSends(await buildTradeTx({ trader: me, side: "sell", tokenAmount: 25n * 10n ** 18n, price }), wallet);
+  u = (await usd(me))!;
+  check(u.balanceLamports === STARTING_BALANCE_USD - 100n * SOL + 75n * SOL && u.lots[0].costLamports === 50n * SOL, "a pUSD sell of half at $3 brings $75 and the rest keeps half the cost");
+
+  await walletSends(await buildResetTx(me, "usd"), wallet);
+  u = (await usd(me))!;
+  check(u.balanceLamports === STARTING_BALANCE_USD && u.lots.length === 0 && u.resetCount === 1, "starting the pUSD account over gives 10,000 pUSD and no positions");
 }
 
 /** The server's side of a claim of test SOL, with the same functions the route uses: the vault, the approval and the relayer that pays. */

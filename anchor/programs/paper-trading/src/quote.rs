@@ -16,6 +16,22 @@ pub enum Side {
     Sell = 1,
 }
 
+/// Which paper account a price is for. Each signs under its own tag, so a price in paper SOL can never be used in the pUSD account, or the other way round.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Book {
+    Sol,
+    Usd,
+}
+
+impl Book {
+    fn domain(self) -> &'static [u8] {
+        match self {
+            Book::Sol => DOMAIN,
+            Book::Usd => USD_DOMAIN,
+        }
+    }
+}
+
 /// The price a trade is made at, as the instruction is given it. The server signs these fields (with the trader, the side and the trade number).
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Quote {
@@ -23,20 +39,27 @@ pub struct Quote {
     pub mint: Pubkey,
     /// The token's decimals, so a price per whole token applies to an amount in the smallest unit.
     pub decimals: u8,
-    /// Paper lamports for one whole token.
+    /// Paper lamports (or pUSD with nine decimals) for one whole token.
     pub price_lamports: u64,
     /// When the price stops being usable, in seconds since 1970.
     pub expires_at: i64,
 }
 
 const DOMAIN: &[u8] = b"replay-paper-quote-v1";
+/// The pUSD account's tag: the same length as the paper SOL one, so the two messages are laid out the same.
+const USD_DOMAIN: &[u8] = b"replay-paper-usd-q-v1";
 /// Domain tag, program, trader, mint, side, decimals, price, trade number, expiry.
 pub const MESSAGE_LEN: usize = 21 + 32 + 32 + 32 + 1 + 1 + 8 + 8 + 8;
 
 /// The exact bytes the price signer signs. The program builds them itself from the trade it is asked to make, so nothing the caller says can change what was signed.
 pub fn message(program_id: &Pubkey, trader: &Pubkey, side: Side, quote: &Quote, trade_number: u64) -> Vec<u8> {
+    message_for(Book::Sol, program_id, trader, side, quote, trade_number)
+}
+
+/// The bytes signed for a trade in one paper account: its tag, then the same fields.
+pub fn message_for(book: Book, program_id: &Pubkey, trader: &Pubkey, side: Side, quote: &Quote, trade_number: u64) -> Vec<u8> {
     let mut m = Vec::with_capacity(MESSAGE_LEN);
-    m.extend_from_slice(DOMAIN);
+    m.extend_from_slice(book.domain());
     m.extend_from_slice(program_id.as_ref());
     m.extend_from_slice(trader.as_ref());
     m.extend_from_slice(quote.mint.as_ref());
@@ -55,6 +78,7 @@ fn u16_at(data: &[u8], at: usize) -> Result<u16> {
 
 /// What a trade is, for checking a price against: who is trading, on which side, which trade this is for them, and the time.
 pub struct Trade<'a> {
+    pub book: Book,
     pub program_id: &'a Pubkey,
     pub price_signer: &'a Pubkey,
     pub trader: &'a Pubkey,
@@ -91,11 +115,11 @@ fn verify_signed(instructions: &AccountInfo, signer: &Pubkey, expected: &[u8]) -
 /// Checks the ed25519 instruction right before this one: it holds one signature, by `price_signer`, over exactly the message for this trade; and the quote has not
 /// expired and does not run too long.
 pub fn verify(instructions: &AccountInfo, trade: &Trade, quote: &Quote) -> Result<()> {
-    let Trade { program_id, price_signer, trader, side, trade_number, now } = *trade;
+    let Trade { book, program_id, price_signer, trader, side, trade_number, now } = *trade;
     require!(quote.price_lamports > 0 && quote.decimals <= MAX_DECIMALS, PaperError::InvalidQuote);
     require!(now <= quote.expires_at, PaperError::QuoteExpired);
     require!(quote.expires_at <= now.saturating_add(MAX_QUOTE_TTL_SECS), PaperError::QuoteTooLong);
-    verify_signed(instructions, price_signer, &message(program_id, trader, side, quote, trade_number))
+    verify_signed(instructions, price_signer, &message_for(book, program_id, trader, side, quote, trade_number))
 }
 
 const CLAIM_DOMAIN: &[u8] = b"replay-paper-claim-v1";
@@ -141,6 +165,23 @@ mod tests {
         let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(hex, CLAIM_EXPECTED_HEX);
     }
+
+    /// The pUSD tag is the only difference from a paper SOL price: the same length, and every field after it the same.
+    #[test]
+    fn a_pusd_price_differs_from_a_sol_one_only_in_its_tag() {
+        let quote = Quote { mint: Pubkey::new_from_array([2; 32]), decimals: 6, price_lamports: 123_456_789, expires_at: 1_700_000_000 };
+        let trader = Pubkey::new_from_array([1; 32]);
+        let sol = message_for(Book::Sol, &crate::id(), &trader, Side::Buy, &quote, 7);
+        let usd = message_for(Book::Usd, &crate::id(), &trader, Side::Buy, &quote, 7);
+        assert_eq!(usd.len(), MESSAGE_LEN);
+        assert_eq!(&usd[..21], b"replay-paper-usd-q-v1");
+        assert_ne!(sol[..21], usd[..21]);
+        assert_eq!(sol[21..], usd[21..]);
+        let hex: String = usd.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hex, USD_EXPECTED_HEX);
+    }
+
+    pub const USD_EXPECTED_HEX: &str = "7265706c61792d70617065722d7573642d712d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101010202020202020202020202020202020202020202020202020202020202020202000615cd5b0700000000070000000000000000f1536500000000";
 
     pub const CLAIM_EXPECTED_HEX: &str = "7265706c61792d70617065722d636c61696d2d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010100f1536500000000";
 

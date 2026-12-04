@@ -42,3 +42,30 @@ export async function mainnetDecimals(mint: string, fetcher: typeof fetch = fetc
 
 /** Forgets what was kept (for tests). */
 export const forgetDecimals = () => known.clear();
+
+/**
+ * An EVM token's decimals, from its `decimals()` on its own chain, through the app's Alchemy key. Null when the address answers nothing usable (not a token). Server only.
+ * Kept once read, like a Solana mint's.
+ */
+export async function evmDecimals(chain: { id: string; label: string; alchemyNetwork?: string | null }, address: string, fetcher: typeof fetch = fetch): Promise<number | null> {
+  const id = `${chain.id}:${address.toLowerCase()}`;
+  const cached = known.get(id);
+  if (cached !== undefined) return cached;
+  const key = (process.env.ALCHEMY_API_KEY ?? "").trim();
+  if (!key || !chain.alchemyNetwork) throw new Error(`${chain.label} can't be read right now.`);
+  const res = await fetcher(`https://${chain.alchemyNetwork}.g.alchemy.com/v2/${encodeURIComponent(key)}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    // decimals(): 0x313ce567.
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: address, data: "0x313ce567" }, "latest"] }),
+    signal: AbortSignal.timeout(8_000),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error("The token could not be read.");
+  const j = (await res.json().catch(() => ({}))) as { result?: string; error?: unknown };
+  if (j.error || typeof j.result !== "string" || !/^0x[0-9a-f]{64}$/i.test(j.result)) return null;
+  const d = Number(BigInt(j.result));
+  if (!Number.isInteger(d) || d < 0 || d > 18) return null;
+  known.set(id, d);
+  return d;
+}

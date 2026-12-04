@@ -1,13 +1,16 @@
 import { decodeBase58 } from "../base58.ts";
+import type { PaperBook } from "./book.ts";
 
 export type PaperSide = "buy" | "sell";
 
 export interface QuoteFields {
+  /** Which paper account it is for: each signs under its own tag. Paper SOL when not given. */
+  book?: PaperBook;
   /** The program that will check it. */
   programId: string;
   /** The wallet that trades. */
   trader: string;
-  /** The token's mainnet mint: the price comes from mainnet, and nothing on devnet is read at this address. */
+  /** The token's mainnet mint (paper SOL), or its token key (pUSD, see book.ts): the price comes from mainnet, and nothing on devnet is read at this address. */
   mint: string;
   side: PaperSide;
   decimals: number;
@@ -20,6 +23,8 @@ export interface QuoteFields {
 }
 
 const DOMAIN = new TextEncoder().encode("replay-paper-quote-v1");
+/** The pUSD account's tag: the same length as paper SOL's, so the rest of the message is laid out the same. */
+const USD_DOMAIN = new TextEncoder().encode("replay-paper-usd-q-v1");
 export const MESSAGE_LENGTH = 143;
 
 function key(name: string, value: string): Uint8Array {
@@ -29,7 +34,7 @@ function key(name: string, value: string): Uint8Array {
 }
 
 /**
- * The exact bytes the program expects the price signer to have signed (anchor/programs/paper-trading/src/quote.rs, `message`): a tag, the program, the trader, the
+ * The exact bytes the program expects the price signer to have signed (anchor/programs/paper-trading/src/quote.rs, `message_for`): the book's tag, the program, the trader, the
  * token, buy or sell, the decimals, the price, the trade number and the expiry, numbers little-endian. The program builds the same bytes from the trade it is asked
  * to make and requires an exact match, so any difference here makes the trade fail.
  */
@@ -42,7 +47,7 @@ export function buildQuoteMessage(q: QuoteFields): Uint8Array {
     out.set(bytes, at);
     at += bytes.length;
   };
-  put(DOMAIN);
+  put(q.book === "usd" ? USD_DOMAIN : DOMAIN);
   put(key("The program", q.programId));
   put(key("The trader", q.trader));
   put(key("The token", q.mint));

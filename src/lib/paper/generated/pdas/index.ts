@@ -9,4 +9,5 @@
 export * from './claimRecord';
 export * from './config';
 export * from './paperAccount';
+export * from './userBuyTokenUsdPaperAccount';
 export * from './vault';

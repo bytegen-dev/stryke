@@ -3,7 +3,7 @@ use anchor_lang::prelude::*;
 use crate::{
     constants::*,
     error::PaperError,
-    quote::{self, Quote, Side},
+    quote::{self, Book, Quote, Side},
     state::{GlobalConfig, Lot, PaperAccount},
 };
 
@@ -55,29 +55,20 @@ fn same_decimals(lots: &[Lot], quote: &Quote) -> bool {
     lots.iter().filter(|l| l.mint == quote.mint).all(|l| l.decimals == quote.decimals)
 }
 
-fn check_quote(ctx: &Context<UserTrade>, side: Side, quote: &Quote) -> Result<()> {
-    let trader = ctx.accounts.trader.key();
-    let trade = quote::Trade {
-        program_id: ctx.program_id,
-        price_signer: &ctx.accounts.config.price_signer,
-        trader: &trader,
-        side,
-        trade_number: ctx.accounts.paper_account.trade_count,
-        now: Clock::get()?.unix_timestamp,
-    };
-    quote::verify(&ctx.accounts.instructions.to_account_info(), &trade, quote)
+/// Checks the signed price right before this instruction is for this trade in this account (`book`), by this trader, as its next trade, and still fresh.
+fn check_quote(program_id: &Pubkey, config: &GlobalConfig, trader: &Pubkey, account: &PaperAccount, instructions: &AccountInfo, book: Book, side: Side, quote: &Quote) -> Result<()> {
+    let trade = quote::Trade { book, program_id, price_signer: &config.price_signer, trader, side, trade_number: account.trade_count, now: Clock::get()?.unix_timestamp };
+    quote::verify(instructions, &trade, quote)
 }
 
-pub fn handle_user_buy_token(ctx: Context<UserTrade>, token_amount: u64, quote: Quote) -> Result<()> {
+/// A buy in either paper account, once its price is checked.
+fn buy(account: &mut PaperAccount, token_amount: u64, quote: &Quote) -> Result<()> {
     require!(token_amount > 0, PaperError::InvalidAmount);
-    check_quote(&ctx, Side::Buy, &quote)?;
-    let cost = value(token_amount, &quote, true)?;
+    let cost = value(token_amount, quote, true)?;
     require!(cost > 0, PaperError::InvalidAmount);
-
-    let account = &mut ctx.accounts.paper_account;
     require!(account.balance_lamports >= cost, PaperError::InsufficientBalance);
     require!(account.lots.len() < MAX_LOTS as usize, PaperError::TooManyLots);
-    require!(same_decimals(&account.lots, &quote), PaperError::DecimalsMismatch);
+    require!(same_decimals(&account.lots, quote), PaperError::DecimalsMismatch);
 
     account.balance_lamports -= cost;
     account.lots.push(Lot { mint: quote.mint, token_amount, cost_lamports: cost, opened_at: Clock::get()?.unix_timestamp, decimals: quote.decimals });
@@ -98,14 +89,12 @@ pub fn handle_user_buy_token(ctx: Context<UserTrade>, token_amount: u64, quote: 
     Ok(())
 }
 
-pub fn handle_user_sell_token(ctx: Context<UserTrade>, token_amount: u64, quote: Quote) -> Result<()> {
+/// A sell in either paper account, once its price is checked: the oldest lots of the token first.
+fn sell(account: &mut PaperAccount, token_amount: u64, quote: &Quote) -> Result<()> {
     require!(token_amount > 0, PaperError::InvalidAmount);
-    check_quote(&ctx, Side::Sell, &quote)?;
-    let proceeds = value(token_amount, &quote, false)?;
+    let proceeds = value(token_amount, quote, false)?;
     require!(proceeds > 0, PaperError::InvalidAmount);
-
-    let account = &mut ctx.accounts.paper_account;
-    require!(same_decimals(&account.lots, &quote), PaperError::DecimalsMismatch);
+    require!(same_decimals(&account.lots, quote), PaperError::DecimalsMismatch);
     let held: u128 = account.lots.iter().filter(|l| l.mint == quote.mint).map(|l| l.token_amount as u128).sum();
     require!(held >= token_amount as u128, PaperError::InsufficientTokens);
 
@@ -146,4 +135,46 @@ pub fn handle_user_sell_token(ctx: Context<UserTrade>, token_amount: u64, quote:
         trade_number,
     });
     Ok(())
+}
+
+pub fn handle_user_buy_token(ctx: Context<UserTrade>, token_amount: u64, quote: Quote) -> Result<()> {
+    let a = ctx.accounts;
+    check_quote(ctx.program_id, &a.config, &a.trader.key(), &a.paper_account, &a.instructions.to_account_info(), Book::Sol, Side::Buy, &quote)?;
+    buy(&mut a.paper_account, token_amount, &quote)
+}
+
+pub fn handle_user_sell_token(ctx: Context<UserTrade>, token_amount: u64, quote: Quote) -> Result<()> {
+    let a = ctx.accounts;
+    check_quote(ctx.program_id, &a.config, &a.trader.key(), &a.paper_account, &a.instructions.to_account_info(), Book::Sol, Side::Sell, &quote)?;
+    sell(&mut a.paper_account, token_amount, &quote)
+}
+
+/// What a trade in the pUSD account needs: the same as a paper SOL trade, with the account at the `paper-usd` seeds.
+#[derive(Accounts)]
+pub struct UserTradeUsd<'info> {
+    pub trader: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [PAPER_USD_ACCOUNT_SEED, trader.key().as_ref()],
+        bump = paper_account.bump,
+        has_one = trader
+    )]
+    pub paper_account: Account<'info, PaperAccount>,
+    #[account(seeds = [GLOBAL_CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, GlobalConfig>,
+    /// CHECK: the instructions sysvar, fixed by its address. The signed price is read from it.
+    #[account(address = solana_instructions_sysvar::ID)]
+    pub instructions: UncheckedAccount<'info>,
+}
+
+pub fn handle_user_buy_token_usd(ctx: Context<UserTradeUsd>, token_amount: u64, quote: Quote) -> Result<()> {
+    let a = ctx.accounts;
+    check_quote(ctx.program_id, &a.config, &a.trader.key(), &a.paper_account, &a.instructions.to_account_info(), Book::Usd, Side::Buy, &quote)?;
+    buy(&mut a.paper_account, token_amount, &quote)
+}
+
+pub fn handle_user_sell_token_usd(ctx: Context<UserTradeUsd>, token_amount: u64, quote: Quote) -> Result<()> {
+    let a = ctx.accounts;
+    check_quote(ctx.program_id, &a.config, &a.trader.key(), &a.paper_account, &a.instructions.to_account_info(), Book::Usd, Side::Sell, &quote)?;
+    sell(&mut a.paper_account, token_amount, &quote)
 }

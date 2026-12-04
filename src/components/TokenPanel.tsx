@@ -23,6 +23,7 @@ import { useWatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
+import { isUsdChain } from "@/lib/paper/book.ts";
 import { PaperTokenSection } from "@/components/paper/PaperTokenSection";
 import { walletLabel } from "@/lib/watch/name.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
@@ -274,7 +275,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
       </Section>
 
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
-      {me && paper && <PaperTokenSection token={{ mint: t.mint, symbol: t.symbol, name: t.name, logo: t.logo }} now={now} />}
+      {me && paper && <PaperTokenSection token={{ mint: t.mint, symbol: t.symbol, name: t.name, logo: t.logo }} now={now} chain={chain} />}
 
       {me && !paper && (
         <Section
@@ -310,8 +311,8 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
           {/* Buying and selling are done from the wallet the person connects to sign, and approved there: nothing moves without their signature. */}
           <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
             {/* Practice instead: the paper trading screen, with the Buy dialog open for this token when the person has set that up. */}
-            {onSolana ? (
-              <Link href={paperTokenHref(t.mint, "buy")} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+            {onSolana || isUsdChain(chain) ? (
+              <Link href={paperTokenHref(t.mint, "buy", chain)} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
                 <FlaskConical className="size-4 text-primary" aria-hidden /> Paper trade
               </Link>
             ) : (
