@@ -27,6 +27,7 @@ import { isDust } from "@/lib/watch/tradesView.ts";
 import { usePerpsWallet } from "@/lib/perps/wallet.ts";
 import { HyperliquidIcon } from "@/components/BrandIcons";
 import type { LiveAccountView } from "@/lib/perps/live.ts";
+import type { PerpPnl } from "@/lib/perps/hyperliquid.ts";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ago } from "@/lib/ago.ts";
 import type { Agent } from "@/lib/agent/profile.ts";
@@ -213,41 +214,70 @@ function AgentsAndAlerts({ agents, alerts, now }: { agents: Agent[] | null; aler
   );
 }
 
-/** What the Perps tile shows: the Hyperliquid account of the wallet perps are traded with. */
-type PerpsSummary = { value: number; open: number; unrealized: number } | "none" | "failed" | null;
+/** What the Perps tile shows: the Hyperliquid account of the wallet perps are traded with, with its perps P&L over each window when Hyperliquid gave it. */
+type PerpsSummary = { value: number; open: number; unrealized: number; pnl: PerpPnl | null } | "none" | "failed" | null;
+
+type PerpsRead = Exclude<PerpsSummary, "none" | "failed" | null>;
+/** The last perps summary read, kept in this browser so the Overview shows it at once next time while a fresh one is read. */
+const PERPS_KEPT = "stryke:perps-summary";
+function keptPerps(): { wallet: string; summary: PerpsRead } | null {
+  try {
+    const k = JSON.parse(localStorage.getItem(PERPS_KEPT) ?? "null") as { wallet?: unknown; summary?: PerpsRead } | null;
+    return k && typeof k.wallet === "string" && k.summary && typeof k.summary.value === "number" ? { wallet: k.wallet, summary: k.summary } : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Live perps at a glance: the Hyperliquid account value of the EVM wallet perps are traded with (the one chosen on the Perps screen), its open positions and their
- * unrealized result. Read once when the Overview opens. A login with no EVM wallet is pointed at the Perps screen.
+ * The Hyperliquid account of the EVM wallet perps are traded with (the one chosen on the Perps screen): its value, open positions, their unrealized result and its perps P&L
+ * over 24 hours, 7 days and 30 days. The last one read shows at once (it is kept in this browser) while a fresh one is read each time the Overview opens. "none" for a login
+ * with no EVM wallet.
  */
-function PerpsTile() {
+function usePerpsSummary(): PerpsSummary {
   const { evmWallets, replayChecked } = useSigningWallet();
   const [wallet] = usePerpsWallet(evmWallets);
-  const figure = useFigure();
-  const [summary, setSummary] = useState<PerpsSummary>(null);
+  const [kept] = useState(() => (typeof window === "undefined" ? null : keptPerps()));
+  const [read, setRead] = useState<{ wallet: string | null; summary: PerpsSummary } | null>(null);
   useEffect(() => {
     if (!replayChecked) return;
     let alive = true;
     if (!wallet) {
-      const id = setTimeout(() => alive && setSummary("none"), 0);
+      const id = setTimeout(() => alive && setRead({ wallet: null, summary: "none" }), 0);
       return () => {
         alive = false;
         clearTimeout(id);
       };
     }
-    void fetch(`/api/perps/live?wallet=${wallet}`, { cache: "no-store" })
+    void fetch(`/api/perps/live?wallet=${wallet}&pnl=1`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { account?: LiveAccountView } | null) => {
+      .then((j: { account?: LiveAccountView; pnl?: PerpPnl | null } | null) => {
         if (!alive) return;
         const a = j?.account;
-        setSummary(a ? { value: a.accountValue, open: a.positions.length, unrealized: a.totalPnl } : "failed");
+        const summary: PerpsSummary = a ? { value: a.accountValue, open: a.positions.length, unrealized: a.totalPnl, pnl: j?.pnl ?? null } : "failed";
+        setRead({ wallet, summary });
+        if (typeof summary === "object" && summary) {
+          try {
+            localStorage.setItem(PERPS_KEPT, JSON.stringify({ wallet, summary }));
+          } catch {}
+        }
       })
-      .catch(() => alive && setSummary("failed"));
+      .catch(() => alive && setRead({ wallet, summary: "failed" }));
     return () => {
       alive = false;
     };
   }, [wallet, replayChecked]);
+  // A fresh read of this wallet wins. Until it comes, the kept one shows, as long as it is for the same wallet (or the wallet isn't known yet). A failed read keeps
+  // showing the kept figures rather than blanking them.
+  const fresh = read && read.wallet === (wallet ?? null) ? read.summary : null;
+  const keptHere = kept && (!replayChecked || kept.wallet === wallet) ? kept.summary : null;
+  if (fresh && fresh !== "failed") return fresh;
+  return keptHere ?? fresh;
+}
 
+/** Live perps at a glance: the account value, and its open positions with their unrealized result. A login with no EVM wallet is pointed at the Perps screen. */
+function PerpsTile({ summary }: { summary: PerpsSummary }) {
+  const figure = useFigure();
   const s = typeof summary === "object" && summary !== null ? summary : null;
   const signed = (n: number) => `${n > 0.005 ? "+" : ""}${figure(n, "USD").main}`;
   const hint =
@@ -260,6 +290,7 @@ export function OverviewView({ data, now, agents = null, onSync, trades = null }
   const fmt = useMoney();
   const figure = useFigure();
   const [pnlRange] = usePnlRange();
+  const perps = usePerpsSummary();
   const { settings, rates } = useSettings();
   const nativeUsd = useNativeUsd();
   const hasWallets = data.watches.length > 0;
@@ -301,8 +332,14 @@ export function OverviewView({ data, now, agents = null, onSync, trades = null }
     const v = toUnit(Number.isFinite(w.pnl[pnlRange]) ? w.pnl[pnlRange] : 0, w.unit);
     return sum + (v ?? 0);
   }, 0);
+  // Perps P&L (in dollars, from Hyperliquid) is added to the spot P&L over the same window; the hint shows the two apart once perps have moved.
+  const perpsPnlUsd = typeof perps === "object" && perps?.pnl ? perps.pnl[pnlRange] : 0;
+  const perpsPnl = perpsPnlUsd === 0 ? 0 : toUnit(perpsPnlUsd, "USD");
   const pnlAvailable = counted.length > 0;
-  const pnlFigure = figure(pnl, unit);
+  const total = pnl + (perpsPnl ?? 0);
+  const pnlFigure = figure(total, unit);
+  const sign = (n: number, u: Unit) => `${n > 0 ? "+" : ""}${figure(n, u).main}`;
+  const pnlSplit = perpsPnlUsd !== 0 ? `Spot ${sign(pnl, unit)} · Perps ${sign(perpsPnlUsd, "USD")}` : null;
   const coins = positions.filter((p) => counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
   const portfolioFigure = figure(balance + coins, unit);
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
@@ -324,8 +361,8 @@ export function OverviewView({ data, now, agents = null, onSync, trades = null }
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Spot" href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? "No price yet" : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
-        <PerpsTile />
-        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlAvailable ? pnlFigure.sub : null, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
+        <PerpsTile summary={perps} />
+        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit ?? (pnlAvailable ? pnlFigure.sub : null), lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
         <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
       </dl>
 

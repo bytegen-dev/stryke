@@ -2,6 +2,8 @@ import type { Hex } from "viem";
 import { open as unseal, secretFromEnv } from "../agent/secret.ts";
 import { fillPrice, HYPERLIQUID_INFO_URL, type PerpMarket } from "../perps/markets.ts";
 import {
+  parsePerpPnl,
+  type PerpPnl,
   cancelAction,
   HYPERLIQUID_EXCHANGE_URL,
   leverageAction,
@@ -46,6 +48,11 @@ export async function readLive(wallet: string, fetcher: Fetch = fetch): Promise<
   const user = wallet.toLowerCase();
   const [state, orders, fills] = await Promise.all([hlInfo({ type: "clearinghouseState", user }, fetcher), hlInfo({ type: "frontendOpenOrders", user }, fetcher), hlInfo({ type: "userFills", user }, fetcher)]);
   return { summary: parseClearinghouse(state), orders: parseOpenOrders(orders), fills: parseFills(fills) };
+}
+
+/** The wallet's perps P&L over the last day, week and month. */
+export async function readPerpPnl(wallet: string, fetcher: Fetch = fetch): Promise<PerpPnl> {
+  return parsePerpPnl(await hlInfo({ type: "portfolio", user: wallet.toLowerCase() }, fetcher));
 }
 
 export async function liveAccount(wallet: string, markets: Map<string, PerpMarket>): Promise<LiveAccountView> {
