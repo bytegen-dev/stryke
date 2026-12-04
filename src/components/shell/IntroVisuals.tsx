@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, Layers, LineChart, ListChecks, type LucideIcon, PenLine, Radar, Search, ShieldAlert, Smartphone, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Landmark, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { cn } from "@/lib/utils";
@@ -182,6 +182,55 @@ export function PaperExitsVisual() {
 }
 
 /** The welcome: the mark (or the icon of what the intro is about) turns in, then the words follow one after the other. */
+/** Live perps, step 1: USDC goes from the wallet on Arbitrum, through Hyperliquid's bridge, into its own Hyperliquid account. */
+export function PerpsDepositVisual() {
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Wallet} label="USDC in your wallet, on Arbitrum" visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={ArrowDownToLine} label="Hyperliquid's bridge" visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Landmark} label="Your Hyperliquid account" visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Live perps, step 2: the wallet approves a trading key once; the key can trade and nothing more. */
+export function PerpsKeyVisual() {
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <div className="w-full max-w-[300px]">
+        <div className="mx-auto w-full max-w-[210px]">
+          <Node icon={PenLine} label="Your wallet signs once" visible={p >= 1} />
+          <Connector visible={p >= 2} />
+          <Node icon={KeyRound} label="A trading key for Stryke" visible={p >= 2} highlighted />
+        </div>
+        <Fork visible={p >= 3} />
+        <div className="-mt-px grid grid-cols-2 gap-3">
+          <Branch icon={TrendingUp} label="Opens and closes positions" visible={p >= 3} />
+          <Branch icon={Ban} label="Can never withdraw" visible={p >= 3} />
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+/** Live perps, step 4: a CoTrader suggests, the person decides. */
+export function PerpsCoTraderVisual() {
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Bot} label="Your CoTrader suggests a trade" visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={Eye} label="You check it, filled in" visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={MousePointerClick} label="Nothing happens until you press the button" visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
 export function Welcome({ title, text, icon: Icon }: { title: string; text: string; icon?: LucideIcon }) {
   const p = usePhase([480, 780]);
   return (

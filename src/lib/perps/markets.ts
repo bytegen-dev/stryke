@@ -17,6 +17,8 @@ export interface PerpMarket {
   symbol: string;
   /** "" for Hyperliquid's own list, else the exchange's name. */
   dex: string;
+  /** Hyperliquid's number for the market, which orders name it by: its place in its exchange's list, plus 110000 + 10000 per exchange after the first. Absent when unknown. */
+  asset?: number;
   /** How many decimals a size may have. */
   szDecimals: number;
   maxLeverage: number;
@@ -45,7 +47,7 @@ const num = (v: unknown): number | null => {
  * One exchange's answer to `metaAndAssetCtxs` as markets: the two lists line up by position. Delisted markets, and any without a mark price or a sane size or leverage,
  * are left out. Anything that is not the expected shape gives an empty list rather than an error.
  */
-export function parseMarkets(json: unknown, dex = ""): PerpMarket[] {
+export function parseMarkets(json: unknown, dex = "", offset?: number): PerpMarket[] {
   if (!Array.isArray(json) || json.length < 2) return [];
   const universe = (json[0] as { universe?: unknown } | null)?.universe;
   const ctxs = json[1];
@@ -68,6 +70,7 @@ export function parseMarkets(json: unknown, dex = ""): PerpMarket[] {
       name: u.name,
       symbol: u.name.includes(":") ? u.name.slice(u.name.indexOf(":") + 1) : u.name,
       dex,
+      ...(offset === undefined ? {} : { asset: offset + i }),
       szDecimals,
       maxLeverage: Math.floor(maxLeverage),
       markPx,
@@ -94,6 +97,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** Reads every exchange's markets. Throws when Hyperliquid cannot be reached or answers with an error, so a caller never prices a trade from nothing. */
 export async function fetchMarkets(fetcher: Fetch = fetch): Promise<PerpMarket[]> {
+  const offsets = await dexOffsets(fetcher);
   const lists = await Promise.all(
     PERP_DEXES.map(async (dex) => {
       const res = await fetcher(HYPERLIQUID_INFO_URL, {
@@ -104,12 +108,28 @@ export async function fetchMarkets(fetcher: Fetch = fetch): Promise<PerpMarket[]
         cache: "no-store",
       });
       if (!res.ok) throw new Error(`Hyperliquid answered ${res.status}`);
-      return parseMarkets(await res.json(), dex);
+      return parseMarkets(await res.json(), dex, offsets.get(dex));
     }),
   );
   const all = lists.flat();
   if (all.length === 0) throw new Error("Hyperliquid gave no markets");
   return all;
+}
+
+/**
+ * Where each exchange's market numbers start: 0 for Hyperliquid's own, and 110000 + 10000 per place for the exchanges built on it, in the order Hyperliquid lists them
+ * (`perpDexs`, whose first entry is its own). Only Hyperliquid's own is known when the list can't be read.
+ */
+async function dexOffsets(fetcher: Fetch): Promise<Map<string, number>> {
+  const out = new Map<string, number>([["", 0]]);
+  try {
+    const res = await fetcher(HYPERLIQUID_INFO_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "perpDexs" }), signal: AbortSignal.timeout(8_000), cache: "no-store" });
+    const list = res.ok ? ((await res.json()) as unknown) : null;
+    if (Array.isArray(list)) list.slice(1).forEach((d, i) => typeof (d as { name?: unknown } | null)?.name === "string" && out.set((d as { name: string }).name, 110_000 + i * 10_000));
+  } catch {
+    // Hyperliquid's own markets are still numbered.
+  }
+  return out;
 }
 
 /** How long one read of the markets is used for, in milliseconds: prices on a paper fill are at most this old. */
