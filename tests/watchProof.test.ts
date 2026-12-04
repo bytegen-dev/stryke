@@ -70,3 +70,23 @@ test("a claim message proves the wallet for a claim and for nothing else, and no
   assert.equal((await proveWallet({ message: claim, signature: w.sign(claim) }, d, "claim")).ok, true);
   assert.equal((await proveWallet({ message: claim, signature: w.sign(claim) }, d, "claim")).ok, false);
 });
+
+test("an EVM wallet proves itself for watching with a personal_sign signature, once", async () => {
+  const { privateKeyToAccount } = await import("viem/accounts");
+  const evm = privateKeyToAccount("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d");
+  const d = deps();
+  const { message } = createChallenge({ address: evm.address, domain: DOMAIN, secret: SECRET, now: NOW, purpose: "watch" });
+  const signature = await evm.signMessage({ message });
+  assert.deepEqual(await proveWallet({ message, signature }, d), { ok: true, wallet: evm.address });
+  assert.equal((await proveWallet({ message, signature }, d)).ok, false); // the message works once
+});
+
+test("an EVM signature by another wallet is refused, and an EVM wallet cannot prove itself for anything but watching", async () => {
+  const { privateKeyToAccount } = await import("viem/accounts");
+  const evm = privateKeyToAccount("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d");
+  const other = privateKeyToAccount("0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a");
+  const { message } = createChallenge({ address: evm.address, domain: DOMAIN, secret: SECRET, now: NOW, purpose: "watch" });
+  assert.equal((await proveWallet({ message, signature: await other.signMessage({ message }) }, deps())).ok, false);
+  const claim = createChallenge({ address: evm.address, domain: DOMAIN, secret: SECRET, now: NOW, purpose: "claim" });
+  assert.equal((await proveWallet({ message: claim.message, signature: await evm.signMessage({ message: claim.message }) }, deps(), "claim")).ok, false);
+});

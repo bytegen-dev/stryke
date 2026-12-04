@@ -37,7 +37,8 @@ function PctPill({ pct }: { pct: number | null }) {
   return <Pill tone={pct >= 0 ? "good" : "bad"}>{`${pct >= 0 ? "+" : "-"}${abs < 10 ? abs.toFixed(1) : abs.toFixed(0)}%`}</Pill>;
 }
 
-const SidePill = ({ side, leverage }: { side: "long" | "short"; leverage: number }) => <Pill tone={side === "long" ? "good" : "bad"}>{`${side === "long" ? "Long" : "Short"} ${leverage}x`}</Pill>;
+/** Long or short, with the leverage when it is known (a live trade's history has none). */
+const SidePill = ({ side, leverage }: { side: "long" | "short"; leverage: number }) => <Pill tone={side === "long" ? "good" : "bad"}>{`${side === "long" ? "Long" : "Short"}${leverage > 0 ? ` ${leverage}x` : ""}`}</Pill>;
 
 const rowClass = "marquee-group grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0 sm:gap-x-10";
 
@@ -45,7 +46,7 @@ const rowClass = "marquee-group grid grid-cols-[1fr_auto_auto] items-center gap-
  * The open positions and finished trades, as rows with their menu (Trade, Close, SL & TP) and Share P&L, and the dialogs those open. With `market`, only that market's,
  * and the ticker is not a link (the page is already the market's); otherwise the ticker opens the market's page. `empty` is what to do when there are no positions.
  */
-export function PerpTrades({ account, markets, byName, act, market, empty }: { account: AccountView; markets: PerpMarket[] | null; byName: Map<string, PerpMarket>; act: (a: PerpAction) => Promise<string | null>; market?: string; empty: { text: string; action?: ReactNode } }) {
+export function PerpTrades({ account, markets, byName, act, market, empty, linkMarkets = true }: { account: AccountView; markets: PerpMarket[] | null; byName: Map<string, PerpMarket>; act: (a: PerpAction) => Promise<string | null>; market?: string; empty: { text: string; action?: ReactNode }; /** Whether a ticker opens its paper market page (not on live perps). */ linkMarkets?: boolean }) {
   const fmt = useMoney();
   const { settings } = useSettings();
   const [view, setView] = useState<"positions" | "history">("positions");
@@ -67,7 +68,7 @@ export function PerpTrades({ account, markets, byName, act, market, empty }: { a
 
   /** The market's icon and ticker: a link to its page, except on that page. */
   const ticker = (t: { market: string; symbol: string }) =>
-    market ? (
+    market || !linkMarkets ? (
       <>
         <MarketIcon market={t.market} symbol={t.symbol} size={28} />
         <strong>{t.symbol}</strong>
@@ -130,7 +131,8 @@ export function PerpTrades({ account, markets, byName, act, market, empty }: { a
             <Marquee onHover className="col-span-3 min-w-0 text-xs leading-relaxed text-muted-foreground sm:col-span-1">
               {fmtSize(p.size)} {p.symbol} · Entry {fmtPrice(p.entryPx)} · Now {fmtPrice(p.markPx)} · <span className="text-destructive">Liq {p.liquidationPx === null ? "none" : fmtPrice(p.liquidationPx)}</span>
               {p.stopPx !== null && ` · SL ${fmtPrice(p.stopPx)}`}
-              {p.trims.map((t) => ` · TP ${fmtPrice(t.px)} (${Math.round(t.fraction * 100)}%)`).join("")} · opened {ago(p.openedAt, now)}
+              {p.trims.map((t) => ` · TP ${fmtPrice(t.px)} (${Math.round(t.fraction * 100)}%)`).join("")}
+              {p.openedAt > 0 && ` · opened ${ago(p.openedAt, now)}`}
             </Marquee>
           </li>
         ))}
@@ -152,12 +154,18 @@ export function PerpTrades({ account, markets, byName, act, market, empty }: { a
             <div className="flex flex-col items-end gap-1 sm:row-span-2">
               <Signed amount={t.pnl} />
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                Margin {fmt(t.marginIn, "USD")} <PctPill pct={t.marginIn > 0 ? (t.pnl / t.marginIn) * 100 : null} />
+                {t.marginIn > 0 ? (
+                  <>
+                    Margin {fmt(t.marginIn, "USD")} <PctPill pct={(t.pnl / t.marginIn) * 100} />
+                  </>
+                ) : (
+                  `After ${fmt(t.fees, "USD")} in fees`
+                )}
               </span>
             </div>
             <ShareButton className="sm:row-span-2" disabled={!(t.marginIn > 0)} onClick={() => setCard(perpCard(t, t.pnl, t.closedAt, settings.hideBalances))} />
             <Marquee onHover className="col-span-3 min-w-0 text-xs leading-relaxed text-muted-foreground sm:col-span-1">
-              {fmtSize(t.size)} {t.symbol} · {fmtPrice(t.entryPx)} to {fmtPrice(t.exitPx)} · held {heldFor(t.openedAt, t.closedAt, now)} · closed {ago(t.closedAt, now)}
+              {fmtSize(t.size)} {t.symbol} · {fmtPrice(t.entryPx)} to {fmtPrice(t.exitPx)}{t.openedAt > 0 && ` · held ${heldFor(t.openedAt, t.closedAt, now)}`} · closed {ago(t.closedAt, now)}
             </Marquee>
           </li>
         ))}

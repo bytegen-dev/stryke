@@ -56,11 +56,14 @@ test("the prompt names the agent, says it never trades with real money, allows a
   assert.doesNotMatch(systemPrompt(DEFAULT_PROFILE), /A note from the person/);
 });
 
-test("no tool trades or changes anything: they read, and two suggest a paper trade that places nothing", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "propose_paper_perp"]);
+test("no tool trades or changes anything: they read, and three suggest a trade that places nothing", () => {
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "propose_paper_perp", "get_perps", "propose_perp"]);
   assert.match(TOOLS[6].description, /places nothing/);
   assert.match(TOOLS[6].description, /approve it in their own wallet/);
   assert.match(TOOLS[9].description, /places nothing/);
+  // The real-money one too: the person presses the button, never the CoTrader.
+  assert.match(TOOLS[11].description, /places nothing/);
+  assert.match(TOOLS[11].description, /REAL/);
 });
 
 test("propose_paper_trade only hands a suggestion to the page: it checks it, names the token, and never places anything", async () => {

@@ -126,3 +126,30 @@ test("a sell's cost is its oldest lots first, as the paper program sells them", 
   assert.match(tradeDoneMessage({ side: "sell", symbol: "BONK", tokens: 10, sol: 1, withCard: true }), /P&L card is below/);
   assert.match(tradeDoneMessage({ side: "buy", symbol: "BONK", tokens: 10, sol: 1 }), /Anything else\?$/);
 });
+
+test("live perps: the CoTrader reads the real account and suggests a real order, which places nothing", async () => {
+  // Markets that trade live carry Hyperliquid's number for them; a stock market (xyz) does not trade live.
+  const LIVE = byName([market({ asset: 0 }), market({ name: "ETH", symbol: "ETH", maxLeverage: 25, markPx: 4_000, asset: 1 }), market({ name: "xyz:TSLA", symbol: "TSLA", dex: "xyz", asset: 110_001 })]);
+  const liveAccount = { ...account([held({ id: "ETH", openedAt: 0 })]), accountValue: 900, marginUsed: 820, withdrawable: 80 };
+  const taken: unknown[] = [];
+  const live = (ready: boolean) => ctx([], { propose: (p) => (taken.push(p), true), livePerps: async () => ({ account: liveAccount, ready, markets: LIVE }) });
+
+  const read = JSON.parse(await runTool("get_perps", {}, live(true)));
+  assert.equal(read.real_money, true);
+  assert.equal(read.available_usdc, 80);
+  assert.equal(read.open_positions[0].opened, undefined, "an open time Hyperliquid didn't give is left out");
+
+  assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "BTC", side: "long", margin_usdc: 50, leverage: 2 }, live(false))).error, /Turn on trading/);
+  assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "BTC", side: "long", margin_usdc: 500, leverage: 2 }, live(true))).error, /Only 80\.00 USDC is available/);
+  assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "TSLA", side: "long", margin_usdc: 50, leverage: 2 }, live(true))).error, /paper only/);
+
+  const ok = JSON.parse(await runTool("propose_perp", { action: "open", market: "BTC", side: "long", margin_usdc: 50, leverage: 2 }, live(true)));
+  assert.equal(ok.suggested, true);
+  assert.match(ok.note, /Nothing has been placed/);
+  assert.deepEqual(taken, [{ kind: "perp", live: true, action: "open", market: "BTC", symbol: "BTC", side: "long", margin: 50, leverage: 2, stopPx: null, takePx: null }]);
+  assert.equal(describePerpProposal(taken[0] as PerpProposal), "Long BTC 2x with $50 on Hyperliquid");
+  assert.equal(perpDoneMessage(taken[0] as PerpProposal), "Done: longed BTC at 2x with $50 on Hyperliquid. Anything else?");
+
+  // Without an EVM wallet there is no live account to read or trade.
+  assert.match(JSON.parse(await runTool("get_perps", {}, ctx())).error, /no EVM wallet/);
+});

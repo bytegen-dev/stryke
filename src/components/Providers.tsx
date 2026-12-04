@@ -3,6 +3,7 @@
 import { PrivyProvider } from "@privy-io/react-auth";
 import { defaultSolanaRpcsPlugin } from "@privy-io/react-auth/solana";
 import type { ReactNode } from "react";
+import { arbitrum, base, bsc, mainnet } from "viem/chains";
 import { PrivySigner } from "@/components/paper/PrivySigner";
 import { PrivyFlow } from "@/components/PrivyFlow";
 import { PRIVY_APP_ID, privyEnabled } from "@/lib/privy/client.ts";
@@ -26,6 +27,9 @@ export function Providers({ children }: { children: ReactNode }) {
       config={{
         loginMethods: ["email", "google"],
         embeddedWallets: { solana: { createOnLogin: "off" } },
+        // The EVM chains Privy's wallets may send on: the ones trades and transfers are offered on.
+        supportedChains: [mainnet, base, bsc, arbitrum],
+        defaultChain: mainnet,
         appearance: {
           theme: "dark",
           accentColor: "#39d6a3",

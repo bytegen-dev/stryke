@@ -546,6 +546,32 @@
     top: calc(100% - var(--size));
   }
 }
+/* A deposit's background marks turning from one network to the next: the old mark spins away and the new one spins in where it was. */
+@keyframes doodle-out {
+  to {
+    opacity: 0;
+    transform: scale(0.3) rotate(120deg);
+  }
+}
+@keyframes doodle-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-120deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .doodle-out {
+    animation: doodle-out 0.5s ease-in both;
+  }
+  .doodle-in {
+    animation: doodle-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doodle-out {
+    display: none;
+  }
+}
 @keyframes bar-grow {
   from {
     transform: scaleX(0);

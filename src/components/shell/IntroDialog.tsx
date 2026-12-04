@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, type LucideIcon, Pause, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import type { IconComponent } from "@/components/kit/kit";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { type ComponentType, type CSSProperties, useCallback, useEffect, useState } from "react";
 import { StepText, Welcome } from "@/components/shell/IntroVisuals";
 import { cn } from "@/lib/utils";
 
 /** One step of an intro: its words, and the diagram that builds itself beside them (none on the welcome). */
-export type IntroStep = { title: string; text: string; visual?: ComponentType; /** On the welcome: the icon of what the intro is about, in place of the app's mark. */ icon?: LucideIcon };
+export type IntroStep = { title: string; text: string; visual?: ComponentType; /** On the welcome: the icon of what the intro is about, in place of the app's mark. */ icon?: IconComponent };
 
 /** How long each step stays before the next, while it plays by itself. */
 const STEP_MS = 7000;

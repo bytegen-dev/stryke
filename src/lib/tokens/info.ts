@@ -52,7 +52,9 @@ export function capOf(own: unknown, all: unknown[]): number | null {
 
 /** The token's details, or null when no pool for this mint on the chain was found. */
 export function buildTokenInfo(pairs: DexPair[] | null | undefined, mint: string, chainId = "solana"): TokenInfo | null {
-  const mine = (pairs ?? []).filter((p) => p.chainId === chainId && p.baseToken?.address === mint);
+  // EVM addresses are the same token whatever their letter case; Solana's are not.
+  const same = (a: string | undefined) => (mint.startsWith("0x") ? a?.toLowerCase() === mint.toLowerCase() : a === mint);
+  const mine = (pairs ?? []).filter((p) => p.chainId === chainId && same(p.baseToken?.address));
   if (mine.length === 0) return null;
   const deepest = [...mine].sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0];
   const price = Number(deepest.priceUsd);

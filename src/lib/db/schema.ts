@@ -190,6 +190,14 @@ export const SCHEMA: string[] = [
   `CREATE INDEX IF NOT EXISTS paper_perps_open_idx ON paper_perps (updated_at) WHERE open_positions > 0`,
   // A paper perps account now belongs to one EVM wallet of an account's, kept under "<account id>:<wallet>", so the key no longer names an account row alone.
   `ALTER TABLE paper_perps DROP CONSTRAINT IF EXISTS paper_perps_account_id_fkey`,
+  // Live perps: the trading key each wallet approved on Hyperliquid (lib/perps/agents.ts), sealed. It can trade for the wallet but never withdraw.
+  `CREATE TABLE IF NOT EXISTS perp_trading_keys (
+    id          text PRIMARY KEY,
+    address     text NOT NULL,
+    sealed      text NOT NULL,
+    approved    boolean NOT NULL DEFAULT false,
+    updated_at  timestamptz NOT NULL DEFAULT now()
+  )`,
   // Sign-in messages carry a nonce that works once: it is recorded here when used, until it would have expired anyway.
   `CREATE TABLE IF NOT EXISTS auth_nonces (
     nonce       text PRIMARY KEY,

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddWalletDialog } from "@/components/AddWalletDialog";
 import { DepositDialog } from "@/components/DepositDialog";
+import { EvmTransferDialog } from "@/components/EvmTransferDialog";
 import { SOL_TOKEN, TransferDialog } from "@/components/TransferDialog";
 import { useDepositWallets } from "@/components/useDepositWallets";
 import { ConnectButton } from "@/components/ConnectButton";
@@ -26,7 +27,7 @@ import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
 import { ArrowDownToLine, Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
-import { addressUrl, chainOf } from "@/lib/chain/chains.ts";
+import { addressUrl, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { WalletOptions } from "@/components/WalletOptions";
@@ -168,7 +169,7 @@ export function WatchPanel() {
   }
 
   const shown = useMemo(() => applyView(data?.watches ?? [], view), [data, view]);
-  const othersList = useMemo(() => (data?.watches ?? []).filter((w) => w.chain === "solana").map((w) => ({ wallet: w.wallet, label: walletLabel(w) })), [data]);
+  const othersList = useMemo(() => (data?.watches ?? []).map((w) => ({ wallet: w.wallet, label: walletLabel(w), chain: w.chain })), [data]);
   /** Puts a wallet at a place in the list as shown, and keeps that as the person's own order. */
   const moveTo = (id: string, to: number) => {
     if (to < 0 || to >= shown.length) return;
@@ -313,7 +314,7 @@ const RULES_TOTAL = 6;
 const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0) + (r.depositAlerts !== false ? 1 : 0);
 
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
-export function WatchCard({ watch, others = [], now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved, onGrab, onGrabEnd, onMove, first: isFirst, last: isLast }: { /** The person's Solana wallets, to pick a recipient from when sending. */ others?: { wallet: string; label: string }[]; /** Starts a drag to rearrange (only while the list is in the person's own order). */ onGrab?: () => void; onGrabEnd?: () => void; /** Moves this wallet up (-1) or down (1). */ onMove?: (by: number) => void; first?: boolean; last?: boolean; watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
+export function WatchCard({ watch, others = [], now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved, onGrab, onGrabEnd, onMove, first: isFirst, last: isLast }: { /** The person's wallets, each on its chain, to pick a recipient from when sending (only those on the same chain are offered). */ others?: { wallet: string; label: string; chain: ChainId }[]; /** Starts a drag to rearrange (only while the list is in the person's own order). */ onGrab?: () => void; onGrabEnd?: () => void; /** Moves this wallet up (-1) or down (1). */ onMove?: (by: number) => void; first?: boolean; last?: boolean; watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -351,6 +352,8 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
   const coinsValue = watch.view.reduce((sum, p) => sum + (p.value ?? 0), 0);
   /** The chain this wallet is on, and where to look it up (null when that chain has no explorer yet). */
   const chain = chainOf(watch.chain);
+  /** Sending is offered on Solana and on the EVM chains wallets can send on from here. */
+  const canSend = chain.id === "solana" || chain.evmChainId !== null;
   const explorer = addressUrl(chain, watch.wallet);
   /** The explorer's name as people know it (solscan.io), for the tooltip. */
   const explorerHost = explorer ? new URL(explorer).hostname.replace(/^www\./, "") : "";
@@ -364,8 +367,9 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
 
   return (
     <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
-      <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={watch.wallet} />
-      {sending && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} saved={others.filter((w) => w.wallet !== watch.wallet)} target={{ ...SOL_TOKEN, wallet: watch.wallet }} pick />}
+      <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={watch.wallet} chain={watch.chain} />
+      {sending && chain.id === "solana" && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} saved={others.filter((w) => w.chain === "solana" && w.wallet !== watch.wallet)} target={{ ...SOL_TOKEN, wallet: watch.wallet }} pick />}
+      {sending && chain.kind === "evm" && <EvmTransferDialog open onClose={() => setSending(false)} from={watch.wallet} chain={watch.chain} held={watch.view.map((p) => p.mint)} saved={others.filter((w) => w.chain === watch.chain && w.wallet.toLowerCase() !== watch.wallet.toLowerCase())} />}
       <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-initial">
           {onGrab && (
@@ -485,7 +489,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
               <QrCode className="size-4 text-primary" aria-hidden /> Deposit
             </button>
           )}
-          {connected && chain.id === "solana" && (
+          {connected && canSend && (
             <button type="button" onClick={() => setSending(true)} className="hidden h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 xl:inline-flex">
               <Send className="size-4 text-primary" aria-hidden /> Transfer
             </button>
@@ -503,7 +507,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
                   <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
                 </button>
               )}
-              {connected && chain.id === "solana" && (
+              {connected && canSend && (
                 <button type="button" onClick={() => { setMenuOpen(false); setSending(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary xl:hidden">
                   <Send className="size-4 shrink-0" aria-hidden /> Transfer
                 </button>

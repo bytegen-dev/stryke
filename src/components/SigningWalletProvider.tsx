@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { privyEnabled } from "@/lib/privy/client.ts";
 import type { WalletOption, WalletSigner } from "@/lib/wallet/standard.ts";
+import type { EvmSigner, EvmTx } from "@/lib/wallet/evm.ts";
+import type { TypedData } from "@/lib/perps/hyperliquid.ts";
 
 interface Ctx {
   /** The wallet connected by choice from this browser, which real trades and transfers sign with. */
@@ -38,11 +40,17 @@ interface Ctx {
   evmWallets: string[];
   /** Has one of those EVM wallets sign a text message (EIP-191), answering the signature as hex. Null where Privy is not in use. */
   signEvm: ((address: string, message: string) => Promise<string>) | null;
-  /** For the Privy bridge: the EVM wallets and how to sign with them. */
-  setEvm: (evm: { wallets: string[]; sign: ((address: string, message: string) => Promise<string>) | null }) => void;
+  /** For the Privy bridge: the EVM wallets, how to sign with them and how to send from them. */
+  setEvm: (evm: EvmBridge) => void;
+  /** The signer for one EVM wallet: a Privy one, or an extension wallet connected in this visit. Null when it can't sign here now. */
+  evmSignerFor: (address: string) => EvmSigner | null;
+  /** Keep an extension wallet's signer that was just connected (it proved it is theirs), so it can trade and send. */
+  adoptEvm: (signer: EvmSigner) => void;
 }
 
-const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, signerFor: () => null, replayAddress: null, adopt: () => {}, disconnect: () => {}, setReplayWallet: () => {}, otherSigners: [], setOtherSigners: () => {}, replayChecked: true, setReplayChecked: () => {}, evmWallets: [], signEvm: null, setEvm: () => {} });
+type EvmBridge = { wallets: string[]; sign: ((address: string, message: string) => Promise<string>) | null; send?: ((address: string, tx: EvmTx) => Promise<`0x${string}`>) | null; typed?: ((address: string, data: TypedData) => Promise<`0x${string}`>) | null };
+
+const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, signerFor: () => null, replayAddress: null, adopt: () => {}, disconnect: () => {}, setReplayWallet: () => {}, otherSigners: [], setOtherSigners: () => {}, replayChecked: true, setReplayChecked: () => {}, evmWallets: [], signEvm: null, setEvm: () => {}, evmSignerFor: () => null, adoptEvm: () => {} });
 export const useSigningWallet = () => useContext(SigningWalletContext);
 
 /**
@@ -55,8 +63,20 @@ export function SigningWalletProvider({ children }: { children: React.ReactNode 
   const [replay, setReplay] = useState<WalletSigner | null>(null);
   const [imported, setImported] = useState<WalletSigner[]>([]);
   const [replayChecked, setReplayChecked] = useState(() => !privyEnabled());
-  const [evm, setEvmState] = useState<{ wallets: string[]; sign: ((address: string, message: string) => Promise<string>) | null }>({ wallets: [], sign: null });
-  const setEvm = useCallback((next: typeof evm) => setEvmState((prev) => (prev.sign === next.sign && prev.wallets.join(",") === next.wallets.join(",") ? prev : next)), []);
+  const [evm, setEvmState] = useState<EvmBridge>({ wallets: [], sign: null, send: null });
+  const setEvm = useCallback((next: EvmBridge) => setEvmState((prev) => (prev.sign === next.sign && prev.send === next.send && prev.typed === next.typed && prev.wallets.join(",") === next.wallets.join(",") ? prev : next)), []);
+  const [evmConnected, setEvmConnected] = useState<EvmSigner[]>([]);
+  const adoptEvm = useCallback((signer: EvmSigner) => setEvmConnected((prev) => [signer, ...prev.filter((s) => s.address.toLowerCase() !== signer.address.toLowerCase())]), []);
+  const evmSignerFor = useCallback(
+    (address: string): EvmSigner | null => {
+      const a = address.toLowerCase();
+      const { send, typed } = evm;
+      const privy = evm.wallets.find((w) => w.toLowerCase() === a);
+      if (privy && send && typed) return { address: privy, sendTransaction: (tx) => send(privy, tx), signTypedData: (data) => typed(privy, data) };
+      return evmConnected.find((s) => s.address.toLowerCase() === a) ?? null;
+    },
+    [evm, evmConnected],
+  );
 
   const connect = useCallback(async (option: WalletOption) => {
     const s = await option.connectSigner();
@@ -70,8 +90,8 @@ export function SigningWalletProvider({ children }: { children: React.ReactNode 
   const setReplayWallet = useCallback((s: WalletSigner | null) => setReplay((prev) => (prev?.address === s?.address ? (s ? prev : null) : s)), []);
 
   const value = useMemo<Ctx>(
-    () => ({ signer: chosen, liveSigner: chosen ?? replay, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, signerFor, replayAddress: replay?.address ?? null, connect, adopt, disconnect, setReplayWallet, otherSigners: imported, setOtherSigners, replayChecked, setReplayChecked, evmWallets: evm.wallets, signEvm: evm.sign, setEvm }),
-    [chosen, replay, imported, signerFor, connect, adopt, disconnect, setReplayWallet, setOtherSigners, replayChecked, evm, setEvm],
+    () => ({ signer: chosen, liveSigner: chosen ?? replay, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, signerFor, replayAddress: replay?.address ?? null, connect, adopt, disconnect, setReplayWallet, otherSigners: imported, setOtherSigners, replayChecked, setReplayChecked, evmWallets: evm.wallets, signEvm: evm.sign, setEvm, evmSignerFor, adoptEvm }),
+    [chosen, replay, imported, signerFor, connect, adopt, disconnect, setReplayWallet, setOtherSigners, replayChecked, evm, setEvm, evmSignerFor, adoptEvm],
   );
   return <SigningWalletContext.Provider value={value}>{children}</SigningWalletContext.Provider>;
 }

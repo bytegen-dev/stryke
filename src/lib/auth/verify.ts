@@ -1,3 +1,4 @@
+import { recoverMessageAddress } from "viem";
 import { createPublicKey, verify } from "node:crypto";
 import { decodeBase58 } from "../base58.ts";
 
@@ -16,6 +17,16 @@ export function verifyWalletSignature(address: string, message: string, signatur
   try {
     const key = createPublicKey({ key: Buffer.concat([SPKI_ED25519, Buffer.from(pub)]), format: "der", type: "spki" });
     return verify(null, Buffer.from(message, "utf8"), key, signature);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether `signature` (hex) is an EVM wallet's signature of `message` (a personal_sign text message) by the wallet at `address`. Any malformed input is "no". */
+export async function verifyEvmSignature(address: string, message: string, signature: string): Promise<boolean> {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address) || !/^0x[0-9a-fA-F]+$/.test(signature)) return false;
+  try {
+    return (await recoverMessageAddress({ message, signature: signature as `0x${string}` })).toLowerCase() === address.toLowerCase();
   } catch {
     return false;
   }

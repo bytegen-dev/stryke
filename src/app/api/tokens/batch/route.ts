@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { hashSecret } from "@/lib/hash.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { callerIp } from "@/lib/server/auth.ts";
+import { chainOf, isChainId } from "@/lib/chain/chains.ts";
 import { cachedJson } from "@/lib/tokens/fetch.ts";
 import { BATCH_MAX, buildBriefs } from "@/lib/tokens/batch.ts";
 import { briefsFromAssets, fetchAssets, fetchMetadataJson } from "@/lib/tokens/metadata.ts";
@@ -9,20 +10,26 @@ import type { DexPair } from "@/lib/tokens/info.ts";
 import { isMint } from "@/lib/tokens/search.ts";
 
 /**
- * The name, ticker, picture, price and market cap of up to 30 Solana tokens at once, for the tables.
+ * The name, ticker, picture, price and market cap of up to 30 tokens at once, for the tables. Solana unless `chain` names another.
  *
- *   GET /api/tokens/batch?mints=<mint>,<mint>   ->   { tokens: { [mint]: TokenBrief } }
+ *   GET /api/tokens/batch?mints=<mint>,<mint>[&chain=base]   ->   { tokens: { [mint]: TokenBrief } }
  *
  * A token with no trading pool gets its name, ticker and picture from its own metadata (Helius), with no price. One neither knows is missing from the answer. 400 no valid address, 429 too many, 502 the data source is unavailable.
  */
 export async function GET(request: Request) {
-  const mints = [...new Set((new URL(request.url).searchParams.get("mints") ?? "").split(",").map((m) => m.trim()).filter(isMint))].slice(0, BATCH_MAX);
-  if (mints.length === 0) return NextResponse.json({ error: "Send at least one token address." }, { status: 400 });
+  const params = new URL(request.url).searchParams;
+  const asked = params.get("chain") ?? "solana";
+  if (!isChainId(asked)) return NextResponse.json({ error: "That chain isn't supported." }, { status: 400 });
+  const chain = chainOf(asked);
+  const valid = asked === "solana" ? isMint : chain.isAddress;
+  const mints = [...new Set((params.get("mints") ?? "").split(",").map((m) => m.trim()).filter(valid))].slice(0, BATCH_MAX);
+  if (mints.length === 0 || !chain.dexScreener) return NextResponse.json({ error: "Send at least one token address." }, { status: 400 });
   const limit = await hitRateLimit(`token-batch:${hashSecret(callerIp(request)).slice(0, 16)}`, 60, 60);
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: { "retry-after": String(limit.resetSeconds) } });
   try {
-    const pairs = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/solana/${mints.join(",")}`, 20_000);
-    const tokens = buildBriefs(Array.isArray(pairs) ? pairs : pairs.pairs, mints);
+    const pairs = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/${chain.dexScreener}/${mints.join(",")}`, 20_000);
+    const tokens = buildBriefs(Array.isArray(pairs) ? pairs : pairs.pairs, mints, chain.dexScreener);
+    if (asked !== "solana") return NextResponse.json({ tokens }, { headers: { "cache-control": "no-store" } });
     // A token with no pool is unknown to DexScreener, and one it knows may have no picture: the token's own metadata (Helius) gives the name, ticker and picture of the first
     // and the picture of the second. If that has no picture either, the metadata file it points to is read, for a few tokens at a time.
     const apiKey = process.env.HELIUS_API_KEY;

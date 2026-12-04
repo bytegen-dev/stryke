@@ -9,7 +9,7 @@ import { DOWN, LineChart, UP } from "@/components/LineChart";
 import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { ScrambleText } from "@/components/kit/ScrambleText";
-import { LIVE_CHAINS, tokenUrl, type Chain, type ChainId } from "@/lib/chain/chains.ts";
+import { LIVE_CHAINS, type Chain, type ChainId } from "@/lib/chain/chains.ts";
 import { motionReduced } from "@/lib/settings.ts";
 import { RowsSkeleton } from "@/components/skeletons";
 import { TokenLogo } from "@/components/TokenLogo";
@@ -429,17 +429,16 @@ export function TrendingSection() {
           {list.map((t, i) => {
             const brief = briefs[t.mint];
             const up = (t.change24h ?? 0) >= 0;
-            const external = chain.id !== "solana";
-            const href = external ? tokenUrl(chain, t.mint) : `/token/${t.mint}`;
+            // Every token opens its own page in the app, which shows it on its chain. A chain with no token details yet (no DexScreener listing) has no page to open.
+            const href = chain.id === "solana" ? `/token/${t.mint}` : chain.dexScreener ? `/token/${t.mint}?chain=${chain.id}` : null;
             return (
               <li key={t.mint} className={cn("grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-3 bg-secondary px-4 py-3", moving && "trend-in")} style={moving ? { animationDelay: `${i * 35}ms` } : undefined}>
                 <TokenLogo logo={t.logo ?? brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={32} />
                 <div className="flex min-w-0 flex-col gap-0.5">
                   {href ? (
-                    <a href={href} title={t.mint} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="w-fit max-w-full truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">
+                    <Link href={href} title={t.mint} className="w-fit max-w-full truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">
                       {brief?.symbol || t.symbol}
-                      {external && <span className="sr-only"> (opens in a new tab)</span>}
-                    </a>
+                    </Link>
                   ) : (
                     <span className="truncate text-sm font-bold">{t.symbol}</span>
                   )}
