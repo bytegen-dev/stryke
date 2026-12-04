@@ -89,6 +89,8 @@ export interface PaperPerpsAccount {
   startedAt: number;
   /** Counts up, for position ids. */
   seq: number;
+  /** The nonces of the last signed actions, newest first, so none is done twice. Absent on an account nothing has been signed for. */
+  signed?: string[];
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };

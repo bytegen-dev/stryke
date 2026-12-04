@@ -16,6 +16,8 @@ export interface PaperPerpsStore {
   update<T>(accountId: string, now: number, change: (acc: PaperPerpsAccount) => { account: PaperPerpsAccount; result: T } | null): Promise<{ account: PaperPerpsAccount; result: T | null }>;
   /** Accounts with an open position, the ones settled longest ago first, at most `limit`. */
   withOpenPositions(limit: number): Promise<string[]>;
+  /** Moves the account kept under `from` to `to`, when there is one under `from` and none under `to` yet. True when it moved. */
+  move(from: string, to: string): Promise<boolean>;
 }
 
 const MAX_TRIES = 5;
@@ -40,6 +42,13 @@ export function createMemoryPaperPerpsStore(): PaperPerpsStore {
         .sort((a, b) => a[1].at - b[1].at)
         .slice(0, limit)
         .map(([id]) => id);
+    },
+    async move(from, to) {
+      const row = rows.get(from);
+      if (!row || rows.has(to)) return false;
+      rows.set(to, row);
+      rows.delete(from);
+      return true;
     },
   };
 }
@@ -80,6 +89,11 @@ export function createSqlPaperPerpsStore(query: Query): PaperPerpsStore {
     async withOpenPositions(limit) {
       await ensureSchema(query);
       return (await query(`SELECT account_id FROM paper_perps WHERE open_positions > 0 ORDER BY updated_at LIMIT $1`, [limit])).map((r) => String(r.account_id));
+    },
+    async move(from, to) {
+      await ensureSchema(query);
+      const moved = await query(`UPDATE paper_perps SET account_id = $2, updated_at = now() WHERE account_id = $1 AND NOT EXISTS (SELECT 1 FROM paper_perps WHERE account_id = $2) RETURNING account_id`, [from, to]);
+      return moved.length > 0;
     },
   };
 }

@@ -34,9 +34,15 @@ interface Ctx {
   /** Whether it is known yet if there is a Stryke wallet. On a reload Privy takes a moment to say, and until then "no wallet" would be a guess. Always true where Privy is not set up. */
   replayChecked: boolean;
   setReplayChecked: (checked: boolean) => void;
+  /** The login's Privy EVM wallets, in the order Privy made them. Empty for a login without any (a wallet extension). */
+  evmWallets: string[];
+  /** Has one of those EVM wallets sign a text message (EIP-191), answering the signature as hex. Null where Privy is not in use. */
+  signEvm: ((address: string, message: string) => Promise<string>) | null;
+  /** For the Privy bridge: the EVM wallets and how to sign with them. */
+  setEvm: (evm: { wallets: string[]; sign: ((address: string, message: string) => Promise<string>) | null }) => void;
 }
 
-const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, signerFor: () => null, replayAddress: null, adopt: () => {}, disconnect: () => {}, setReplayWallet: () => {}, otherSigners: [], setOtherSigners: () => {}, replayChecked: true, setReplayChecked: () => {} });
+const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, signerFor: () => null, replayAddress: null, adopt: () => {}, disconnect: () => {}, setReplayWallet: () => {}, otherSigners: [], setOtherSigners: () => {}, replayChecked: true, setReplayChecked: () => {}, evmWallets: [], signEvm: null, setEvm: () => {} });
 export const useSigningWallet = () => useContext(SigningWalletContext);
 
 /**
@@ -49,6 +55,8 @@ export function SigningWalletProvider({ children }: { children: React.ReactNode 
   const [replay, setReplay] = useState<WalletSigner | null>(null);
   const [imported, setImported] = useState<WalletSigner[]>([]);
   const [replayChecked, setReplayChecked] = useState(() => !privyEnabled());
+  const [evm, setEvmState] = useState<{ wallets: string[]; sign: ((address: string, message: string) => Promise<string>) | null }>({ wallets: [], sign: null });
+  const setEvm = useCallback((next: typeof evm) => setEvmState((prev) => (prev.sign === next.sign && prev.wallets.join(",") === next.wallets.join(",") ? prev : next)), []);
 
   const connect = useCallback(async (option: WalletOption) => {
     const s = await option.connectSigner();
@@ -62,8 +70,8 @@ export function SigningWalletProvider({ children }: { children: React.ReactNode 
   const setReplayWallet = useCallback((s: WalletSigner | null) => setReplay((prev) => (prev?.address === s?.address ? (s ? prev : null) : s)), []);
 
   const value = useMemo<Ctx>(
-    () => ({ signer: chosen, liveSigner: chosen ?? replay, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, signerFor, replayAddress: replay?.address ?? null, connect, adopt, disconnect, setReplayWallet, otherSigners: imported, setOtherSigners, replayChecked, setReplayChecked }),
-    [chosen, replay, imported, signerFor, connect, adopt, disconnect, setReplayWallet, setOtherSigners, replayChecked],
+    () => ({ signer: chosen, liveSigner: chosen ?? replay, paperSigner: chosen ?? replay, isReplayWallet: !chosen && !!replay, hasReplayWallet: !!replay, signerFor, replayAddress: replay?.address ?? null, connect, adopt, disconnect, setReplayWallet, otherSigners: imported, setOtherSigners, replayChecked, setReplayChecked, evmWallets: evm.wallets, signEvm: evm.sign, setEvm }),
+    [chosen, replay, imported, signerFor, connect, adopt, disconnect, setReplayWallet, setOtherSigners, replayChecked, evm, setEvm],
   );
   return <SigningWalletContext.Provider value={value}>{children}</SigningWalletContext.Provider>;
 }

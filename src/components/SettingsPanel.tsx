@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, Bot, Check, Coins, Palette, Pencil, Pipette, RotateCcw } from "lucide-react";
+import { Bell, BellRing, Bot, Check, Coins, Palette, Pencil, Pipette, RotateCcw, Signature } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { playChime } from "@/lib/sound.ts";
@@ -127,6 +127,12 @@ export function SettingsPanel() {
         </SettingRow>
         <SettingRow title="Hide balances" text="Shows dots instead of amounts, for when someone else can see your screen. Gains and losses in percent stay visible.">
           <Toggle on={settings.hideBalances} onChange={(hideBalances) => set({ hideBalances })} label="Hide balances" />
+        </SettingRow>
+      </Section>
+
+      <Section title="Signing" icon={Signature}>
+        <SettingRow title="Confirm before signing" text="Your Privy wallets ask before they sign a message or a paper trade. Turned off, they sign straight away. Real-money transactions always ask.">
+          <Toggle on={settings.confirmSigning} onChange={(confirmSigning) => set({ confirmSigning })} label="Confirm before signing" />
         </SettingRow>
       </Section>
 

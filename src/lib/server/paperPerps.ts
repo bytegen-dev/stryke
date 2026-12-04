@@ -1,37 +1,11 @@
 import { byName, getMarkets, type PerpMarket } from "../perps/markets.ts";
-import { closePosition, newAccount, openPosition, setExits, settle, viewAccount, type AccountView, type OpenOrder, type PaperPerpsAccount, type PerpEvent, type Result, type Trim } from "../perps/paper.ts";
+import { closePosition, newAccount, openPosition, setExits, settle, viewAccount, type AccountView, type PaperPerpsAccount, type PerpEvent, type Result } from "../perps/paper.ts";
 import { getStores } from "./stores.ts";
 
-/** What a person can ask of their paper perps account. */
-export type PerpAction =
-  | ({ action: "open" } & OpenOrder)
-  | { action: "close"; id: string; fraction: number }
-  | { action: "exits"; id: string; stopPx?: number | null; trims?: Trim[] | null }
-  | { action: "reset" };
+export { parseAction, type PerpAction } from "../perps/signed.ts";
+import { KEEP_NONCES, type PerpAction } from "../perps/signed.ts";
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
-
-/** Reads what the page sent as an action, or null when it is not one. Numbers are checked again by the engine. */
-export function parseAction(body: unknown): PerpAction | null {
-  const b = body as Record<string, unknown> | null;
-  if (!b || typeof b !== "object") return null;
-  const id = typeof b.id === "string" && b.id.length <= 40 ? b.id : null;
-  const trims = Array.isArray(b.trims) ? (b.trims as Trim[]) : b.trims === null ? null : undefined;
-  const stopPx = typeof b.stopPx === "number" ? b.stopPx : b.stopPx === null ? null : undefined;
-  switch (b.action) {
-    case "open":
-      if (typeof b.market !== "string" || (b.side !== "long" && b.side !== "short") || typeof b.margin !== "number" || typeof b.leverage !== "number") return null;
-      return { action: "open", market: b.market, side: b.side, margin: b.margin, leverage: b.leverage, stopPx, trims };
-    case "close":
-      return id && typeof b.fraction === "number" ? { action: "close", id, fraction: b.fraction } : null;
-    case "exits":
-      return id ? { action: "exits", id, stopPx, trims } : null;
-    case "reset":
-      return { action: "reset" };
-    default:
-      return null;
-  }
-}
 
 /** The change an action makes to an account that has just been settled: the new account, or why it cannot be done. */
 export function applyAction(acc: PaperPerpsAccount, a: PerpAction, markets: Map<string, PerpMarket>, now: number): Result<PaperPerpsAccount> {
@@ -55,15 +29,21 @@ export function applyAction(acc: PaperPerpsAccount, a: PerpAction, markets: Map<
  * The account brought up to now and, when an action is given, with it applied, as one stored change. Settling first means an order never lands on a position that should
  * already have been stopped or liquidated.
  */
-export async function runPaperPerps(accountId: string, action?: PerpAction): Promise<{ ok: true; view: AccountView; events: PerpEvent[] } | { ok: false; error: string; view: AccountView }> {
+export async function runPaperPerps(accountId: string, action?: PerpAction, nonce?: string): Promise<{ ok: true; view: AccountView; events: PerpEvent[] } | { ok: false; error: string; view: AccountView }> {
   const markets = byName(await getMarkets());
   const now = nowSeconds();
   const { account, result } = await getStores().paperPerps.update(accountId, now, (acc) => {
+    // The nonces of the signed actions already done are kept with the account, whatever the action makes of it, so the same signature cannot be used twice.
+    const keep = (next: PaperPerpsAccount, add?: string): PaperPerpsAccount => {
+      const signed = add ? [add, ...(acc.signed ?? [])].slice(0, KEEP_NONCES) : acc.signed;
+      return signed?.length ? { ...next, signed } : next;
+    };
     const settled = settle(acc, markets, now);
-    if (!action) return settled.account.positions.length || settled.events.length ? { account: settled.account, result: { events: settled.events, error: null as string | null } } : null;
+    if (!action) return settled.account.positions.length || settled.events.length ? { account: keep(settled.account), result: { events: settled.events, error: null as string | null } } : null;
+    if (nonce && acc.signed?.includes(nonce)) return { account: keep(settled.account), result: { events: settled.events, error: "That order was already placed." } };
     const applied = applyAction(settled.account, action, markets, now);
     // A refused action still keeps what settling did.
-    return applied.ok ? { account: applied.value, result: { events: settled.events, error: null } } : { account: settled.account, result: { events: settled.events, error: applied.error } };
+    return applied.ok ? { account: keep(applied.value, nonce), result: { events: settled.events, error: null } } : { account: keep(settled.account), result: { events: settled.events, error: applied.error } };
   });
   const view = viewAccount(account, markets);
   if (result?.error) return { ok: false, error: result.error, view };
