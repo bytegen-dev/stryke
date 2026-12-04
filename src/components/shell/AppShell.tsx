@@ -35,6 +35,7 @@ const PAGES: { href: string; label: string; Icon: IconComponent; motion: string 
   { href: "/agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
   { href: "/wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
+  { href: "/perps", label: "Perps", Icon: HyperliquidIcon, motion: "ico-bob" },
   { href: "/paper", label: "Paper trading", Icon: FlaskConical, motion: "ico-tilt" },
   { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
@@ -51,7 +52,6 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
 ];
 
 const SOON: { label: string; Icon: (props: { className?: string }) => React.ReactNode }[] = [
-  { label: "Perps", Icon: HyperliquidIcon },
   { label: "Telegram", Icon: Send },
   { label: "Auto mode", Icon: Bot },
   { label: "Rooms", Icon: DoorOpen },

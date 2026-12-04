@@ -19,7 +19,7 @@ export function ProposalCard({ proposal, agentId }: { proposal: Proposal; /** Th
         <Icon className="size-4" strokeWidth={1.75} aria-hidden />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-xs text-muted-foreground">{perp ? "Paper perps" : "Paper trade"}</span>
+        <span className="text-xs text-muted-foreground">{perp ? (proposal.live ? "Perps, real money" : "Paper perps") : "Paper trade"}</span>
         <span className="truncate text-sm font-bold">{perp ? describePerpProposal(proposal) : describeProposal(proposal)}</span>
         {exits && <span className="truncate text-xs text-muted-foreground">{exits}</span>}
       </div>

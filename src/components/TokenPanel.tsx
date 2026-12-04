@@ -27,7 +27,12 @@ import { PaperTokenSection } from "@/components/paper/PaperTokenSection";
 import { walletLabel } from "@/lib/watch/name.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
-import { venues } from "@/lib/tokens/venues.ts";
+import { evmVenues, venues } from "@/lib/tokens/venues.ts";
+import { chainOf, tokenUrl, type ChainId } from "@/lib/chain/chains.ts";
+import { ChainIcon } from "@/components/kit/ChainIcon";
+import { Hint } from "@/components/Hint";
+import { EvmTradeDialog } from "@/components/EvmTradeDialog";
+import { useSigningWallet } from "@/components/SigningWalletProvider";
 import type { TokenInfo } from "@/lib/tokens/info.ts";
 import type { Side } from "@/lib/wallet/swap.ts";
 import { cn } from "@/lib/utils";
@@ -49,7 +54,7 @@ async function getJson<T>(url: string): Promise<Load<T>> {
 const toneOf = (n: number | null) => (n === null ? "muted" : n >= 0 ? "good" : "bad");
 
 /** DexScreener's own chart for the token's deepest pool, embedded: candles, indicators and every timeframe, the same chart DexScreener shows. */
-function DexChart({ pool, url }: { pool: string; url: string | null }) {
+function DexChart({ pool, url, network = "solana" }: { pool: string; url: string | null; network?: string }) {
   const [loaded, setLoaded] = useState(false);
   // The chart follows the app's light or dark theme (read once the page is in the browser).
   const [theme, setTheme] = useState("dark");
@@ -57,7 +62,7 @@ function DexChart({ pool, url }: { pool: string; url: string | null }) {
     const id = setTimeout(() => setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark"), 0);
     return () => clearTimeout(id);
   }, []);
-  const src = `https://dexscreener.com/solana/${encodeURIComponent(pool)}?embed=1&loadChartSettings=0&trades=0&tabs=0&info=0&chartLeftToolbar=0&chartTheme=${theme}&theme=${theme}&chartStyle=1&chartType=usd&interval=15`;
+  const src = `https://dexscreener.com/${network}/${encodeURIComponent(pool)}?embed=1&loadChartSettings=0&trades=0&tabs=0&info=0&chartLeftToolbar=0&chartTheme=${theme}&theme=${theme}&chartStyle=1&chartType=usd&interval=15`;
   return (
     <Section title="Price" icon={TrendingUp} action={url ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline">Open on DexScreener <ExternalLink className="size-3.5" aria-hidden /></a> : undefined}>
       <div className="relative h-[28rem] w-full">
@@ -117,7 +122,11 @@ export function PriceChart({ src, symbol, empty = "A new token may not have enou
  * A token's page: who it is and what it costs, its chart, the numbers behind it, where it is traded, what you hold of it, and a way to trade it. In `paper` mode it is the
  * token's paper trading page: the same, but with no "Trade on" (nothing real is traded) and a paper position whose Buy and Sell open the paper trade dialog.
  */
-export function TokenPanel({ mint, paper = false }: { mint: string; paper?: boolean }) {
+export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: string; paper?: boolean; chain?: ChainId }) {
+  const onSolana = chain === "solana";
+  const c = chainOf(chain);
+  /** The token's details on its chain: Solana's need no chain named. */
+  const infoUrl = `/api/tokens/${mint}${onSolana ? "" : `?chain=${chain}`}`;
   const me = useMe();
   const router = useRouter();
   const [info, setInfo] = useState<Load<TokenInfo>>({ state: "loading" });
@@ -130,6 +139,7 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
   // The token's own metadata (and its other picture addresses) back up the picture the market data has, or fills it in when that has none.
   const brief = useTokenBriefs([mint])[mint];
   const nativeUsd = useNativeUsd();
+  const { evmWallets } = useSigningWallet();
   const { settings } = useSettings();
   const [card, setCard] = useState<PnlCardData | null>(null);
   const { data, now } = useWatchData(Boolean(me));
@@ -142,14 +152,14 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
 
   useEffect(() => {
     let alive = true;
-    void getJson<{ info: TokenInfo }>(`/api/tokens/${mint}`).then((r) => alive && setInfo(r.state === "ok" ? { state: "ok", value: r.value.info } : r));
+    void getJson<{ info: TokenInfo }>(infoUrl).then((r) => alive && setInfo(r.state === "ok" ? { state: "ok", value: r.value.info } : r));
     // The price moves, so the details are read again every half minute while the page is in view.
-    const timer = setInterval(() => document.visibilityState === "visible" && void getJson<{ info: TokenInfo }>(`/api/tokens/${mint}`).then((r) => alive && r.state === "ok" && setInfo({ state: "ok", value: r.value.info })), 30_000);
+    const timer = setInterval(() => document.visibilityState === "visible" && void getJson<{ info: TokenInfo }>(infoUrl).then((r) => alive && r.state === "ok" && setInfo({ state: "ok", value: r.value.info })), 30_000);
     return () => {
       alive = false;
       clearInterval(timer);
     };
-  }, [mint, tries]);
+  }, [infoUrl, tries]);
 
   const back = (
     <button type="button" onClick={() => router.back()} className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -184,12 +194,16 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
     );
 
   const t = info.value;
-  // The Solana wallets the person watches: the one chosen, else the first that holds this token, else the first.
-  const solWallets = (data?.watches ?? []).filter((w) => w.chain === "solana");
-  const chosen = solWallets.find((w) => w.id === walletId) ?? solWallets.find((w) => w.view.some((p) => p.mint === mint)) ?? solWallets[0] ?? null;
-  const heldHere = (chosen?.view ?? []).filter((p) => p.mint === mint).map((p) => ({ ...p, unit: chosen!.unit }));
+  // The wallets the person watches on this token's chain: the one chosen, else the first that holds this token, else the first.
+  const same = (a: string) => (onSolana ? a === mint : a.toLowerCase() === mint.toLowerCase());
+  const solWallets = (data?.watches ?? []).filter((w) => w.chain === chain);
+  const chosen = solWallets.find((w) => w.id === walletId) ?? solWallets.find((w) => w.view.some((p) => same(p.mint))) ?? solWallets[0] ?? null;
+  const heldHere = (chosen?.view ?? []).filter((p) => same(p.mint)).map((p) => ({ ...p, unit: chosen!.unit }));
+  // On an EVM chain the wallet that trades is the one chosen there, else the person's first Privy EVM wallet: an EVM address is the same on every EVM chain.
+  const evmTrader = chosen?.wallet ?? evmWallets[0];
   const shareCard = heldHere[0] ? positionCard(heldHere[0], { symbol: t.symbol, name: t.name, logo: t.logo ?? brief?.logo }, { paper: false, hide: settings.hideBalances }) : null;
-  const trade = venues(mint, t.topPool?.address);
+  const trade = onSolana ? venues(mint, t.topPool?.address) : evmVenues(chain, mint);
+  const explorer = tokenUrl(c, mint);
   const links = [...t.links, ...(t.topPool?.url ? [{ label: "DexScreener", url: t.topPool.url }] : [])];
 
   return (
@@ -219,6 +233,14 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
               >
                 {shortMint(mint)} {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
               </button>
+              {/* The token's chain, as its mark: opens the token on that chain's explorer. */}
+              {explorer && (
+                <Hint text={`See it on ${new URL(explorer).hostname.replace(/^www\./, "")}`} oneLine>
+                  <a href={explorer} target="_blank" rel="noopener noreferrer" aria-label={`Open ${t.symbol} on ${c.label}'s explorer`} className="inline-flex items-center opacity-80 transition-opacity hover:opacity-100">
+                    <ChainIcon chain={chain} className="size-4" />
+                  </a>
+                </Hint>
+              )}
             </div>
           </div>
         </div>
@@ -228,9 +250,10 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
         </div>
       </div>
 
-      {!paper && swap && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
+      {!paper && swap && onSolana && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
+      {!paper && swap && !onSolana && <EvmTradeDialog key={`${swap}-${evmTrader ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: evmTrader }} chain={chain} startSide={swap} nativeUsd={nativeUsd(c.native.symbol)} />}
 
-      {t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} /> : <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} />}
+      {t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} network={c.dexScreener ?? "solana"} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Layers} label="Market cap" value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? `${fmtCompactUsd(t.fdv)} fully diluted` : undefined} />
@@ -287,21 +310,31 @@ export function TokenPanel({ mint, paper = false }: { mint: string; paper?: bool
           {/* Buying and selling are done from the wallet the person connects to sign, and approved there: nothing moves without their signature. */}
           <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
             {/* Practice instead: the paper trading screen, with the Buy dialog open for this token when the person has set that up. */}
-            <Link href={paperTokenHref(t.mint, "buy")} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-              <FlaskConical className="size-4 text-primary" aria-hidden /> Paper trade
-            </Link>
-            <button type="button" onClick={() => setSwap("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
-              Buy
-            </button>
-            <button type="button" onClick={() => setSwap("sell")} className="inline-flex h-9 items-center border border-destructive bg-destructive/10 px-5 text-sm font-bold text-destructive transition-colors hover:bg-destructive hover:text-white">
-              Sell
-            </button>
+            {onSolana ? (
+              <Link href={paperTokenHref(t.mint, "buy")} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+                <FlaskConical className="size-4 text-primary" aria-hidden /> Paper trade
+              </Link>
+            ) : (
+              <span className="mr-auto inline-flex items-center gap-2 text-xs text-muted-foreground"><ChainIcon chain={chain} className="size-4" /> {c.label}</span>
+            )}
+            {onSolana || c.kyber ? (
+              <>
+                <button type="button" onClick={() => setSwap("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
+                  Buy
+                </button>
+                <button type="button" onClick={() => setSwap("sell")} className="inline-flex h-9 items-center border border-destructive bg-destructive/10 px-5 text-sm font-bold text-destructive transition-colors hover:bg-destructive hover:text-white">
+                  Sell
+                </button>
+              </>
+            ) : (
+              <span className="text-xs text-muted-foreground">Trading isn&apos;t available on {c.label} yet.</span>
+            )}
           </div>
         </Section>
       )}
 
-      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", !paper && "lg:grid-cols-2")}>
-        {!paper && (
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", !paper && trade.length > 0 && "lg:grid-cols-2")}>
+        {!paper && trade.length > 0 && (
         <Section title="Trade on" icon={ArrowLeftRight} className="h-full min-w-0">
           <ScrollRow label="Where to trade" hoverScroll className="flex-1 p-4">
             {trade.map((v) => (

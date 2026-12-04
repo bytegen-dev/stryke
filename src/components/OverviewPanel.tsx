@@ -24,6 +24,9 @@ import { SignInGate } from "@/components/SignInGate";
 import { useMe } from "@/components/useMe";
 import { useWatchData, type WatchData } from "@/components/useWatchData";
 import { isDust } from "@/lib/watch/tradesView.ts";
+import { usePerpsWallet } from "@/lib/perps/wallet.ts";
+import { HyperliquidIcon } from "@/components/BrandIcons";
+import type { LiveAccountView } from "@/lib/perps/live.ts";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ago } from "@/lib/ago.ts";
 import type { Agent } from "@/lib/agent/profile.ts";
@@ -210,6 +213,48 @@ function AgentsAndAlerts({ agents, alerts, now }: { agents: Agent[] | null; aler
   );
 }
 
+/** What the Perps tile shows: the Hyperliquid account of the wallet perps are traded with. */
+type PerpsSummary = { value: number; open: number; unrealized: number } | "none" | "failed" | null;
+
+/**
+ * Live perps at a glance: the Hyperliquid account value of the EVM wallet perps are traded with (the one chosen on the Perps screen), its open positions and their
+ * unrealized result. Read once when the Overview opens. A login with no EVM wallet is pointed at the Perps screen.
+ */
+function PerpsTile() {
+  const { evmWallets, replayChecked } = useSigningWallet();
+  const [wallet] = usePerpsWallet(evmWallets);
+  const figure = useFigure();
+  const [summary, setSummary] = useState<PerpsSummary>(null);
+  useEffect(() => {
+    if (!replayChecked) return;
+    let alive = true;
+    if (!wallet) {
+      const id = setTimeout(() => alive && setSummary("none"), 0);
+      return () => {
+        alive = false;
+        clearTimeout(id);
+      };
+    }
+    void fetch(`/api/perps/live?wallet=${wallet}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { account?: LiveAccountView } | null) => {
+        if (!alive) return;
+        const a = j?.account;
+        setSummary(a ? { value: a.accountValue, open: a.positions.length, unrealized: a.totalPnl } : "failed");
+      })
+      .catch(() => alive && setSummary("failed"));
+    return () => {
+      alive = false;
+    };
+  }, [wallet, replayChecked]);
+
+  const s = typeof summary === "object" && summary !== null ? summary : null;
+  const signed = (n: number) => `${n > 0.005 ? "+" : ""}${figure(n, "USD").main}`;
+  const hint =
+    summary === "none" ? "Trade perps on Hyperliquid" : summary === "failed" ? "Hyperliquid couldn't be read" : !s ? undefined : s.open > 0 ? `${s.open} open · ${signed(s.unrealized)}` : "No open positions";
+  return <StatTile icon={HyperliquidIcon} label="Perps" href="/perps" loading={summary === null} value={s ? figure(s.value, "USD").main : DASHES} tone={s && s.open > 0 && Math.abs(s.unrealized) > 0.005 ? (s.unrealized > 0 ? "good" : "bad") : undefined} hint={hint} />;
+}
+
 /** The Overview, from data already in hand: the numbers that matter across every watched wallet, the open positions and the latest alerts. */
 export function OverviewView({ data, now, agents = null, onSync, trades = null }: { data: WatchData; now: number; /** The CoTraders the person has, once known. */ agents?: Agent[] | null; /** Runs a sync of the wallets and reads the result. Without it there is no sync button. */ onSync?: () => Promise<void>; /** Every wallet's trades and finished trades, for the chart, recent trades and the record: null while they are read. */ trades?: TradesFeed }) {
   const fmt = useMoney();
@@ -278,9 +323,9 @@ export function OverviewView({ data, now, agents = null, onSync, trades = null }
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? "No price yet" : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
-        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlAvailable ? pnlFigure.sub : null, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
-        <StatTile icon={Layers} label="Open positions" href="/trades" value={hasWallets ? positions.length : DASHES} hint={hasWallets ? undefined : ADD} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} />
+        <StatTile icon={Wallet} label="Spot" href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? "No price yet" : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
+        <PerpsTile />
+        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || pnl === 0 ? undefined : pnl > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlAvailable ? pnlFigure.sub : null, lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
         <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
       </dl>
 

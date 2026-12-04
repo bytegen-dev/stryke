@@ -1,6 +1,6 @@
 import type { AccountStore } from "../accounts/store.ts";
 import { checkChallenge, type Purpose } from "../auth/challenge.ts";
-import { verifyWalletSignature } from "../auth/verify.ts";
+import { verifyEvmSignature, verifyWalletSignature } from "../auth/verify.ts";
 
 /**
  * Proof that the person controls a wallet they want to watch: the wallet signs a message this server issued for watching (never one for signing in, and the other way
@@ -23,7 +23,11 @@ export async function proveWallet(input: { message?: unknown; signature?: unknow
   if (typeof input.message !== "string" || typeof input.signature !== "string") return { ok: false, status: 400, error: "Prove you control that wallet: send the message and the signature." };
   const checked = checkChallenge(input.message, { domain: deps.domain, secret: deps.secret, now: deps.now, purpose });
   if (!checked.ok) return { ok: false, status: 400, error: checked.reason === "expired" ? "That took too long. Try again." : "That message isn't valid. Try again." };
-  if (!verifyWalletSignature(checked.address, input.message, input.signature)) return { ok: false, status: 401, error: "That signature doesn't match the wallet." };
+  // An EVM wallet (0x…) proves itself for watching only; every other purpose is for Solana wallets.
+  const evm = checked.address.startsWith("0x");
+  if (evm && purpose !== "watch") return { ok: false, status: 400, error: "That message isn't valid. Try again." };
+  const good = evm ? await verifyEvmSignature(checked.address, input.message, input.signature) : verifyWalletSignature(checked.address, input.message, input.signature);
+  if (!good) return { ok: false, status: 401, error: "That signature doesn't match the wallet." };
   // Only now is the nonce used up, so a signature that did not pass cannot burn someone else's message.
   if (!(await deps.accounts.consumeNonce(checked.nonce, checked.expiresAt))) return { ok: false, status: 400, error: "That was already used. Try again." };
   return { ok: true, wallet: checked.address };

@@ -11,6 +11,9 @@ import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { paperSnapshots } from "@/lib/server/paperSnapshot.ts";
 import { runPaperPerps } from "@/lib/server/paperPerps.ts";
+import { readLive } from "@/lib/server/livePerps.ts";
+import { liveView } from "@/lib/perps/live.ts";
+import { tradingKeyId } from "@/lib/perps/agents.ts";
 import { isEvmAddress, ledgerKey } from "@/lib/perps/signed.ts";
 import { byName, getMarkets } from "@/lib/perps/markets.ts";
 import { getStores } from "@/lib/server/stores.ts";
@@ -67,6 +70,16 @@ export async function POST(request: Request) {
       // The paper perps of the EVM wallet the person trades them with on this device (each wallet has its own), or the account's single one without an EVM wallet.
       perps: once(async () => ({ account: (await runPaperPerps(ledgerKey(account.id, isEvmAddress(body?.perpsWallet) ? body.perpsWallet : null))).view, markets: await perpMarkets() })),
       perpMarkets,
+      // Live perps on Hyperliquid for that same wallet (real money), and whether trading is turned on for it here. None without an EVM wallet.
+      ...(isEvmAddress(body?.perpsWallet)
+        ? {
+            livePerps: once(async () => {
+              const wallet = body.perpsWallet as string;
+              const [markets, state, key] = await Promise.all([perpMarkets(), readLive(wallet), getStores().tradingKeys.get(tradingKeyId(account.id, wallet))]);
+              return { account: liveView(state.summary, state.orders, state.fills, markets), ready: key?.approved === true, markets };
+            }),
+          }
+        : {}),
     }, body?.shareName === true ? who.displayName : "");
     // The exchange is kept, so the conversation is still there after a reload. (A failed one is not: nothing was answered.)
     const said = lastUserTurn(body?.messages);
