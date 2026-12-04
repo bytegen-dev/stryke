@@ -228,6 +228,25 @@ const n = (v: unknown): number => {
   return Number.isFinite(x) ? x : 0;
 };
 
+/** Perps P&L over the last day, week and month, in dollars. */
+export type PerpPnl = { "24h": number; "7d": number; "30d": number };
+
+/**
+ * `portfolio` as perps P&L over each window: how far the perps P&L line moved from its first point to its last (realized and unrealized, after fees), from Hyperliquid's own
+ * `perpDay`, `perpWeek` and `perpMonth` histories. A window that isn't there, or isn't shaped as expected, counts as 0.
+ */
+export function parsePerpPnl(json: unknown): PerpPnl {
+  const windows = new Map(Array.isArray(json) ? json.filter((e): e is [string, unknown] => Array.isArray(e) && typeof e[0] === "string") : []);
+  const moved = (name: string): number => {
+    const history = (windows.get(name) as { pnlHistory?: unknown } | undefined)?.pnlHistory;
+    if (!Array.isArray(history) || history.length < 2) return 0;
+    const at = (point: unknown) => Number(Array.isArray(point) ? point[1] : NaN);
+    const d = at(history[history.length - 1]) - at(history[0]);
+    return Number.isFinite(d) ? d : 0;
+  };
+  return { "24h": moved("perpDay"), "7d": moved("perpWeek"), "30d": moved("perpMonth") };
+}
+
 /** `clearinghouseState` as a summary. Anything not shaped as expected reads as an empty account. */
 export function parseClearinghouse(json: unknown): LiveSummary {
   const j = (json ?? {}) as { marginSummary?: Record<string, unknown>; withdrawable?: unknown; assetPositions?: unknown };

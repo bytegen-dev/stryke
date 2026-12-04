@@ -1,7 +1,7 @@
 "use client";
 
 import { UserAvatar } from "@/components/UserAvatar";
-import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical } from "lucide-react";
+import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical, Percent } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -55,6 +55,7 @@ const SOON: { label: string; Icon: (props: { className?: string }) => React.Reac
   { label: "Telegram", Icon: Send },
   { label: "Auto mode", Icon: Bot },
   { label: "Rooms", Icon: DoorOpen },
+  { label: "Prediction markets", Icon: Percent },
 ];
 
 /** Sidebar widths (px). Below COLLAPSE_AT the sidebar switches to its icon-only micro form, so the labels are never crammed. */
@@ -350,8 +351,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         <Search className="ico ico-search size-4 shrink-0" aria-hidden /> <span className="truncate">Search…</span>
         {modifier && (
           <span className="ml-auto flex items-center gap-1" aria-hidden>
-            <Kbd>{modifier}</Kbd>
-            <Kbd>K</Kbd>
+            <Kbd>/</Kbd>
           </span>
         )}
       </button>
@@ -561,7 +561,8 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
     collapseRef.current = collapseSidebar;
   }, [collapseSidebar]);
 
-  // Cmd+K (Ctrl+K) opens the search window from anywhere, and closes it if it is open. "replay:welcome" shows the intro (Search can ask for it).
+  // "/" opens the search window, except while typing in a field or with another window open (so a "/" typed anywhere else stays a "/"). Cmd+K (Ctrl+K) opens it from
+  // anywhere too, and closes it if it is open. "replay:welcome" shows the intro (Search can ask for it).
   useEffect(() => {
     if (!signedIn) return;
     const onKey = (e: KeyboardEvent) => {
@@ -569,7 +570,15 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
         e.preventDefault();
         setSearchQuery("");
         setSearchOpen((o) => !o);
+        return;
       }
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.defaultPrevented) return;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (el && (el.isContentEditable || el.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='textbox']"))) return;
+      if (document.querySelector("[role='dialog'], [role='alertdialog']")) return;
+      e.preventDefault();
+      setSearchQuery("");
+      setSearchOpen(true);
     };
     window.addEventListener("keydown", onKey);
     // "replay:search" opens it too, with an optional starting search: this is what /search and /search?q=... do.
