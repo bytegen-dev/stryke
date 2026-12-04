@@ -15,6 +15,7 @@ import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDialog";
 import { TrendingTile } from "@/components/paper/TrendingTile";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
+import { PaperUsdSection } from "@/components/paper/PaperUsdSection";
 import { PositionRows } from "@/components/PositionRows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFigure, useNativeUsd, useSettings } from "@/components/SettingsProvider";
@@ -418,6 +419,8 @@ export function PaperPanel() {
           </button>
         )}
       </div>
+
+      <PaperUsdSection now={now} />
 
       {solDialog}
       <PnlCardDialog card={card} onClose={() => setCard(null)} />

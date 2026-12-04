@@ -32,12 +32,14 @@ pub struct Lot {
     pub decimals: u8,
 }
 
-/// One person's paper trading account, at the `paper` + trader seeds. The balance is a number in this account, not real SOL.
+/// One person's paper trading account, at the `paper` + trader seeds (paper SOL) or the `paper-usd` + trader seeds (pUSD). The balance is a number in this account,
+/// not real money. In a pUSD account the `_lamports` fields hold pUSD with nine decimals, and a lot's `mint` is the token's key on its own chain (see the app's
+/// `src/lib/paper/book.ts`): the program never reads anything at that key.
 #[account]
 #[derive(InitSpace)]
 pub struct PaperAccount {
     pub trader: Pubkey,
-    /// Paper SOL not in a position, in lamports.
+    /// Paper SOL (or pUSD) not in a position, with nine decimals.
     pub balance_lamports: u64,
     /// Trades made. A signed price names the number it is for, so it works once.
     pub trade_count: u64,

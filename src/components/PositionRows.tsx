@@ -4,6 +4,7 @@ import Link from "next/link";
 import { GainPill, Pill } from "@/components/kit/kit";
 import { TokenLogo } from "@/components/TokenLogo";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
+import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { ago } from "@/lib/ago.ts";
 import { useMoney } from "@/components/SettingsProvider";
 import type { Unit } from "@/lib/cotrader/rules.ts";
@@ -17,7 +18,10 @@ export function PositionRows<P extends PositionView & { unit: Unit }>({
   now,
   hrefFor = (mint) => `/token/${mint}`,
   actions,
+  briefs: given,
 }: {
+  /** The tokens' names and pictures when they were read elsewhere (tokens on other chains than Solana, which are not read here). */
+  briefs?: Record<string, TokenBrief>;
   positions: P[];
   now: number;
   /** Where a row's name goes: the token's page, or its paper trading page. */
@@ -26,7 +30,8 @@ export function PositionRows<P extends PositionView & { unit: Unit }>({
   actions?: (p: P) => React.ReactNode;
 }) {
   const fmt = useMoney();
-  const briefs = useTokenBriefs(positions.map((p) => p.mint));
+  const own = useTokenBriefs(positions.map((p) => p.mint));
+  const briefs = given ? { ...own, ...given } : own;
   return (
     <ul>
       {positions.map((p) => {

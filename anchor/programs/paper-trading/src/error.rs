@@ -24,7 +24,7 @@ pub enum PaperError {
     InvalidQuote,
     #[msg("The amount is too small to trade")]
     InvalidAmount,
-    #[msg("Not enough paper SOL for this buy")]
+    #[msg("Not enough paper balance for this buy")]
     InsufficientBalance,
     #[msg("Not enough of this token to sell")]
     InsufficientTokens,

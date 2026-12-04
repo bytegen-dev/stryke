@@ -10,6 +10,13 @@ export function priceInLamports(tokenUsd: number | null | undefined, solUsd: num
   return Number.isSafeInteger(lamports) && lamports >= 1 ? BigInt(lamports) : null;
 }
 
+/** pUSD for one whole token, with nine decimals, from its dollar price. Null when it is missing, not a usable number, or worth less than the smallest unit. */
+export function priceInUsdUnits(tokenUsd: number | null | undefined): bigint | null {
+  if (!tokenUsd || !Number.isFinite(tokenUsd) || tokenUsd <= 0) return null;
+  const units = Math.round(tokenUsd * LAMPORTS_PER_SOL);
+  return Number.isSafeInteger(units) && units >= 1 ? BigInt(units) : null;
+}
+
 /** A token's decimals, from its mint account's data (base64): the byte at position 44 of both token programs. Null when it does not look like a mint. */
 export function decimalsFromMintAccount(base64: string | null | undefined): number | null {
   if (!base64) return null;

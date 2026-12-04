@@ -266,6 +266,93 @@
       ]
     },
     {
+      "name": "user_buy_token_usd",
+      "docs": [
+        "Buys `token_amount` from the pUSD account at the signed price (signed under the pUSD tag)."
+      ],
+      "discriminator": [
+        148,
+        156,
+        228,
+        46,
+        22,
+        95,
+        25,
+        63
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "signer": true,
+          "relations": [
+            "paper_account"
+          ]
+        },
+        {
+          "name": "paper_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  112,
+                  101,
+                  114,
+                  45,
+                  117,
+                  115,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "token_amount",
+          "type": "u64"
+        },
+        {
+          "name": "quote",
+          "type": {
+            "defined": {
+              "name": "Quote"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "user_claim_test_sol",
       "docs": [
         "Gives the wallet its test SOL from the vault, once. The server's approval (an ed25519 instruction naming the wallet and `expires_at`) comes right before this one."
@@ -422,6 +509,60 @@
       "args": []
     },
     {
+      "name": "user_init_usd_account",
+      "discriminator": [
+        195,
+        74,
+        89,
+        217,
+        95,
+        131,
+        220,
+        131
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "paper_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  112,
+                  101,
+                  114,
+                  45,
+                  117,
+                  115,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [],
+      "docs": [
+        "Opens the wallet's pUSD account (10,000 pUSD), for tokens priced in dollars on other chains."
+      ]
+    },
+    {
       "name": "user_reset_account",
       "discriminator": [
         84,
@@ -454,6 +595,55 @@
                   112,
                   101,
                   114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "user_reset_usd_account",
+      "discriminator": [
+        204,
+        86,
+        240,
+        90,
+        130,
+        163,
+        80,
+        1
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "signer": true,
+          "relations": [
+            "paper_account"
+          ]
+        },
+        {
+          "name": "paper_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  112,
+                  101,
+                  114,
+                  45,
+                  117,
+                  115,
+                  100
                 ]
               },
               {
@@ -502,6 +692,93 @@
                   112,
                   101,
                   114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "token_amount",
+          "type": "u64"
+        },
+        {
+          "name": "quote",
+          "type": {
+            "defined": {
+              "name": "Quote"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "user_sell_token_usd",
+      "docs": [
+        "Sells `token_amount` from the pUSD account, oldest lots first."
+      ],
+      "discriminator": [
+        177,
+        231,
+        188,
+        53,
+        245,
+        251,
+        213,
+        8
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "signer": true,
+          "relations": [
+            "paper_account"
+          ]
+        },
+        {
+          "name": "paper_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  112,
+                  101,
+                  114,
+                  45,
+                  117,
+                  115,
+                  100
                 ]
               },
               {
@@ -665,7 +942,7 @@
     {
       "code": 6011,
       "name": "InsufficientBalance",
-      "msg": "Not enough paper SOL for this buy"
+      "msg": "Not enough paper balance for this buy"
     },
     {
       "code": 6012,
@@ -1047,12 +1324,29 @@
       "value": "[112, 97, 112, 101, 114]"
     },
     {
+      "name": "PAPER_USD_ACCOUNT_SEED",
+      "docs": [
+        "The seed of a wallet's paper dollar (pUSD) account, beside its paper SOL one. Tokens on any chain the server prices in dollars (Ethereum, Base, BNB Chain, Arbitrum)",
+        "are traded from it."
+      ],
+      "type": "bytes",
+      "value": "[112,  97,  112,  101,  114,  45,  117,  115,  100]"
+    },
+    {
       "name": "STARTING_BALANCE_LAMPORTS",
       "docs": [
         "What a new (or reset) paper account starts with: 100 paper SOL, in lamports. This is only a number kept in the account. No real SOL moves."
       ],
       "type": "u64",
       "value": "100000000000"
+    },
+    {
+      "name": "STARTING_BALANCE_USD",
+      "docs": [
+        "What a new (or reset) pUSD account starts with: 10,000 pUSD, with nine decimals (the same scale as lamports). Only a number kept in the account."
+      ],
+      "type": "u64",
+      "value": "10000000000000"
     },
     {
       "name": "VAULT_SEED",

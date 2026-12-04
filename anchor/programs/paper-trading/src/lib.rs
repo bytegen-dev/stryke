@@ -1,4 +1,4 @@
-//! Replay paper trading: a practice account per wallet, on devnet only. Balances and positions are numbers kept in program accounts, so no real money moves.
+//! Replay paper trading: practice accounts per wallet (paper SOL, and pUSD for tokens on other chains), on devnet only. Balances and positions are numbers kept in program accounts, so no real money moves.
 //! Prices come from outside the chain (devnet has no real markets), signed by the app's server and checked here.
 
 pub mod constants;
@@ -53,5 +53,24 @@ pub mod paper_trading {
 
     pub fn user_reset_account(ctx: Context<UserResetAccount>) -> Result<()> {
         instructions::user_reset_account::handle_user_reset_account(ctx)
+    }
+
+    /// Opens the wallet's pUSD account (10,000 pUSD), for tokens priced in dollars on other chains.
+    pub fn user_init_usd_account(ctx: Context<UserInitUsdAccount>) -> Result<()> {
+        instructions::user_usd_account::handle_user_init_usd_account(ctx)
+    }
+
+    /// Buys `token_amount` from the pUSD account at the signed price (signed under the pUSD tag).
+    pub fn user_buy_token_usd(ctx: Context<UserTradeUsd>, token_amount: u64, quote: quote::Quote) -> Result<()> {
+        instructions::user_trade::handle_user_buy_token_usd(ctx, token_amount, quote)
+    }
+
+    /// Sells `token_amount` from the pUSD account, oldest lots first.
+    pub fn user_sell_token_usd(ctx: Context<UserTradeUsd>, token_amount: u64, quote: quote::Quote) -> Result<()> {
+        instructions::user_trade::handle_user_sell_token_usd(ctx, token_amount, quote)
+    }
+
+    pub fn user_reset_usd_account(ctx: Context<UserResetUsdAccount>) -> Result<()> {
+        instructions::user_usd_account::handle_user_reset_usd_account(ctx)
     }
 }
