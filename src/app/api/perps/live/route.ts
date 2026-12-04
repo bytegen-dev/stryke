@@ -6,7 +6,7 @@ import { liveView } from "@/lib/perps/live.ts";
 import { isEvmAddress, parseAction } from "@/lib/perps/signed.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { accountFor } from "@/lib/server/auth.ts";
-import { exchangeWith, keyStillApproved, readLive, runLiveAction, tradingKeyFor } from "@/lib/server/livePerps.ts";
+import { exchangeWith, keyStillApproved, readLive, readPerpPnl, runLiveAction, tradingKeyFor } from "@/lib/server/livePerps.ts";
 import { getStores } from "@/lib/server/stores.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -15,6 +15,7 @@ const NO_STORE = { "cache-control": "no-store" };
  * Live perps on Hyperliquid, for one of the signed-in person's EVM wallets (`wallet`). Real money: positions are opened and closed on Hyperliquid itself.
  *
  *   GET ?wallet=0x...                       ->   { account: LiveAccountView, ready, available }
+ *   GET ?wallet=0x...&pnl=1                 ->   the same, with `pnl`: perps P&L over 24h, 7d and 30d (null if Hyperliquid didn't give it)
  *   POST { wallet, action: "open", ... }    ->   { account, note? }   the same actions as paper perps (see /api/perps/paper), except reset
  *
  * `ready` is whether the wallet has approved a trading key here (POST /api/perps/live/key) that Hyperliquid still has: orders need one. `available` is false when this server
@@ -40,13 +41,19 @@ async function ready(accountId: string, wallet: string): Promise<boolean> {
 export async function GET(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Sign in first." }, { status: 401, headers: NO_STORE });
-  const wallet = new URL(request.url).searchParams.get("wallet");
+  const params = new URL(request.url).searchParams;
+  const wallet = params.get("wallet");
   if (!isEvmAddress(wallet)) return NextResponse.json({ error: "Choose an EVM wallet." }, { status: 400, headers: NO_STORE });
   const limit = await hitRateLimit(`live-perps-read:${account.id}`, 120, 60);
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: NO_STORE });
   try {
-    const [markets, state, isReady] = await Promise.all([getMarkets().then(byName), readLive(wallet), ready(account.id, wallet)]);
-    return NextResponse.json({ account: liveView(state.summary, state.orders, state.fills, markets), ready: isReady, available: secretFromEnv() !== null }, { headers: NO_STORE });
+    const [markets, state, isReady, pnl] = await Promise.all([
+      getMarkets().then(byName),
+      readLive(wallet),
+      ready(account.id, wallet),
+      params.get("pnl") === "1" ? readPerpPnl(wallet).catch(() => null) : Promise.resolve(undefined),
+    ]);
+    return NextResponse.json({ account: liveView(state.summary, state.orders, state.fills, markets), ready: isReady, available: secretFromEnv() !== null, ...(pnl !== undefined && { pnl }) }, { headers: NO_STORE });
   } catch {
     return NextResponse.json({ error: "Hyperliquid can't be reached right now. Try again in a moment." }, { status: 502, headers: NO_STORE });
   }
