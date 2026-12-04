@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { ArrowLeftRight, BellRing, MessagesSquare, Radar, Search, Wallet } from "lucide-react";
+import { ArrowLeftRight, BellRing, Crosshair, LineChart, MessagesSquare, Radar, Search, Wallet } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FitText } from "@/components/kit/FitText";
@@ -106,12 +106,14 @@ const EMPTY_MOTION = new Map<IconComponent, string>([
   [Radar, "empty-pulse"],
   [Search, "empty-wiggle"],
   [MessagesSquare, "empty-bob"],
+  [LineChart, "empty-draw"],
+  [Crosshair, "empty-aim"],
 ]);
 
 /** What a part shows when there is nothing in it yet: what it is for and what to do. */
 export function EmptyState({ icon: Icon, title, children, action }: { icon: IconComponent; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
       <div className="grid size-12 place-items-center border border-border bg-background/60 text-primary">
         <Icon className={cn("size-6", EMPTY_MOTION.get(Icon))} strokeWidth={1.5} aria-hidden />
       </div>

@@ -15,7 +15,7 @@ const WHY: Record<Exclude<ClaimState, "available">, { status: number; error: str
   claimed: { status: 409, error: "This wallet has already had its test SOL." },
   empty: { status: 503, error: "The test SOL is all given out for now. Use the public faucet instead." },
   limit: { status: 503, error: "Today's test SOL is all given out. Try again tomorrow, or use the public faucet." },
-  other: { status: 403, error: "Replay gives test SOL to the wallet you signed in with. Use the public faucet for this one." },
+  other: { status: 403, error: "Stryke gives test SOL to the wallet you signed in with. Use the public faucet for this one." },
   off: { status: 503, error: "Test SOL isn't available right now. Use the public faucet instead." },
 };
 

@@ -45,7 +45,7 @@ const HIDDEN_KEY = "replay:paper-hidden";
 export function PaperPanel() {
   const p = usePaperAccount();
   const me = useMe();
-  // Signed in with email or Google, so there should be a Replay wallet; when there is none, the person is offered the sign-in that brings it back.
+  // Signed in with email or Google, so there should be a Stryke wallet; when there is none, the person is offered the sign-in that brings it back.
   const viaPrivy = privyEnabled() && Boolean(me?.account.login);
   const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, account, fee, needed, lowFee, reading, refresh } = p;
   const figure = useFigure();
@@ -148,23 +148,23 @@ export function PaperPanel() {
     [signer, refresh],
   );
 
-  // Not "connect a wallet" until it is known that there is none to use: on a reload the Replay wallet is found a moment after the page.
+  // Not "connect a wallet" until it is known that there is none to use: on a reload the Stryke wallet is found a moment after the page.
   if (!signer && !replayChecked) return <PaperSkeleton />;
   if (!signer || choosing) {
     return (
       <Section title="Paper account" icon={FlaskConical}>
         <EmptyState
           icon={Wallet}
-          title={signer ? "Choose a wallet" : viaPrivy ? "Use your Replay wallet to practice" : "Connect a wallet to practice"}
+          title={signer ? "Choose a wallet" : viaPrivy ? "Use your Stryke wallet to practice" : "Connect a wallet to practice"}
           action={
             <div className="flex w-full flex-col items-center gap-3">
               {!signer && viaPrivy && <ReplayWalletPrompt />}
               <ConnectSigner onConnected={() => setChoosing(false)} quietWhenEmpty={!signer && viaPrivy} />
-              {signer && <button type="button" onClick={() => setChoosing(false)} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Keep using {isReplayWallet ? "your Replay wallet" : "this wallet"}</button>}
+              {signer && <button type="button" onClick={() => setChoosing(false)} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Keep using {isReplayWallet ? "your Stryke wallet" : "this wallet"}</button>}
             </div>
           }
         >
-          {!signer && viaPrivy ? `You signed in with email or Google, but this browser has lost the login that unlocks your Replay wallet. Sign in again to use it. Your paper account starts with ${START_SOL} paper SOL, and every trade is approved in that wallet.` : `Your paper account belongs to the wallet you connect. It starts with ${START_SOL} paper SOL, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.`}
+          {!signer && viaPrivy ? `You signed in with email or Google, but this browser has lost the login that unlocks your Stryke wallet. Sign in again to use it. Your paper account starts with ${START_SOL} paper SOL, and every trade is approved in that wallet.` : `Your paper account belongs to the wallet you connect. It starts with ${START_SOL} paper SOL, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.`}
         </EmptyState>
       </Section>
     );
@@ -183,12 +183,12 @@ export function PaperPanel() {
   // Which wallet is signing, and how to change it.
   const walletLine = (
     <>
-      {isReplayWallet ? "Your Replay wallet" : "Your connected wallet"} ·{" "}
+      {isReplayWallet ? "Your Stryke wallet" : "Your connected wallet"} ·{" "}
       <button type="button" onClick={() => setChoosing(true)} className="underline underline-offset-4 hover:text-foreground">Use another wallet</button>
       {!isReplayWallet && hasReplayWallet && (
         <>
           {" "}·{" "}
-          <button type="button" onClick={disconnect} className="underline underline-offset-4 hover:text-foreground">Use your Replay wallet</button>
+          <button type="button" onClick={disconnect} className="underline underline-offset-4 hover:text-foreground">Use your Stryke wallet</button>
         </>
       )}
     </>

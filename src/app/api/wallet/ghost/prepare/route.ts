@@ -11,13 +11,13 @@ import { proveWallet } from "@/lib/watch/proof.ts";
 const NO_STORE = { "cache-control": "no-store" };
 
 /**
- * Builds a token transfer whose network fee is covered, for the wallet to sign. Only for the Replay wallet (the wallet of an email or Google login), and only after that wallet has
+ * Builds a token transfer whose network fee is covered, for the wallet to sign. Only for the Stryke wallet (the wallet of an email or Google login), and only after that wallet has
  * signed a message asking for it: `POST /api/auth/challenge` with purpose "sponsor" gives the message.
  *
  *   POST { "message", "signature", "to", "mint", "amount" }   the amount in the token's smallest units, as digits
  *
  * Returns `{ "transaction": "<base64, unsigned>", "ticket" }`; sending it needs the ticket. 401 not signed in or a signature that does not match, 400 a bad request or one that cannot
- * be covered, 403 not the Replay wallet, 429 too many just now, 503 not available.
+ * be covered, 403 not the Stryke wallet, 429 too many just now, 503 not available.
  */
 export async function POST(request: Request) {
   const account = await accountFor(request);
@@ -33,10 +33,10 @@ export async function POST(request: Request) {
   const now = Math.floor(Date.now() / 1000);
   const proof = await proveWallet(b, { accounts, secret, domain: siteDomain(request), now }, "sponsor");
   if (!proof.ok) return NextResponse.json({ error: proof.error }, { status: proof.status, headers: NO_STORE });
-  // The covered fee is for the Replay wallet: the signed-in account's own wallet, where the account signed in with a login and not with a wallet extension.
+  // The covered fee is for the Stryke wallet: the signed-in account's own wallet, where the account signed in with a login and not with a wallet extension.
   const login = await accounts.loginOf(account.id);
   if (proof.wallet !== account.wallet || !login || login === "wallet") {
-    return NextResponse.json({ error: "Only the Replay wallet can have its fee covered." }, { status: 403, headers: NO_STORE });
+    return NextResponse.json({ error: "Only the Stryke wallet can have its fee covered." }, { status: 403, headers: NO_STORE });
   }
   const limit = await hitRateLimit(`ghost-prepare:${account.id}`, 10, 3600);
   if (!limit.ok) return NextResponse.json({ error: "Too many covered transfers just now. Try again in a little while." }, { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.resetSeconds) } });

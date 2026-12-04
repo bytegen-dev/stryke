@@ -11,7 +11,7 @@ export const WELCOME_CLOSED_EVENT = "replay:welcome-closed";
 
 const STEPS: IntroStep[] = [
   {
-    title: "Replay CoTrader™",
+    title: "Stryke CoTrader™",
     text: "Your CoTrader watches your wallet with you and tells you when your own rules say to act.",
   },
   {
@@ -44,7 +44,7 @@ export function WelcomeDialog({ open, onClose, onAutoOpen }: { open: boolean; on
         window.dispatchEvent(new Event(WELCOME_CLOSED_EVENT));
       }}
       steps={STEPS}
-      label="Welcome to Replay CoTrader"
+      label="Welcome to Stryke CoTrader"
       finish="Get started"
       storageKey={WELCOME_KEY}
     />

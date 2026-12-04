@@ -6,7 +6,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  let data = { title: "Replay CoTrader", body: "", url: "/wallets", tag: undefined };
+  let data = { title: "Stryke CoTrader", body: "", url: "/wallets", tag: undefined };
   try {
     data = { ...data, ...event.data.json() };
   } catch {

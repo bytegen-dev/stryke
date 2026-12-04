@@ -443,7 +443,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
                         <Eye className="size-3.5 sm:size-4" aria-hidden />
                       </span>
                     </TooltipTrigger>
-                    <TooltipContent side="top">Watching this wallet. Replay only reads it and can&apos;t make transactions from it.</TooltipContent>
+                    <TooltipContent side="top">Watching this wallet. Stryke only reads it and can&apos;t make transactions from it.</TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               )}
@@ -479,7 +479,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
               {portfolio === null ? "Not read" : fmt(portfolio, watch.unit)}
             </span>
           )}
-          {/* Only for a wallet the person can use (their Replay wallet, or the one they connected): a watched wallet is someone else's to receive in. */}
+          {/* Only for a wallet the person can use (their Stryke wallet, or the one they connected): a watched wallet is someone else's to receive in. */}
           {connected && (
             <button type="button" onClick={() => setDepositing(true)} className="hidden h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 sm:inline-flex">
               <QrCode className="size-4 text-primary" aria-hidden /> Deposit

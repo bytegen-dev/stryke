@@ -1,4 +1,5 @@
 import { fmtChange } from "./tokens/format.ts";
+import { brandSvg, MARK, WORDMARK } from "./brand.ts";
 
 /** What a shareable profit-and-loss card says: one token, what was put in, what it is worth (or was sold for), and the gain. */
 export interface PnlCardData {
@@ -202,7 +203,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
   } catch {
     /* the fallback font is used */
   }
-  const [logo, mark, face] = await Promise.all([loadLogo(tokenImageSrc(d.logo)), loadLogo("/replay-mark.svg"), loadLogo(o.who?.picture ?? null)]);
+  const [logo, mark, wordmark, face] = await Promise.all([loadLogo(tokenImageSrc(d.logo)), loadLogo(brandSvg(MARK, "#39d6a3")), loadLogo(brandSvg(WORDMARK, INK.text)), loadLogo(o.who?.picture ?? null)]);
   const paint = (bg?: CardBackground | null, t = 0) => {
     const up = d.pct >= 0;
     const gain = o.gain && /^#[0-9a-f]{6}$/i.test(o.gain) ? o.gain : INK.gain;
@@ -315,9 +316,13 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     // Top left: the wordmark; top right: what kind of trade it was.
     ctx.textBaseline = "alphabetic";
     if (mark) ctx.drawImage(mark, pad - 4, 66, 48, 48);
-    ctx.fillStyle = INK.text;
-    ctx.font = `700 34px ${heading}`;
-    ctx.fillText("Replay", pad + (mark ? 54 : 0), 104);
+    const nameX = pad + (mark ? 52 : 0);
+    if (wordmark) ctx.drawImage(wordmark, nameX, 74, (34 * 1142) / 379, 34);
+    else {
+      ctx.fillStyle = INK.text;
+      ctx.font = `700 34px ${heading}`;
+      ctx.fillText("Stryke", nameX, 104);
+    }
     ctx.fillStyle = INK.muted;
     ctx.font = `400 24px ${body}`;
     if (d.paper && !o.hidePaper) {
