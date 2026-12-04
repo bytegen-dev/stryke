@@ -1,4 +1,3 @@
-import type { LucideIcon } from "lucide-react";
 import { ArrowLeftRight, BellRing, Crosshair, LineChart, MessagesSquare, Radar, Search, Wallet } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -30,7 +29,7 @@ export function GainPill({ pct }: { pct: number | null }) {
 }
 
 /** One number that matters, with what it is. */
-export function StatTile({ icon: Icon, label, value, tone, hint, action, corner, href, loading }: { icon: LucideIcon; label: string; value: ReactNode; tone?: "good" | "bad"; hint?: string; /** The value is being read or refreshed: the figure (or the dash standing in for it) shimmers until it is done. */ loading?: boolean; /** A control in the corner of the tile, such as a range switch. */ action?: ReactNode; /** A control in the bottom right corner, such as a sync button. */ corner?: ReactNode; /** Makes the whole tile a link to the screen the number belongs to. A control in `action` or `corner` stays pressable on its own. */ href?: string }) {
+export function StatTile({ icon: Icon, label, value, tone, hint, action, corner, href, loading }: { icon: IconComponent; label: string; value: ReactNode; tone?: "good" | "bad"; hint?: string; /** The value is being read or refreshed: the figure (or the dash standing in for it) shimmers until it is done. */ loading?: boolean; /** A control in the corner of the tile, such as a range switch. */ action?: ReactNode; /** A control in the bottom right corner, such as a sync button. */ corner?: ReactNode; /** Makes the whole tile a link to the screen the number belongs to. A control in `action` or `corner` stays pressable on its own. */ href?: string }) {
   return (
     <div className="tex-hover relative flex h-full flex-col gap-2 border border-border bg-secondary p-4 transition-colors duration-300 hover:border-primary/50">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -48,7 +47,7 @@ export function StatTile({ icon: Icon, label, value, tone, hint, action, corner,
 
 /** One half of a SplitStatTile: a number, what it is, and where it goes. */
 interface Half {
-  icon: LucideIcon;
+  icon: IconComponent;
   label: string;
   value: ReactNode;
   href: string;
@@ -84,7 +83,7 @@ export function SplitStatTile({ top, bottom }: { top: Half; bottom: Half }) {
 }
 
 /** A box with a titled header, for a group of related things. */
-export function Section({ icon: Icon, title, action, children, className, id }: { icon?: LucideIcon; title: string; action?: ReactNode; children: ReactNode; className?: string; /** An anchor, so a link can scroll to this box and light it. */ id?: string }) {
+export function Section({ icon: Icon, title, action, children, className, id }: { icon?: IconComponent; title: string; action?: ReactNode; children: ReactNode; className?: string; /** An anchor, so a link can scroll to this box and light it. */ id?: string }) {
   return (
     <section id={id} aria-label={title} className={cn("flex flex-col border border-border bg-secondary", className)}>
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">

@@ -1,9 +1,11 @@
 "use client";
 
-import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Landmark, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { cn } from "@/lib/utils";
+import type { IconComponent } from "@/components/kit/kit";
+import { HyperliquidIcon } from "@/components/BrandIcons";
 
 /**
  * The pictures of the first-run intro: each one builds itself a piece at a time, so the person watches how the CoTrader works rather than reading a list.
@@ -23,7 +25,7 @@ function usePhase(delays: number[]): number {
 
 const reveal = (visible: boolean) => cn("transition-all duration-500 ease-out", visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0");
 
-function Node({ icon: Icon, label, visible, highlighted = false }: { icon: LucideIcon; label: string; visible: boolean; highlighted?: boolean }) {
+function Node({ icon: Icon, label, visible, highlighted = false }: { icon: IconComponent; label: string; visible: boolean; highlighted?: boolean }) {
   return (
     <div className={cn("flex w-full max-w-[260px] items-center gap-3 border bg-card px-3 py-2.5", reveal(visible), highlighted ? "border-primary/50 bg-primary/10" : "border-border")}>
       <div className={cn("grid size-9 shrink-0 place-items-center border", highlighted ? "border-primary/40 text-primary" : "border-border text-muted-foreground")}>
@@ -191,7 +193,7 @@ export function PerpsDepositVisual() {
       <Connector visible={p >= 2} />
       <Node icon={ArrowDownToLine} label="Hyperliquid's bridge" visible={p >= 2} />
       <Connector visible={p >= 3} />
-      <Node icon={Landmark} label="Your Hyperliquid account" visible={p >= 3} highlighted />
+      <Node icon={HyperliquidIcon} label="Your Hyperliquid account" visible={p >= 3} highlighted />
     </Stage>
   );
 }
@@ -231,7 +233,7 @@ export function PerpsCoTraderVisual() {
   );
 }
 
-export function Welcome({ title, text, icon: Icon }: { title: string; text: string; icon?: LucideIcon }) {
+export function Welcome({ title, text, icon: Icon }: { title: string; text: string; icon?: IconComponent }) {
   const p = usePhase([480, 780]);
   return (
     <>
