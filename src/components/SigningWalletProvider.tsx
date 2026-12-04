@@ -7,31 +7,31 @@ import type { WalletOption, WalletSigner } from "@/lib/wallet/standard.ts";
 interface Ctx {
   /** The wallet connected by choice from this browser, which real trades and transfers sign with. */
   signer: WalletSigner | null;
-  /** The wallet real trades and transfers sign with: one connected by choice, otherwise the signed-in person's own Replay wallet (Privy's), which signs and sends on the main network too. */
+  /** The wallet real trades and transfers sign with: one connected by choice, otherwise the signed-in person's own Stryke wallet (Privy's), which signs and sends on the main network too. */
   liveSigner: WalletSigner | null;
-  /** The wallet paper trading signs with: one connected by choice, otherwise the signed-in person's own Replay wallet (Privy's), if they signed in that way. It signs on the test network only, so it is not offered to real trades. */
+  /** The wallet paper trading signs with: one connected by choice, otherwise the signed-in person's own Stryke wallet (Privy's), if they signed in that way. It signs on the test network only, so it is not offered to real trades. */
   paperSigner: WalletSigner | null;
-  /** Whether the signer is the person's Replay wallet. */
+  /** Whether the signer is the person's Stryke wallet. */
   isReplayWallet: boolean;
-  /** Whether the person has a Replay wallet to sign with, as they signed in with email or Google. */
+  /** Whether the person has a Stryke wallet to sign with, as they signed in with email or Google. */
   hasReplayWallet: boolean;
   /** Connect a wallet option for signing and store the signer. */
   connect: (option: WalletOption) => Promise<void>;
-  /** The signer for one wallet: the connected one if that is the wallet, otherwise the Replay wallet if that is, otherwise null. Both can be in use at once, so a wallet is signed with by its own address, not by whichever was chosen last. */
+  /** The signer for one wallet: the connected one if that is the wallet, otherwise the Stryke wallet if that is, otherwise null. Both can be in use at once, so a wallet is signed with by its own address, not by whichever was chosen last. */
   signerFor: (address: string) => WalletSigner | null;
-  /** The Replay wallet's address, or null when there is none. */
+  /** The Stryke wallet's address, or null when there is none. */
   replayAddress: string | null;
   /** Keep a signer that is already connected (the wallet just proved it is theirs), without asking the wallet again. */
   adopt: (signer: WalletSigner) => void;
-  /** Drop a wallet connected by choice: signing goes back to the Replay wallet where there is one. */
+  /** Drop a wallet connected by choice: signing goes back to the Stryke wallet where there is one. */
   disconnect: () => void;
-  /** For the Privy bridge: the Replay wallet as a signer (null when there is none). */
+  /** For the Privy bridge: the Stryke wallet as a signer (null when there is none). */
   setReplayWallet: (signer: WalletSigner | null) => void;
-  /** The login's other Privy wallets: made on the Account screen or imported by their private key. They sign like the Replay wallet, each for its own address. */
+  /** The login's other Privy wallets: made on the Account screen or imported by their private key. They sign like the Stryke wallet, each for its own address. */
   otherSigners: WalletSigner[];
   /** For the Privy bridge: the other Privy wallets as signers. */
   setOtherSigners: (signers: WalletSigner[]) => void;
-  /** Whether it is known yet if there is a Replay wallet. On a reload Privy takes a moment to say, and until then "no wallet" would be a guess. Always true where Privy is not set up. */
+  /** Whether it is known yet if there is a Stryke wallet. On a reload Privy takes a moment to say, and until then "no wallet" would be a guess. Always true where Privy is not set up. */
   replayChecked: boolean;
   setReplayChecked: (checked: boolean) => void;
 }
@@ -41,7 +41,7 @@ export const useSigningWallet = () => useContext(SigningWalletContext);
 
 /**
  * Holds the wallet that signs transactions (transfers, trades and paper trades). A wallet the visitor connects from their browser is kept connected so the page can ask it to
- * sign and send; the visitor chooses it from those `useWallets` lists. Someone who signed in with email or Google has a Replay wallet (Privy's embedded one) and signs with
+ * sign and send; the visitor chooses it from those `useWallets` lists. Someone who signed in with email or Google has a Stryke wallet (Privy's embedded one) and signs with
  * it without connecting anything, until they choose another.
  */
 export function SigningWalletProvider({ children }: { children: React.ReactNode }) {

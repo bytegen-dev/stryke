@@ -135,9 +135,9 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
 
   const why =
     state === "claimed" ? `This wallet already had its ${sol} test SOL.`
-    : state === "empty" ? "The test SOL Replay gives out is all taken for now."
+    : state === "empty" ? "The test SOL Stryke gives out is all taken for now."
     : state === "limit" ? "Today's test SOL is all given out. Try again tomorrow."
-    : state === "other" ? "Replay gives test SOL to the wallet you signed in with, and this isn't it."
+    : state === "other" ? "Stryke gives test SOL to the wallet you signed in with, and this isn't it."
     : "";
 
   return (
@@ -154,10 +154,10 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
           <p className="text-sm leading-relaxed text-muted-foreground">
             {opening ? `Opening your paper account takes about ${needed} test SOL.` : "This wallet is nearly out of test SOL for network fees."}{" "}
             {canClaim
-              ? `Replay gives you ${sol} for free, once per wallet: you sign a message to ask for it.`
+              ? `Stryke gives you ${sol} for free, once per wallet: you sign a message to ask for it.`
               : state === null
                 ? ""
-                : `${why || "Replay can't give out test SOL right now."} The public faucet has some, but it asks you to sign in with GitHub.`}{" "}
+                : `${why || "Stryke can't give out test SOL right now."} The public faucet has some, but it asks you to sign in with GitHub.`}{" "}
             Test SOL only works on the test network.
           </p>
           {error && (

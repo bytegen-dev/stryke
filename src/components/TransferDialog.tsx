@@ -144,7 +144,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
   const rowsOk = rows.every((r, i) => isAddressFor("solana", addresses[i]) && amounts[i] > 0);
   const tooMuch = have !== null && total > have.balance;
   const lowSol = sol !== null && sol < LOW_SOL;
-  /** Having the fee covered can be offered: it is turned on, and this is the Replay wallet sending USDC to one wallet, able to sign a message and a transfer. */
+  /** Having the fee covered can be offered: it is turned on, and this is the Stryke wallet sending USDC to one wallet, able to sign a message and a transfer. */
   const canCover = feeCovered && isReplayWallet && lowSol && target.mint === USDC_MINT && rows.length === 1 && typeof signer?.signTransaction === "function" && typeof signer?.signMessage === "function";
   const sponsored = canCover && cover;
   const needsSol = target.mint !== "" && lowSol && !sponsored;
@@ -218,7 +218,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
             {right ? (
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span className="flex items-center gap-2"><Check className="size-4 text-primary" aria-hidden /> Sending from <strong className="font-mono">{shortMint(target.wallet)}</strong></span>
-                {isReplayWallet ? <span className="text-xs text-muted-foreground">Your Replay wallet</span> : <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Disconnect</button>}
+                {isReplayWallet ? <span className="text-xs text-muted-foreground">Your Stryke wallet</span> : <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Disconnect</button>}
               </div>
             ) : (
               <>

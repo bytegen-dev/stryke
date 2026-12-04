@@ -2,7 +2,7 @@
 
 import { BellRing, Bot, Check, ChevronLeft, ChevronRight, Layers, MessagesSquare, Plus, Radar, Target, Wallet } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AGENT_EVENT, useOpenChats } from "@/components/AgentChat";
 import { TONE_TEXT } from "@/components/AgentPanel";
 import { AgentLogo } from "@/components/AgentLogo";
@@ -31,6 +31,9 @@ import { cn } from "@/lib/utils";
 import { pushToast } from "@/lib/toasts.ts";
 import { NATIVE, nativeAndStable, usdWorth, walletValue } from "@/lib/displayMoney.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
+import { NearRulesSection, PnlAndTradesSection, TrendingSection, useTradesFeed, type TradesFeed } from "@/components/OverviewExtras";
+import { hasMeasurableRules, nearRules, pnlLine, tradeRecord } from "@/lib/watch/overview.ts";
+import { PNL_RANGES } from "@/lib/watch/pnl.ts";
 
 /** The person's CoTraders, or null until they are known. */
 function useAgents(signedIn: boolean): Agent[] | null {
@@ -91,6 +94,35 @@ function GetStarted({ hasAgent, hasWallet }: { hasAgent: boolean; hasWallet: boo
 }
 
 /** The CoTraders, one row each, with a button to talk to it. */
+/**
+ * Shows the first `rows` items of the list inside it and scrolls for the rest: the height is measured from those rows, so it fits them exactly whatever they hold.
+ * With that many or fewer, it is the list as it is.
+ */
+function ScrollAfter({ rows, children }: { rows: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [max, setMax] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const list = el?.querySelector("ul");
+    if (!el || !list) return;
+    const measure = () => {
+      const items = [...list.children] as HTMLElement[];
+      if (items.length <= rows) return setMax(undefined);
+      const last = items[rows - 1];
+      setMax(last.offsetTop + last.offsetHeight);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [rows, children]);
+  return (
+    <div ref={box} className={cn("relative", max !== undefined && "overflow-y-auto overscroll-contain")} style={max !== undefined ? { maxHeight: max } : undefined}>
+      {children}
+    </div>
+  );
+}
+
 function AgentRows({ agents }: { agents: Agent[] }) {
   const opened = useOpenChats();
   return (
@@ -165,17 +197,21 @@ function AgentsAndAlerts({ agents, alerts, now }: { agents: Agent[] | null; aler
             Give it a name and a picture, then ask it about your wallets.
           </EmptyState>
         ) : (
-          <AgentRows agents={agents} />
+          <ScrollAfter rows={5}>
+            <AgentRows agents={agents} />
+          </ScrollAfter>
         )
       ) : (
-        <AlertList flat alerts={alerts.slice(0, 5)} now={now} empty="When one of your rules is met, or you open a new position, it shows here." />
+        <ScrollAfter rows={3}>
+          <AlertList flat alerts={alerts.slice(0, 20)} now={now} empty="When one of your rules is met, or you open a new position, it shows here." />
+        </ScrollAfter>
       )}
     </Section>
   );
 }
 
 /** The Overview, from data already in hand: the numbers that matter across every watched wallet, the open positions and the latest alerts. */
-export function OverviewView({ data, now, agents = null, onSync }: { data: WatchData; now: number; /** The CoTraders the person has, once known. */ agents?: Agent[] | null; /** Runs a sync of the wallets and reads the result. Without it there is no sync button. */ onSync?: () => Promise<void> }) {
+export function OverviewView({ data, now, agents = null, onSync, trades = null }: { data: WatchData; now: number; /** The CoTraders the person has, once known. */ agents?: Agent[] | null; /** Runs a sync of the wallets and reads the result. Without it there is no sync button. */ onSync?: () => Promise<void>; /** Every wallet's trades and finished trades, for the chart, recent trades and the record: null while they are read. */ trades?: TradesFeed }) {
   const fmt = useMoney();
   const figure = useFigure();
   const [pnlRange] = usePnlRange();
@@ -227,6 +263,15 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
   const portfolioSub = (sameUnit && unit !== "USD" && settings.second === NATIVE && !settings.hideBalances ? nativeAndStable(balance + coins, stable, nativeUsd(unit), unit) : null) ?? portfolioFigure.sub;
 
+  // The chart, the record and "Monitoring", over the same window as the P&L tile.
+  const since = now - (PNL_RANGES.find((r) => r.id === pnlRange)?.seconds ?? 86_400);
+  const tradesRead = trades && trades !== "failed" ? trades : null;
+  const pnlPoints = tradesRead ? pnlLine(tradesRead.history.filter((h) => h.kind === "sell" && counted.some((w) => w.wallet === h.wallet)), since, now, pnl, toUnit) : [];
+
+  // The same positions the list below shows: dead tokens and dust are left out here too.
+  const near = nearRules(data.watches.map((w) => ({ ...w, view: w.view.filter((p) => p.value !== null && !isDust({ value: p.value, unit: w.unit }, nativeUsd)) })));
+  const hasRules = data.watches.some((w) => hasMeasurableRules(w.rules));
+
   const ADD = "Add a wallet to see it";
   return (
     <div className="flex flex-col gap-6">
@@ -238,6 +283,10 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
         <StatTile icon={Layers} label="Open positions" href="/trades" value={hasWallets ? positions.length : DASHES} hint={hasWallets ? undefined : ADD} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} />
         <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
       </dl>
+
+      {hasWallets && (
+        <PnlAndTradesSection points={pnlPoints} unit={unit} range={pnlRange} loading={trades === null || lastChecked === null} rows={trades === "failed" ? "failed" : (tradesRead?.history ?? null)} now={now} several={data.watches.length > 1} record={tradesRead ? tradeRecord(tradesRead.closed.filter((c) => counted.some((w) => w.wallet === c.wallet)), since, toUnit) : null} />
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Section title="Open positions" icon={Layers} action={<Link href="/trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">Manage</Link>}>
@@ -294,8 +343,18 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
           )}
         </Section>
 
-        <AgentsAndAlerts agents={agents} alerts={data.alerts} now={now} />
+        {hasWallets ? (
+          <div className="flex flex-col gap-6">
+            <AgentsAndAlerts agents={agents} alerts={data.alerts} now={now} />
+            <NearRulesSection items={near} hasRules={hasRules} />
+          </div>
+        ) : (
+          <AgentsAndAlerts agents={agents} alerts={data.alerts} now={now} />
+        )}
       </div>
+
+      {/* Trending tokens as one bar across the page. */}
+      <TrendingSection />
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {/* After a swap the wallets are synced again once the provider has it, so the positions follow. */}
       {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}-${trade.side}`} open onClose={() => setTrade(null)} onDone={() => onSync && setTimeout(() => void onSync(), 8_000)} token={trade} startSide={trade.side} solUsd={nativeUsd("SOL")} />}
@@ -307,6 +366,7 @@ export function OverviewPanel() {
   const me = useMe();
   const { data, now, failed, reload } = useWatchData(me !== undefined && me !== null);
   const agents = useAgents(me !== undefined && me !== null);
+  const [trades, reloadTrades] = useTradesFeed(me !== undefined && me !== null);
 
   /** The same sync the Wallets screen runs: check every watched wallet now (this also tells the server the time zone, for "today"), then read what it stored. */
   async function sync() {
@@ -320,7 +380,7 @@ export function OverviewPanel() {
       // Slow is not broken: the server carries on, and what it has stored so far is read below.
       if (!(e instanceof DOMException && e.name === "TimeoutError")) pushToast({ id: `sync-failed:${Date.now()}`, title: "Couldn't reach the server", body: "Check your connection and try again.", tone: "bad", kind: "info", silent: true });
     }
-    await reload();
+    await Promise.all([reload(), reloadTrades()]);
   }
 
   if (me === undefined) return <OverviewSkeleton />;
@@ -332,5 +392,5 @@ export function OverviewPanel() {
       <OverviewSkeleton />
     );
   }
-  return <OverviewView data={data} now={now} agents={agents} onSync={sync} />;
+  return <OverviewView data={data} now={now} agents={agents} onSync={sync} trades={trades} />;
 }

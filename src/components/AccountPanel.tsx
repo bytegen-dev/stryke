@@ -200,9 +200,9 @@ export function AccountPanel() {
       <Modal open={editing} onClose={() => setEditing(false)} title="Edit your profile" className="sm:max-w-md">
         {editing && <ProfileForm wallet={wallet} displayName={displayName} avatar={avatar} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />}
       </Modal>
-      <Modal open={confirming} onClose={() => setConfirming(false)} title="Sign out of Replay?">
+      <Modal open={confirming} onClose={() => setConfirming(false)} title="Sign out of Stryke?">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          You will be signed out of Replay CoTrader on this device. Your wallets, rules and alerts stay on your account, so you can sign back in and pick up where you left off.
+          You will be signed out of Stryke CoTrader on this device. Your wallets, rules and alerts stay on your account, so you can sign back in and pick up where you left off.
         </p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={() => setConfirming(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">

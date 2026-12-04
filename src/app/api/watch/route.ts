@@ -27,7 +27,7 @@ export async function GET(request: Request) {
  *
  *   POST {}                                          the account's own wallet, already proven when it signed in with it
  *   POST { "wallet": "<address>", "chain": "<id>" }  any wallet, by its address alone: it is only read, so no proof is asked
- *   Any of these may also carry "name": what to call the wallet (the page names the Replay wallet and connected wallets by default).
+ *   Any of these may also carry "name": what to call the wallet (the page names the Stryke wallet and connected wallets by default).
  *   POST { "message": "...", "signature": "..." }    a Solana wallet the person proves they control: the message is one issued for watching (POST /api/auth/challenge with
  *                                                    purpose "watch") and the signature is that wallet's own. The wallet is the one named in the message.
  *

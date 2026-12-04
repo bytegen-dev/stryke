@@ -87,7 +87,7 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
         const res = await fetch("/api/tokens/trending", { cache: "no-store" });
         const j = (await res.json().catch(() => null)) as { tokens?: TrendingToken[] } | null;
         if (!alive) return;
-        if (res.ok && j?.tokens?.length) setTokens(j.tokens);
+        if (res.ok && j?.tokens?.length) setTokens(j.tokens.slice(0, 6));
         else setFailed(true);
       } catch {
         if (alive) setFailed(true);

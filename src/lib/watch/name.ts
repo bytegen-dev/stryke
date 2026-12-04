@@ -17,8 +17,8 @@ export function nextConnectedName(taken: string[]): string {
   for (let n = 2; ; n++) if (!used.has(`My wallet ${n}`)) return `My wallet ${n}`;
 }
 
-/** The name given to the Replay wallet when it is watched. */
-export const REPLAY_WALLET_NAME = "Replay wallet";
+/** The name given to the Stryke wallet when it is watched. */
+export const REPLAY_WALLET_NAME = "Stryke wallet";
 
 /** What a Privy wallet is called, by its kind and its place among the login's wallets of that kind: "My SOL wallet", "My SOL wallet 2", "My EVM wallet", and so on. */
 export const privyWalletName = (kind: "SOL" | "EVM", n: number): string => (n <= 1 ? `My ${kind} wallet` : `My ${kind} wallet ${n}`);
