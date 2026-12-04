@@ -296,7 +296,7 @@ function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agen
               <Shuffle className="size-4" aria-hidden /> Randomize
             </button>
             <button type="button" onClick={() => file.current?.click()} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-              Use your own picture
+              Upload your own
             </button>
           </div>
           <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Picture file" />

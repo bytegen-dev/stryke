@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { actionHash, floatToWire, limitWire, orderAction, parseClearinghouse, parseExchange, parseFills, parseOpenOrders, roundPx, roundSize, signL1, signTyped, slippagePx, triggerWire, usdSend, withdraw } from "../src/lib/perps/hyperliquid.ts";
+import { actionHash, floatToWire, limitWire, orderAction, parseClearinghouse, parseExchange, parseFills, parseOpenOrders, parsePerpPnl, roundPx, roundSize, signL1, signTyped, slippagePx, triggerWire, usdSend, withdraw } from "../src/lib/perps/hyperliquid.ts";
 
 // The values below are hyperliquid-python-sdk's own (tests/signing_test.py): what Hyperliquid's servers check against.
 const KEY = "0x0123456789012345678901234567890123456789012345678901234567890123";
@@ -97,4 +97,17 @@ test("an account, its orders and its fills are read from Hyperliquid's answers",
   const fills = parseFills([{ coin: "ETH", px: "2900", sz: "0.5", dir: "Close Short", closedPnl: "50", fee: "0.6", time: 1700000000000, oid: 9, tid: 10, startPosition: "-0.5" }]);
   assert.equal(fills[0].closedPnl, 50);
   assert.equal(fills[0].liquidation, false);
+});
+
+test("perps P&L per window is how far the perps P&L line moved, spot windows ignored", () => {
+  const w = (points: [number, string][]) => ({ accountValueHistory: [], pnlHistory: points, vlm: "0" });
+  const json = [
+    ["day", w([[1, "0"], [2, "999"]])],
+    ["perpDay", w([[1, "0.0"], [2, "12.5"], [3, "-4.25"]])],
+    ["perpWeek", w([[1, "10"], [2, "40"]])],
+    ["perpMonth", w([[1, "0"]])],
+  ];
+  assert.deepEqual(parsePerpPnl(json), { "24h": -4.25, "7d": 30, "30d": 0 });
+  assert.deepEqual(parsePerpPnl(null), { "24h": 0, "7d": 0, "30d": 0 });
+  assert.deepEqual(parsePerpPnl([["perpDay", { pnlHistory: [[1, "x"], [2, "3"]] }]]), { "24h": 0, "7d": 0, "30d": 0 });
 });
