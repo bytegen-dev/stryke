@@ -19,6 +19,7 @@ import { DOC_PAGES } from "@/lib/links.ts";
 import { rememberOwnWallet, useOwnWallets } from "@/lib/ownWallets.ts";
 import { cn } from "@/lib/utils";
 import { WalletCancelled, toBase64, type WalletOption, type WalletSigner } from "@/lib/wallet/standard.ts";
+import { connectAndSign, EvmCancelled, findEvmWallets, type Eip1193 } from "@/lib/wallet/evm.ts";
 
 /**
  * Adds a wallet to watch. The best way is to connect it and sign a short message, which shows it is yours (no transaction, no cost). A wallet can also be watched by its
@@ -27,7 +28,7 @@ import { WalletCancelled, toBase64, type WalletOption, type WalletSigner } from 
  */
 export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false, taken = [], watched, onAdded }: { open: boolean; onClose: () => void; /** Whether the account's own wallet is its Stryke wallet, which is named so. */ replayWallet?: boolean; /** The names the wallets already watched have, so a new connected wallet is numbered after them. */ taken?: string[]; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; /** The wallets already watched, each on its chain (one EVM address can be watched on one chain and not another). */ watched: { wallet: string; chain: string }[]; onAdded: () => void }) {
   const { wallets, refresh } = useWallets();
-  const { adopt, otherSigners } = useSigningWallet();
+  const { adopt, adoptEvm, otherSigners } = useSigningWallet();
   const proven = useOwnWallets();
   const [chain, setChain] = useState<ChainId>(DEFAULT_CHAIN);
   const [busy, setBusy] = useState(false);
@@ -62,7 +63,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
         onClose();
       }
     } catch (e) {
-      setError(e instanceof WalletCancelled ? "Cancelled. Nothing was signed." : e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setError(e instanceof WalletCancelled || e instanceof EvmCancelled ? "Cancelled. Nothing was signed." : e instanceof Error ? e.message : "Something went wrong. Try again.");
     } finally {
       setBusy(false);
     }
@@ -120,6 +121,33 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
       if (added) rememberOwnWallet(signer.address);
       return added;
     });
+
+  /** The EVM wallet extensions in this browser, once looked for. */
+  const [evmWallets, setEvmWallets] = useState<Awaited<ReturnType<typeof findEvmWallets>>>([]);
+  const [choosingEvm, setChoosingEvm] = useState(false);
+
+  /** Connects an EVM extension wallet, has it sign the watch message, and watches it on the chosen chain. It stays connected so it can trade and send from here. */
+  const proveEvm = (provider: Eip1193) =>
+    run(async () => {
+      setChoosingEvm(false);
+      let message = "";
+      const { address, signature, signer } = await connectAndSign(provider, async (a) => (message = await challengeFor(a)));
+      const added = await post({ message, signature, chain, name: nextConnectedName(taken) });
+      if (added) {
+        rememberOwnWallet(address);
+        adoptEvm(signer);
+      }
+      return added;
+    });
+
+  async function connectEvm() {
+    setError(null);
+    const found = await findEvmWallets();
+    setEvmWallets(found);
+    if (found.length === 0) setError("No EVM wallet found in this browser. Install MetaMask, Rabby or Coinbase Wallet, or track the wallet by its address.");
+    else if (found.length === 1) void proveEvm(found[0].provider);
+    else setChoosingEvm((c) => !c);
+  }
 
   function connect() {
     refresh();
@@ -247,6 +275,29 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
                       <Wallet className="size-4 shrink-0" aria-hidden />
                     )}
                     {w.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        ) : chainOf(chain).evmChainId ? (
+          <>
+            <button type="button" onClick={() => void connectEvm()} disabled={busy} aria-expanded={evmWallets.length > 1 ? choosingEvm : undefined} className="cut-btn cut-btn-solid inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+              {busy ? <MarkLoader className="size-4" /> : <Wallet className="size-4" aria-hidden />}
+              Connect your wallet and sign
+            </button>
+            <p className="text-center text-xs text-muted-foreground">Free. Proves the wallet is yours, and lets it trade and send on {chainOf(chain).label} from here.</p>
+            {choosingEvm && (
+              <div role="group" aria-label="Choose a wallet" className="flex flex-col gap-1 border border-border bg-popover p-2">
+                {evmWallets.map((w) => (
+                  <button key={w.id} type="button" onClick={() => void proveEvm(w.provider)} className="flex h-9 items-center gap-2 px-2 text-left text-sm font-bold transition-colors hover:bg-muted hover:text-primary">
+                    {w.icon ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- the wallet's own small icon, a data address, nothing for the image optimiser to do
+                      <img src={w.icon} alt="" className="size-5 shrink-0" />
+                    ) : (
+                      <Wallet className="size-4 shrink-0" aria-hidden />
+                    )}
+                    {w.name}
                   </button>
                 ))}
               </div>

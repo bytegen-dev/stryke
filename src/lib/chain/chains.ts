@@ -49,6 +49,10 @@ export interface Chain {
   paths?: { address: string; token: string; tx: string };
   /** Quick shape check on an address, before anything is asked of the chain. */
   isAddress: (address: string) => boolean;
+  /** An EVM chain's numeric id, which a wallet signs transactions for, or null (Solana, or a chain wallets cannot send on from here yet). */
+  evmChainId: number | null;
+  /** KyberSwap's name for this chain, which prices and builds swaps on it, or null when it does not swap there. */
+  kyber: string | null;
 }
 
 const EVM_PATHS = { address: "address", token: "token", tx: "tx" };
@@ -63,6 +67,8 @@ const wrapped = (chain: ChainId, address: string): PriceRef => ({ chain, address
 export const CHAINS: Record<ChainId, Chain> = {
   solana: {
     id: "solana",
+    evmChainId: null,
+    kyber: null,
     label: "Solana",
     kind: "solana",
     native: { symbol: "SOL", name: "Solana", price: wrapped("solana", "So11111111111111111111111111111111111111112") },
@@ -79,6 +85,8 @@ export const CHAINS: Record<ChainId, Chain> = {
   },
   ethereum: {
     id: "ethereum",
+    evmChainId: 1,
+    kyber: "ethereum",
     label: "Ethereum",
     kind: "evm",
     native: { symbol: "ETH", name: "Ether", price: wrapped("ethereum", "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2") },
@@ -95,6 +103,8 @@ export const CHAINS: Record<ChainId, Chain> = {
   },
   base: {
     id: "base",
+    evmChainId: 8453,
+    kyber: "base",
     label: "Base",
     kind: "evm",
     native: { symbol: "ETH", name: "Ether", price: wrapped("base", "0x4200000000000000000000000000000000000006") },
@@ -108,6 +118,8 @@ export const CHAINS: Record<ChainId, Chain> = {
   },
   bnb: {
     id: "bnb",
+    evmChainId: 56,
+    kyber: "bsc",
     label: "BNB Chain",
     kind: "evm",
     native: { symbol: "BNB", name: "BNB", price: wrapped("bnb", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c") },
@@ -124,6 +136,8 @@ export const CHAINS: Record<ChainId, Chain> = {
   },
   arbitrum: {
     id: "arbitrum",
+    evmChainId: 42161,
+    kyber: "arbitrum",
     label: "Arbitrum",
     kind: "evm",
     native: { symbol: "ETH", name: "Ether", price: wrapped("arbitrum", "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1") },
@@ -140,6 +154,8 @@ export const CHAINS: Record<ChainId, Chain> = {
   },
   robinhood: {
     id: "robinhood",
+    evmChainId: null,
+    kyber: null,
     label: "Robinhood Chain",
     kind: "evm",
     native: { symbol: "ETH", name: "Ether", price: wrapped("robinhood", "0x0000000000000000000000000000000000000000") },
