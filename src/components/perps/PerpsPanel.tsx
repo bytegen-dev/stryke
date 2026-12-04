@@ -3,6 +3,7 @@
 import { CandlestickChart, Coins, Layers, RotateCcw, Target, Wallet } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
+import { PerpsWalletPicker } from "@/components/perps/PerpsWalletPicker";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { MarketList } from "@/components/perps/MarketPicker";
@@ -21,7 +22,7 @@ const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline und
  * button at the top of the screen): choosing a market opens the order for it.
  */
 export function PerpsPanel({ searching, setSearching }: { searching: boolean; setSearching: (on: boolean) => void }) {
-  const { account, markets, byName, failed, act, retry } = usePaperPerps();
+  const { account, markets, byName, failed, act, retry, wallet, wallets, chooseWallet } = usePaperPerps();
   const fmt = useMoney();
   const figure = useFigure();
   const [resetting, setResetting] = useState(false);
@@ -55,6 +56,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
 
   return (
     <div className="flex flex-col gap-6">
+      <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} className="w-fit" />
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Equity" value={figure(account.equity, "USD").main} />
         <StatTile icon={Target} label="P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${((account.totalPnl / PAPER_PERPS_START) * 100).toFixed(2)}% all time`} />

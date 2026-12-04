@@ -181,13 +181,15 @@ export const SCHEMA: string[] = [
   // Paper perps: each account's practice account (lib/perps/paper.ts) as JSON. version goes up on each change, so two changes at once cannot overwrite each other;
   // open_positions lets the scheduler find the accounts that have something to settle.
   `CREATE TABLE IF NOT EXISTS paper_perps (
-    account_id      text PRIMARY KEY REFERENCES accounts (id),
+    account_id      text PRIMARY KEY,
     state           text NOT NULL,
     version         integer NOT NULL DEFAULT 1,
     open_positions  integer NOT NULL DEFAULT 0,
     updated_at      timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS paper_perps_open_idx ON paper_perps (updated_at) WHERE open_positions > 0`,
+  // A paper perps account now belongs to one EVM wallet of an account's, kept under "<account id>:<wallet>", so the key no longer names an account row alone.
+  `ALTER TABLE paper_perps DROP CONSTRAINT IF EXISTS paper_perps_account_id_fkey`,
   // Sign-in messages carry a nonce that works once: it is recorded here when used, until it would have expired anyway.
   `CREATE TABLE IF NOT EXISTS auth_nonces (
     nonce       text PRIMARY KEY,
