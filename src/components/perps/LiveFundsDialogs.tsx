@@ -80,9 +80,9 @@ export function LiveDepositDialog({ open, onClose, wallet, label }: { open: bool
 
   const doneUrl = done ? txUrl(arbitrum, done) : null;
   return (
-    <Modal open={open} onClose={() => !busy && onClose()} title={done ? "Deposit sent" : moving ? "Move to Hyperliquid" : "Deposit USDC on Arbitrum"} className="sm:max-w-sm">
+    <Modal open={open} onClose={() => !busy && onClose()} title={done ? "Deposit sent" : moving ? "Move to Hyperliquid" : "Deposit USDC on Arbitrum"} className="sm:max-w-md">
       <div className="relative -m-5 p-5 sm:-m-6 sm:p-6">
-        <Doodles marks={moving ? HYPERLIQUID_MARKS : ARBITRUM_MARKS} />
+        <Doodles marks={moving ? HYPERLIQUID_MARKS : ARBITRUM_MARKS} count={4} />
         <div className="relative">
           {done ? (
             <div className="flex flex-col gap-4">
@@ -101,7 +101,7 @@ export function LiveDepositDialog({ open, onClose, wallet, label }: { open: bool
               <p className="text-sm leading-relaxed text-muted-foreground">Send USDC on Arbitrum to this wallet, with a little ETH on Arbitrum for the network fee. Then move it to Hyperliquid.</p>
               <DepositBody wallets={[{ address: wallet, label }]} address={wallet} setAddress={() => {}} chain="arbitrum" />
               <div className="flex justify-end pt-1">
-                <button type="button" onClick={() => toStep(true)} className={solid}>
+                <button type="button" onClick={() => toStep(true)} className={cn(solid, "backdrop-blur-sm")}>
                   Move to Hyperliquid <ArrowRight className="size-4" aria-hidden />
                 </button>
               </div>
@@ -114,10 +114,12 @@ export function LiveDepositDialog({ open, onClose, wallet, label }: { open: bool
                   Amount
                   <span className="text-xs font-normal text-muted-foreground">{have === null ? "Reading your balance" : `You have ${have.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC`}</span>
                 </span>
-                <UnitInput value={amount} onChange={setAmount} unit="USDC" label="Amount to deposit" />
+                <div className="backdrop-blur-sm">
+                  <UnitInput value={amount} onChange={setAmount} unit="USDC" label="Amount to deposit" />
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {[0.25, 0.5, 1].map((s) => (
-                    <button key={s} type="button" disabled={!have || empty} onClick={() => have && setAmount(s === 1 ? String(Number(have.raw) / 1e6) : String(down2(have.usdc * s)))} className={cn(chip, "disabled:pointer-events-none disabled:opacity-50")}>
+                    <button key={s} type="button" disabled={!have || empty} onClick={() => have && setAmount(s === 1 ? String(Number(have.raw) / 1e6) : String(down2(have.usdc * s)))} className={cn(chip, "bg-background/40 backdrop-blur-sm disabled:pointer-events-none disabled:opacity-50")}>
                       {s === 1 ? "Max" : `${s * 100}%`}
                     </button>
                   ))}
@@ -129,8 +131,8 @@ export function LiveDepositDialog({ open, onClose, wallet, label }: { open: bool
               </div>
               {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <button type="button" onClick={() => toStep(false)} disabled={busy} className={cancelBtn}>Back</button>
-                <button type="button" onClick={() => void send()} disabled={!canSend} className={solid}>
+                <button type="button" onClick={() => toStep(false)} disabled={busy} className={cn(cancelBtn, "backdrop-blur-sm")}>Back</button>
+                <button type="button" onClick={() => void send()} disabled={!canSend} className={cn(solid, "backdrop-blur-sm")}>
                   {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Deposit"}
                 </button>
               </div>

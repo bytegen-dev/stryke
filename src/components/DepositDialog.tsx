@@ -58,14 +58,14 @@ const sameMarks = (a: Mark[], b: Mark[]) => a.length === b.length && a.every((m,
  * (two straight-line trips that go back and forth, one for each way). Reduced motion leaves them where they start. It is clipped to the dialog and ignores the pointer.
  * When the marks change (a deposit moving from Arbitrum to Hyperliquid), each mark spins into the new one where it is, one after another.
  */
-export function Doodles({ marks }: { marks: Mark[] }) {
+export function Doodles({ marks, count = DOODLES.length }: { marks: Mark[]; /** How many to draw, for a dialog with less room. */ count?: number }) {
   // The marks shown now, and the ones they are turning from while they change.
   const [layers, setLayers] = useState<{ marks: Mark[]; id: number }[]>([{ marks, id: 0 }]);
   const latest = layers[layers.length - 1];
   if (!sameMarks(latest.marks, marks)) setLayers([latest, { marks, id: latest.id + 1 }]);
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden text-muted-foreground opacity-[0.14]">
-      {DOODLES.map((d, i) => (
+      {DOODLES.slice(0, count).map((d, i) => (
         <span
           key={i}
           className="absolute motion-safe:animate-[doodle-x_var(--across)_linear_infinite_alternate,doodle-y_var(--down)_linear_infinite_alternate]"
