@@ -217,19 +217,33 @@ function AgentsAndAlerts({ agents, alerts, now }: { agents: Agent[] | null; aler
 /** What the Perps tile shows: the Hyperliquid account of the wallet perps are traded with, with its perps P&L over each window when Hyperliquid gave it. */
 type PerpsSummary = { value: number; open: number; unrealized: number; pnl: PerpPnl | null } | "none" | "failed" | null;
 
+type PerpsRead = Exclude<PerpsSummary, "none" | "failed" | null>;
+/** The last perps summary read, kept in this browser so the Overview shows it at once next time while a fresh one is read. */
+const PERPS_KEPT = "stryke:perps-summary";
+function keptPerps(): { wallet: string; summary: PerpsRead } | null {
+  try {
+    const k = JSON.parse(localStorage.getItem(PERPS_KEPT) ?? "null") as { wallet?: unknown; summary?: PerpsRead } | null;
+    return k && typeof k.wallet === "string" && k.summary && typeof k.summary.value === "number" ? { wallet: k.wallet, summary: k.summary } : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The Hyperliquid account of the EVM wallet perps are traded with (the one chosen on the Perps screen): its value, open positions, their unrealized result and its perps P&L
- * over 24 hours, 7 days and 30 days. Read once when the Overview opens. "none" for a login with no EVM wallet.
+ * over 24 hours, 7 days and 30 days. The last one read shows at once (it is kept in this browser) while a fresh one is read each time the Overview opens. "none" for a login
+ * with no EVM wallet.
  */
 function usePerpsSummary(): PerpsSummary {
   const { evmWallets, replayChecked } = useSigningWallet();
   const [wallet] = usePerpsWallet(evmWallets);
-  const [summary, setSummary] = useState<PerpsSummary>(null);
+  const [kept] = useState(() => (typeof window === "undefined" ? null : keptPerps()));
+  const [read, setRead] = useState<{ wallet: string | null; summary: PerpsSummary } | null>(null);
   useEffect(() => {
     if (!replayChecked) return;
     let alive = true;
     if (!wallet) {
-      const id = setTimeout(() => alive && setSummary("none"), 0);
+      const id = setTimeout(() => alive && setRead({ wallet: null, summary: "none" }), 0);
       return () => {
         alive = false;
         clearTimeout(id);
@@ -240,14 +254,25 @@ function usePerpsSummary(): PerpsSummary {
       .then((j: { account?: LiveAccountView; pnl?: PerpPnl | null } | null) => {
         if (!alive) return;
         const a = j?.account;
-        setSummary(a ? { value: a.accountValue, open: a.positions.length, unrealized: a.totalPnl, pnl: j?.pnl ?? null } : "failed");
+        const summary: PerpsSummary = a ? { value: a.accountValue, open: a.positions.length, unrealized: a.totalPnl, pnl: j?.pnl ?? null } : "failed";
+        setRead({ wallet, summary });
+        if (typeof summary === "object" && summary) {
+          try {
+            localStorage.setItem(PERPS_KEPT, JSON.stringify({ wallet, summary }));
+          } catch {}
+        }
       })
-      .catch(() => alive && setSummary("failed"));
+      .catch(() => alive && setRead({ wallet, summary: "failed" }));
     return () => {
       alive = false;
     };
   }, [wallet, replayChecked]);
-  return summary;
+  // A fresh read of this wallet wins. Until it comes, the kept one shows, as long as it is for the same wallet (or the wallet isn't known yet). A failed read keeps
+  // showing the kept figures rather than blanking them.
+  const fresh = read && read.wallet === (wallet ?? null) ? read.summary : null;
+  const keptHere = kept && (!replayChecked || kept.wallet === wallet) ? kept.summary : null;
+  if (fresh && fresh !== "failed") return fresh;
+  return keptHere ?? fresh;
 }
 
 /** Live perps at a glance: the account value, and its open positions with their unrealized result. A login with no EVM wallet is pointed at the Perps screen. */
