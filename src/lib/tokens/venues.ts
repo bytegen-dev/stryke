@@ -13,3 +13,12 @@ export function venues(mint: string, pool: string | null | undefined): Venue[] {
     { label: "Pump.fun", logo: "/logos/pumpfun.png", url: `https://pump.fun/coin/${mint}` },
   ];
 }
+
+/** GMGN's name for each EVM chain it lists. */
+const GMGN_EVM: Record<string, string> = { ethereum: "eth", base: "base", bnb: "bsc" };
+
+/** Where an EVM token can be traded: GMGN, where it lists the chain. DexScreener is among the token's links. */
+export function evmVenues(chain: string, address: string): Venue[] {
+  const g = GMGN_EVM[chain];
+  return g ? [{ label: "GMGN", logo: "/logos/gmgn.png", url: `https://gmgn.ai/${g}/token/${address}` }] : [];
+}

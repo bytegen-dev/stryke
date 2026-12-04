@@ -5,22 +5,27 @@ import { callerIp } from "@/lib/server/auth.ts";
 import { cachedJson } from "@/lib/tokens/fetch.ts";
 import { buildTokenInfo, type DexPair } from "@/lib/tokens/info.ts";
 import { isMint } from "@/lib/tokens/search.ts";
+import { chainOf, isChainId } from "@/lib/chain/chains.ts";
 
 /**
- * A Solana token's details: name, price, changes, market cap, liquidity, volume, links and its deepest pool.
+ * A token's details: name, price, changes, market cap, liquidity, volume, links and its deepest pool. Solana unless `chain` names another.
  *
- *   GET /api/tokens/<mint>   ->   { info: TokenInfo }
+ *   GET /api/tokens/<mint>[?chain=base]   ->   { info: TokenInfo }
  *
- * 400 not a Solana address, 404 no pool found for it, 429 too many, 502 the data source is unavailable.
+ * 400 not a token address on that chain, 404 no pool found for it, 429 too many, 502 the data source is unavailable.
  */
 export async function GET(request: Request, ctx: { params: Promise<{ mint: string }> }) {
   const { mint } = await ctx.params;
-  if (!isMint(mint)) return NextResponse.json({ error: "That isn't a Solana token address." }, { status: 400 });
+  const asked = new URL(request.url).searchParams.get("chain") ?? "solana";
+  if (!isChainId(asked)) return NextResponse.json({ error: "That chain isn't supported." }, { status: 400 });
+  const chain = chainOf(asked);
+  if (asked === "solana" ? !isMint(mint) : !chain.isAddress(mint)) return NextResponse.json({ error: `That isn't a ${chain.label} token address.` }, { status: 400 });
+  if (!chain.dexScreener) return NextResponse.json({ error: `Token details aren't available on ${chain.label} yet.` }, { status: 404 });
   const limit = await hitRateLimit(`token-info:${hashSecret(callerIp(request)).slice(0, 16)}`, 90, 60);
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: { "retry-after": String(limit.resetSeconds) } });
   try {
     const d = await cachedJson<{ pairs?: DexPair[] | null }>(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, 20_000);
-    const info = buildTokenInfo(d.pairs, mint);
+    const info = buildTokenInfo(d.pairs, mint, chain.dexScreener);
     if (!info) return NextResponse.json({ error: "No trading pool was found for this token." }, { status: 404 });
     return NextResponse.json({ info }, { headers: { "cache-control": "no-store" } });
   } catch {

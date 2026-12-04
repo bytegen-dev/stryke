@@ -58,7 +58,7 @@ export type Checked = { ok: true; address: string; nonce: string; expiresAt: num
 export function checkChallenge(message: string, o: { domain: string; secret: string; now: number; purpose?: Purpose }): Checked {
   const purpose = o.purpose ?? "signin";
   const prefix = LINES[purpose].prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(String.raw`^${prefix} (\S+)\n([1-9A-HJ-NP-Za-km-z]{32,44})\n\n[^\n]*\n\nNonce: ([\w-]+)\.([\w-]{22})\nIssued At: [^\n]+\nExpires At: (\S+)$`);
+  const pattern = new RegExp(String.raw`^${prefix} (\S+)\n([1-9A-HJ-NP-Za-km-z]{32,44}|0x[0-9a-fA-F]{40})\n\n[^\n]*\n\nNonce: ([\w-]+)\.([\w-]{22})\nIssued At: [^\n]+\nExpires At: (\S+)$`);
   const m = pattern.exec(message);
   if (!m) return { ok: false, reason: "malformed" };
   const [, domain, address, random, given, expiresIso] = m;
