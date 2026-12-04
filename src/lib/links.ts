@@ -1,6 +1,9 @@
 /** This app's own repository (the GitHub link in the sidebar and the mobile header). */
 export const REPO_URL = "https://github.com/bytegen-dev/replay";
 
+/** The site's address as people read it, on anything shared away from the app (the foot of a P&L card). */
+export const SITE_HOST = "stryke.markets";
+
 /** Where Replay's own site is when nothing is set. */
 export const DEFAULT_LANDING_URL = "https://replay.money";
 

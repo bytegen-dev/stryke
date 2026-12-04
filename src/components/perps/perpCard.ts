@@ -1,4 +1,5 @@
 import { marketIconPicture } from "@/components/perps/MarketIcon";
+import { SITE_HOST } from "@/lib/links";
 import type { PnlCardData } from "@/lib/pnlCard.ts";
 
 /** A position or a finished trade as a P&L card: the gain on the margin put in, with the side and leverage under the market's name. */
@@ -18,7 +19,7 @@ export function perpCard(t: { market: string; symbol: string; side: "long" | "sh
     openedAt: t.openedAt,
     closedAt,
     roundLogo: true,
-    link: "replay.money/perps",
+    link: `${SITE_HOST}/perps`,
     doodle: "hyperliquid",
   };
 }
