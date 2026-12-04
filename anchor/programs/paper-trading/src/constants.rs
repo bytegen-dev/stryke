@@ -6,6 +6,15 @@ pub const GLOBAL_CONFIG_SEED: &[u8] = b"config";
 #[constant]
 pub const PAPER_ACCOUNT_SEED: &[u8] = b"paper";
 
+/// The seed of a wallet's paper dollar (pUSD) account, beside its paper SOL one. Tokens on any chain the server prices in dollars (Ethereum, Base, BNB Chain, Arbitrum)
+/// are traded from it.
+#[constant]
+pub const PAPER_USD_ACCOUNT_SEED: &[u8] = b"paper-usd";
+
+/// What a new (or reset) pUSD account starts with: 10,000 pUSD, with nine decimals (the same scale as lamports). Only a number kept in the account.
+#[constant]
+pub const STARTING_BALANCE_USD: u64 = 10_000_000_000_000_u64;
+
 /// What a new (or reset) paper account starts with: 100 paper SOL, in lamports. This is only a number kept in the account. No real SOL moves.
 #[constant]
 pub const STARTING_BALANCE_LAMPORTS: u64 = 100_000_000_000_u64;

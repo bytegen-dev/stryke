@@ -9,27 +9,33 @@ import { getStores } from "@/lib/server/stores.ts";
 import { proveWallet } from "@/lib/watch/proof.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
+
+/** Whether `wallet` is the account's Stryke wallet: the account's own wallet, on an account that signed in through Stryke (Privy) rather than with a wallet extension. */
+async function isStrykeWallet(account: { id: string; wallet: string }, wallet: string): Promise<boolean> {
+  return wallet === account.wallet && (await getStores().accounts.loginOf(account.id)) !== null;
+}
 const SOL = Number(CLAIM_LAMPORTS) / 1e9;
 
 const WHY: Record<Exclude<ClaimState, "available">, { status: number; error: string }> = {
   claimed: { status: 409, error: "This wallet has already had its test SOL." },
   empty: { status: 503, error: "The test SOL is all given out for now. Use the public faucet instead." },
   limit: { status: 503, error: "Today's test SOL is all given out. Try again tomorrow, or use the public faucet." },
-  other: { status: 403, error: "Stryke gives test SOL to the wallet you signed in with. Use the public faucet for this one." },
+  other: { status: 403, error: "Stryke gives test SOL to Stryke wallets only. Use the public faucet for this one." },
   off: { status: 503, error: "Test SOL isn't available right now. Use the public faucet instead." },
 };
 
 /**
  * Whether a wallet can ask for test SOL: GET /api/paper/claim?wallet=<address>   ->   { state: "available" | "claimed" | "empty" | "off", sol }.
  * "off" is the server without its keys, "empty" the vault out of test SOL, "limit" the day's claims all taken, "claimed" a wallet that has had its share, and "other" a
- * wallet that is not the one the account signed in with (Replay gives test SOL to that one only, so one person cannot claim for many wallets).
+ * wallet that is not the account's Stryke wallet. Test SOL goes only to the Stryke wallet of an account that signed in with Stryke (email, Google and the like, through
+ * Privy), one per login, so one person cannot claim for many wallets. A wallet connected from an extension, or an account that signed in with one, uses the public faucet.
  */
 export async function GET(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Sign in first." }, { status: 401, headers: NO_STORE });
   const wallet = new URL(request.url).searchParams.get("wallet") ?? "";
   if (!isSolanaAddress(wallet)) return NextResponse.json({ error: "Connect a wallet first." }, { status: 400, headers: NO_STORE });
-  if (wallet !== account.wallet) return NextResponse.json({ state: "other", sol: SOL }, { headers: NO_STORE });
+  if (!(await isStrykeWallet(account, wallet))) return NextResponse.json({ state: "other", sol: SOL }, { headers: NO_STORE });
   try {
     return NextResponse.json({ state: await claimState(wallet), sol: SOL }, { headers: NO_STORE });
   } catch {
@@ -62,7 +68,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { message?: unknown; signature?: unknown } | null;
   const proof = await proveWallet({ message: body?.message, signature: body?.signature }, { accounts: getStores().accounts, secret, domain: siteDomain(request), now: Math.floor(Date.now() / 1000) }, "claim");
   if (!proof.ok) return NextResponse.json({ error: proof.error }, { status: proof.status, headers: NO_STORE });
-  if (proof.wallet !== account.wallet) return NextResponse.json({ error: WHY.other.error }, { status: WHY.other.status, headers: NO_STORE });
+  if (!(await isStrykeWallet(account, proof.wallet))) return NextResponse.json({ error: WHY.other.error }, { status: WHY.other.status, headers: NO_STORE });
 
   try {
     const state = await claimState(proof.wallet);

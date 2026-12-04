@@ -1,13 +1,18 @@
+import type { ChainId } from "../chain/chains.ts";
 import type { PositionView } from "../watch/types.ts";
+import type { PaperBook } from "./book.ts";
 import { LAMPORTS_PER_SOL } from "./program.ts";
 import { rawToWhole } from "./trade.ts";
 
 /** One buy that is still open in a paper account, as the program keeps it. */
 export interface PaperLot {
+  /** The token: a Solana mint (paper SOL), or an EVM token's address (pUSD, with `chain`). */
   mint: string;
+  /** For a pUSD lot: the chain the token is on. */
+  chain?: ChainId;
   /** What is left of it, in the token's smallest unit. */
   tokenAmount: bigint;
-  /** What the rest of it cost, in lamports. */
+  /** What the rest of it cost, in lamports (or pUSD with nine decimals). */
   costLamports: bigint;
   /** Seconds since 1970. */
   openedAt: number;
@@ -16,6 +21,8 @@ export interface PaperLot {
 
 /** A paper account as read from the chain. */
 export interface PaperAccountView {
+  /** Which of the wallet's two paper accounts this is. */
+  book: PaperBook;
   address: string;
   balanceLamports: bigint;
   tradeCount: bigint;
@@ -23,8 +30,8 @@ export interface PaperAccountView {
   lots: PaperLot[];
 }
 
-/** The lots of one token, as the open positions the rest of the app shows: whole tokens, what they cost and what they are worth now, in SOL. */
-export function paperPositions(lots: PaperLot[], priceSolOf: (mint: string) => number | null): (PositionView & { unit: "SOL" })[] {
+/** The lots of one token, as the open positions the rest of the app shows: whole tokens, what they cost and what they are worth now, in SOL (or in dollars, for pUSD). */
+export function paperPositions<U extends "SOL" | "USD" = "SOL">(lots: PaperLot[], priceSolOf: (mint: string) => number | null, unit: U = "SOL" as U): (PositionView & { unit: U })[] {
   const byMint = new Map<string, PaperLot[]>();
   for (const lot of lots) byMint.set(lot.mint, [...(byMint.get(lot.mint) ?? []), lot]);
   return [...byMint].map(([mint, group]) => {
@@ -40,7 +47,7 @@ export function paperPositions(lots: PaperLot[], priceSolOf: (mint: string) => n
       free: false,
       value,
       gainPct: value !== null && cost > 0 ? ((value - cost) / cost) * 100 : null,
-      unit: "SOL" as const,
+      unit,
     };
   });
 }

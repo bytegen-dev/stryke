@@ -137,7 +137,7 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
     state === "claimed" ? `This wallet already had its ${sol} test SOL.`
     : state === "empty" ? "The test SOL Stryke gives out is all taken for now."
     : state === "limit" ? "Today's test SOL is all given out. Try again tomorrow."
-    : state === "other" ? "Stryke gives test SOL to the wallet you signed in with, and this isn't it."
+    : state === "other" ? "Stryke gives test SOL to Stryke wallets only."
     : "";
 
   return (
