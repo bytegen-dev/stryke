@@ -25,7 +25,10 @@ export function Pill({ tone = "muted", children, className }: { tone?: Tone; chi
 /** A gain or loss in percent: mint with a plus, red with a minus, grey when there is none. */
 export function GainPill({ pct }: { pct: number | null }) {
   if (pct === null) return <Pill>No gain yet</Pill>;
-  return <Pill tone={pct >= 0 ? "good" : "bad"}>{`${pct >= 0 ? "+" : "-"}${Math.abs(pct).toFixed(0)}%`}</Pill>;
+  // A move that rounds to nothing is 0%, neither a gain nor a loss.
+  const shown = Math.round(Math.abs(pct));
+  if (shown === 0) return <Pill>0%</Pill>;
+  return <Pill tone={pct > 0 ? "good" : "bad"}>{`${pct > 0 ? "+" : "-"}${shown}%`}</Pill>;
 }
 
 /** One number that matters, with what it is. */

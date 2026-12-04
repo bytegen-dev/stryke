@@ -7,7 +7,7 @@
  */
 
 import { assertIsInstructionWithAccounts, containsBytes, fixEncoderSize, getBytesEncoder, type Address, type Instruction, type InstructionWithData, type ReadonlyUint8Array } from '@solana/kit';
-import { parseAdminInitConfigInstruction, parseAdminSetPriceSignerInstruction, parseAdminWithdrawVaultInstruction, parseUserBuyTokenInstruction, parseUserClaimTestSolInstruction, parseUserInitAccountInstruction, parseUserResetAccountInstruction, parseUserSellTokenInstruction, type ParsedAdminInitConfigInstruction, type ParsedAdminSetPriceSignerInstruction, type ParsedAdminWithdrawVaultInstruction, type ParsedUserBuyTokenInstruction, type ParsedUserClaimTestSolInstruction, type ParsedUserInitAccountInstruction, type ParsedUserResetAccountInstruction, type ParsedUserSellTokenInstruction } from '../instructions';
+import { parseAdminInitConfigInstruction, parseAdminSetPriceSignerInstruction, parseAdminWithdrawVaultInstruction, parseUserBuyTokenInstruction, parseUserBuyTokenUsdInstruction, parseUserClaimTestSolInstruction, parseUserInitAccountInstruction, parseUserInitUsdAccountInstruction, parseUserResetAccountInstruction, parseUserResetUsdAccountInstruction, parseUserSellTokenInstruction, parseUserSellTokenUsdInstruction, type ParsedAdminInitConfigInstruction, type ParsedAdminSetPriceSignerInstruction, type ParsedAdminWithdrawVaultInstruction, type ParsedUserBuyTokenInstruction, type ParsedUserBuyTokenUsdInstruction, type ParsedUserClaimTestSolInstruction, type ParsedUserInitAccountInstruction, type ParsedUserInitUsdAccountInstruction, type ParsedUserResetAccountInstruction, type ParsedUserResetUsdAccountInstruction, type ParsedUserSellTokenInstruction, type ParsedUserSellTokenUsdInstruction } from '../instructions';
 
 export const PAPER_TRADING_PROGRAM_ADDRESS = 'CK5tcBAbDEuygUUD1VeCnaW9duBAp9PhLhhVey6PmPVz' as Address<'CK5tcBAbDEuygUUD1VeCnaW9duBAp9PhLhhVey6PmPVz'>;
 
@@ -21,7 +21,7 @@ if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Arr
 throw new Error("The provided account could not be identified as a paperTrading account.")
 }
 
-export enum PaperTradingInstruction { AdminInitConfig, AdminSetPriceSigner, AdminWithdrawVault, UserBuyToken, UserClaimTestSol, UserInitAccount, UserResetAccount, UserSellToken }
+export enum PaperTradingInstruction { AdminInitConfig, AdminSetPriceSigner, AdminWithdrawVault, UserBuyToken, UserBuyTokenUsd, UserClaimTestSol, UserInitAccount, UserInitUsdAccount, UserResetAccount, UserResetUsdAccount, UserSellToken, UserSellTokenUsd }
 
 export function identifyPaperTradingInstruction(instruction: { data: ReadonlyUint8Array } | ReadonlyUint8Array): PaperTradingInstruction {
 const data = 'data' in instruction ? instruction.data : instruction;
@@ -29,10 +29,14 @@ if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Arr
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([109, 130, 182, 68, 166, 215, 129, 115])), 0)) { return PaperTradingInstruction.AdminSetPriceSigner; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([104, 13, 82, 172, 52, 229, 136, 35])), 0)) { return PaperTradingInstruction.AdminWithdrawVault; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([1, 181, 125, 243, 210, 162, 206, 243])), 0)) { return PaperTradingInstruction.UserBuyToken; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([148, 156, 228, 46, 22, 95, 25, 63])), 0)) { return PaperTradingInstruction.UserBuyTokenUsd; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([223, 246, 146, 185, 184, 161, 2, 12])), 0)) { return PaperTradingInstruction.UserClaimTestSol; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([117, 43, 151, 114, 6, 211, 74, 21])), 0)) { return PaperTradingInstruction.UserInitAccount; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([195, 74, 89, 217, 95, 131, 220, 131])), 0)) { return PaperTradingInstruction.UserInitUsdAccount; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([84, 198, 85, 159, 176, 108, 108, 144])), 0)) { return PaperTradingInstruction.UserResetAccount; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([204, 86, 240, 90, 130, 163, 80, 1])), 0)) { return PaperTradingInstruction.UserResetUsdAccount; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([32, 106, 40, 60, 23, 219, 57, 205])), 0)) { return PaperTradingInstruction.UserSellToken; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([177, 231, 188, 53, 245, 251, 213, 8])), 0)) { return PaperTradingInstruction.UserSellTokenUsd; }
 throw new Error("The provided instruction could not be identified as a paperTrading instruction.")
 }
 
@@ -41,10 +45,14 @@ export type ParsedPaperTradingInstruction<TProgram extends string = 'CK5tcBAbDEu
 | { instructionType: PaperTradingInstruction.AdminSetPriceSigner } & ParsedAdminSetPriceSignerInstruction<TProgram>
 | { instructionType: PaperTradingInstruction.AdminWithdrawVault } & ParsedAdminWithdrawVaultInstruction<TProgram>
 | { instructionType: PaperTradingInstruction.UserBuyToken } & ParsedUserBuyTokenInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserBuyTokenUsd } & ParsedUserBuyTokenUsdInstruction<TProgram>
 | { instructionType: PaperTradingInstruction.UserClaimTestSol } & ParsedUserClaimTestSolInstruction<TProgram>
 | { instructionType: PaperTradingInstruction.UserInitAccount } & ParsedUserInitAccountInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserInitUsdAccount } & ParsedUserInitUsdAccountInstruction<TProgram>
 | { instructionType: PaperTradingInstruction.UserResetAccount } & ParsedUserResetAccountInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserResetUsdAccount } & ParsedUserResetUsdAccountInstruction<TProgram>
 | { instructionType: PaperTradingInstruction.UserSellToken } & ParsedUserSellTokenInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserSellTokenUsd } & ParsedUserSellTokenUsdInstruction<TProgram>
 
 
         export function parsePaperTradingInstruction<TProgram extends string>(
@@ -61,14 +69,22 @@ case PaperTradingInstruction.AdminWithdrawVault: { assertIsInstructionWithAccoun
 return { instructionType: PaperTradingInstruction.AdminWithdrawVault, ...parseAdminWithdrawVaultInstruction(instruction) }; }
 case PaperTradingInstruction.UserBuyToken: { assertIsInstructionWithAccounts(instruction);
 return { instructionType: PaperTradingInstruction.UserBuyToken, ...parseUserBuyTokenInstruction(instruction) }; }
+case PaperTradingInstruction.UserBuyTokenUsd: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserBuyTokenUsd, ...parseUserBuyTokenUsdInstruction(instruction) }; }
 case PaperTradingInstruction.UserClaimTestSol: { assertIsInstructionWithAccounts(instruction);
 return { instructionType: PaperTradingInstruction.UserClaimTestSol, ...parseUserClaimTestSolInstruction(instruction) }; }
 case PaperTradingInstruction.UserInitAccount: { assertIsInstructionWithAccounts(instruction);
 return { instructionType: PaperTradingInstruction.UserInitAccount, ...parseUserInitAccountInstruction(instruction) }; }
+case PaperTradingInstruction.UserInitUsdAccount: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserInitUsdAccount, ...parseUserInitUsdAccountInstruction(instruction) }; }
 case PaperTradingInstruction.UserResetAccount: { assertIsInstructionWithAccounts(instruction);
 return { instructionType: PaperTradingInstruction.UserResetAccount, ...parseUserResetAccountInstruction(instruction) }; }
+case PaperTradingInstruction.UserResetUsdAccount: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserResetUsdAccount, ...parseUserResetUsdAccountInstruction(instruction) }; }
 case PaperTradingInstruction.UserSellToken: { assertIsInstructionWithAccounts(instruction);
 return { instructionType: PaperTradingInstruction.UserSellToken, ...parseUserSellTokenInstruction(instruction) }; }
+case PaperTradingInstruction.UserSellTokenUsd: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserSellTokenUsd, ...parseUserSellTokenUsdInstruction(instruction) }; }
                 default: throw new Error(`Unrecognized instruction type: ${instructionType as string}`);
             }
         }

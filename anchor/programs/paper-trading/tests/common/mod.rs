@@ -9,8 +9,8 @@ pub use {
     },
     litesvm::LiteSVM,
     paper_trading::{
-        constants::{CLAIM_LAMPORTS, CLAIM_WINDOW_SECS, DAILY_CLAIM_LIMIT, CLAIM_SEED, GLOBAL_CONFIG_SEED, PAPER_ACCOUNT_SEED, STARTING_BALANCE_LAMPORTS, VAULT_SEED},
-        quote::{claim_message, message, Quote, Side},
+        constants::{CLAIM_LAMPORTS, CLAIM_WINDOW_SECS, DAILY_CLAIM_LIMIT, CLAIM_SEED, GLOBAL_CONFIG_SEED, PAPER_ACCOUNT_SEED, PAPER_USD_ACCOUNT_SEED, STARTING_BALANCE_LAMPORTS, STARTING_BALANCE_USD, VAULT_SEED},
+        quote::{claim_message, message, message_for, Book, Quote, Side},
         state::{ClaimRecord, GlobalConfig, Lot, PaperAccount},
     },
     solana_keypair::Keypair,
@@ -37,6 +37,8 @@ pub const INSUFFICIENT_BALANCE: u32 = 6011;
 pub const INSUFFICIENT_TOKENS: u32 = 6012;
 pub const TOO_MANY_LOTS: u32 = 6013;
 pub const DECIMALS_MISMATCH: u32 = 6015;
+// Anchor's own: an account that does not exist yet.
+pub const ACCOUNT_NOT_INITIALIZED: u32 = 3012;
 pub const VAULT_TOO_LOW: u32 = 6016;
 pub const CLAIM_LIMIT_REACHED: u32 = 6017;
 // Anchor's own: a PDA that is not at its seeds.
@@ -237,6 +239,55 @@ pub fn signed_trade(svm: &LiteSVM, price_signer: &Keypair, trader: &Pubkey, side
 pub fn trade(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, side: Side, token_amount: u64, quote: Quote) -> Result<(), String> {
     let ixs = signed_trade(svm, price_signer, &trader.pubkey(), side, token_amount, quote);
     send_all(svm, &ixs, trader)
+}
+
+// ---- the pUSD account ----
+
+pub fn usd_pda(trader: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[PAPER_USD_ACCOUNT_SEED, trader.as_ref()], &paper_trading::id()).0
+}
+
+pub fn init_usd_ix(trader: &Pubkey) -> Instruction {
+    Instruction::new_with_bytes(
+        paper_trading::id(),
+        &paper_trading::instruction::UserInitUsdAccount {}.data(),
+        paper_trading::accounts::UserInitUsdAccount { trader: *trader, paper_account: usd_pda(trader), system_program: system_program::ID }.to_account_metas(None),
+    )
+}
+
+pub fn reset_usd_ix(trader: &Pubkey, account: Pubkey) -> Instruction {
+    Instruction::new_with_bytes(
+        paper_trading::id(),
+        &paper_trading::instruction::UserResetUsdAccount {}.data(),
+        paper_trading::accounts::UserResetUsdAccount { trader: *trader, paper_account: account }.to_account_metas(None),
+    )
+}
+
+pub fn usd(svm: &LiteSVM, trader: &Pubkey) -> PaperAccount {
+    let a = svm.get_account(&usd_pda(trader)).expect("pUSD account exists");
+    PaperAccount::try_deserialize(&mut a.data.as_slice()).unwrap()
+}
+
+/// A pUSD trade instruction for `account`, without its price.
+pub fn usd_trade_ix(trader: &Pubkey, account: Pubkey, side: Side, token_amount: u64, quote: Quote) -> Instruction {
+    let accounts = paper_trading::accounts::UserTradeUsd { trader: *trader, paper_account: account, config: config_pda(), instructions: solana_instructions_sysvar::ID }.to_account_metas(None);
+    let data = match side {
+        Side::Buy => paper_trading::instruction::UserBuyTokenUsd { token_amount, quote }.data(),
+        Side::Sell => paper_trading::instruction::UserSellTokenUsd { token_amount, quote }.data(),
+    };
+    Instruction::new_with_bytes(paper_trading::id(), &data, accounts)
+}
+
+/// Signs (under `book`'s tag) and sends one pUSD trade, as `trader`, for its next trade number.
+pub fn usd_trade_signed_as(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, book: Book, side: Side, token_amount: u64, quote: Quote) -> Result<(), String> {
+    let t = trader.pubkey();
+    let number = usd(svm, &t).trade_count;
+    let msg = message_for(book, &paper_trading::id(), &t, side, &quote, number);
+    send_all(svm, &[ed25519_ix(price_signer, &msg), usd_trade_ix(&t, usd_pda(&t), side, token_amount, quote)], trader)
+}
+
+pub fn usd_trade(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, side: Side, token_amount: u64, quote: Quote) -> Result<(), String> {
+    usd_trade_signed_as(svm, price_signer, trader, Book::Usd, side, token_amount, quote)
 }
 
 // ---- the vault and claims ----
