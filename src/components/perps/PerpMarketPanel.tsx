@@ -1,5 +1,6 @@
 "use client";
 
+import { PerpsWalletPicker } from "@/components/perps/PerpsWalletPicker";
 import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,7 +22,7 @@ const fmtFunding = (f: number) => `${f >= 0 ? "+" : "-"}${Math.abs(f * 100).toFi
  */
 export function PerpMarketPanel({ market }: { market: string }) {
   const router = useRouter();
-  const { account, markets, byName, failed, act, retry } = usePaperPerps();
+  const { account, markets, byName, failed, act, retry, wallet, wallets, chooseWallet } = usePaperPerps();
   const [ordering, setOrdering] = useState(false);
 
   const back = (
@@ -63,7 +64,10 @@ export function PerpMarketPanel({ market }: { market: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {back}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {back}
+        <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} />
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
