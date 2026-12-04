@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, ChevronDown, ExternalLink, Eye, Info, Wallet } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Eye, Info, Plus, Wallet } from "lucide-react";
 import { useState } from "react";
 import { Hint } from "@/components/Hint";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ChainIcon } from "@/components/kit/ChainIcon";
+import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -13,9 +14,9 @@ import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { useWallets } from "@/components/useWallets";
 import { DEFAULT_CHAIN, LIVE_CHAINS, SOON_CHAINS, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
-import { nextConnectedName, REPLAY_WALLET_NAME } from "@/lib/watch/name.ts";
+import { nextConnectedName, privyWalletName, REPLAY_WALLET_NAME } from "@/lib/watch/name.ts";
 import { DOC_PAGES } from "@/lib/links.ts";
-import { rememberOwnWallet } from "@/lib/ownWallets.ts";
+import { rememberOwnWallet, useOwnWallets } from "@/lib/ownWallets.ts";
 import { cn } from "@/lib/utils";
 import { WalletCancelled, toBase64, type WalletOption, type WalletSigner } from "@/lib/wallet/standard.ts";
 
@@ -24,9 +25,10 @@ import { WalletCancelled, toBase64, type WalletOption, type WalletSigner } from 
  * address alone, with no extension and nothing signed: it is only read. Someone who signed in with a wallet extension can also watch that wallet in one click, since
  * signing in already proved it. A watch is one chain and one address: the chain is chosen first, and connecting (which is a Solana wallet) is only offered on Solana.
  */
-export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wallet I signed in with", replayWallet = false, taken = [], watched, onAdded }: { open: boolean; onClose: () => void; /** What to call the account's own wallet in the button: "my Stryke wallet" for an email or Google login. */ ownLabel?: string; /** Whether the account's own wallet is its Stryke wallet, which is named so. */ replayWallet?: boolean; /** The names the wallets already watched have, so a new connected wallet is numbered after them. */ taken?: string[]; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; watched: string[]; onAdded: () => void }) {
+export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false, taken = [], watched, onAdded }: { open: boolean; onClose: () => void; /** Whether the account's own wallet is its Stryke wallet, which is named so. */ replayWallet?: boolean; /** The names the wallets already watched have, so a new connected wallet is numbered after them. */ taken?: string[]; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; /** The wallets already watched, each on its chain (one EVM address can be watched on one chain and not another). */ watched: { wallet: string; chain: string }[]; onAdded: () => void }) {
   const { wallets, refresh } = useWallets();
-  const { adopt } = useSigningWallet();
+  const { adopt, otherSigners } = useSigningWallet();
+  const proven = useOwnWallets();
   const [chain, setChain] = useState<ChainId>(DEFAULT_CHAIN);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +110,17 @@ export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wall
       return added;
     });
 
+  /** Watches one of the login's other Privy wallets (made or imported on the Account screen): Privy signs the watch message for it, with nothing to approve in an extension. */
+  const watchPrivy = (signer: WalletSigner, name: string) =>
+    run(async () => {
+      if (!signer.signMessage) throw new Error("That wallet can't sign right now. Try again in a moment.");
+      const message = await challengeFor(signer.address);
+      const signature = toBase64(await signer.signMessage(new TextEncoder().encode(message)));
+      const added = await post({ message, signature, name });
+      if (added) rememberOwnWallet(signer.address);
+      return added;
+    });
+
   function connect() {
     refresh();
     setError(null);
@@ -117,7 +130,19 @@ export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wall
   }
 
   // The wallet signed in with is a Solana one, so it can only be watched while Solana is chosen.
-  const canWatchOwn = solana && ownWallet !== null && !watched.includes(ownWallet);
+  const isWatched = (address: string) => watched.some((w) => w.chain === chain && w.wallet.toLowerCase() === address.toLowerCase());
+  const canWatchOwn = solana && ownWallet !== null && !isWatched(ownWallet);
+  // The login's other Privy Solana wallets, named as the Account screen names them, that are not watched yet.
+  const privyToWatch = solana ? otherSigners.map((s, i) => ({ signer: s, name: privyWalletName("SOL", i + 1) })).filter((p) => p.signer.address !== ownWallet && !isWatched(p.signer.address)) : [];
+  // On an EVM chain, the login's EVM wallets (Privy's, remembered in this browser as the person's own), named as the Account screen names them. They are only read, so
+  // they are added by their address, with nothing to sign.
+  const evmToWatch = solana ? [] : proven.filter((a) => a.startsWith("0x")).map((address, i) => ({ address, name: privyWalletName("EVM", i + 1) })).filter((w) => !isWatched(w.address));
+  /** Every wallet of the account's own that can be added in one click, as rows above the other ways in. */
+  const ownToWatch: { address: string; name: string; add: () => void }[] = [
+    ...(canWatchOwn && ownWallet ? [{ address: ownWallet, name: replayWallet ? REPLAY_WALLET_NAME : "Wallet you signed in with", add: () => void run(() => post({ name: replayWallet ? REPLAY_WALLET_NAME : nextConnectedName(taken) })) }] : []),
+    ...privyToWatch.map((p) => ({ address: p.signer.address, name: p.name, add: () => void watchPrivy(p.signer, p.name) })),
+    ...evmToWatch.map((w) => ({ address: w.address, name: w.name, add: () => void run(() => post({ wallet: w.address, chain, name: w.name })) })),
+  ];
 
   return (
     <Modal open={open} onClose={onClose} title="Add a wallet">
@@ -171,6 +196,28 @@ export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wall
         </Popover>
       </div>
 
+      {ownToWatch.length > 0 && (
+        <div className="flex flex-col gap-2 border-t border-border pt-4">
+          <h3 className="text-xs font-bold text-muted-foreground">Your wallets, not watched yet</h3>
+          <ul className="flex flex-col gap-2">
+            {ownToWatch.map((w) => (
+              <li key={w.address}>
+                <button type="button" disabled={busy} onClick={w.add} className="tex-hover group flex w-full items-center gap-3 border border-border bg-secondary px-3 py-2.5 text-left transition-colors hover:border-primary/50 disabled:opacity-60">
+                  <WalletAvatar address={w.address} size={28} className="shrink-0" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-bold">{w.name}</span>
+                    <span className="truncate text-xs text-muted-foreground">{shortMint(w.address)}</span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-primary">
+                    <Plus className="size-4" aria-hidden /> Add
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         {solana ? (
           <>
@@ -213,11 +260,6 @@ export function AddWalletDialog({ open, onClose, ownWallet, ownLabel = "the wall
       </div>
 
       <div className="flex flex-col gap-3 border-t border-border pt-4">
-        {canWatchOwn && (
-          <button type="button" disabled={busy} onClick={() => void run(() => post({ name: replayWallet ? REPLAY_WALLET_NAME : nextConnectedName(taken) }))} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary disabled:opacity-60">
-            Add {ownLabel} ({shortMint(ownWallet)})
-          </button>
-        )}
         {/* The other way in, as plain to see as the first: paste an address, nothing to sign. */}
         <button type="button" onClick={() => setByAddress((v) => !v)} aria-expanded={byAddress} className="cut-btn inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold">
           <Eye className="size-4" aria-hidden />
