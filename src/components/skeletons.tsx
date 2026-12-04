@@ -89,10 +89,36 @@ export function OverviewSkeleton() {
   return (
     <Status className="flex flex-col gap-6">
       <TilesSkeleton />
+      <div className="flex flex-col border border-border bg-secondary">
+        <div className="flex items-center gap-2 border-b border-border px-4 py-3.5">
+          <Skeleton className="size-4" />
+          <Skeleton className="h-4 w-36" />
+        </div>
+        <div className="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="flex flex-col">
+            <div className="p-4">
+              <Skeleton className="h-[240px] w-full" />
+            </div>
+            <div className="grid grid-cols-2 gap-px border-t border-border bg-border/60 sm:grid-cols-4">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className="flex flex-col gap-1 bg-secondary px-4 py-3">
+                  <Skeleton className="h-3 w-16" />
+                  <Skeleton className="h-5 w-20" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <RowsSkeleton rows={4} className="border-t border-border px-4 lg:border-l lg:border-t-0" />
+        </div>
+      </div>
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <SectionSkeleton rows={3} />
-        <SectionSkeleton rows={3} titleWidth="w-28" />
+        <div className="flex flex-col gap-6">
+          <SectionSkeleton rows={2} titleWidth="w-28" />
+          <SectionSkeleton rows={2} titleWidth="w-40" />
+        </div>
       </div>
+      <SectionSkeleton rows={2} titleWidth="w-36" />
     </Status>
   );
 }

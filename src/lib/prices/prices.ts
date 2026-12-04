@@ -109,6 +109,9 @@ interface GtPoolRow {
 }
 
 /** The pool with the most trading in the last day, and whether the token is the pool's base or quote asset (the price call must say which). */
+/** Whether two token addresses are the same: EVM addresses (0x…) ignore case, as GeckoTerminal writes them in lowercase; Solana's are case-sensitive. */
+const sameAddress = (a: unknown, b: string): boolean => typeof a === "string" && (b.startsWith("0x") ? a.toLowerCase() === b.toLowerCase() : a === b);
+
 export function pickPool(json: unknown, mint: string, network = "solana"): { address: string; side: "base" | "quote" } | null {
   const rows = (json as { data?: GtPoolRow[] } | null)?.data;
   if (!Array.isArray(rows)) return null;
@@ -121,7 +124,7 @@ export function pickPool(json: unknown, mint: string, network = "solana"): { add
     if (best && vol <= best.vol) continue;
     const id = r.relationships?.base_token?.data?.id;
     const base = typeof id === "string" && id.startsWith(prefix) ? id.slice(prefix.length) : id;
-    best = { address, side: base === mint ? "base" : "quote", vol };
+    best = { address, side: sameAddress(base, mint) ? "base" : "quote", vol };
   }
   return best ? { address: best.address, side: best.side } : null;
 }

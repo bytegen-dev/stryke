@@ -30,7 +30,7 @@ const closed = (e: unknown) => e instanceof Error && /exit|closed|cancel/i.test(
  * The wallets Privy holds for an email or Google login, and their private keys. A new wallet can be made here; its key is then shown at once and the person is asked to save
  * it, and until they say they have, the wallet is marked "Key not saved" with the way to do it. Export opens Privy's own window, on Privy's domain, where the person copies the key: this page
  * never sees it. Import takes the private key of a Solana wallet the person already has; Privy encrypts it in the browser before it leaves, and it is not kept here. An
- * imported wallet signs like the Replay wallet and is watched straight away, once it has signed the watch message. Mounted only inside PrivyProvider, for a Privy login.
+ * imported wallet signs like the Stryke wallet and is watched straight away, once it has signed the watch message. Mounted only inside PrivyProvider, for a Privy login.
  */
 export function WalletKeys() {
   const { replayAddress, otherSigners, signerFor } = useSigningWallet();
@@ -84,7 +84,7 @@ export function WalletKeys() {
   // The login's EVM wallets that Privy keeps. They are watched by address on EVM chains; Replay does not sign with them.
   const evm = (user?.linkedAccounts ?? []).filter((a) => a.type === "wallet" && a.chainType === "ethereum" && (a.walletClientType === "privy" || a.walletClientType === "privy-v2")).map((a) => (a as { address: string }).address);
   const importedSet = new Set((user?.linkedAccounts ?? []).filter((a) => a.type === "wallet" && (a as { imported?: boolean }).imported).map((a) => (a as { address: string }).address));
-  // A wallet is called what the person named it on the Wallets screen; otherwise by its kind and place: the Replay wallet, then My SOL wallet, My SOL wallet 2, and My EVM
+  // A wallet is called what the person named it on the Wallets screen; otherwise by its kind and place: the Stryke wallet, then My SOL wallet, My SOL wallet 2, and My EVM
   // wallet, My EVM wallet 2. The place is the order Privy lists them in, which does not change, so a name is the same on every device and whether or not it is watched.
   const chosenName = (address: string, fallback: string) => (names[address] && !isDefaultName(names[address]) ? names[address] : localNames[address] || fallback);
 
@@ -141,7 +141,7 @@ export function WalletKeys() {
     const isEvm = kind === "evm";
     let address: string;
     try {
-      // Privy makes the first EVM wallet plainly and any after it as additional ones; Solana always has the Replay wallet first.
+      // Privy makes the first EVM wallet plainly and any after it as additional ones; Solana always has the Stryke wallet first.
       address = isEvm ? (await createEvmWallet(evm.length ? { createAdditional: true } : undefined)).address : (await createWallet({ createAdditional: true })).wallet.address;
     } catch (e) {
       setBusy(false);
@@ -304,7 +304,7 @@ export function WalletKeys() {
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
             {kind === "solana"
-              ? "A new Solana wallet on your account, kept by Privy like your Replay wallet. It is added to your Wallets screen and can sign trades."
+              ? "A new Solana wallet on your account, kept by Privy like your Stryke wallet. It is added to your Wallets screen and can sign trades."
               : "A new EVM wallet on your account, kept by Privy. One address works on Ethereum, Base, BNB Chain and Arbitrum. It is added to your Wallets screen on Ethereum."}
           </p>
           <p className="text-sm leading-relaxed text-muted-foreground">Store its private key somewhere safe and never share it. Anyone who sees the key can take everything in the wallet.</p>
@@ -327,7 +327,7 @@ export function WalletKeys() {
               <span className="text-xs text-muted-foreground">{shortMint(backup.address)}</span>
             </div>
           )}
-          <p className="text-sm leading-relaxed text-muted-foreground">The private key is the only way to use this wallet outside Replay, or to reach its funds if you lose your login. Copy it into a password manager or write it down, and never share it.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">The private key is the only way to use this wallet outside Stryke, or to reach its funds if you lose your login. Copy it into a password manager or write it down, and never share it.</p>
           <button type="button" onClick={() => void showKey()} className="cut-btn inline-flex h-11 w-fit items-center gap-2 px-5 text-sm font-bold">
             <KeyRound className="size-4" aria-hidden /> {shown ? "Show it again" : "Show private key"}
           </button>
@@ -361,7 +361,7 @@ export function WalletKeys() {
             void submit();
           }}
         >
-          <p className="text-sm leading-relaxed text-muted-foreground">Paste the private key of a Solana wallet you already have, as Phantom or Solflare exports it. Privy encrypts it before it leaves your browser; Replay never keeps it.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">Paste the private key of a Solana wallet you already have, as Phantom or Solflare exports it. Privy encrypts it before it leaves your browser; Stryke never keeps it.</p>
           <label className="flex flex-col gap-2">
             <span className="text-sm font-bold">Private key</span>
             <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off" disabled={busy} className="h-11 rounded-none px-3 text-sm" />

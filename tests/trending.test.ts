@@ -51,3 +51,22 @@ test("a parsed token carries its prices behind it", () => {
   const [t] = parseTrending({ data: [pool("WINSTON / SOL", "mintA", { base_token_price_usd: "2", price_change_percentage: { h24: "100", h6: "0", h1: "0" } })] });
   assert.deepEqual(t.spark, [1, 2, 2, 2]);
 });
+
+test("other networks: only that network's tokens, its money coins skipped whatever their case, and each token's picture from what was included", () => {
+  const evm = (name: string, addr: string) => ({
+    attributes: { name, address: `pool-${addr}`, base_token_price_usd: "1.5", market_cap_usd: "1000000", price_change_percentage: { h24: "3" }, reserve_in_usd: "90000" },
+    relationships: { base_token: { data: { id: `base_${addr}` } } },
+  });
+  const json = {
+    data: [evm("WETH / USDC", "0x4200000000000000000000000000000000000006"), evm("BRETT / WETH", "0xaaa"), evm("TOSHI / WETH", "0xbbb"), pool("WINSTON / SOL", "mintA")],
+    included: [
+      { id: "base_0xaaa", type: "token", attributes: { image_url: "https://assets.example/brett.png" } },
+      { id: "base_0xbbb", type: "token", attributes: { image_url: "missing.png" } },
+    ],
+  };
+  const out = parseTrending(json, 12, "base", new Set(["0x4200000000000000000000000000000000000006".toUpperCase().replace("0X", "0x")]));
+  assert.deepEqual(out.map((t) => [t.mint, t.symbol, t.logo]), [
+    ["0xaaa", "BRETT", "https://assets.example/brett.png"],
+    ["0xbbb", "TOSHI", null],
+  ]);
+});

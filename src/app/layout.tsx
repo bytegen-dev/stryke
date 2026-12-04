@@ -15,12 +15,12 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "Replay CoTrader", template: "%s | Replay CoTrader" },
+  title: { default: "Stryke CoTrader", template: "%s | Stryke CoTrader" },
   description: "An AI CoTrader that watches your trades with you, learns from your past, and tells you when your own rules say to act.",
-  applicationName: "Replay CoTrader",
+  applicationName: "Stryke CoTrader",
   manifest: "/manifest.webmanifest",
   icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
-  appleWebApp: { capable: true, title: "Replay", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Stryke", statusBarStyle: "black-translucent" },
   // Not for search engines yet: the app is being built.
   robots: { index: false, follow: false },
 };

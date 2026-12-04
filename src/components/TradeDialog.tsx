@@ -166,7 +166,7 @@ export function TradeDialog({ open, onClose, onDone, token, startSide, solUsd }:
             {connected && signer ? (
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span className="flex items-center gap-2"><Check className="size-4 text-primary" aria-hidden /> Trading from <strong className="font-mono">{shortMint(signer.address)}</strong></span>
-                {isReplayWallet ? <span className="text-xs text-muted-foreground">Your Replay wallet</span> : <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Disconnect</button>}
+                {isReplayWallet ? <span className="text-xs text-muted-foreground">Your Stryke wallet</span> : <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Disconnect</button>}
               </div>
             ) : (
               <>

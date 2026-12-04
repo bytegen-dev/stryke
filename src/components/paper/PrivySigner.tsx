@@ -10,7 +10,7 @@ import { sendSignedPaperTx } from "@/lib/paper/send.ts";
 import type { WalletSigner } from "@/lib/wallet/standard.ts";
 
 /**
- * Offers the signed-in person's own Replay wallet (the embedded Solana wallet Privy made for their email or Google login) as the wallet that signs: paper trades, and real trades and
+ * Offers the signed-in person's own Stryke wallet (the embedded Solana wallet Privy made for their email or Google login) as the wallet that signs: paper trades, and real trades and
  * transfers. Privy keeps the key: the app can only ask it to sign, and Privy shows the person what they are signing. A paper trade is signed here and the app sends it on devnet
  * through its own route (which is also what lets a local chain stand in for devnet); a real transaction is signed and sent by Privy on the main network. It draws nothing. Mounted inside PrivyProvider, and only when Privy is set up.
  */
@@ -23,7 +23,7 @@ export function PrivySigner() {
   const { setReplayWallet, setReplayChecked, setOtherSigners } = useSigningWallet();
 
   // The login's own embedded Solana wallets: a connected list can also hold external wallets, so each is matched to what this login owns. The first one Privy made (HD index 0)
-  // is the Replay wallet; the others were made later on the Account screen or imported by their private key.
+  // is the Stryke wallet; the others were made later on the Account screen or imported by their private key.
   const { main, others } = useMemo(() => {
     if (!authenticated || !user || !ready) return { main: null, others: [] as string[] };
     const owned = (user.linkedAccounts ?? []).filter((a) => a.type === "wallet" && wallets.some((w) => w.address === a.address)) as { address: string; imported?: boolean; walletIndex?: number | null }[];
@@ -53,7 +53,7 @@ export function PrivySigner() {
     return () => setOtherSigners([]);
   }, [othersKey, setOtherSigners]);
 
-  // Known once Privy has started and, for someone logged in, has said which wallets they have: before that, "no Replay wallet" would only be a guess.
+  // Known once Privy has started and, for someone logged in, has said which wallets they have: before that, "no Stryke wallet" would only be a guess.
   const checked = privyReady && (!authenticated || (ready && !!user));
   useEffect(() => {
     setReplayChecked(checked);
