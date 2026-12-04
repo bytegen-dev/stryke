@@ -12,7 +12,7 @@ import { privyWalletName } from "@/lib/watch/name.ts";
  * Which EVM wallet paper perps are traded with. Each wallet has its own paper perps account, and signs every order placed from it. Named as the Account screen names
  * them. Shows nothing for a login with no EVM wallet.
  */
-export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label = "Wallet that signs paper perps" }: { wallet: string | null; wallets: string[]; onChoose: (wallet: string) => void; className?: string; /** The picker's name for screen readers. */ label?: string }) {
+export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label = "Wallet that signs paper perps", note = "Each wallet has its own paper account and signs its orders." }: { wallet: string | null; wallets: string[]; onChoose: (wallet: string) => void; className?: string; /** The picker's name for screen readers. */ label?: string; /** The line above the list. */ note?: string }) {
   const [open, setOpen] = useState(false);
   if (!wallet || wallets.length === 0) return null;
   const nameOf = (w: string) => privyWalletName("EVM", wallets.indexOf(w) + 1);
@@ -32,7 +32,7 @@ export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label 
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 max-w-[calc(100vw-2rem)] gap-0 rounded-none border border-border bg-popover p-1 shadow-none ring-0">
-        <p className="px-2.5 pt-1.5 pb-2 text-xs text-muted-foreground">Each wallet has its own paper account and signs its orders.</p>
+        <p className="px-2.5 pt-1.5 pb-2 text-xs text-muted-foreground">{note}</p>
         <div role="listbox" aria-label={label}>
           {wallets.map((w) => (
             <button

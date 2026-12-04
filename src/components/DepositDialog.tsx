@@ -2,7 +2,7 @@
 
 import QRCode from "qrcode";
 import { Check, ChevronDown, Copy } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ComponentType, useMemo, useState } from "react";
 import { NetworkArbitrumOne, NetworkBase, NetworkBinanceSmartChain, NetworkEthereum, NetworkHyperEvm, NetworkRobinhood, NetworkSolana } from "@web3icons/react";
 import { Modal } from "@/components/kit/Modal";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
@@ -30,7 +30,8 @@ function qrCells(text: string): { size: number; path: string } | null {
   }
 }
 
-type Mark = typeof NetworkSolana;
+/** A mark drawn behind the dialog: a network's or an exchange's icon from web3icons. */
+export type Mark = ComponentType<{ variant?: "mono" | "branded" | "background"; size?: number | string; className?: string }>;
 /** The marks drawn behind a wallet: Solana's for a Solana wallet; for an EVM wallet, each EVM chain its address receives on, and Hyperliquid. */
 const SOLANA_MARKS: Mark[] = [NetworkSolana];
 const EVM_MARKS: Mark[] = [NetworkEthereum, NetworkBase, NetworkBinanceSmartChain, NetworkArbitrumOne, NetworkRobinhood, NetworkHyperEvm];
@@ -50,25 +51,36 @@ const DOODLES = [
   { size: 24, across: 20, down: 28, x0: 0.25, y0: 0.9 },
 ] as const;
 
+const sameMarks = (a: Mark[], b: Mark[]) => a.length === b.length && a.every((m, i) => m === b[i]);
+
 /**
  * The chain marks of the chosen wallet drawn over and over (taking turns when there are several), small and muted, bouncing slowly around the dialog's background: each goes across and down at its own pace and turns back at every edge
  * (two straight-line trips that go back and forth, one for each way). Reduced motion leaves them where they start. It is clipped to the dialog and ignores the pointer.
+ * When the marks change (a deposit moving from Arbitrum to Hyperliquid), each mark spins into the new one where it is, one after another.
  */
-function Doodles({ marks }: { marks: Mark[] }) {
+export function Doodles({ marks }: { marks: Mark[] }) {
+  // The marks shown now, and the ones they are turning from while they change.
+  const [layers, setLayers] = useState<{ marks: Mark[]; id: number }[]>([{ marks, id: 0 }]);
+  const latest = layers[layers.length - 1];
+  if (!sameMarks(latest.marks, marks)) setLayers([latest, { marks, id: latest.id + 1 }]);
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden text-muted-foreground opacity-[0.14]">
-      {DOODLES.map((d, i) => {
-        const Icon = marks[i % marks.length];
-        return (
+      {DOODLES.map((d, i) => (
         <span
           key={i}
           className="absolute motion-safe:animate-[doodle-x_var(--across)_linear_infinite_alternate,doodle-y_var(--down)_linear_infinite_alternate]"
           style={{ left: `calc((100% - ${d.size}px) * ${d.x0})`, top: `calc((100% - ${d.size}px) * ${d.y0})`, width: d.size, height: d.size, "--size": `${d.size}px`, "--across": `${d.across}s`, "--down": `${d.down}s`, animationDelay: `-${d.x0 * d.across}s, -${d.y0 * d.down}s` } as React.CSSProperties}
         >
-          <Icon variant="mono" size={d.size} className="motion-safe:animate-[spin_90s_linear_infinite]" />
+          {layers.map((layer, li) => {
+            const Icon = layer.marks[i % layer.marks.length];
+            return (
+              <span key={layer.id} className={cn("absolute inset-0", layers.length > 1 && (li < layers.length - 1 ? "doodle-out" : "doodle-in"))} style={{ animationDelay: `${i * 70}ms` }}>
+                <Icon variant="mono" size={d.size} className="motion-safe:animate-[spin_90s_linear_infinite]" />
+              </span>
+            );
+          })}
         </span>
-        );
-      })}
+      ))}
     </div>
   );
 }
@@ -96,12 +108,13 @@ export function DepositContent({ wallets, initial, chain }: { wallets: DepositWa
     // The marks sit on the dialog's own background, under its words, and the body above them.
     <div className="relative -m-5 p-5 sm:-m-6 sm:p-6">
       <Doodles marks={chain ? [CHAIN_MARK[chain]] : current && isEvm(current) ? EVM_MARKS : SOLANA_MARKS} />
-      <div className="relative">{wallets.length > 0 && <Body wallets={wallets} address={address} setAddress={setAddress} chain={chain} />}</div>
+      <div className="relative">{wallets.length > 0 && <DepositBody wallets={wallets} address={address} setAddress={setAddress} chain={chain} />}</div>
     </div>
   );
 }
 
-function Body({ wallets, address, setAddress, chain }: { wallets: DepositWallet[]; address: string; setAddress: (a: string) => void; chain?: ChainId }) {
+/** A wallet's address to send to, as a code and as text to copy, with the wallet chosen above it when there are several. */
+export function DepositBody({ wallets, address, setAddress, chain }: { wallets: DepositWallet[]; address: string; setAddress: (a: string) => void; chain?: ChainId }) {
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState(false);
   const chosen = wallets.find((w) => w.address === address) ?? wallets[0];
