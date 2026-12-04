@@ -1,6 +1,6 @@
 "use client";
 
-import { CandlestickChart } from "lucide-react";
+import { HyperliquidIcon } from "@/components/BrandIcons";
 import { useEffect } from "react";
 import { IntroDialog, type IntroStep, introSeen } from "@/components/shell/IntroDialog";
 import { PaperLeverageVisual, PerpsCoTraderVisual, PerpsDepositVisual, PerpsKeyVisual } from "@/components/shell/IntroVisuals";
@@ -12,7 +12,7 @@ const STEPS: IntroStep[] = [
   {
     title: "Perps",
     text: "Go long or short with leverage on Hyperliquid, with real money from your own wallet. To practice first, use Perps under Paper trading.",
-    icon: CandlestickChart,
+    icon: HyperliquidIcon,
   },
   {
     title: "Deposit USDC",

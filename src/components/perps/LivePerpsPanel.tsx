@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowDownToLine, ArrowUpFromLine, CandlestickChart, Coins, KeyRound, Landmark, Layers, Target, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Coins, KeyRound, Landmark, Layers, Target, Wallet } from "lucide-react";
 import Link from "next/link";
+import { HyperliquidIcon } from "@/components/BrandIcons";
 import { useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -38,7 +39,7 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   if (!known) return <PerpsSkeleton />;
   if (!wallet) {
     return (
-      <Section title="Perps" icon={CandlestickChart}>
+      <Section title="Perps" icon={HyperliquidIcon}>
         <EmptyState icon={Wallet} title="Perps trade from an EVM wallet" action={<Link href="/account" className={link}>Make one on Account</Link>}>
           Your login has no EVM wallet yet. Make one, then deposit USDC to it on Arbitrum.
         </EmptyState>
@@ -48,8 +49,8 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   if (!account) {
     if (!failed) return <PerpsSkeleton />;
     return (
-      <Section title="Perps" icon={CandlestickChart}>
-        <EmptyState icon={CandlestickChart} title="Your Hyperliquid account couldn't be read" action={<button type="button" onClick={retry} className={link}>Try again</button>}>
+      <Section title="Perps" icon={HyperliquidIcon}>
+        <EmptyState icon={HyperliquidIcon} title="Your Hyperliquid account couldn't be read" action={<button type="button" onClick={retry} className={link}>Try again</button>}>
           Hyperliquid may be unavailable for a moment. Check your connection, then try again.
         </EmptyState>
       </Section>
