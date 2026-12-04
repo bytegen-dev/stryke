@@ -1,5 +1,6 @@
 import { fmtChange } from "./tokens/format.ts";
 import { brandSvg, MARK, WORDMARK } from "./brand.ts";
+import { SITE_HOST } from "./links.ts";
 
 /** What a shareable profit-and-loss card says: one token, what was put in, what it is worth (or was sold for), and the gain. */
 export interface PnlCardData {
@@ -22,7 +23,7 @@ export interface PnlCardData {
   /** Seconds since 1970: when the position was opened, and (for a sale) when it was sold. */
   openedAt: number | null;
   closedAt: number | null;
-  /** The site address at the foot: replay.money, or a page of it (replay.money/perps). */
+  /** The site address at the foot: stryke.markets, or a page of it (stryke.markets/perps). */
   link?: string;
   /** The picture is a round icon (a perps market's, as the app shows it in a circle): drawn in a dark circle instead of a white square. */
   roundLogo?: boolean;
@@ -503,7 +504,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     ctx.restore();
     ctx.fillStyle = INK.muted;
     ctx.font = `400 26px ${body}`;
-    ctx.fillText(d.link ?? "replay.money", nx + ic + 10, mid);
+    ctx.fillText(d.link ?? SITE_HOST, nx + ic + 10, mid);
     ctx.textBaseline = "alphabetic";
   };
   return { paint };
