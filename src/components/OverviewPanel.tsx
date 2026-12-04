@@ -251,7 +251,7 @@ function PerpsTile() {
   const s = typeof summary === "object" && summary !== null ? summary : null;
   const signed = (n: number) => `${n > 0.005 ? "+" : ""}${figure(n, "USD").main}`;
   const hint =
-    summary === "none" ? "Trade perps on Hyperliquid" : summary === "failed" ? "Hyperliquid couldn't be read" : !s ? undefined : s.value <= 0 ? "Deposit to start" : s.open > 0 ? `${s.open} open · ${signed(s.unrealized)}` : "No open positions";
+    summary === "none" ? "Trade perps on Hyperliquid" : summary === "failed" ? "Hyperliquid couldn't be read" : !s ? undefined : s.open > 0 ? `${s.open} open · ${signed(s.unrealized)}` : "No open positions";
   return <StatTile icon={HyperliquidIcon} label="Perps" href="/perps" loading={summary === null} value={s ? figure(s.value, "USD").main : DASHES} tone={s && s.open > 0 && Math.abs(s.unrealized) > 0.005 ? (s.unrealized > 0 ? "good" : "bad") : undefined} hint={hint} />;
 }
 
