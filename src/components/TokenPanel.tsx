@@ -28,8 +28,9 @@ import { walletLabel } from "@/lib/watch/name.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 import { evmVenues, venues } from "@/lib/tokens/venues.ts";
-import { chainOf, type ChainId } from "@/lib/chain/chains.ts";
+import { chainOf, tokenUrl, type ChainId } from "@/lib/chain/chains.ts";
 import { ChainIcon } from "@/components/kit/ChainIcon";
+import { Hint } from "@/components/Hint";
 import { EvmTradeDialog } from "@/components/EvmTradeDialog";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import type { TokenInfo } from "@/lib/tokens/info.ts";
@@ -202,6 +203,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
   const evmTrader = chosen?.wallet ?? evmWallets[0];
   const shareCard = heldHere[0] ? positionCard(heldHere[0], { symbol: t.symbol, name: t.name, logo: t.logo ?? brief?.logo }, { paper: false, hide: settings.hideBalances }) : null;
   const trade = onSolana ? venues(mint, t.topPool?.address) : evmVenues(chain, mint);
+  const explorer = tokenUrl(c, mint);
   const links = [...t.links, ...(t.topPool?.url ? [{ label: "DexScreener", url: t.topPool.url }] : [])];
 
   return (
@@ -231,6 +233,14 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
               >
                 {shortMint(mint)} {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
               </button>
+              {/* The token's chain, as its mark: opens the token on that chain's explorer. */}
+              {explorer && (
+                <Hint text={`See it on ${new URL(explorer).hostname.replace(/^www\./, "")}`} oneLine>
+                  <a href={explorer} target="_blank" rel="noopener noreferrer" aria-label={`Open ${t.symbol} on ${c.label}'s explorer`} className="inline-flex items-center opacity-80 transition-opacity hover:opacity-100">
+                    <ChainIcon chain={chain} className="size-4" />
+                  </a>
+                </Hint>
+              )}
             </div>
           </div>
         </div>
