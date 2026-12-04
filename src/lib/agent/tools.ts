@@ -6,14 +6,15 @@ import { cleanProposal, type Proposal } from "./paperTrade.ts";
 import { cleanPerpProposal, findMarket } from "./perpTrade.ts";
 import type { PerpMarket } from "../perps/markets.ts";
 import type { AccountView } from "../perps/paper.ts";
+import type { LiveAccountView } from "../perps/live.ts";
 import { tradeHistory } from "../watch/history.ts";
 import { toPublic } from "../watch/public.ts";
 import type { StoredAlert, Watch } from "../watch/types.ts";
 
 /**
  * What the CoTrader can look at. Every tool only reads what the app has already stored for the signed-in account: none trades, moves anything, changes a rule or touches
- * another account. The ones that look like exceptions, `propose_paper_trade` and `propose_paper_perp`, place nothing either: each suggests a practice trade, which the
- * person is shown in the chat and has to approve themselves. Tool results are plain JSON text, kept short.
+ * another account. The ones that look like exceptions, `propose_paper_trade`, `propose_paper_perp` and `propose_perp`, place nothing either: each suggests a trade (a
+ * practice one, or a real perps order), which the person is shown in the chat and has to approve themselves. Tool results are plain JSON text, kept short.
  */
 
 export interface TokenName {
@@ -37,6 +38,11 @@ export interface ToolContext {
   paper?: () => Promise<PaperSnapshot[]>;
   /** The person's paper perps account (practice with leverage on Hyperliquid's prices, in paper USDC), settled to now, and Hyperliquid's markets. Missing where they cannot be read. */
   perps?: () => Promise<{ account: AccountView; markets: Map<string, PerpMarket> }>;
+  /**
+   * The person's LIVE perps account on Hyperliquid (real money), for the EVM wallet they trade perps with, and whether trading is turned on for it. Missing where it cannot
+   * be read (no EVM wallet).
+   */
+  livePerps?: () => Promise<{ account: LiveAccountView; ready: boolean; markets: Map<string, PerpMarket> }>;
   /** Hyperliquid's markets alone, for market data. Missing where they cannot be read. */
   perpMarkets?: () => Promise<Map<string, PerpMarket>>;
 }
@@ -128,6 +134,32 @@ TOOLS.push({
       market: { type: "string", description: 'The market\'s name or ticker, for example "BTC".' },
       side: { type: "string", enum: ["long", "short"], description: "For open: long or short." },
       margin_usdc: { type: "number", description: "For open: the paper USDC to put in as margin (the position is this times the leverage)." },
+      leverage: { type: "integer", description: "For open: the leverage, a whole number up to the market's highest." },
+      stop_price: { type: "number", description: "For open, optional: the stop loss price." },
+      take_profit_price: { type: "number", description: "For open, optional: the take profit price." },
+      close_percent: { type: "number", description: "For close: the share of the position to close, 1 to 100. Default 100." },
+    },
+    additionalProperties: false,
+    required: ["action", "market"],
+  },
+});
+
+TOOLS.push({
+  name: "get_perps",
+  description: "The person's LIVE perps account on Hyperliquid: REAL money, traded from the Perps screen with their own EVM wallet. Separate from paper perps. Its account value, what is available, margin in use, whether trading is turned on, each open position (market, long or short, size, entry, current price, leverage, margin, liquidation price, unrealized result, return on margin, stop loss, take profits, funding paid) and the latest closed trades. Use it for any question about their real perps, and before suggesting a real perps order.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+});
+
+TOOLS.push({
+  name: "propose_perp",
+  description: "Suggests one REAL perps order on the person's Hyperliquid account for them to review: opening a position (or adding to one on the same side), or closing all or part of one. It places nothing: the person is shown the order dialog, filled in, at the price of that moment, and nothing happens until they press its button. Only Hyperliquid's own crypto markets trade live (not stock markets). Use it only when the person asks for a real trade or says yes to your offer of one, with the market, direction, amount and leverage they want (ask if they have not said; never pick a leverage or an amount for them). Read get_perps first: trading must be turned on and the margin must fit what is available. Remind them it is real money.",
+  input_schema: {
+    type: "object",
+    properties: {
+      action: { type: "string", enum: ["open", "close"], description: "open (or add to) a position, or close one." },
+      market: { type: "string", description: 'The market\'s name or ticker, for example "BTC".' },
+      side: { type: "string", enum: ["long", "short"], description: "For open: long or short." },
+      margin_usdc: { type: "number", description: "For open: the USDC to put in as margin (the position is this times the leverage). At most what get_perps shows as available." },
       leverage: { type: "integer", description: "For open: the leverage, a whole number up to the market's highest." },
       stop_price: { type: "number", description: "For open, optional: the stop loss price." },
       take_profit_price: { type: "number", description: "For open, optional: the take profit price." },
@@ -305,6 +337,46 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         })),
         latest_closed: a.history.slice(0, 5).map((h) => ({ symbol: h.symbol, side: h.side, entry_price: h.entryPx, exit_price: h.exitPx, leverage: h.leverage, result_usdc: round(h.pnl, 2), how: h.reason, closed: iso(h.closedAt) })),
       };
+    }
+    if (name === "get_perps") {
+      if (!ctx.livePerps) return { error: "Their live perps can't be read: they have no EVM wallet to trade perps with yet. Perps are on the Perps screen." };
+      const { account: a, ready } = await ctx.livePerps();
+      return {
+        real_money: true,
+        trading_turned_on: ready,
+        ...(ready ? {} : { how_to_turn_on: "On the Perps screen: deposit USDC on Arbitrum, then Turn on trading (their wallet signs once)." }),
+        account_value_usdc: round(a.accountValue, 2),
+        available_usdc: round(a.withdrawable, 2),
+        margin_in_use_usdc: round(a.marginUsed, 2),
+        unrealized_result_usdc: round(a.totalPnl, 2),
+        open_positions: a.positions.map((p) => ({
+          market: p.market,
+          symbol: p.symbol,
+          side: p.side,
+          size: p.size,
+          entry_price: p.entryPx,
+          current_price: p.markPx,
+          leverage: p.leverage,
+          margin_usdc: round(p.margin, 2),
+          liquidation_price: p.liquidationPx === null ? null : round(p.liquidationPx, 6),
+          unrealized_result_usdc: round(p.unrealizedPnl, 2),
+          return_on_margin_percent: round(p.roePct, 1),
+          stop_loss: p.stopPx,
+          take_profits: p.trims.map((t) => ({ price: t.px, percent_of_size: round(t.fraction * 100, 0) })),
+          funding_paid_usdc: round(p.funding, 2),
+          ...(p.openedAt > 0 ? { opened: iso(p.openedAt) } : {}),
+        })),
+        latest_closed: a.history.slice(0, 5).map((h) => ({ symbol: h.symbol, side: h.side, entry_price: round(h.entryPx, 6), exit_price: round(h.exitPx, 6), result_usdc: round(h.pnl, 2), how: h.reason, closed: iso(h.closedAt) })),
+      };
+    }
+    if (name === "propose_perp") {
+      if (!ctx.propose || !ctx.livePerps) return { error: "Real perps orders can't be suggested here: they have no EVM wallet to trade perps with yet." };
+      const { account, ready, markets } = await ctx.livePerps();
+      if (!ready) return { error: "Trading isn't turned on for their wallet yet. Tell them to deposit USDC and press Turn on trading on the Perps screen first." };
+      const cleaned = cleanPerpProposal(args, markets, account.positions, { available: account.withdrawable });
+      if (!cleaned.ok) return { error: cleaned.error };
+      if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
+      return { suggested: true, note: "The person is being shown the real order to review. Nothing has been placed: they decide in the order dialog, at the price of that moment, and you cannot see whether they do. Say it is ready for them to review, that it is real money, and do not say it was placed." };
     }
     if (name === "get_perp_market") {
       if (!ctx.perpMarkets) return { error: "Market data cannot be read here." };

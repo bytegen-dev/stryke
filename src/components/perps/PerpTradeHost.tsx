@@ -6,6 +6,9 @@ import { Modal } from "@/components/kit/Modal";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpCloseDialog } from "@/components/perps/PerpPositionDialogs";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
+import { useLivePerps } from "@/components/perps/useLivePerps";
+import type { PerpMarket } from "@/lib/perps/markets.ts";
+import type { AccountView } from "@/lib/perps/paper.ts";
 import { perpCard } from "@/components/perps/perpCard";
 import { useSettings } from "@/components/SettingsProvider";
 import { perpDoneMessage, type PerpProposal } from "@/lib/agent/perpTrade.ts";
@@ -29,20 +32,46 @@ export function PerpTradeHost() {
     return () => window.removeEventListener(PERP_TRADE_EVENT, on);
   }, []);
   if (!open) return null;
-  return <Review key={open.key} proposal={open.proposal} agentId={open.agentId} onClose={() => setOpen(null)} />;
+  const close = () => setOpen(null);
+  return open.proposal.live ? <LiveReview key={open.key} proposal={open.proposal} agentId={open.agentId} onClose={close} /> : <PaperReview key={open.key} proposal={open.proposal} agentId={open.agentId} onClose={close} />;
 }
 
-function Review({ proposal: p, agentId, onClose }: Omit<Opened, "key"> & { onClose: () => void }) {
-  const { account, markets, byName, failed, act, lastAfterOrder } = usePaperPerps();
+type ReviewProps = Omit<Opened, "key"> & { onClose: () => void };
+
+/** A paper order: the paper perps account it is placed on. */
+function PaperReview(props: ReviewProps) {
+  return <Review {...props} source={{ ...usePaperPerps(), ready: true, home: "/paper" }} />;
+}
+
+/** A real order: the live Hyperliquid account of the wallet perps are traded with. */
+function LiveReview(props: ReviewProps) {
+  const live = useLivePerps();
+  return <Review {...props} source={{ ...live, account: live.account, home: "/perps" }} />;
+}
+
+interface Source {
+  account: AccountView | null;
+  markets: PerpMarket[] | null;
+  byName: Map<string, PerpMarket>;
+  failed: boolean;
+  ready: boolean;
+  act: (a: PerpAction) => Promise<string | null>;
+  lastAfterOrder: () => AccountView | null;
+  /** The screen where the account is shown, and a failure to read it is retried. */
+  home: string;
+}
+
+function Review({ proposal: p, agentId, onClose, source }: ReviewProps & { source: Source }) {
+  const { account, markets, byName, failed, ready, act, lastAfterOrder, home } = source;
   const { settings } = useSettings();
   const router = useRouter();
 
-  // Prices or the account can't be read: the Paper trading screen is where that is shown and retried.
+  // Prices or the account can't be read: its own screen is where that is shown and retried.
   useEffect(() => {
     if (!failed) return;
     onClose();
-    router.push("/paper");
-  }, [failed, onClose, router]);
+    router.push(home);
+  }, [failed, onClose, router, home]);
 
   // Once it goes through, the CoTrader that suggested it says so in its chat; a close says what it came to, with its P&L card to share.
   const placing = async (a: PerpAction) => {
@@ -57,6 +86,7 @@ function Review({ proposal: p, agentId, onClose }: Omit<Opened, "key"> & { onClo
   };
 
   if (!account || !markets) return null;
+  if (!ready) return <Gone text="Trading isn't turned on for your wallet yet. Deposit USDC and press Turn on trading on the Perps screen first." onClose={onClose} />;
   const market = byName.get(p.market);
   if (p.action === "close") {
     const held = account.positions.find((x) => x.market === p.market);

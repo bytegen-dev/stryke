@@ -1,5 +1,6 @@
 import { encodeFunctionData, erc20Abi, formatUnits, parseUnits } from "viem";
 import type { Chain, ChainId } from "../chain/chains.ts";
+import type { TypedData } from "../perps/hyperliquid.ts";
 
 /**
  * Reading and trading on an EVM chain from the browser. Reads go through the app's own proxy (the provider key stays on the server); swaps are priced and built by
@@ -22,6 +23,8 @@ export interface EvmTx {
 export interface EvmSigner {
   address: string;
   sendTransaction: (tx: EvmTx) => Promise<`0x${string}`>;
+  /** Signs typed data (EIP-712), as Hyperliquid asks for approving a trading key or a withdrawal. Answers the hex signature. */
+  signTypedData: (data: TypedData) => Promise<`0x${string}`>;
 }
 
 async function rpc<T>(chain: ChainId, method: string, params: unknown[]): Promise<T> {
@@ -144,6 +147,17 @@ export function injectedSigner(provider: Eip1193, address: string): EvmSigner {
         return hash as `0x${string}`;
       } catch (e) {
         if (cancelled(e)) throw new EvmCancelled("Cancelled. Nothing was sent.");
+        throw e;
+      }
+    },
+    async signTypedData(data) {
+      try {
+        // Wallets only sign typed data for the chain they are on, so they are moved to the one it names first.
+        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: `0x${data.domain.chainId.toString(16)}` }] });
+        const full = { ...data, types: { EIP712Domain: [{ name: "name", type: "string" }, { name: "version", type: "string" }, { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" }], ...data.types } };
+        return (await provider.request({ method: "eth_signTypedData_v4", params: [address, JSON.stringify(full)] })) as `0x${string}`;
+      } catch (e) {
+        if (cancelled(e)) throw new EvmCancelled("Cancelled. Nothing was signed.");
         throw e;
       }
     },

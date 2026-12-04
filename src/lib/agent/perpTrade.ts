@@ -7,6 +7,8 @@ import { MIN_NOTIONAL, PAPER_PERPS_START, type Side } from "../perps/paper.ts";
  */
 export interface PerpProposal {
   kind: "perp";
+  /** A real order on the person's Hyperliquid account (the Perps screen), not a paper one. Still only placed when they press the button. */
+  live?: boolean;
   action: "open" | "close";
   /** Hyperliquid's name for the market ("BTC", "xyz:TSLA"). */
   market: string;
@@ -52,26 +54,29 @@ export function findMarket(markets: Map<string, PerpMarket>, name: string): Perp
  * A perps proposal from what the model sent, checked against the markets and the positions open now, or a plain sentence for the model saying what is wrong. The order dialog
  * and the server check it all again at the moment it is placed. Never throws.
  */
-export function cleanPerpProposal(input: unknown, markets: Map<string, PerpMarket>, held: HeldPerp[]): CleanedPerp {
+export function cleanPerpProposal(input: unknown, markets: Map<string, PerpMarket>, held: HeldPerp[], live?: { available: number }): CleanedPerp {
   const a = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const action = a.action === "open" || a.action === "close" ? a.action : null;
   if (!action) return { ok: false, error: 'action must be "open" or "close".' };
   const m = typeof a.market === "string" ? findMarket(markets, a.market) : null;
-  if (!m) return { ok: false, error: 'No such market. Give its name as get_paper_perps shows it, for example "BTC".' };
+  if (!m) return { ok: false, error: `No such market. Give its name as ${live ? "get_perps" : "get_paper_perps"} shows it, for example "BTC".` };
+  if (live && (m.dex !== "" || typeof m.asset !== "number")) return { ok: false, error: `${m.symbol} trades on paper only for now: live perps are Hyperliquid's own crypto markets.` };
+  const tag = live ? { live: true as const } : {};
   const position = held.find((p) => p.market === m.name);
 
   if (action === "close") {
     if (!position) return { ok: false, error: `There is no open ${m.symbol} position to close.` };
     const pct = a.close_percent === undefined ? 100 : number(a.close_percent);
     if (pct === null || pct <= 0 || pct > 100) return { ok: false, error: "close_percent is the share to close: above 0, at most 100." };
-    return { ok: true, proposal: { kind: "perp", action, market: m.name, symbol: m.symbol, side: position.side, fraction: Math.round(pct) / 100 || 0.01 } };
+    return { ok: true, proposal: { kind: "perp", ...tag, action, market: m.name, symbol: m.symbol, side: position.side, fraction: Math.round(pct) / 100 || 0.01 } };
   }
 
   const side = a.side === "long" || a.side === "short" ? a.side : null;
   if (!side) return { ok: false, error: 'side must be "long" or "short".' };
   const margin = number(a.margin_usdc);
-  if (margin === null || margin <= 0) return { ok: false, error: "margin_usdc is the paper USDC to put in: a number above zero." };
-  if (margin > PAPER_PERPS_START) return { ok: false, error: `A paper perps order puts in at most ${PAPER_PERPS_START} USDC.` };
+  if (margin === null || margin <= 0) return { ok: false, error: `margin_usdc is the ${live ? "" : "paper "}USDC to put in: a number above zero.` };
+  if (live && margin > live.available) return { ok: false, error: `Only ${live.available.toFixed(2)} USDC is available in their Hyperliquid account.` };
+  if (!live && margin > PAPER_PERPS_START) return { ok: false, error: `A paper perps order puts in at most ${PAPER_PERPS_START} USDC.` };
   const leverage = number(a.leverage);
   if (leverage === null || !Number.isInteger(leverage) || leverage < 1 || leverage > m.maxLeverage) return { ok: false, error: `leverage on ${m.symbol} is a whole number from 1 to ${m.maxLeverage}.` };
   if (margin * leverage < MIN_NOTIONAL) return { ok: false, error: `The position (margin times leverage) has to be at least $${MIN_NOTIONAL}.` };
@@ -90,7 +95,7 @@ export function cleanPerpProposal(input: unknown, markets: Map<string, PerpMarke
     takePx = number(a.take_profit_price);
     if (takePx === null || takePx <= 0 || up * (takePx - m.markPx) <= 0) return { ok: false, error: `A take profit for a ${side} is a price ${side === "long" ? "above" : "below"} the current price, ${m.markPx}.` };
   }
-  return { ok: true, proposal: { kind: "perp", action, market: m.name, symbol: m.symbol, side, margin: Number(margin.toFixed(2)), leverage, stopPx, takePx } };
+  return { ok: true, proposal: { kind: "perp", ...tag, action, market: m.name, symbol: m.symbol, side, margin: Number(margin.toFixed(2)), leverage, stopPx, takePx } };
 }
 
 export const isPerpProposal = (p: unknown): p is PerpProposal => Boolean(p && typeof p === "object" && (p as { kind?: unknown }).kind === "perp");
@@ -104,7 +109,7 @@ export function readPerpProposal(v: unknown): PerpProposal | null {
   const action: PerpProposal["action"] | null = p.action === "open" ? "open" : p.action === "close" ? "close" : null;
   const side: Side | null = p.side === "long" ? "long" : p.side === "short" ? "short" : null;
   if (!action || !side || typeof p.market !== "string") return null;
-  const base = { kind: "perp" as const, action, market: p.market.slice(0, 40), symbol: typeof p.symbol === "string" ? p.symbol.slice(0, 24) : p.market.slice(0, 24), side };
+  const base = { kind: "perp" as const, ...(p.live === true ? { live: true as const } : {}), action, market: p.market.slice(0, 40), symbol: typeof p.symbol === "string" ? p.symbol.slice(0, 24) : p.market.slice(0, 24), side };
   if (action === "close") {
     const fraction = positive(p.fraction);
     return fraction && fraction <= 1 ? { ...base, fraction } : null;
@@ -122,9 +127,9 @@ const price = (n: number) => `$${n.toLocaleString("en-US", { maximumSignificantD
 export function describePerpProposal(p: PerpProposal): string {
   if (p.action === "close") {
     const f = p.fraction ?? 1;
-    return `Close ${f >= 1 ? "your" : f === 0.5 ? "half your" : `${Math.round(f * 100)}% of your`} ${p.symbol} ${p.side}`;
+    return `Close ${f >= 1 ? "your" : f === 0.5 ? "half your" : `${Math.round(f * 100)}% of your`} ${p.symbol} ${p.side}${p.live ? " on Hyperliquid" : ""}`;
   }
-  return `${p.side === "long" ? "Long" : "Short"} ${p.symbol} ${p.leverage}x with ${usd(p.margin ?? 0)}`;
+  return `${p.side === "long" ? "Long" : "Short"} ${p.symbol} ${p.leverage}x with ${usd(p.margin ?? 0)}${p.live ? " on Hyperliquid" : ""}`;
 }
 
 /** The stop and take profit, when there are any, for the card's second line: "Stop $90,000 · Take profit $110,000". */
@@ -137,7 +142,7 @@ export function perpDoneMessage(p: PerpProposal, result?: { pnl: number; margin:
   if (p.action === "close") {
     const what = `${p.fraction !== undefined && p.fraction < 1 ? `closed ${Math.round(p.fraction * 100)}% of` : "closed"} your ${p.symbol} ${p.side}`;
     const made = result && result.margin > 0 ? ` for ${result.pnl >= 0 ? "+" : "-"}${usd(Math.abs(result.pnl))} (${result.pnl >= 0 ? "+" : ""}${((result.pnl / result.margin) * 100).toFixed(1)}% on margin)` : "";
-    return `Done: ${what}${made}, in your paper perps account. ${made ? "Your P&L card is below, to share if you like." : "Anything else?"}`;
+    return `Done: ${what}${made}, in your ${p.live ? "Hyperliquid account" : "paper perps account"}. ${made ? "Your P&L card is below, to share if you like." : "Anything else?"}`;
   }
-  return `Done: ${p.side === "long" ? "longed" : "shorted"} ${p.symbol} at ${p.leverage}x with ${usd(p.margin ?? 0)} of paper USDC. Anything else?`;
+  return `Done: ${p.side === "long" ? "longed" : "shorted"} ${p.symbol} at ${p.leverage}x with ${usd(p.margin ?? 0)}${p.live ? " on Hyperliquid" : " of paper USDC"}. Anything else?`;
 }

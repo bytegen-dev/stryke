@@ -1,7 +1,8 @@
 "use client";
 
-import { usePrivy, useSendTransaction as useSendEvmTransaction, useSignMessage as useSignEvmMessage } from "@privy-io/react-auth";
+import { usePrivy, useSendTransaction as useSendEvmTransaction, useSignMessage as useSignEvmMessage, useSignTypedData as useSignEvmTypedData } from "@privy-io/react-auth";
 import type { EvmTx } from "@/lib/wallet/evm.ts";
+import type { TypedData } from "@/lib/perps/hyperliquid.ts";
 import { useSignAndSendTransaction, useSignMessage, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { getBase58Decoder } from "@solana/kit";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -25,6 +26,7 @@ export function PrivySigner() {
   const { setReplayWallet, setReplayChecked, setOtherSigners, setEvm } = useSigningWallet();
   const { signMessage: signEvmMessage } = useSignEvmMessage();
   const { sendTransaction: sendEvmTransaction } = useSendEvmTransaction();
+  const { signTypedData: signEvmTypedData } = useSignEvmTypedData();
   // Whether Privy shows its window before signing a message or a paper trade (the person's choice on Settings). Real-money transactions always show it.
   const { settings } = useSettings();
   const showWalletUIs = settings.confirmSigning;
@@ -45,9 +47,9 @@ export function PrivySigner() {
   }, [authenticated, privyOwned]);
 
   // The hooks give new functions on every render; the signers read the latest through these, so they do not have to be remade each time.
-  const latest = useRef({ signMessage, signTransaction, signAndSendTransaction, wallets, showWalletUIs, signEvmMessage, sendEvmTransaction });
+  const latest = useRef({ signMessage, signTransaction, signAndSendTransaction, wallets, showWalletUIs, signEvmMessage, sendEvmTransaction, signEvmTypedData });
   useEffect(() => {
-    latest.current = { signMessage, signTransaction, signAndSendTransaction, wallets, showWalletUIs, signEvmMessage, sendEvmTransaction };
+    latest.current = { signMessage, signTransaction, signAndSendTransaction, wallets, showWalletUIs, signEvmMessage, sendEvmTransaction, signEvmTypedData };
   });
 
   // The login's Privy EVM wallets, in the order Privy made them, and a way to have one sign a text message: paper perps are signed with them.
@@ -61,10 +63,15 @@ export function PrivySigner() {
     const { hash } = await latest.current.sendEvmTransaction({ chainId: tx.chainId, to: tx.to, data: tx.data, value: tx.value ? BigInt(tx.value) : undefined }, { address, uiOptions: { showWalletUIs: true } });
     return hash;
   }, []);
+  // Approving a trading key or a withdrawal on Hyperliquid (typed data) also always shows the window: it gives power over real money.
+  const typedEvm = useCallback(async (address: string, data: TypedData) => {
+    const { signature } = await latest.current.signEvmTypedData(data as Parameters<typeof signEvmTypedData>[0], { address, uiOptions: { showWalletUIs: true } });
+    return signature as `0x${string}`;
+  }, []);
   useEffect(() => {
-    setEvm({ wallets: authenticated && evmList ? evmList.split(",") : [], sign: authenticated ? signEvm : null, send: authenticated ? sendEvm : null });
-    return () => setEvm({ wallets: [], sign: null, send: null });
-  }, [authenticated, evmList, signEvm, sendEvm, setEvm]);
+    setEvm({ wallets: authenticated && evmList ? evmList.split(",") : [], sign: authenticated ? signEvm : null, send: authenticated ? sendEvm : null, typed: authenticated ? typedEvm : null });
+    return () => setEvm({ wallets: [], sign: null, send: null, typed: null });
+  }, [authenticated, evmList, signEvm, sendEvm, typedEvm, setEvm]);
 
   const othersKey = others.join(",");
   useEffect(() => {
@@ -85,7 +92,7 @@ export function PrivySigner() {
   return null;
 }
 
-type Latest = React.RefObject<{ signMessage: ReturnType<typeof useSignMessage>["signMessage"]; signTransaction: ReturnType<typeof useSignTransaction>["signTransaction"]; signAndSendTransaction: ReturnType<typeof useSignAndSendTransaction>["signAndSendTransaction"]; wallets: ReturnType<typeof useWallets>["wallets"]; showWalletUIs: boolean; signEvmMessage: ReturnType<typeof useSignEvmMessage>["signMessage"]; sendEvmTransaction: ReturnType<typeof useSendEvmTransaction>["sendTransaction"] }>;
+type Latest = React.RefObject<{ signMessage: ReturnType<typeof useSignMessage>["signMessage"]; signTransaction: ReturnType<typeof useSignTransaction>["signTransaction"]; signAndSendTransaction: ReturnType<typeof useSignAndSendTransaction>["signAndSendTransaction"]; wallets: ReturnType<typeof useWallets>["wallets"]; showWalletUIs: boolean; signEvmMessage: ReturnType<typeof useSignEvmMessage>["signMessage"]; sendEvmTransaction: ReturnType<typeof useSendEvmTransaction>["sendTransaction"]; signEvmTypedData: ReturnType<typeof useSignEvmTypedData>["signTypedData"] }>;
 
 /** A signer for one of the login's embedded wallets, which Privy signs for. */
 function privySigner(address: string, latest: Latest): WalletSigner {

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import { privyEnabled } from "@/lib/privy/client.ts";
 import type { WalletOption, WalletSigner } from "@/lib/wallet/standard.ts";
 import type { EvmSigner, EvmTx } from "@/lib/wallet/evm.ts";
+import type { TypedData } from "@/lib/perps/hyperliquid.ts";
 
 interface Ctx {
   /** The wallet connected by choice from this browser, which real trades and transfers sign with. */
@@ -47,7 +48,7 @@ interface Ctx {
   adoptEvm: (signer: EvmSigner) => void;
 }
 
-type EvmBridge = { wallets: string[]; sign: ((address: string, message: string) => Promise<string>) | null; send?: ((address: string, tx: EvmTx) => Promise<`0x${string}`>) | null };
+type EvmBridge = { wallets: string[]; sign: ((address: string, message: string) => Promise<string>) | null; send?: ((address: string, tx: EvmTx) => Promise<`0x${string}`>) | null; typed?: ((address: string, data: TypedData) => Promise<`0x${string}`>) | null };
 
 const SigningWalletContext = createContext<Ctx>({ signer: null, liveSigner: null, paperSigner: null, isReplayWallet: false, hasReplayWallet: false, connect: async () => {}, signerFor: () => null, replayAddress: null, adopt: () => {}, disconnect: () => {}, setReplayWallet: () => {}, otherSigners: [], setOtherSigners: () => {}, replayChecked: true, setReplayChecked: () => {}, evmWallets: [], signEvm: null, setEvm: () => {}, evmSignerFor: () => null, adoptEvm: () => {} });
 export const useSigningWallet = () => useContext(SigningWalletContext);
@@ -63,15 +64,15 @@ export function SigningWalletProvider({ children }: { children: React.ReactNode 
   const [imported, setImported] = useState<WalletSigner[]>([]);
   const [replayChecked, setReplayChecked] = useState(() => !privyEnabled());
   const [evm, setEvmState] = useState<EvmBridge>({ wallets: [], sign: null, send: null });
-  const setEvm = useCallback((next: EvmBridge) => setEvmState((prev) => (prev.sign === next.sign && prev.send === next.send && prev.wallets.join(",") === next.wallets.join(",") ? prev : next)), []);
+  const setEvm = useCallback((next: EvmBridge) => setEvmState((prev) => (prev.sign === next.sign && prev.send === next.send && prev.typed === next.typed && prev.wallets.join(",") === next.wallets.join(",") ? prev : next)), []);
   const [evmConnected, setEvmConnected] = useState<EvmSigner[]>([]);
   const adoptEvm = useCallback((signer: EvmSigner) => setEvmConnected((prev) => [signer, ...prev.filter((s) => s.address.toLowerCase() !== signer.address.toLowerCase())]), []);
   const evmSignerFor = useCallback(
     (address: string): EvmSigner | null => {
       const a = address.toLowerCase();
-      const send = evm.send;
+      const { send, typed } = evm;
       const privy = evm.wallets.find((w) => w.toLowerCase() === a);
-      if (privy && send) return { address: privy, sendTransaction: (tx) => send(privy, tx) };
+      if (privy && send && typed) return { address: privy, sendTransaction: (tx) => send(privy, tx), signTypedData: (data) => typed(privy, data) };
       return evmConnected.find((s) => s.address.toLowerCase() === a) ?? null;
     },
     [evm, evmConnected],
