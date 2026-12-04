@@ -291,11 +291,12 @@ function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agen
         <AgentLogo logo={draft.logo} size={72} />
         <div className="flex flex-col items-start gap-1.5">
           <span className="text-sm font-bold">Picture</span>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <button type="button" onClick={() => setDraft({ ...draft, logo: newSeed() })} className="cut-btn inline-flex h-9 items-center gap-2 px-4 text-sm font-bold">
-              <Shuffle className="size-4" aria-hidden /> Randomize
+          {/* The same two choices, worded and drawn the same, as the profile's picture. */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+            <button type="button" onClick={() => setDraft({ ...draft, logo: newSeed() })} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
+              <Shuffle className="size-3.5" aria-hidden /> New picture
             </button>
-            <button type="button" onClick={() => file.current?.click()} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+            <button type="button" onClick={() => file.current?.click()} className="text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
               Upload your own
             </button>
           </div>
