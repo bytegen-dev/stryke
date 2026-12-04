@@ -480,7 +480,7 @@ function RecordStrip({ record, unit, range }: { record: TradeRecord | null; unit
   }
   if (record.count === 0) {
     return (
-      <p className="mt-auto flex min-h-[164px] items-center whitespace-nowrap sm:min-h-[82px] gap-2 border-t border-border px-4 py-3 text-xs text-muted-foreground">
+      <p className="mt-auto flex items-center justify-center gap-2 whitespace-nowrap border-t border-border px-4 py-4 text-center sm:min-h-[82px] sm:py-3 text-xs text-muted-foreground">
         <Trophy className="size-3.5 shrink-0" aria-hidden /> <span className="truncate">No trades finished in {RANGE_WORDS[range]}</span>
       </p>
     );
