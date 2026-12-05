@@ -1,4 +1,4 @@
-import { settleOpenPaperPerps } from "./paperPerps.ts";
+import { settleDemoPerps } from "./demoKeeper.ts";
 import { runCheck } from "./runCheck.ts";
 import { getStores } from "./stores.ts";
 import { getCheckDeps, sharedNow } from "../watch/live.ts";
@@ -58,9 +58,9 @@ export function startScheduler(): void {
       console.error("scheduled check failed:", e instanceof Error ? e.message : "unknown error");
     }
     try {
-      await settleOpenPaperPerps(10_000);
+      await settleDemoPerps(10_000);
     } catch (e) {
-      console.error("paper perps settle failed:", e instanceof Error ? e.message : "unknown error");
+      console.error("demo keeper failed:", e instanceof Error ? e.message : "unknown error");
     } finally {
       busy = false;
     }

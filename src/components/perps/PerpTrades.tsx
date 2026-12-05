@@ -17,7 +17,7 @@ import { paperPerpHref } from "@/lib/paper/link.ts";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
 import type { AccountView, ClosedPerp, PositionView } from "@/lib/perps/paper.ts";
 import { heldFor, type PnlCardData } from "@/lib/pnlCard.ts";
-import type { PerpAction } from "@/lib/server/paperPerps.ts";
+import type { PerpAction } from "@/lib/perps/signed.ts";
 import { fmtPrice } from "@/lib/tokens/format.ts";
 import { cn } from "@/lib/utils";
 

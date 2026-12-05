@@ -36,7 +36,7 @@ const PAGES: { href: string; label: string; Icon: IconComponent; motion: string 
   { href: "/wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/perps", label: "Perps", Icon: HyperliquidIcon, motion: "ico-bob" },
-  { href: "/paper", label: "Paper trading", Icon: FlaskConical, motion: "ico-tilt" },
+  { href: "/demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
   { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
   { href: "/connections", label: "Connections", Icon: Plug, motion: "ico-plug" },
@@ -232,7 +232,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
 
         <nav aria-label="App" className="relative flex w-full flex-col items-center gap-1">
           {PAGES.map(({ href, label, Icon, motion }) => {
-            const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/paper" && pathname.startsWith("/paper/"));
+            const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/"));
             return (
               <Link
                 key={href}
@@ -362,7 +362,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       <nav aria-label="App" className="flex flex-col gap-1">
         {PAGES.map(({ href, label, Icon, motion }) => {
           // A CoTrader's chat belongs to Agents, so that link stays lit there.
-          const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/paper" && pathname.startsWith("/paper/"));
+          const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/"));
           const link = (
             <Link
               href={href}

@@ -1,7 +1,8 @@
-//! Replay paper trading: practice accounts per wallet (paper SOL, and pUSD for tokens on other chains), on devnet only. Balances and positions are numbers kept in program accounts, so no real money moves.
-//! Prices come from outside the chain (devnet has no real markets), signed by the app's server and checked here.
+//! Stryke's demo account: practice dollars per wallet, for spot tokens and Hyperliquid's perps together, on devnet only. Balances and positions are numbers kept in a
+//! program account, so no real money moves. Prices come from outside the chain (devnet has no real markets), signed by the app's server and checked here.
 
 pub mod constants;
+pub mod engine;
 pub mod error;
 pub mod instructions;
 pub mod quote;
@@ -37,40 +38,43 @@ pub mod paper_trading {
         instructions::user_claim_test_sol::handle_user_claim_test_sol(ctx, expires_at)
     }
 
-    pub fn user_init_account(ctx: Context<UserInitAccount>) -> Result<()> {
-        instructions::user_init_account::handle_user_init_account(ctx)
+    /// Opens the wallet's demo account with $10,000.
+    pub fn user_init_demo_account(ctx: Context<UserInitDemoAccount>) -> Result<()> {
+        instructions::user_demo_account::handle_user_init_demo_account(ctx)
     }
 
-    /// Buys `token_amount` (in the token's smallest unit) at the signed price. The ed25519 instruction with the price comes right before this one.
-    pub fn user_buy_token(ctx: Context<UserTrade>, token_amount: u64, quote: quote::Quote) -> Result<()> {
-        instructions::user_trade::handle_user_buy_token(ctx, token_amount, quote)
+    /// Starts the demo account over at $10,000, with nothing held or open.
+    pub fn user_reset_demo_account(ctx: Context<UserResetDemoAccount>) -> Result<()> {
+        instructions::user_demo_account::handle_user_reset_demo_account(ctx)
     }
 
-    /// Sells `token_amount` at the signed price, using the oldest lots first.
-    pub fn user_sell_token(ctx: Context<UserTrade>, token_amount: u64, quote: quote::Quote) -> Result<()> {
-        instructions::user_trade::handle_user_sell_token(ctx, token_amount, quote)
+    /// Buys `amount` (in the token's smallest unit) at the signed price. The ed25519 instruction with the price comes right before this one.
+    pub fn user_buy(ctx: Context<UserSpot>, amount: u64, quote: quote::Quote) -> Result<()> {
+        instructions::user_spot::handle_user_buy(ctx, amount, quote)
     }
 
-    pub fn user_reset_account(ctx: Context<UserResetAccount>) -> Result<()> {
-        instructions::user_reset_account::handle_user_reset_account(ctx)
+    /// Sells `amount` at the signed price.
+    pub fn user_sell(ctx: Context<UserSpot>, amount: u64, quote: quote::Quote) -> Result<()> {
+        instructions::user_spot::handle_user_sell(ctx, amount, quote)
     }
 
-    /// Opens the wallet's pUSD account (10,000 pUSD), for tokens priced in dollars on other chains.
-    pub fn user_init_usd_account(ctx: Context<UserInitUsdAccount>) -> Result<()> {
-        instructions::user_usd_account::handle_user_init_usd_account(ctx)
+    /// Opens a perp position (side 0 long, 1 short) with `margin` dollars at `leverage`, or adds to the one on that market. `stop_px` 0 is no stop.
+    pub fn user_open_perp(ctx: Context<UserPerp>, side: u8, margin: u64, leverage: u8, stop_px: u64, trims: Vec<Trim>, quote: quote::PerpQuote) -> Result<()> {
+        instructions::user_perp::handle_user_open_perp(ctx, side, margin, leverage, stop_px, trims, quote)
     }
 
-    /// Buys `token_amount` from the pUSD account at the signed price (signed under the pUSD tag).
-    pub fn user_buy_token_usd(ctx: Context<UserTradeUsd>, token_amount: u64, quote: quote::Quote) -> Result<()> {
-        instructions::user_trade::handle_user_buy_token_usd(ctx, token_amount, quote)
+    /// Closes `fraction_bps` (10,000 is all) of the position on the quote's market.
+    pub fn user_close_perp(ctx: Context<UserPerp>, fraction_bps: u16, quote: quote::PerpQuote) -> Result<()> {
+        instructions::user_perp::handle_user_close_perp(ctx, fraction_bps, quote)
     }
 
-    /// Sells `token_amount` from the pUSD account, oldest lots first.
-    pub fn user_sell_token_usd(ctx: Context<UserTradeUsd>, token_amount: u64, quote: quote::Quote) -> Result<()> {
-        instructions::user_trade::handle_user_sell_token_usd(ctx, token_amount, quote)
+    /// Changes a position's stop (0 removes it) and take profits.
+    pub fn user_set_perp_exits(ctx: Context<UserSetPerpExits>, market: [u8; 32], stop_px: u64, trims: Vec<Trim>) -> Result<()> {
+        instructions::user_perp::handle_user_set_perp_exits(ctx, market, stop_px, trims)
     }
 
-    pub fn user_reset_usd_account(ctx: Context<UserResetUsdAccount>) -> Result<()> {
-        instructions::user_usd_account::handle_user_reset_usd_account(ctx)
+    /// Settles one position with prices the server signed: funding, liquidation, the stop and take profits. Anyone may send it.
+    pub fn keeper_settle_perp(ctx: Context<KeeperSettlePerp>, quote: quote::PerpQuote) -> Result<()> {
+        instructions::user_perp::handle_keeper_settle_perp(ctx, quote)
     }
 }

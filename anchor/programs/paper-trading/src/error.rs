@@ -24,12 +24,12 @@ pub enum PaperError {
     InvalidQuote,
     #[msg("The amount is too small to trade")]
     InvalidAmount,
-    #[msg("Not enough paper balance for this buy")]
+    #[msg("Not enough balance for this")]
     InsufficientBalance,
     #[msg("Not enough of this token to sell")]
     InsufficientTokens,
-    #[msg("The account holds the most open positions it can: sell one first")]
-    TooManyLots,
+    #[msg("The account holds the most tokens it can: sell one first")]
+    TooManyHoldings,
     #[msg("The numbers are too large")]
     MathOverflow,
     #[msg("This token is already held with a different number of decimals")]
@@ -40,4 +40,22 @@ pub enum PaperError {
     ClaimLimitReached,
     #[msg("Test SOL cannot be sent to the vault itself")]
     InvalidRecipient,
+    #[msg("The account holds the most positions it can: close one first")]
+    TooManyPositions,
+    #[msg("That leverage isn't allowed on this market")]
+    InvalidLeverage,
+    #[msg("The position would be worth less than the minimum")]
+    BelowMinimum,
+    #[msg("No position is open on that market")]
+    PositionNotFound,
+    #[msg("A position on the other side is open on that market: close it first")]
+    OppositeSide,
+    #[msg("The position is open at another leverage: add to it at that leverage")]
+    LeverageMismatch,
+    #[msg("The stop has to be on the losing side of the entry, and before liquidation")]
+    InvalidStop,
+    #[msg("Each take profit has to be on the winning side of the entry, and together they cannot be more than the position")]
+    InvalidTrims,
+    #[msg("Choose how much to close, more than 0% and at most 100%")]
+    InvalidFraction,
 }

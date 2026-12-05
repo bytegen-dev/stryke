@@ -47,12 +47,13 @@ export interface ToolContext {
   perpMarkets?: () => Promise<Map<string, PerpMarket>>;
 }
 
-/** One paper account as the tool shows it: its balance and what it holds, in whole tokens and paper SOL. */
+/** One demo account as the tool shows it: its dollar balance, what it holds (whole tokens and what they cost in dollars), and how many perps are open. */
 export interface PaperSnapshot {
   wallet: string;
-  balanceSol: number;
+  balanceUsd: number;
   trades: number;
-  positions: { mint: string; tokens: number; costSol: number; openedAt: number }[];
+  positions: { mint: string; chain: string; tokens: number; costUsd: number; openedAt: number }[];
+  perpsOpen: number;
 }
 
 export interface ToolDefinition {
@@ -93,19 +94,19 @@ export const TOOLS: ToolDefinition[] = [
 
 TOOLS.push({
   name: "get_paper_account",
-  description: "The person's PAPER trading account (practice, with pretend SOL, on the test network), which is separate from the wallets they watch: its paper SOL balance, how many trades it has made, and the tokens it holds (tokens, what they cost in paper SOL, when opened). Use it when they ask about their paper trades, positions or balance, and before suggesting a paper sell, to see what is held and the token's address. It does not include the watched wallets: for those use get_positions.",
+  description: "The person's DEMO account (practice: $10,000 of pretend dollars on the test network, one balance for spot and perps), which is separate from the wallets they watch: its dollar balance, how many trades it has made, how many perps are open, and the tokens it holds (tokens, what they cost in dollars, when opened). Use it when they ask about their paper trades, positions or balance, and before suggesting a paper sell, to see what is held and the token's address. It does not include the watched wallets: for those use get_positions.",
   input_schema: { type: "object", properties: {}, additionalProperties: false },
 });
 
 TOOLS.push({
   name: "propose_paper_trade",
-  description: "Suggests one paper (practice) trade for the person to review. It places nothing: the person is shown it in the chat and must approve it in their own wallet, at the price of that moment. Use it only when the person asks you to make a paper trade or says yes to your offer of one, with the token and the amount they want (ask if they have not said). Never for real money.",
+  description: "Suggests one demo (practice) spot trade on Solana for the person to review, in dollars. It places nothing: the person is shown it in the chat and must approve it in their own wallet, at the price of that moment. Use it only when the person asks you to make a demo trade or says yes to your offer of one, with the token and the amount they want (ask if they have not said). Never for real money.",
   input_schema: {
     type: "object",
     properties: {
       side: { type: "string", enum: ["buy", "sell"], description: "buy or sell." },
       mint: { type: "string", description: "The token's address." },
-      amount: { type: "string", description: 'For a buy: the paper SOL to spend, for example "5". For a sell: how many whole tokens to sell, or "all".' },
+      amount: { type: "string", description: 'For a buy: the dollars to spend, for example "500". For a sell: how many whole tokens to sell, or "all".' },
     },
     additionalProperties: false,
     required: ["side", "mint", "amount"],
@@ -114,7 +115,7 @@ TOOLS.push({
 
 TOOLS.push({
   name: "get_paper_perps",
-  description: "The person's PAPER PERPS account (practice trading with leverage on Hyperliquid's real prices, with pretend USDC), separate from the paper spot account and the watched wallets: its paper USDC balance, equity and total result, each open position (market, long or short, size, entry, current price, leverage, margin, liquidation price, unrealized result, return on margin, stop loss, take profits, funding paid) and the latest closed ones. Use it for any question about their perps or leverage, and before suggesting to add to or close a position.",
+  description: "The perps in the person's DEMO account (practice trading with leverage on Hyperliquid's real prices, from the same $10,000 demo balance as their demo spot trades), separate from the watched wallets: the demo balance, the perps result since the last reset, each open position (market, long or short, size, entry, current price, leverage, margin, liquidation price, unrealized result, return on margin, stop loss, take profits, funding paid) and the latest closed ones. Use it for any question about their perps or leverage, and before suggesting to add to or close a position.",
   input_schema: { type: "object", properties: {}, additionalProperties: false },
 });
 
@@ -126,14 +127,14 @@ TOOLS.push({
 
 TOOLS.push({
   name: "propose_paper_perp",
-  description: "Suggests one PAPER perps order for the person to review: opening a position (or adding to one on the same side and leverage), or closing all or part of one. It places nothing: the person is shown the order dialog, filled in, at the price of that moment, and decides there. Use it only when the person asks you to make a perps trade or says yes to your offer of one, with the market, direction, amount and leverage they want (ask if they have not said; never pick a leverage for them). Never for real money.",
+  description: "Suggests one DEMO perps order for the person to review: opening a position (or adding to one on the same side and leverage), or closing all or part of one. It places nothing: the person is shown the order dialog, filled in, at the price of that moment, and decides there. Use it only when the person asks you to make a perps trade or says yes to your offer of one, with the market, direction, amount and leverage they want (ask if they have not said; never pick a leverage for them). Never for real money.",
   input_schema: {
     type: "object",
     properties: {
       action: { type: "string", enum: ["open", "close"], description: "open (or add to) a position, or close one." },
       market: { type: "string", description: 'The market\'s name or ticker, for example "BTC".' },
       side: { type: "string", enum: ["long", "short"], description: "For open: long or short." },
-      margin_usdc: { type: "number", description: "For open: the paper USDC to put in as margin (the position is this times the leverage)." },
+      margin_usdc: { type: "number", description: "For open: the demo dollars to put in as margin (the position is this times the leverage)." },
       leverage: { type: "integer", description: "For open: the leverage, a whole number up to the market's highest." },
       stop_price: { type: "number", description: "For open, optional: the stop loss price." },
       take_profit_price: { type: "number", description: "For open, optional: the take profit price." },
@@ -146,7 +147,7 @@ TOOLS.push({
 
 TOOLS.push({
   name: "get_perps",
-  description: "The person's LIVE perps account on Hyperliquid: REAL money, traded from the Perps screen with their own EVM wallet. Separate from paper perps. Its account value, what is available, margin in use, whether trading is turned on, each open position (market, long or short, size, entry, current price, leverage, margin, liquidation price, unrealized result, return on margin, stop loss, take profits, funding paid) and the latest closed trades. Use it for any question about their real perps, and before suggesting a real perps order.",
+  description: "The person's LIVE perps account on Hyperliquid: REAL money, traded from the Perps screen with their own EVM wallet. Separate from demo perps. Its account value, what is available, margin in use, whether trading is turned on, each open position (market, long or short, size, entry, current price, leverage, margin, liquidation price, unrealized result, return on margin, stop loss, take profits, funding paid) and the latest closed trades. Use it for any question about their real perps, and before suggesting a real perps order.",
   input_schema: { type: "object", properties: {}, additionalProperties: false },
 });
 
@@ -296,14 +297,14 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       };
     }
     if (name === "get_paper_account") {
-      if (!ctx.paper) return { error: "The paper account cannot be read here." };
+      if (!ctx.paper) return { error: "The demo account cannot be read here." };
       const accounts = await ctx.paper();
-      if (accounts.length === 0) return { found: false, note: "No paper account was found for this person's wallets. They open one on the Paper trading screen." };
+      if (accounts.length === 0) return { found: false, note: "No demo account was found for this person's wallets. Their first demo trade opens one, with $10,000." };
       const tok = await tokenLabels(ctx, accounts.flatMap((a) => a.positions.map((p) => p.mint)));
-      return accounts.map((a) => ({ wallet: shortMint(a.wallet), paper_sol_balance: round(a.balanceSol), trades_made: a.trades, positions: a.positions.map((p) => ({ ...tok(p.mint), tokens: round(p.tokens, 2), cost_paper_sol: round(p.costSol), opened: iso(p.openedAt) })) }));
+      return accounts.map((a) => ({ wallet: shortMint(a.wallet), demo_balance_usd: round(a.balanceUsd, 2), trades_made: a.trades, perps_open: a.perpsOpen, positions: a.positions.map((p) => ({ ...tok(p.mint), chain: p.chain, tokens: round(p.tokens, 2), cost_usd: round(p.costUsd, 2), opened: iso(p.openedAt) })) }));
     }
     if (name === "propose_paper_trade") {
-      if (!ctx.propose) return { error: "Paper trades cannot be suggested here." };
+      if (!ctx.propose) return { error: "Demo trades cannot be suggested here." };
       const mint = typeof args.mint === "string" ? args.mint.trim() : "";
       const known = isMint(mint) ? (await ctx.names([mint]).catch(() => ({}) as Record<string, TokenName>))[mint] : undefined;
       const cleaned = cleanProposal(args, known);
@@ -312,12 +313,11 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       return { suggested: true, note: "The person is being shown this to review. Nothing has been placed: they approve it in their own wallet, and you cannot see whether they do. Say it is ready for them to review, and do not say it was placed." };
     }
     if (name === "get_paper_perps") {
-      if (!ctx.perps) return { error: "The paper perps account cannot be read here." };
+      if (!ctx.perps) return { error: "The demo account's perps cannot be read here." };
       const { account: a } = await ctx.perps();
       return {
-        paper_usdc_balance: round(a.balance, 2),
-        equity_usdc: round(a.equity, 2),
-        total_result_usdc: round(a.totalPnl, 2),
+        demo_balance_usd: round(a.balance, 2),
+        perps_result_usd: round(a.totalPnl, 2),
         open_positions: a.positions.map((p) => ({
           market: p.market,
           symbol: p.symbol,
@@ -391,7 +391,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         .map((m) => ({ market: m.name, symbol: m.symbol, price: m.markPx, change_24h_percent: m.prevDayPx ? round(((m.markPx - m.prevDayPx) / m.prevDayPx) * 100, 2) : null, volume_24h_usd: round(m.dayVolumeUsd, 0), max_leverage: m.maxLeverage }));
     }
     if (name === "propose_paper_perp") {
-      if (!ctx.propose || !ctx.perps) return { error: "Paper perps orders cannot be suggested here." };
+      if (!ctx.propose || !ctx.perps) return { error: "Demo perps orders cannot be suggested here." };
       const { account, markets } = await ctx.perps();
       const cleaned = cleanPerpProposal(args, markets, account.positions);
       if (!cleaned.ok) return { error: cleaned.error };

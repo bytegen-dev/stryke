@@ -329,7 +329,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     if (d.paper && !o.hidePaper) {
       ctx.textAlign = "right";
       ctx.fillStyle = INK.muted;
-      ctx.fillText("Paper trade", CARD_W - pad - 30, 104);
+      ctx.fillText("Demo trade", CARD_W - pad - 30, 104);
       ctx.textAlign = "left";
     }
 

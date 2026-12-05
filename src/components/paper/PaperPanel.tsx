@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, History, Layers, LogOut, MoreHorizontal, RotateCcw, Target, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -15,44 +16,46 @@ import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDialog";
 import { TrendingTile } from "@/components/paper/TrendingTile";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
-import { PaperUsdSection } from "@/components/paper/PaperUsdSection";
+import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { PositionRows } from "@/components/PositionRows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useFigure, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { useFigure, useSettings } from "@/components/SettingsProvider";
 import { SyncButton } from "@/components/SyncButton";
 import { PaperSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useTokenBriefs } from "@/components/useTokenBriefs";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { readPaperAccount, waitForChange } from "@/lib/paper/account";
-import { closedPaperTrades, fetchPaperHistory, type ClosedPaperTrade, type PaperTrade } from "@/lib/paper/history.ts";
+import { closedPaperTrades, fetchPaperHistory, type ClosedPaperTrade, type DemoHistory } from "@/lib/paper/history.ts";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
 import { paperError } from "@/lib/paper/messages.ts";
-import { paperPositions, priceInSol, type PaperAccountView } from "@/lib/paper/positions.ts";
-import { LAMPORTS_PER_SOL, STARTING_BALANCE_LAMPORTS } from "@/lib/paper/program.ts";
-import { PAPER_CHAIN, buildInitAccountTx, buildResetTx } from "@/lib/paper/tx";
+import { paperPositions, unopenedAccount, type PaperAccountView } from "@/lib/paper/positions.ts";
+import { STARTING_USD, usd } from "@/lib/paper/program.ts";
+import { PAPER_CHAIN, buildResetTx } from "@/lib/paper/tx";
+import type { ChainId } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
 import { cn } from "@/lib/utils";
-import { DOC_PAGES } from "@/lib/links.ts";
-import { WSOL } from "@/lib/wallet/swap.ts";
 
-const START_SOL = Number(STARTING_BALANCE_LAMPORTS) / LAMPORTS_PER_SOL;
+const START = `$${STARTING_USD.toLocaleString("en-US")}`;
 const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
-const solid = "cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50";
 /** The positions the person hid from the list, kept in this browser. */
 const HIDDEN_KEY = "replay:paper-hidden";
 
-/** The Paper trading screen: connect a wallet, open a paper account with practice SOL, and buy and sell at real prices without risking anything. */
+/**
+ * The Spot tab of the Demo screen: the wallet's demo account (one per wallet, $10,000 for spot and perps together), its holdings and finished trades, and buying and selling
+ * at real prices without risking anything. The account is opened by the first trade, in the same approval.
+ */
 export function PaperPanel() {
   const p = usePaperAccount();
+  const router = useRouter();
   const me = useMe();
   // Signed in with email or Google, so there should be a Stryke wallet; when there is none, the person is offered the sign-in that brings it back.
   const viaPrivy = privyEnabled() && Boolean(me?.account.login);
-  const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, account, fee, needed, lowFee, reading, refresh } = p;
+  const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, fee, needed, lowFee, reading, refresh } = p;
+  const opened = Boolean(p.account);
+  const account = p.account ?? (signer ? unopenedAccount(signer.address) : null);
   const figure = useFigure();
   const { settings } = useSettings();
-  const ratesSolUsd = useNativeUsd()("SOL");
   const [dialog, setDialog] = useState<"buy" | "sell" | "reset" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export function PaperPanel() {
   /** The token the Buy dialog starts from, when it was opened from the trending card or a position's menu. */
   const [startWith, setStartWith] = useState<Chosen | null>(null);
   /** Set while the Get test SOL dialog is up, with what to carry on with once the wallet has enough. */
-  const [sol, setSol] = useState<"open" | "buy" | "sell" | "reset" | null>(null);
+  const [sol, setSol] = useState<"buy" | "sell" | "reset" | null>(null);
   /** The positions the person hid from the list. They are still in the account, and still counted in the totals. */
   const [hidden, setHidden] = useState<string[]>([]);
   const [showHidden, setShowHidden] = useState(false);
@@ -74,23 +77,25 @@ export function PaperPanel() {
   const [view, setView] = useState<"positions" | "history">("positions");
   /** The P&L card being shown, when one is. */
   const [card, setCard] = useState<PnlCardData | null>(null);
-  /** The trades made, read from the chain when History is opened and again after each trade. */
-  const [history, setHistory] = useState<{ key: string; trades: PaperTrade[] | null; failed: boolean } | null>(null);
+  /** The account's history (trades, perp closes and resets), read from the chain when the account changes. */
+  const [history, setHistory] = useState<{ key: string; read: DemoHistory | null; failed: boolean } | null>(null);
   const [historyTries, setHistoryTries] = useState(0);
-  const finished = useMemo(() => (history?.trades ? closedPaperTrades(history.trades) : null), [history]);
-  const historyKey = account ? `${account.address}:${account.tradeCount}` : null;
+  const historyKey = account ? `${account.address}:${account.tradeCount}:${account.resetCount}` : null;
+  const lastReset = history?.read?.resets.length ? Math.max(...history.read.resets) : -1;
+  const sinceReset = useMemo(() => (history?.read ? history.read.trades.filter((t) => t.order > lastReset) : null), [history, lastReset]);
+  const finished = useMemo(() => (sinceReset ? closedPaperTrades(sinceReset) : null), [sinceReset]);
   useEffect(() => {
-    if (view !== "history" || !account || !historyKey) return;
+    if (!opened || !account || !historyKey) return;
     let alive = true;
     void fetchPaperHistory(account.address, signer?.address ?? "").then(
-      (trades) => alive && setHistory({ key: historyKey, trades, failed: false }),
-      () => alive && setHistory({ key: historyKey, trades: null, failed: true }),
+      (read) => alive && setHistory({ key: historyKey, read, failed: false }),
+      () => alive && setHistory({ key: historyKey, read: null, failed: true }),
     );
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when History is opened or the trade count changes, not for each new read of the account
-  }, [view, historyKey, historyTries, signer?.address]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when the trade count or resets change, not for each new read of the account
+  }, [opened, historyKey, historyTries, signer?.address]);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => {
@@ -113,21 +118,23 @@ export function PaperPanel() {
     }
   };
 
-  const mints = useMemo(() => [...new Set((account?.lots ?? []).map((l) => l.mint))], [account]);
-  const briefs = useTokenBriefs([...mints, WSOL]);
-  // Positions are valued with the same SOL price the server prices trades with (DexScreener's), so a position does not open already up or down by the gap between two sources.
-  const solUsd = briefs[WSOL]?.priceUsd ?? ratesSolUsd;
-  const positions = useMemo(() => paperPositions(account?.lots ?? [], (m) => priceInSol(briefs[m]?.priceUsd, solUsd)), [account, briefs, solUsd]);
-  const pricing = mints.length > 0 && !mints.some((m) => briefs[m]) && !briefs[WSOL];
+  const held = useMemo(() => (account?.holdings ?? []).map((h) => ({ mint: h.mint, chain: h.chain })), [account]);
+  const briefs = useDemoBriefs(useMemo(() => [...held, ...(finished ?? []).map((t) => ({ mint: t.mint, chain: t.chain }))], [held, finished]));
+  const chainOf = useMemo(() => new Map<string, ChainId>(held.map((h) => [h.mint, h.chain])), [held]);
+  const positions = useMemo(() => paperPositions(account?.holdings ?? [], (m) => briefs[m]?.priceUsd ?? null), [account, briefs]);
+  const pricing = held.length > 0 && !held.some((h) => briefs[h.mint]);
   const shown = showHidden ? positions : positions.filter((x) => !hidden.includes(x.mint));
   const hiddenOut = positions.length - shown.length;
   // Finished trades are hidden one by one, by the sell's signature (kept in the same list as hidden tokens).
   const shownFinished = (finished ?? []).filter((t) => showHidden || !hidden.includes(t.signature));
   const hiddenFinished = (finished?.length ?? 0) - shownFinished.length;
 
-  const balance = account ? Number(account.balanceLamports) / LAMPORTS_PER_SOL : 0;
+  const balance = account ? usd(account.balance) : 0;
   const inPositions = positions.reduce((n, x) => n + (x.value ?? 0), 0);
-  const result = balance + inPositions - START_SOL;
+  // What spot made since the last reset: the gains and losses of what was sold, and of what is held now.
+  const realized = (sinceReset ?? []).reduce((n, t) => n + usd(t.pnl), 0);
+  const result = realized + positions.reduce((n, x) => n + (x.value === null ? 0 : x.value - x.cost), 0);
+  const perpsOpen = account?.perps.length ?? 0;
 
   /** Sends one transaction on the test network and waits for the account to show it. When it does not show, it says so rather than carrying on as if it had. */
   const send = useCallback(
@@ -154,7 +161,7 @@ export function PaperPanel() {
   if (!signer && !replayChecked) return <PaperSkeleton />;
   if (!signer || choosing) {
     return (
-      <Section title="Paper account" icon={FlaskConical}>
+      <Section title="Demo account" icon={FlaskConical}>
         <EmptyState
           icon={Wallet}
           title={signer ? "Choose a wallet" : viaPrivy ? "Use your Stryke wallet to practice" : "Connect a wallet to practice"}
@@ -166,16 +173,16 @@ export function PaperPanel() {
             </div>
           }
         >
-          {!signer && viaPrivy ? `You signed in with email or Google, but this browser has lost the login that unlocks your Stryke wallet. Sign in again to use it. Your paper account starts with ${START_SOL} paper SOL, and every trade is approved in that wallet.` : `Your paper account belongs to the wallet you connect. It starts with ${START_SOL} paper SOL, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.`}
+          {!signer && viaPrivy ? `You signed in with email or Google, but this browser has lost the login that unlocks your Stryke wallet. Sign in again to use it. Your demo account starts with ${START}, and every trade is approved in that wallet.` : `Your demo account belongs to the wallet you connect. It starts with ${START} for spot and perps, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.`}
         </EmptyState>
       </Section>
     );
   }
-  if (reading) return <PaperSkeleton />;
+  if (reading || !account) return <PaperSkeleton />;
   if (p.failed) {
     return (
-      <Section title="Paper account" icon={FlaskConical}>
-        <EmptyState icon={FlaskConical} title="Your paper account couldn't be read" action={<button type="button" onClick={p.retry} className={link}>Try again</button>}>
+      <Section title="Demo account" icon={FlaskConical}>
+        <EmptyState icon={FlaskConical} title="Your demo account couldn't be read" action={<button type="button" onClick={p.retry} className={link}>Try again</button>}>
           Check your connection, then try again.
         </EmptyState>
       </Section>
@@ -197,9 +204,9 @@ export function PaperPanel() {
   );
 
   /** Carries on with what was asked, once the wallet has what it needs. */
-  const run = (next: "open" | "buy" | "sell" | "reset") => (next === "open" ? void send(buildInitAccountTx, (a) => a !== null) : setDialog(next));
+  const run = (next: "buy" | "sell" | "reset") => setDialog(next);
   /** Asks for something that costs a network fee. When the wallet has too little test SOL, the Get test SOL dialog comes first. */
-  const ask = (next: "open" | "buy" | "sell" | "reset") => (lowFee ? setSol(next) : run(next));
+  const ask = (next: "buy" | "sell" | "reset") => (lowFee ? setSol(next) : run(next));
   const solDialog = (
     <TestSolDialog
       open={sol !== null}
@@ -207,8 +214,8 @@ export function PaperPanel() {
       signer={signer}
       balance={fee}
       needed={needed}
-      opening={!account}
-      continueLabel={{ open: "Open paper account", buy: "Buy", sell: "Sell", reset: "Reset account" }[sol ?? "open"]}
+      opening={!opened}
+      continueLabel={{ buy: "Buy", sell: "Sell", reset: "Reset account" }[sol ?? "buy"]}
       onContinue={() => {
         const next = sol;
         setSol(null);
@@ -217,32 +224,6 @@ export function PaperPanel() {
       onGot={p.again}
     />
   );
-
-  if (!account) {
-    return (
-      <div className="flex flex-col gap-4">
-        <Section title="Paper account" icon={FlaskConical}>
-          <EmptyState
-            icon={FlaskConical}
-            title="Open your paper account"
-            action={
-              <div className="flex flex-col items-center gap-2">
-                <button type="button" onClick={() => ask("open")} disabled={busy} className={solid}>
-                  {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Open paper account"}
-                </button>
-                <p className="text-xs text-muted-foreground">{walletLine}</p>
-                {error && <p role="alert" className="max-w-sm text-xs font-bold text-destructive">{error}</p>}
-              </div>
-            }
-          >
-            You start with {START_SOL} paper SOL. Trades use the market&apos;s real prices, and nothing you do here costs real money.{" "}
-            <a href={DOC_PAGES.paper} target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline underline-offset-4">Learn more</a>
-          </EmptyState>
-        </Section>
-        {solDialog}
-      </div>
-    );
-  }
 
   /** The card for an open position, or null when it has no cost or no price to measure a gain by. */
   const cardFor = (mint: string): PnlCardData | null => {
@@ -253,7 +234,7 @@ export function PaperPanel() {
   const cardForTrade = (t: ClosedPaperTrade, rowBrief?: TokenBrief): PnlCardData | null => {
     if (t.pct === null || !Number.isFinite(t.pct)) return null;
     const brief = rowBrief ?? briefs[t.mint];
-    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : Number(t.invested) / LAMPORTS_PER_SOL, worth: settings.hideBalances ? null : Number(t.received) / LAMPORTS_PER_SOL, unit: "SOL", openedAt: t.openedAt, closedAt: t.closedAt };
+    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : usd(t.invested), worth: settings.hideBalances ? null : usd(t.received), unit: "USD", openedAt: t.openedAt, closedAt: t.closedAt };
   };
 
   const rowMenu = (x: { mint: string }) => {
@@ -308,15 +289,15 @@ export function PaperPanel() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Paper balance" value={figure(balance, "SOL").main} hint={figure(balance, "SOL").sub ?? undefined} />
-        <StatTile icon={Target} label="P&L" value={figure(result, "SOL").main} loading={pricing} tone={result > 0 ? "good" : result < 0 ? "bad" : undefined} hint={figure(result, "SOL").sub ?? undefined} />
+        <StatTile icon={Wallet} label="Demo balance" value={figure(balance, "USD").main} hint={perpsOpen > 0 ? `Shared with ${perpsOpen} perp${perpsOpen === 1 ? "" : "s"}` : "For spot and perps"} />
+        <StatTile icon={Target} label="Spot P&L" value={`${result > 0.005 ? "+" : ""}${figure(result, "USD").main}`} loading={pricing || (opened && !history)} tone={result > 0.005 ? "good" : result < -0.005 ? "bad" : undefined} hint={`${((result / STARTING_USD) * 100).toFixed(2)}% all time`} />
         <StatTile
           icon={Coins}
-          label="Positions"
-          value={figure(inPositions, "SOL").main}
+          label="Holdings"
+          value={figure(inPositions, "USD").main}
           loading={pricing}
-          hint={[figure(inPositions, "SOL").sub, `${positions.length} open`].filter(Boolean).join(" · ")}
-          corner={<SyncButton onSync={async () => void (await refresh(await readPaperAccount(signer.address), account))} />}
+          hint={`${positions.length} open`}
+          corner={<SyncButton onSync={async () => void (await refresh(await readPaperAccount(signer.address), p.account))} />}
         />
         <TrendingTile
           onTrade={(token) => {
@@ -344,13 +325,15 @@ export function PaperPanel() {
         }
       >
         {view === "history" ? (
-          history === null || history.key !== historyKey ? (
+          !opened ? (
+            <EmptyState icon={FlaskConical} title="No finished trades yet">A trade shows here once you sell all of a token.</EmptyState>
+          ) : history === null || history.key !== historyKey ? (
             <div className="flex flex-col gap-3 p-4" role="status" aria-label="Reading your trades">
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
             </div>
-          ) : history.failed || history.trades === null ? (
+          ) : history.failed || history.read === null ? (
             <EmptyState icon={FlaskConical} title="Your trades couldn't be read" action={<button type="button" onClick={() => { setHistory(null); setHistoryTries((t) => t + 1); }} className={link}>Try again</button>}>
               Check your connection, then try again.
             </EmptyState>
@@ -363,7 +346,7 @@ export function PaperPanel() {
                   trades={shownFinished}
                   now={now}
                   onShare={(t, b) => setCard(cardForTrade(t, b))}
-                  onTrade={(mint, rb) => { const b = rb ?? briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }}
+                  onTrade={(mint, rb, chain) => { if (chain !== "solana") return router.push(paperTokenHref(mint, "buy", chain)); const b = rb ?? briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }}
                   isHidden={(t) => hidden.includes(t.signature)}
                   onHide={(t, on) => hide(t.signature, on)}
                 />
@@ -382,7 +365,7 @@ export function PaperPanel() {
           </EmptyState>
         ) : (
           <div className="px-4">
-            {shown.length > 0 && <PositionRows positions={shown} now={now} hrefFor={(m) => paperTokenHref(m)} actions={rowActions} />}
+            {shown.length > 0 && <PositionRows positions={shown} now={now} briefs={briefs} hrefFor={(m) => paperTokenHref(m, undefined, chainOf.get(m))} actions={rowActions} />}
             {hiddenOut > 0 && (
               <p className="py-3.5 text-sm text-muted-foreground">
                 {hiddenOut} hidden position{hiddenOut === 1 ? "" : "s"}. Still in your account.{" "}
@@ -399,41 +382,43 @@ export function PaperPanel() {
       </Section>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+          {opened ? (
           <p className="flex items-center gap-1">
-            <span>Paper account {shortMint(account.address)}</span>
+            <span>Demo account {shortMint(account.address)}</span>
             <button
               type="button"
               onClick={() => void navigator.clipboard?.writeText(account.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
-              aria-label={copied ? "Address copied" : "Copy the paper account address"}
+              aria-label={copied ? "Address copied" : "Copy the demo account address"}
               title={copied ? "Copied" : account.address}
               className="grid size-6 shrink-0 place-items-center transition-colors hover:text-foreground"
             >
               {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
             </button>
           </p>
-          <p>{account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · {walletLine}</p>
+          ) : (
+            <p>Your demo account opens with your first trade.</p>
+          )}
+          <p>{opened && <>{account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · </>}{walletLine}</p>
         </div>
         {/* Starting over means something to start over from: not before the first trade. */}
-        {account.tradeCount > 0n && (
+        {opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) && (
           <button type="button" onClick={() => ask("reset")} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
             <RotateCcw className="size-4" aria-hidden /> Reset account
           </button>
         )}
       </div>
 
-      <PaperUsdSection now={now} />
-
       {solDialog}
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {dialog === "sell" && (
-        <PaperTradeDialog key={`sell-${startWith?.mint ?? ""}`} startSide="sell" initial={startWith} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
+        <PaperTradeDialog key={`sell-${startWith?.mint ?? ""}`} startSide="sell" initial={startWith} open onClose={() => setDialog(null)} account={account} opened={opened} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, p.account)} />
       )}
       {dialog === "buy" && (
-        <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} open onClose={() => setDialog(null)} account={account} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, account)} />
+        <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} open onClose={() => setDialog(null)} account={account} opened={opened} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, p.account)} />
       )}
-      <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Reset your paper account" className="sm:max-w-md">
+      <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Reset your demo account" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">This closes every open position without selling it, and gives you {START_SOL} paper SOL again. It cannot be undone. Your wallet asks you to sign it to confirm.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">This clears every holding and perp position without selling or closing them, and sets your balance back to {START}. It cannot be undone. Your wallet asks you to sign it to confirm.</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button type="button" onClick={() => setDialog(null)} disabled={busy} className={link}>Cancel</button>

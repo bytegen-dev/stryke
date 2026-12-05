@@ -2,12 +2,12 @@ import type { PerpMarket } from "../perps/markets.ts";
 import { MIN_NOTIONAL, PAPER_PERPS_START, type Side } from "../perps/paper.ts";
 
 /**
- * A paper perps trade the CoTrader suggests: opening (or adding to) a position, or closing all or part of one. Like a paper spot trade it is only a suggestion: the person
+ * A demo perps trade the CoTrader suggests: opening (or adding to) a position, or closing all or part of one. Like a demo spot trade it is only a suggestion: the person
  * reviews it in the order dialog, filled in, at the price of that moment, and nothing happens until they press the button there. A CoTrader cannot place anything.
  */
 export interface PerpProposal {
   kind: "perp";
-  /** A real order on the person's Hyperliquid account (the Perps screen), not a paper one. Still only placed when they press the button. */
+  /** A real order on the person's Hyperliquid account (the Perps screen), not a demo one. Still only placed when they press the button. */
   live?: boolean;
   action: "open" | "close";
   /** Hyperliquid's name for the market ("BTC", "xyz:TSLA"). */
@@ -15,7 +15,7 @@ export interface PerpProposal {
   /** What a trader calls it, for showing. */
   symbol: string;
   side: Side;
-  /** Opening: paper USDC put in as margin, and the leverage. */
+  /** Opening: dollars put in as margin (demo dollars, or USDC live), and the leverage. */
   margin?: number;
   leverage?: number;
   /** Opening: a stop loss and a take profit, as prices. */
@@ -60,7 +60,7 @@ export function cleanPerpProposal(input: unknown, markets: Map<string, PerpMarke
   if (!action) return { ok: false, error: 'action must be "open" or "close".' };
   const m = typeof a.market === "string" ? findMarket(markets, a.market) : null;
   if (!m) return { ok: false, error: `No such market. Give its name as ${live ? "get_perps" : "get_paper_perps"} shows it, for example "BTC".` };
-  if (live && (m.dex !== "" || typeof m.asset !== "number")) return { ok: false, error: `${m.symbol} trades on paper only for now: live perps are Hyperliquid's own crypto markets.` };
+  if (live && (m.dex !== "" || typeof m.asset !== "number")) return { ok: false, error: `${m.symbol} trades in demo only for now: live perps are Hyperliquid's own crypto markets.` };
   const tag = live ? { live: true as const } : {};
   const position = held.find((p) => p.market === m.name);
 
@@ -74,9 +74,9 @@ export function cleanPerpProposal(input: unknown, markets: Map<string, PerpMarke
   const side = a.side === "long" || a.side === "short" ? a.side : null;
   if (!side) return { ok: false, error: 'side must be "long" or "short".' };
   const margin = number(a.margin_usdc);
-  if (margin === null || margin <= 0) return { ok: false, error: `margin_usdc is the ${live ? "" : "paper "}USDC to put in: a number above zero.` };
+  if (margin === null || margin <= 0) return { ok: false, error: `margin_usdc is the ${live ? "USDC" : "demo dollars"} to put in: a number above zero.` };
   if (live && margin > live.available) return { ok: false, error: `Only ${live.available.toFixed(2)} USDC is available in their Hyperliquid account.` };
-  if (!live && margin > PAPER_PERPS_START) return { ok: false, error: `A paper perps order puts in at most ${PAPER_PERPS_START} USDC.` };
+  if (!live && margin > PAPER_PERPS_START) return { ok: false, error: `A demo perps order puts in at most $${PAPER_PERPS_START.toLocaleString("en-US")}.` };
   const leverage = number(a.leverage);
   if (leverage === null || !Number.isInteger(leverage) || leverage < 1 || leverage > m.maxLeverage) return { ok: false, error: `leverage on ${m.symbol} is a whole number from 1 to ${m.maxLeverage}.` };
   if (margin * leverage < MIN_NOTIONAL) return { ok: false, error: `The position (margin times leverage) has to be at least $${MIN_NOTIONAL}.` };
@@ -137,12 +137,12 @@ export function perpExitsLine(p: PerpProposal): string {
   return [p.stopPx ? `Stop ${price(p.stopPx)}` : "", p.takePx ? `Take profit ${price(p.takePx)}` : ""].filter(Boolean).join(" · ");
 }
 
-/** What the CoTrader says once a perps trade it suggested has been made. A close says what it came to, when that is known: `pnl` in paper USDC on `margin` put in. */
+/** What the CoTrader says once a perps trade it suggested has been made. A close says what it came to, when that is known: `pnl` in dollars on `margin` put in. */
 export function perpDoneMessage(p: PerpProposal, result?: { pnl: number; margin: number } | null): string {
   if (p.action === "close") {
     const what = `${p.fraction !== undefined && p.fraction < 1 ? `closed ${Math.round(p.fraction * 100)}% of` : "closed"} your ${p.symbol} ${p.side}`;
     const made = result && result.margin > 0 ? ` for ${result.pnl >= 0 ? "+" : "-"}${usd(Math.abs(result.pnl))} (${result.pnl >= 0 ? "+" : ""}${((result.pnl / result.margin) * 100).toFixed(1)}% on margin)` : "";
-    return `Done: ${what}${made}, in your ${p.live ? "Hyperliquid account" : "paper perps account"}. ${made ? "Your P&L card is below, to share if you like." : "Anything else?"}`;
+    return `Done: ${what}${made}, in your ${p.live ? "Hyperliquid account" : "demo account"}. ${made ? "Your P&L card is below, to share if you like." : "Anything else?"}`;
   }
-  return `Done: ${p.side === "long" ? "longed" : "shorted"} ${p.symbol} at ${p.leverage}x with ${usd(p.margin ?? 0)}${p.live ? " on Hyperliquid" : " of paper USDC"}. Anything else?`;
+  return `Done: ${p.side === "long" ? "longed" : "shorted"} ${p.symbol} at ${p.leverage}x with ${usd(p.margin ?? 0)}${p.live ? " on Hyperliquid" : " of demo dollars"}. Anything else?`;
 }

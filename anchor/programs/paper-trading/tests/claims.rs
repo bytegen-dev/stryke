@@ -66,7 +66,7 @@ fn a_trade_price_cannot_stand_in_for_an_approval() {
     let (mut w, signer, relayer, trader) = vault_with(5);
     // Signed by the same key, and for this wallet, but it is a price for a trade: another tag and another length.
     let q = quote(Pubkey::new_unique(), 0, 1.0);
-    let price = ed25519_ix(&signer, &message(&paper_trading::id(), &trader.pubkey(), Side::Buy, &q, 0));
+    let price = ed25519_ix(&signer, &spot_message(&paper_trading::id(), &trader.pubkey(), Side::Buy, &q, 0));
     expect_err(send_all(&mut w.svm, &[price, claim_ix(&relayer.pubkey(), &trader.pubkey(), q.expires_at)], &relayer), QUOTE_MISMATCH);
 }
 

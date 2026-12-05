@@ -1,9 +1,9 @@
 "use client";
 
-import { CandlestickChart, Coins, Layers, RotateCcw, Target, Wallet } from "lucide-react";
+import { CandlestickChart, Layers, RotateCcw, Target, Wallet } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
-import { PerpsWalletPicker } from "@/components/perps/PerpsWalletPicker";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { MarketList } from "@/components/perps/MarketPicker";
@@ -22,7 +22,7 @@ const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline und
  * button at the top of the screen): choosing a market opens the order for it.
  */
 export function PerpsPanel({ searching, setSearching }: { searching: boolean; setSearching: (on: boolean) => void }) {
-  const { account, markets, byName, failed, act, retry, wallet, wallets, chooseWallet } = usePaperPerps();
+  const { account, markets, byName, failed, act, retry, needsWallet } = usePaperPerps();
   const fmt = useMoney();
   const figure = useFigure();
   const [resetting, setResetting] = useState(false);
@@ -31,11 +31,20 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  if (needsWallet) {
+    return (
+      <Section title="Perps" icon={CandlestickChart}>
+        <EmptyState icon={Wallet} title="Connect a wallet to practice" action={<Link href="/demo" className={link}>Connect a wallet</Link>}>
+          Your demo account belongs to the wallet you connect, with {fmt(PAPER_PERPS_START, "USD")} for spot and perps together.
+        </EmptyState>
+      </Section>
+    );
+  }
   if (!account) {
     if (!failed) return <PerpsSkeleton />;
     return (
       <Section title="Perps" icon={CandlestickChart}>
-        <EmptyState icon={CandlestickChart} title="Your paper perps couldn't be read" action={<button type="button" onClick={retry} className={link}>Try again</button>}>
+        <EmptyState icon={CandlestickChart} title="Your demo perps couldn't be read" action={<button type="button" onClick={retry} className={link}>Try again</button>}>
           Hyperliquid&apos;s prices may be unavailable for a moment. Check your connection, then try again.
         </EmptyState>
       </Section>
@@ -56,12 +65,13 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
 
   return (
     <div className="flex flex-col gap-6">
-      <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} className="w-fit" />
-      <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Equity" value={figure(account.equity, "USD").main} />
-        <StatTile icon={Target} label="P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${((account.totalPnl / PAPER_PERPS_START) * 100).toFixed(2)}% all time`} />
-        <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
-        <StatTile icon={Coins} label="Available" value={figure(account.balance, "USD").main} />
+      <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-3">
+        <StatTile icon={Wallet} label="Demo balance" value={figure(account.balance, "USD").main} hint="For spot and perps" />
+        <StatTile icon={Target} label="Perps P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${((account.totalPnl / PAPER_PERPS_START) * 100).toFixed(2)}% all time`} />
+        {/* Three tiles: on a phone the third takes the whole row rather than sitting alone in half of it. */}
+        <div className="col-span-2 lg:col-span-1">
+          <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
+        </div>
       </div>
 
       <PerpTrades
@@ -69,11 +79,11 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
         markets={markets}
         byName={byName}
         act={act}
-        empty={{ text: "Go long or short on crypto and stocks with paper money.", action: markets && <button type="button" onClick={() => setSearching(true)} className={link}>Open a position</button> }}
+        empty={{ text: "Go long or short on crypto and stocks with demo dollars.", action: markets && <button type="button" onClick={() => setSearching(true)} className={link}>Open a position</button> }}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p className="max-w-md text-xs leading-relaxed text-muted-foreground">Paper money. Prices, fees and funding come from Hyperliquid.</p>
+        <p className="max-w-md text-xs leading-relaxed text-muted-foreground">Demo dollars, kept on Solana&apos;s test network. Prices, fees and funding come from Hyperliquid.</p>
         {(account.positions.length > 0 || account.history.length > 0) && (
           <button type="button" onClick={() => setResetting(true)} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
             <RotateCcw className="size-4" aria-hidden /> Reset account
@@ -96,9 +106,9 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
         </div>
       </Modal>
       {orderFor && markets && <PerpOrderDialog key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.balance} act={act} initial={orderFor} positions={account.positions} />}
-      <Modal open={resetting} onClose={() => !busy && setResetting(false)} title="Reset your paper perps" className="sm:max-w-md">
+      <Modal open={resetting} onClose={() => !busy && setResetting(false)} title="Reset your demo account" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">Closes every position, clears your history and sets your balance back to {fmt(PAPER_PERPS_START, "USD")}. This can&apos;t be undone.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">Clears every perp position and every spot holding without closing or selling them, and sets your balance back to {fmt(PAPER_PERPS_START, "USD")}. This can&apos;t be undone. Your wallet asks you to sign it to confirm.</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button type="button" onClick={() => setResetting(false)} disabled={busy} className={link}>Cancel</button>

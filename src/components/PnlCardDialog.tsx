@@ -463,8 +463,8 @@ function CardBody({ card }: { card: PnlCardData }) {
             )}
             {card.paper && (
               <div className="flex items-center justify-between gap-3 px-4 py-2">
-                <span className="text-sm">“Paper trade”</span>
-                <Toggle on={!hidePaper} onChange={(on) => choose({ hidePaper: !on })} label="Say Paper trade on the card" />
+                <span className="text-sm">“Demo trade”</span>
+                <Toggle on={!hidePaper} onChange={(on) => choose({ hidePaper: !on })} label="Say Demo trade on the card" />
               </div>
             )}
             {card.put !== null && !hideValues && (

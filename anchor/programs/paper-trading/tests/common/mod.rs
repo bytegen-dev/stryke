@@ -9,9 +9,9 @@ pub use {
     },
     litesvm::LiteSVM,
     paper_trading::{
-        constants::{CLAIM_LAMPORTS, CLAIM_WINDOW_SECS, DAILY_CLAIM_LIMIT, CLAIM_SEED, GLOBAL_CONFIG_SEED, PAPER_ACCOUNT_SEED, PAPER_USD_ACCOUNT_SEED, STARTING_BALANCE_LAMPORTS, STARTING_BALANCE_USD, VAULT_SEED},
-        quote::{claim_message, message, message_for, Book, Quote, Side},
-        state::{ClaimRecord, GlobalConfig, Lot, PaperAccount},
+        constants::{CLAIM_LAMPORTS, CLAIM_WINDOW_SECS, DAILY_CLAIM_LIMIT, CLAIM_SEED, DEMO_ACCOUNT_SEED, GLOBAL_CONFIG_SEED, MAX_HOLDINGS, MAX_POSITIONS, PRICE_SCALE, STARTING_BALANCE, USD, VAULT_SEED},
+        quote::{claim_message, perp_message, spot_message, PerpAction, PerpQuote, Quote, Side},
+        state::{ClaimRecord, DemoAccount, GlobalConfig, Holding, PerpPosition, Trim},
     },
     solana_keypair::Keypair,
     solana_signer::Signer,
@@ -35,12 +35,22 @@ pub const INVALID_QUOTE: u32 = 6009;
 pub const INVALID_AMOUNT: u32 = 6010;
 pub const INSUFFICIENT_BALANCE: u32 = 6011;
 pub const INSUFFICIENT_TOKENS: u32 = 6012;
-pub const TOO_MANY_LOTS: u32 = 6013;
+pub const TOO_MANY_HOLDINGS: u32 = 6013;
 pub const DECIMALS_MISMATCH: u32 = 6015;
 // Anchor's own: an account that does not exist yet.
 pub const ACCOUNT_NOT_INITIALIZED: u32 = 3012;
 pub const VAULT_TOO_LOW: u32 = 6016;
 pub const CLAIM_LIMIT_REACHED: u32 = 6017;
+pub const INVALID_RECIPIENT: u32 = 6018;
+pub const TOO_MANY_POSITIONS: u32 = 6019;
+pub const INVALID_LEVERAGE: u32 = 6020;
+pub const BELOW_MINIMUM: u32 = 6021;
+pub const POSITION_NOT_FOUND: u32 = 6022;
+pub const OPPOSITE_SIDE: u32 = 6023;
+pub const LEVERAGE_MISMATCH: u32 = 6024;
+pub const INVALID_STOP: u32 = 6025;
+pub const INVALID_TRIMS: u32 = 6026;
+pub const INVALID_FRACTION: u32 = 6027;
 // Anchor's own: a PDA that is not at its seeds.
 pub const CONSTRAINT_SEEDS: u32 = 2006;
 
@@ -57,8 +67,8 @@ pub fn config_pda() -> Pubkey {
     Pubkey::find_program_address(&[GLOBAL_CONFIG_SEED], &paper_trading::id()).0
 }
 
-pub fn paper_pda(trader: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[PAPER_ACCOUNT_SEED, trader.as_ref()], &paper_trading::id()).0
+pub fn demo_pda(trader: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[DEMO_ACCOUNT_SEED, trader.as_ref()], &paper_trading::id()).0
 }
 
 pub fn program_data() -> Pubkey {
@@ -95,7 +105,7 @@ pub fn world_with_config() -> (World, Keypair) {
     (w, price_signer)
 }
 
-/// A funded wallet with a paper account already opened.
+/// A funded wallet with a demo account already opened.
 pub fn trader_with_account(svm: &mut LiteSVM) -> Keypair {
     let trader = funded(svm);
     send(svm, init_account_ix(&trader.pubkey()), &trader).unwrap();
@@ -151,8 +161,8 @@ pub fn set_signer_ix(admin: &Pubkey, price_signer: Pubkey) -> Instruction {
 pub fn init_account_ix(trader: &Pubkey) -> Instruction {
     Instruction::new_with_bytes(
         paper_trading::id(),
-        &paper_trading::instruction::UserInitAccount {}.data(),
-        paper_trading::accounts::UserInitAccount { trader: *trader, paper_account: paper_pda(trader), system_program: system_program::ID }.to_account_metas(None),
+        &paper_trading::instruction::UserInitDemoAccount {}.data(),
+        paper_trading::accounts::UserInitDemoAccount { trader: *trader, demo_account: demo_pda(trader), system_program: system_program::ID }.to_account_metas(None),
     )
 }
 
@@ -160,8 +170,8 @@ pub fn init_account_ix(trader: &Pubkey) -> Instruction {
 pub fn reset_ix(trader: &Pubkey, account: Pubkey) -> Instruction {
     Instruction::new_with_bytes(
         paper_trading::id(),
-        &paper_trading::instruction::UserResetAccount {}.data(),
-        paper_trading::accounts::UserResetAccount { trader: *trader, paper_account: account }.to_account_metas(None),
+        &paper_trading::instruction::UserResetDemoAccount {}.data(),
+        paper_trading::accounts::UserResetDemoAccount { trader: *trader, demo_account: account }.to_account_metas(None),
     )
 }
 
@@ -170,14 +180,14 @@ pub fn config(svm: &LiteSVM) -> GlobalConfig {
     GlobalConfig::try_deserialize(&mut a.data.as_slice()).unwrap()
 }
 
-pub fn paper(svm: &LiteSVM, trader: &Pubkey) -> PaperAccount {
-    let a = svm.get_account(&paper_pda(trader)).expect("paper account exists");
-    PaperAccount::try_deserialize(&mut a.data.as_slice()).unwrap()
+pub fn demo(svm: &LiteSVM, trader: &Pubkey) -> DemoAccount {
+    let a = svm.get_account(&demo_pda(trader)).expect("demo account exists");
+    DemoAccount::try_deserialize(&mut a.data.as_slice()).unwrap()
 }
 
-/// Writes `account` back over the trader's paper account, as if trades had happened.
-pub fn overwrite(svm: &mut LiteSVM, trader: &Pubkey, account: &PaperAccount) {
-    let key = paper_pda(trader);
+/// Writes `account` back over the trader's demo account, as if trades had happened.
+pub fn overwrite(svm: &mut LiteSVM, trader: &Pubkey, account: &DemoAccount) {
+    let key = demo_pda(trader);
     let mut stored = svm.get_account(&key).unwrap();
     let mut data = Vec::new();
     account.try_serialize(&mut data).unwrap();
@@ -186,11 +196,16 @@ pub fn overwrite(svm: &mut LiteSVM, trader: &Pubkey, account: &PaperAccount) {
     svm.set_account(key, stored).unwrap();
 }
 
-// ---- trades ----
+/// A price in dollars per whole token (or coin), with 12 decimals.
+pub fn px(dollars: f64) -> u64 {
+    (dollars * PRICE_SCALE as f64).round() as u64
+}
 
-/// A price for `mint`, good for a minute. `price_sol` is in whole SOL per whole token.
-pub fn quote(mint: Pubkey, decimals: u8, price_sol: f64) -> Quote {
-    Quote { mint, decimals, price_lamports: (price_sol * SOL as f64) as u64, expires_at: NOW + 60 }
+// ---- spot ----
+
+/// A spot price for `token`, good for a minute.
+pub fn quote(token: Pubkey, decimals: u8, price_usd: f64) -> Quote {
+    Quote { token, decimals, price: px(price_usd), expires_at: NOW + 60 }
 }
 
 /// The ed25519 instruction the price signer's signature rides in: one signature, with its key and message inside the instruction itself.
@@ -212,82 +227,87 @@ pub fn ed25519_ix_with(public_key: &[u8], signature: &[u8], msg: &[u8], indexes:
     Instruction { program_id: solana_sdk_ids::ed25519_program::ID, accounts: vec![], data }
 }
 
-/// The trade instruction, without its price.
-pub fn trade_ix(trader: &Pubkey, side: Side, token_amount: u64, quote: Quote) -> Instruction {
-    let accounts = paper_trading::accounts::UserTrade {
-        trader: *trader,
-        paper_account: paper_pda(trader),
-        config: config_pda(),
-        instructions: solana_instructions_sysvar::ID,
-    }
-    .to_account_metas(None);
+/// The spot trade instruction, without its price.
+pub fn trade_ix(trader: &Pubkey, side: Side, amount: u64, quote: Quote) -> Instruction {
+    let accounts = paper_trading::accounts::UserSpot { trader: *trader, demo_account: demo_pda(trader), config: config_pda(), instructions: solana_instructions_sysvar::ID }.to_account_metas(None);
     let data = match side {
-        Side::Buy => paper_trading::instruction::UserBuyToken { token_amount, quote }.data(),
-        Side::Sell => paper_trading::instruction::UserSellToken { token_amount, quote }.data(),
+        Side::Buy => paper_trading::instruction::UserBuy { amount, quote }.data(),
+        Side::Sell => paper_trading::instruction::UserSell { amount, quote }.data(),
     };
     Instruction::new_with_bytes(paper_trading::id(), &data, accounts)
 }
 
-/// A trade with its price signed by `price_signer` for the trader's next trade number.
-pub fn signed_trade(svm: &LiteSVM, price_signer: &Keypair, trader: &Pubkey, side: Side, token_amount: u64, quote: Quote) -> Vec<Instruction> {
-    let number = paper(svm, trader).trade_count;
-    let msg = message(&paper_trading::id(), trader, side, &quote, number);
-    vec![ed25519_ix(price_signer, &msg), trade_ix(trader, side, token_amount, quote)]
+/// A spot trade with its price signed by `price_signer` for the trader's next trade number.
+pub fn signed_trade(svm: &LiteSVM, price_signer: &Keypair, trader: &Pubkey, side: Side, amount: u64, quote: Quote) -> Vec<Instruction> {
+    let number = demo(svm, trader).trade_count;
+    let msg = spot_message(&paper_trading::id(), trader, side, &quote, number);
+    vec![ed25519_ix(price_signer, &msg), trade_ix(trader, side, amount, quote)]
 }
 
-/// Signs and sends one trade, as `trader`.
-pub fn trade(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, side: Side, token_amount: u64, quote: Quote) -> Result<(), String> {
-    let ixs = signed_trade(svm, price_signer, &trader.pubkey(), side, token_amount, quote);
+/// Signs and sends one spot trade, as `trader`.
+pub fn trade(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, side: Side, amount: u64, quote: Quote) -> Result<(), String> {
+    let ixs = signed_trade(svm, price_signer, &trader.pubkey(), side, amount, quote);
     send_all(svm, &ixs, trader)
 }
 
-// ---- the pUSD account ----
+// ---- perps ----
 
-pub fn usd_pda(trader: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[PAPER_USD_ACCOUNT_SEED, trader.as_ref()], &paper_trading::id()).0
+/// A market's name as the program keeps it: UTF-8, padded with zeros.
+pub fn market(name: &str) -> [u8; 32] {
+    let mut m = [0u8; 32];
+    m[..name.len()].copy_from_slice(name.as_bytes());
+    m
 }
 
-pub fn init_usd_ix(trader: &Pubkey) -> Instruction {
-    Instruction::new_with_bytes(
-        paper_trading::id(),
-        &paper_trading::instruction::UserInitUsdAccount {}.data(),
-        paper_trading::accounts::UserInitUsdAccount { trader: *trader, paper_account: usd_pda(trader), system_program: system_program::ID }.to_account_metas(None),
-    )
+/// Prices for a BTC-like market (40x at most, 5 size decimals), all at `fill` but the mark, with no funding, good for a minute.
+pub fn perp_quote(name: &str, fill: f64, mark: f64) -> PerpQuote {
+    PerpQuote { market: market(name), fill_px: px(fill), mark_px: px(mark), oracle_px: px(mark), funding_hourly: 0, max_leverage: 40, sz_decimals: 5, expires_at: NOW + 60 }
 }
 
-pub fn reset_usd_ix(trader: &Pubkey, account: Pubkey) -> Instruction {
-    Instruction::new_with_bytes(
-        paper_trading::id(),
-        &paper_trading::instruction::UserResetUsdAccount {}.data(),
-        paper_trading::accounts::UserResetUsdAccount { trader: *trader, paper_account: account }.to_account_metas(None),
-    )
+fn perp_accounts(trader: &Pubkey) -> Vec<anchor_lang::solana_program::instruction::AccountMeta> {
+    paper_trading::accounts::UserPerp { trader: *trader, demo_account: demo_pda(trader), config: config_pda(), instructions: solana_instructions_sysvar::ID }.to_account_metas(None)
 }
 
-pub fn usd(svm: &LiteSVM, trader: &Pubkey) -> PaperAccount {
-    let a = svm.get_account(&usd_pda(trader)).expect("pUSD account exists");
-    PaperAccount::try_deserialize(&mut a.data.as_slice()).unwrap()
-}
-
-/// A pUSD trade instruction for `account`, without its price.
-pub fn usd_trade_ix(trader: &Pubkey, account: Pubkey, side: Side, token_amount: u64, quote: Quote) -> Instruction {
-    let accounts = paper_trading::accounts::UserTradeUsd { trader: *trader, paper_account: account, config: config_pda(), instructions: solana_instructions_sysvar::ID }.to_account_metas(None);
-    let data = match side {
-        Side::Buy => paper_trading::instruction::UserBuyTokenUsd { token_amount, quote }.data(),
-        Side::Sell => paper_trading::instruction::UserSellTokenUsd { token_amount, quote }.data(),
-    };
-    Instruction::new_with_bytes(paper_trading::id(), &data, accounts)
-}
-
-/// Signs (under `book`'s tag) and sends one pUSD trade, as `trader`, for its next trade number.
-pub fn usd_trade_signed_as(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, book: Book, side: Side, token_amount: u64, quote: Quote) -> Result<(), String> {
+/// Opens (or adds to) a position: side 0 long, 1 short, `margin_usd` whole dollars. Signed for the trader's next trade number.
+pub fn open_perp(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, side: u8, margin_usd: u64, leverage: u8, stop_px: u64, trims: Vec<Trim>, quote: PerpQuote) -> Result<(), String> {
     let t = trader.pubkey();
-    let number = usd(svm, &t).trade_count;
-    let msg = message_for(book, &paper_trading::id(), &t, side, &quote, number);
-    send_all(svm, &[ed25519_ix(price_signer, &msg), usd_trade_ix(&t, usd_pda(&t), side, token_amount, quote)], trader)
+    let action = if side == 0 { PerpAction::OpenLong } else { PerpAction::OpenShort };
+    let msg = perp_message(&paper_trading::id(), &t, action, &quote, demo(svm, &t).trade_count);
+    let ix = Instruction::new_with_bytes(paper_trading::id(), &paper_trading::instruction::UserOpenPerp { side, margin: margin_usd * USD, leverage, stop_px, trims, quote }.data(), perp_accounts(&t));
+    send_all(svm, &[ed25519_ix(price_signer, &msg), ix], trader)
 }
 
-pub fn usd_trade(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, side: Side, token_amount: u64, quote: Quote) -> Result<(), String> {
-    usd_trade_signed_as(svm, price_signer, trader, Book::Usd, side, token_amount, quote)
+/// Closes `fraction_bps` of the position on the quote's market. The price is signed for `action` (a close, unless a test says otherwise).
+pub fn close_perp_as(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, action: PerpAction, fraction_bps: u16, quote: PerpQuote) -> Result<(), String> {
+    let t = trader.pubkey();
+    let msg = perp_message(&paper_trading::id(), &t, action, &quote, demo(svm, &t).trade_count);
+    let ix = Instruction::new_with_bytes(paper_trading::id(), &paper_trading::instruction::UserClosePerp { fraction_bps, quote }.data(), perp_accounts(&t));
+    send_all(svm, &[ed25519_ix(price_signer, &msg), ix], trader)
+}
+
+pub fn close_perp(svm: &mut LiteSVM, price_signer: &Keypair, trader: &Keypair, fraction_bps: u16, quote: PerpQuote) -> Result<(), String> {
+    close_perp_as(svm, price_signer, trader, PerpAction::Close, fraction_bps, quote)
+}
+
+pub fn set_exits(svm: &mut LiteSVM, trader: &Keypair, account: Pubkey, name: &str, stop_px: u64, trims: Vec<Trim>) -> Result<(), String> {
+    let ix = Instruction::new_with_bytes(
+        paper_trading::id(),
+        &paper_trading::instruction::UserSetPerpExits { market: market(name), stop_px, trims }.data(),
+        paper_trading::accounts::UserSetPerpExits { trader: trader.pubkey(), demo_account: account }.to_account_metas(None),
+    );
+    send(svm, ix, trader)
+}
+
+/// The keeper's settle of `trader`'s position on the quote's market, sent and paid by `keeper`, with the price signed for the account's next settle (`number` when given).
+pub fn settle(svm: &mut LiteSVM, price_signer: &Keypair, keeper: &Keypair, trader: &Pubkey, quote: PerpQuote, number: Option<u64>) -> Result<(), String> {
+    let n = number.unwrap_or_else(|| demo(svm, trader).keeper_count);
+    let msg = perp_message(&paper_trading::id(), trader, PerpAction::Settle, &quote, n);
+    let ix = Instruction::new_with_bytes(
+        paper_trading::id(),
+        &paper_trading::instruction::KeeperSettlePerp { quote }.data(),
+        paper_trading::accounts::KeeperSettlePerp { payer: keeper.pubkey(), demo_account: demo_pda(trader), config: config_pda(), instructions: solana_instructions_sysvar::ID }.to_account_metas(None),
+    );
+    send_all(svm, &[ed25519_ix(price_signer, &msg), ix], keeper)
 }
 
 // ---- the vault and claims ----

@@ -2,117 +2,165 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
-import type { AccountView } from "@/lib/perps/paper.ts";
+import { viewAccount, type AccountView } from "@/lib/perps/paper.ts";
+import type { PerpAction } from "@/lib/perps/signed.ts";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
-import { parseAction, perpMessage, type PerpAction } from "@/lib/perps/signed.ts";
-import { usePerpsWallet } from "@/lib/perps/wallet.ts";
-
-/** A one-time value for a signed order, so the same signature cannot place it twice. */
-function newNonce(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
+import { readPaperAccount, waitForChange, paperAccountAddress } from "@/lib/paper/account";
+import { PAPER_CHANGED_EVENT } from "@/lib/paper/events.ts";
+import { closedPerps, fetchPaperHistory, type PerpClose } from "@/lib/paper/history.ts";
+import { paperError } from "@/lib/paper/messages.ts";
+import { demoPerpsAccount, symbolOf } from "@/lib/paper/perps.ts";
+import { unopenedAccount, type PaperAccountView } from "@/lib/paper/positions.ts";
+import { STARTING_USD } from "@/lib/paper/program.ts";
+import { fetchPerpPrice } from "@/lib/paper/signedPrice.ts";
+import { buildClosePerpTx, buildOpenPerpTx, buildResetTx, buildSetExitsTx, PAPER_CHAIN } from "@/lib/paper/tx.ts";
 
 /** How often the account and the markets are read again while the screen is open and in view: positions move with the market. */
 const EVERY_MS = 10_000;
 
+/** What changes when anything in the account changes, to tell a new read from the last one. */
+const stamp = (v: PaperAccountView | null) => (v ? JSON.stringify(v, (_, x) => (typeof x === "bigint" ? x.toString() : x)) : "none");
+
+
 /**
- * The signed-in account's paper perps and Hyperliquid's markets, read when the screen opens and every few seconds while it is in view. `act` sends an order and answers
- * with what went wrong, or null when it went through (the account is then the new one).
- *
- * Each of the person's EVM wallets (Privy's) has its own paper perps account: `wallet` is the one in use, `wallets` all of them and `chooseWallet` switches. Every order is
- * signed by that wallet first. A login with no EVM wallet trades its one account without signing.
+ * The perps side of the signed-in wallet's demo account, read from the program on the test network, and Hyperliquid's markets, read when the screen opens and every few
+ * seconds while it is in view. `act` sends an order as a transaction the wallet signs, and answers with what went wrong, or null when it went through (the account is then
+ * the new one). The perps result counts only perps: what was closed since the last reset, and what is open now.
  */
 export function usePaperPerps() {
-  const { evmWallets, signEvm, replayChecked } = useSigningWallet();
-  const [wallet, chooseWallet] = usePerpsWallet(evmWallets);
-  // Until Privy has said which wallets there are, which account to read is not known yet.
-  const known = replayChecked;
-  const query = wallet ? `?wallet=${wallet}` : "";
-  const [account, setAccount] = useState<AccountView | null>(null);
+  const { paperSigner: signer, replayChecked } = useSigningWallet();
+  const owner = signer?.address ?? null;
+  const [chain, setChain] = useState<{ owner: string; view: PaperAccountView | null } | null>(null);
+  const [closes, setCloses] = useState<{ owner: string; closes: PerpClose[]; resetAt: number } | null>(null);
   const [markets, setMarkets] = useState<PerpMarket[] | null>(null);
   const [failed, setFailed] = useState(false);
   /** Counts reads and orders: a read's answer is used only if nothing was read or ordered after it started, so a slow read never puts back the account an order replaced. */
   const seq = useRef(0);
   /** The account the last order left, read right after `act` (the state has not been drawn yet then). */
   const after = useRef<AccountView | null>(null);
+  /** The history is read again only when the account has changed. */
+  const historyFor = useRef<string | null>(null);
+
+  const readHistory = useCallback(async (trader: string, view: PaperAccountView | null): Promise<{ closes: PerpClose[]; resetAt: number } | null> => {
+    const key = `${trader}:${stamp(view)}`;
+    if (!view) {
+      const none = { owner: trader, closes: [], resetAt: -1 };
+      setCloses(none);
+      return none;
+    }
+    if (historyFor.current === key) return null;
+    try {
+      const h = await fetchPaperHistory(await paperAccountAddress(trader), trader);
+      historyFor.current = key;
+      const read = { owner: trader, closes: h.closes, resetAt: h.resets.length ? Math.max(...h.resets) : -1 };
+      setCloses(read);
+      return read;
+    } catch {
+      return null; // the positions still show; the finished trades come with the next read
+    }
+  }, []);
 
   const load = useCallback(async () => {
-    if (!known) return;
     const mine = ++seq.current;
+    const m = fetch("/api/perps/markets", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { markets?: PerpMarket[] }) => j.markets && setMarkets(j.markets))
+      .catch(() => null);
+    if (!owner) {
+      await m;
+      return;
+    }
     try {
-      const [a, m] = await Promise.all([fetch(`/api/perps/paper${query}`, { cache: "no-store" }), fetch("/api/perps/markets", { cache: "no-store" })]);
-      const aj = (await a.json().catch(() => null)) as { account?: AccountView } | null;
-      const mj = (await m.json().catch(() => null)) as { markets?: PerpMarket[] } | null;
-      if (m.ok && mj?.markets) setMarkets(mj.markets);
+      const view = await readPaperAccount(owner);
       if (mine !== seq.current) return;
-      if (a.ok && aj?.account) setAccount(aj.account);
-      setFailed(!a.ok || !aj?.account);
+      setChain({ owner, view });
+      setFailed(false);
+      void readHistory(owner, view);
     } catch {
       if (mine === seq.current) setFailed(true);
     }
-  }, [known, query]);
-
-  // Another wallet chosen: its own account is read, and the last one's is not shown meanwhile.
-  const shown = useRef(query);
-  useEffect(() => {
-    if (shown.current === query) return;
-    shown.current = query;
-    seq.current++;
-    const id = setTimeout(() => setAccount(null), 0);
-    return () => clearTimeout(id);
-  }, [query]);
+    await m;
+  }, [owner, readHistory]);
 
   useEffect(() => {
     let id: ReturnType<typeof setInterval> | null = null;
-    const start = () => {
-      if (id) clearInterval(id);
-      id = setInterval(() => document.visibilityState === "visible" && void load(), EVERY_MS);
-    };
     const first = setTimeout(() => void load(), 0);
-    start();
+    id = setInterval(() => document.visibilityState === "visible" && void load(), EVERY_MS);
     const onShow = () => document.visibilityState === "visible" && void load();
     document.addEventListener("visibilitychange", onShow);
+    window.addEventListener(PAPER_CHANGED_EVENT, onShow);
     return () => {
       clearTimeout(first);
       if (id) clearInterval(id);
       document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener(PAPER_CHANGED_EVENT, onShow);
     };
   }, [load]);
 
-  const act = useCallback(async (action: PerpAction): Promise<string | null> => {
-    let body: object = action;
-    if (wallet) {
-      // The wallet signs the order as it will be read on the server, so what it approved is exactly what is placed.
-      const order = parseAction(action);
-      if (!order || !signEvm) return "Your wallet isn't ready. Try again in a moment.";
-      const time = Math.floor(Date.now() / 1000);
-      const nonce = newNonce();
-      let signature: string;
-      try {
-        signature = await signEvm(wallet, perpMessage(order, wallet, time, nonce));
-      } catch {
-        return "Not signed, so nothing was placed.";
-      }
-      body = { ...order, wallet, time, nonce, signature };
-    }
-    seq.current++;
-    try {
-      const res = await fetch("/api/perps/paper", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      const j = (await res.json().catch(() => null)) as { account?: AccountView; error?: string } | null;
-      // The account after the order is the newest there is: it is used, and any read still on its way is dropped.
-      if (j?.account) {
-        seq.current++;
-        after.current = j.account;
-        setAccount(j.account);
-      }
-      return res.ok ? null : (j?.error ?? "That didn't go through. Try again.");
-    } catch {
-      return "Check your connection, then try again.";
-    }
-  }, [wallet, signEvm]);
-
   const byName = useMemo(() => new Map((markets ?? []).map((m) => [m.name, m])), [markets]);
+  const view = chain && chain.owner === owner ? chain.view : null;
+  const opened = Boolean(view);
+
+  const build = useCallback(
+    (v: PaperAccountView | null, list: PerpClose[], resetAt: number): AccountView | null => {
+      if (!owner) return null;
+      const since = list.filter((c) => c.order > resetAt);
+      const history = closedPerps(since, (m) => symbolOf(m, byName));
+      const acc = viewAccount(demoPerpsAccount(v ?? unopenedAccount(owner), history, byName), byName);
+      // The balance is shared with spot, so the perps result is what perps made: the trades closed since the last reset and what is open now.
+      const totalPnl = history.reduce((s, c) => s + c.pnl, 0) + acc.positions.reduce((s, p) => s + p.margin - p.marginIn + (p.unrealizedPnl ?? 0), 0);
+      return { ...acc, totalPnl, equity: STARTING_USD + totalPnl };
+    },
+    [owner, byName],
+  );
+
+  const ready = Boolean(owner && chain?.owner === owner && closes?.owner === owner);
+  const account = useMemo(() => (ready ? build(view, closes?.closes ?? [], closes?.resetAt ?? -1) : null), [ready, build, view, closes]);
+
+  const act = useCallback(
+    async (action: PerpAction): Promise<string | null> => {
+      if (!signer) return "Your wallet isn't ready. Try again in a moment.";
+      const trader = signer.address;
+      seq.current++;
+      try {
+        const current = await readPaperAccount(trader);
+        const number = current?.tradeCount ?? 0n;
+        let tx: Uint8Array;
+        let changed: (v: PaperAccountView | null) => boolean;
+        const before = stamp(current);
+        if (action.action === "open") {
+          const price = await fetchPerpPrice({ market: action.market, action: action.side === "long" ? "open-long" : "open-short", trader, tradeNumber: number });
+          tx = await buildOpenPerpTx({ trader, side: action.side, margin: action.margin, leverage: action.leverage, stopPx: action.stopPx, trims: action.trims, price, init: !current });
+          changed = (v) => (v?.tradeCount ?? 0n) > number;
+        } else if (action.action === "close") {
+          const price = await fetchPerpPrice({ market: action.id, action: "close", trader, tradeNumber: number });
+          tx = await buildClosePerpTx({ trader, fraction: action.fraction, price });
+          changed = (v) => (v?.tradeCount ?? 0n) > number;
+        } else if (action.action === "exits") {
+          const p = current?.perps.find((x) => x.market === action.id);
+          if (!p) return "That position is already closed.";
+          tx = await buildSetExitsTx({ trader, market: action.id, stopPx: action.stopPx === undefined ? p.stopPx : action.stopPx, trims: action.trims === undefined ? p.trims : (action.trims ?? []) });
+          changed = (v) => stamp(v) !== before;
+        } else {
+          if (!current) return null;
+          tx = await buildResetTx(trader);
+          changed = (v) => (v?.resetCount ?? 0) > current.resetCount;
+        }
+        await signer.signAndSendTransaction(tx, { chain: PAPER_CHAIN });
+        const next = await waitForChange(trader, changed);
+        seq.current++;
+        setChain({ owner: trader, view: next });
+        const h = await readHistory(trader, next);
+        after.current = build(next, h?.closes ?? [], h?.resetAt ?? -1);
+        window.dispatchEvent(new Event(PAPER_CHANGED_EVENT));
+        return null;
+      } catch (e) {
+        return paperError(e);
+      }
+    },
+    [signer, readHistory, build],
+  );
+
   const retry = useCallback(() => {
     setFailed(false);
     void load();
@@ -120,5 +168,7 @@ export function usePaperPerps() {
 
   const lastAfterOrder = useCallback(() => after.current, []);
 
-  return { account, markets, byName, failed, act, retry, lastAfterOrder, wallet, wallets: evmWallets, chooseWallet };
+  /** Known to have no Solana wallet to sign with: the Demo screen's Spot tab is where one is connected. */
+  const needsWallet = replayChecked && !owner;
+  return { account, markets, byName, failed, act, retry, lastAfterOrder, opened, needsWallet };
 }
