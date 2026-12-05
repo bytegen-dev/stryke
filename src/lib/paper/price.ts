@@ -1,21 +1,17 @@
-import { LAMPORTS_PER_SOL } from "./program.ts";
+import { PRICE_SCALE } from "./program.ts";
 
 /**
- * Paper lamports for one whole token, from the token's dollar price and SOL's. Null when either is missing or not a usable number, or when the token would be worth less
- * than one lamport (the program refuses a price of zero). Rounded to the nearest lamport.
+ * Dollars for one whole token (or coin), with 12 decimals, from a price in dollars. Null when it is missing, not a usable number, or worth less than the smallest unit
+ * (the program refuses a price of zero).
  */
-export function priceInLamports(tokenUsd: number | null | undefined, solUsd: number | null | undefined): bigint | null {
-  if (!tokenUsd || !solUsd || !Number.isFinite(tokenUsd) || !Number.isFinite(solUsd) || tokenUsd <= 0 || solUsd <= 0) return null;
-  const lamports = Math.round((tokenUsd / solUsd) * LAMPORTS_PER_SOL);
-  return Number.isSafeInteger(lamports) && lamports >= 1 ? BigInt(lamports) : null;
+export function priceUnits(usd: number | null | undefined): bigint | null {
+  if (!usd || !Number.isFinite(usd) || usd <= 0) return null;
+  const units = Math.round(usd * PRICE_SCALE);
+  return Number.isFinite(units) && units >= 1 ? BigInt(units) : null;
 }
 
-/** pUSD for one whole token, with nine decimals, from its dollar price. Null when it is missing, not a usable number, or worth less than the smallest unit. */
-export function priceInUsdUnits(tokenUsd: number | null | undefined): bigint | null {
-  if (!tokenUsd || !Number.isFinite(tokenUsd) || tokenUsd <= 0) return null;
-  const units = Math.round(tokenUsd * LAMPORTS_PER_SOL);
-  return Number.isSafeInteger(units) && units >= 1 ? BigInt(units) : null;
-}
+/** A price with 12 decimals as dollars. */
+export const unitsToUsd = (units: bigint): number => Number(units) / PRICE_SCALE;
 
 /** A token's decimals, from its mint account's data (base64): the byte at position 44 of both token programs. Null when it does not look like a mint. */
 export function decimalsFromMintAccount(base64: string | null | undefined): number | null {

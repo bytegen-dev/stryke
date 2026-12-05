@@ -176,7 +176,7 @@ mod tests {
         m.iter().map(|b| format!("{b:02x}")).collect()
     }
 
-    /// The app's server builds these bytes in TypeScript (src/lib/demo/message.ts, tested against the same hex), so the two must never drift apart.
+    /// The app's server builds these bytes in TypeScript (src/lib/paper/message.ts, tested against the same hex), so the two must never drift apart.
     #[test]
     fn the_spot_message_is_laid_out_as_the_server_builds_it() {
         let quote = Quote { token: Pubkey::new_from_array([2; 32]), decimals: 6, price: 123_456_789_000, expires_at: 1_700_000_000 };

@@ -1,52 +1,56 @@
 import { address, createSolanaRpc, getAddressEncoder, getProgramDerivedAddress, getUtf8Encoder, type Address } from "@solana/kit";
-import { BOOK_SEED, fromTokenKey, type PaperBook } from "./book.ts";
-import { fetchMaybePaperAccount } from "./generated/accounts/paperAccount";
-import type { PaperAccountView, PaperLot } from "./positions.ts";
+import { fromTokenKey, marketName } from "./book.ts";
+import { fetchMaybeDemoAccount } from "./generated/accounts/demoAccount";
+import { perpFromChain, type PaperAccountView } from "./positions.ts";
 import { PAPER_PROGRAM_ID, PAPER_RPC } from "./program.ts";
 
 export { PAPER_RPC };
-
 const programAddress = address(PAPER_PROGRAM_ID);
 
-/** Where a wallet's paper account of `book` is: the book's seed, then the wallet. */
-export async function paperAccountAddress(trader: string, book: PaperBook = "sol"): Promise<Address> {
-  const [pda] = await getProgramDerivedAddress({ programAddress, seeds: [getUtf8Encoder().encode(BOOK_SEED[book]), getAddressEncoder().encode(address(trader))] });
+/** The seed of a wallet's demo account, after which comes the wallet (anchor/programs/paper-trading/src/constants.rs). */
+export const DEMO_SEED = "demo";
+
+/** Where a wallet's demo account is. */
+export async function paperAccountAddress(trader: string): Promise<Address> {
+  const [pda] = await getProgramDerivedAddress({ programAddress, seeds: [getUtf8Encoder().encode(DEMO_SEED), getAddressEncoder().encode(address(trader))] });
   return pda;
 }
 
-/**
- * A wallet's paper account of `book` (paper SOL unless said), or null when it has not opened one. A pUSD lot's token key is read back as its chain and address; one
- * that isn't a key this app makes is left out.
- */
-export async function readPaperAccount(trader: string, rpcUrl: string = PAPER_RPC, book: PaperBook = "sol"): Promise<PaperAccountView | null> {
+/** A wallet's demo account, or null when it has not opened one. Each holding's key is read back as its chain and address. */
+export async function readPaperAccount(trader: string, rpcUrl: string = PAPER_RPC): Promise<PaperAccountView | null> {
   const rpc = createSolanaRpc(rpcUrl);
-  const pda = await paperAccountAddress(trader, book);
-  const account = await fetchMaybePaperAccount(rpc, pda, { commitment: "confirmed" });
+  const pda = await paperAccountAddress(trader);
+  const account = await fetchMaybeDemoAccount(rpc, pda, { commitment: "confirmed" });
   if (!account.exists) return null;
   const d = account.data;
-  const lots: PaperLot[] = d.lots.flatMap((l): PaperLot[] => {
-    const base = { tokenAmount: l.tokenAmount, costLamports: l.costLamports, openedAt: Number(l.openedAt), decimals: l.decimals };
-    if (book === "sol") return [{ ...base, mint: l.mint }];
-    const t = fromTokenKey(l.mint);
-    return t ? [{ ...base, mint: t.address, chain: t.chain }] : [];
-  });
-  return { book, address: pda, balanceLamports: d.balanceLamports, tradeCount: d.tradeCount, resetCount: d.resetCount, lots };
+  return {
+    address: pda,
+    balance: d.balance,
+    tradeCount: d.tradeCount,
+    keeperCount: d.keeperCount,
+    resetCount: d.resetCount,
+    holdings: d.holdings.map((h) => {
+      const t = fromTokenKey(h.token);
+      return { mint: t.address, chain: t.chain, amount: h.amount, cost: h.cost, openedAt: Number(h.openedAt), decimals: h.decimals };
+    }),
+    perps: d.positions.map((p) => perpFromChain({ ...p, market: marketName(new Uint8Array(p.market)) })),
+  };
 }
 
-/** A wallet's real devnet SOL, in SOL: it pays the network fee for each paper trade. */
+/** A wallet's real devnet SOL, in SOL: it pays the network fee for each order. */
 export async function devnetSol(owner: string): Promise<number> {
   const rpc = createSolanaRpc(PAPER_RPC);
   const { value } = await rpc.getBalance(address(owner), { commitment: "confirmed" }).send();
   return Number(value) / 1e9;
 }
 
-/** Waits (up to `seconds`) for the account to change from `before`: the transaction was sent, but is not on the chain at the moment the wallet answers. Returns the account as it is then. */
-export async function waitForChange(trader: string, changed: (a: PaperAccountView | null) => boolean, seconds = 30, book: PaperBook = "sol"): Promise<PaperAccountView | null> {
+/** Waits (up to `seconds`) for the account to change: the transaction was sent, but is not on the chain at the moment the wallet answers. Returns the account as it is then. */
+export async function waitForChange(trader: string, changed: (a: PaperAccountView | null) => boolean, seconds = 30): Promise<PaperAccountView | null> {
   const until = Date.now() + seconds * 1000;
   let latest: PaperAccountView | null = null;
   while (Date.now() < until) {
     try {
-      latest = await readPaperAccount(trader, PAPER_RPC, book);
+      latest = await readPaperAccount(trader, PAPER_RPC);
       if (changed(latest)) return latest;
     } catch {
       /* a read that fails is tried again */

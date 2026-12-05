@@ -74,10 +74,10 @@ test("a perps proposal reads plainly on its card and when it is done", () => {
   assert.equal(perpExitsLine(open), "Stop $95,000 · Take profit $110,000");
   assert.equal(describePerpProposal({ ...open, action: "close", side: "short", fraction: 0.5 }), "Close half your BTC short");
   assert.equal(describePerpProposal({ ...open, action: "close", fraction: 1 }), "Close your BTC long");
-  assert.match(perpDoneMessage(open), /^Done: longed BTC at 5x with \$1,500 of paper USDC/);
-  assert.match(perpDoneMessage({ ...open, action: "close", fraction: 0.25 }), /closed 25% of your BTC long, in your paper perps account\. Anything else\?$/);
+  assert.match(perpDoneMessage(open), /^Done: longed BTC at 5x with \$1,500 of demo dollars/);
+  assert.match(perpDoneMessage({ ...open, action: "close", fraction: 0.25 }), /closed 25% of your BTC long, in your demo account\. Anything else\?$/);
   // A close that is known says what it came to, and that its card is there to share.
-  assert.equal(perpDoneMessage({ ...open, action: "close", fraction: 1 }, { pnl: 52.5, margin: 1500 }), "Done: closed your BTC long for +$52.5 (+3.5% on margin), in your paper perps account. Your P&L card is below, to share if you like.");
+  assert.equal(perpDoneMessage({ ...open, action: "close", fraction: 1 }, { pnl: 52.5, margin: 1500 }), "Done: closed your BTC long for +$52.5 (+3.5% on margin), in your demo account. Your P&L card is below, to share if you like.");
   assert.match(perpDoneMessage({ ...open, action: "close", fraction: 1 }, { pnl: -30, margin: 300 }), /for -\$30 \(-10\.0% on margin\)/);
 });
 
@@ -85,7 +85,7 @@ test("the perps tools read the account and the markets", async () => {
   const names = TOOLS.map((t) => t.name);
   for (const n of ["get_paper_perps", "get_perp_market", "propose_paper_perp"]) assert.ok(names.includes(n), n);
   const acc = JSON.parse(await runTool("get_paper_perps", {}, ctx([held()])));
-  assert.equal(acc.paper_usdc_balance, 10_000);
+  assert.equal(acc.demo_balance_usd, 10_000);
   assert.deepEqual(acc.open_positions[0], {
     market: "ETH", symbol: "ETH", side: "short", size: 1, entry_price: 4_100, current_price: 4_000, leverage: 5, margin_usdc: 820, liquidation_price: 4_820, unrealized_result_usdc: 100,
     return_on_margin_percent: 12.2, stop_loss: 4_300, take_profits: [{ price: 3_800, percent_of_size: 50 }], funding_paid_usdc: 0.2, opened: "2023-11-14T22:13:20.000Z",
@@ -111,20 +111,18 @@ test("the chat gathers a perps suggestion, and places nothing", async () => {
   assert.equal(r.reply, "Ready for you to review.");
 });
 
-test("a sell's cost is its oldest lots first, as the paper program sells them", () => {
-  const SOL = 1_000_000_000n;
-  const lots = [
-    { mint: "M", tokenAmount: 300n, costLamports: 3n * SOL, openedAt: 200, decimals: 0 },
-    { mint: "M", tokenAmount: 100n, costLamports: 2n * SOL, openedAt: 100, decimals: 0 },
-    { mint: "X", tokenAmount: 999n, costLamports: 9n * SOL, openedAt: 50, decimals: 0 },
+test("a sell's cost is its share of the holding's average cost, as the demo program keeps it", () => {
+  const holdings = [
+    { mint: "M", amount: 400n, cost: 5_000_000n, openedAt: 100 },
+    { mint: "X", amount: 999n, cost: 9_000_000n, openedAt: 50 },
   ];
-  // 150 tokens: the 100 bought first (2 SOL) and 50 of the later 300 (0.5 SOL).
-  assert.deepEqual(soldCost(lots, "M", 150n), { costSol: 2.5, openedAt: 100 });
-  assert.deepEqual(soldCost(lots, "M", 400n), { costSol: 5, openedAt: 100 });
-  assert.equal(soldCost(lots, "M", 401n), null);
-  assert.equal(soldCost(lots, "Q", 1n), null);
-  assert.match(tradeDoneMessage({ side: "sell", symbol: "BONK", tokens: 10, sol: 1, withCard: true }), /P&L card is below/);
-  assert.match(tradeDoneMessage({ side: "buy", symbol: "BONK", tokens: 10, sol: 1 }), /Anything else\?$/);
+  // 150 of 400 tokens that cost $5 together: $1.875.
+  assert.deepEqual(soldCost(holdings, "M", 150n), { costUsd: 1.875, openedAt: 100 });
+  assert.deepEqual(soldCost(holdings, "M", 400n), { costUsd: 5, openedAt: 100 });
+  assert.equal(soldCost(holdings, "M", 401n), null);
+  assert.equal(soldCost(holdings, "Q", 1n), null);
+  assert.match(tradeDoneMessage({ side: "sell", symbol: "BONK", tokens: 10, usd: 1, withCard: true }), /P&L card is below/);
+  assert.match(tradeDoneMessage({ side: "buy", symbol: "BONK", tokens: 10, usd: 1 }), /Anything else\?$/);
 });
 
 test("live perps: the CoTrader reads the real account and suggests a real order, which places nothing", async () => {
@@ -141,7 +139,7 @@ test("live perps: the CoTrader reads the real account and suggests a real order,
 
   assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "BTC", side: "long", margin_usdc: 50, leverage: 2 }, live(false))).error, /Turn on trading/);
   assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "BTC", side: "long", margin_usdc: 500, leverage: 2 }, live(true))).error, /Only 80\.00 USDC is available/);
-  assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "TSLA", side: "long", margin_usdc: 50, leverage: 2 }, live(true))).error, /paper only/);
+  assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "TSLA", side: "long", margin_usdc: 50, leverage: 2 }, live(true))).error, /demo only/);
 
   const ok = JSON.parse(await runTool("propose_perp", { action: "open", market: "BTC", side: "long", margin_usdc: 50, leverage: 2 }, live(true)));
   assert.equal(ok.suggested, true);

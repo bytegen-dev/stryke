@@ -1,58 +1,93 @@
 import type { ChainId } from "../chain/chains.ts";
 import type { PositionView } from "../watch/types.ts";
-import type { PaperBook } from "./book.ts";
-import { LAMPORTS_PER_SOL } from "./program.ts";
+import { PRICE_SCALE, SIZE_SCALE, usd } from "./program.ts";
 import { rawToWhole } from "./trade.ts";
 
-/** One buy that is still open in a paper account, as the program keeps it. */
-export interface PaperLot {
-  /** The token: a Solana mint (paper SOL), or an EVM token's address (pUSD, with `chain`). */
+/** A token held in the demo account, as the program keeps it. */
+export interface DemoHolding {
+  /** The token's address on its chain: a Solana mint, or an EVM token's (lowercase) address. */
   mint: string;
-  /** For a pUSD lot: the chain the token is on. */
-  chain?: ChainId;
-  /** What is left of it, in the token's smallest unit. */
-  tokenAmount: bigint;
-  /** What the rest of it cost, in lamports (or pUSD with nine decimals). */
-  costLamports: bigint;
+  chain: ChainId;
+  /** In the token's smallest unit. */
+  amount: bigint;
+  /** What it cost, in dollars with 6 decimals. */
+  cost: bigint;
   /** Seconds since 1970. */
   openedAt: number;
   decimals: number;
 }
 
-/** A paper account as read from the chain. */
-export interface PaperAccountView {
-  /** Which of the wallet's two paper accounts this is. */
-  book: PaperBook;
-  address: string;
-  balanceLamports: bigint;
-  tradeCount: bigint;
-  resetCount: number;
-  lots: PaperLot[];
+/** A take profit: close `fraction` (of the size it opened with) at `px` dollars. */
+export interface DemoTrim {
+  px: number;
+  fraction: number;
 }
 
-/** The lots of one token, as the open positions the rest of the app shows: whole tokens, what they cost and what they are worth now, in SOL (or in dollars, for pUSD). */
-export function paperPositions<U extends "SOL" | "USD" = "SOL">(lots: PaperLot[], priceSolOf: (mint: string) => number | null, unit: U = "SOL" as U): (PositionView & { unit: U })[] {
-  const byMint = new Map<string, PaperLot[]>();
-  for (const lot of lots) byMint.set(lot.mint, [...(byMint.get(lot.mint) ?? []), lot]);
-  return [...byMint].map(([mint, group]) => {
-    const tokens = group.reduce((n, l) => n + rawToWhole(l.tokenAmount, l.decimals), 0);
-    const cost = Number(group.reduce((n, l) => n + l.costLamports, 0n)) / LAMPORTS_PER_SOL;
-    const price = priceSolOf(mint);
+/** An open perp position in the demo account, in plain numbers (dollars and coins). */
+export interface DemoPerp {
+  market: string;
+  side: "long" | "short";
+  leverage: number;
+  szDecimals: number;
+  maintenanceRate: number;
+  size: number;
+  sizeAtOpen: number;
+  entryPx: number;
+  marginIn: number;
+  margin: number;
+  openFee: number;
+  funding: number;
+  stopPx: number | null;
+  trims: DemoTrim[];
+  openedAt: number;
+  fundingAt: number;
+}
+
+/** A demo account as read from the chain. */
+export interface PaperAccountView {
+  address: string;
+  /** Dollars not in a holding or behind a position, with 6 decimals. */
+  balance: bigint;
+  tradeCount: bigint;
+  keeperCount: bigint;
+  resetCount: number;
+  holdings: DemoHolding[];
+  perps: DemoPerp[];
+}
+
+/** A perp position from the program's whole numbers. */
+export function perpFromChain(p: { market: string; side: number; leverage: number; szDecimals: number; maintenancePpm: number; size: bigint; sizeAtOpen: bigint; entryPx: bigint; marginIn: bigint; margin: bigint; openFee: bigint; funding: bigint; stopPx: bigint; trims: { px: bigint; fractionBps: number }[]; openedAt: bigint; fundingAt: bigint }): DemoPerp {
+  const px = (v: bigint) => Number(v) / PRICE_SCALE;
+  return {
+    market: p.market,
+    side: p.side === 0 ? "long" : "short",
+    leverage: p.leverage,
+    szDecimals: p.szDecimals,
+    maintenanceRate: p.maintenancePpm / 1_000_000,
+    size: Number(p.size) / SIZE_SCALE,
+    sizeAtOpen: Number(p.sizeAtOpen) / SIZE_SCALE,
+    entryPx: px(p.entryPx),
+    marginIn: usd(p.marginIn),
+    margin: usd(p.margin),
+    openFee: usd(p.openFee),
+    funding: usd(p.funding),
+    stopPx: p.stopPx === 0n ? null : px(p.stopPx),
+    trims: p.trims.map((t) => ({ px: px(t.px), fraction: t.fractionBps / 10_000 })),
+    openedAt: Number(p.openedAt),
+    fundingAt: Number(p.fundingAt),
+  };
+}
+
+/** The holdings as the open positions the rest of the app shows: whole tokens, what they cost and what they are worth now, in dollars. */
+export function paperPositions(holdings: DemoHolding[], priceUsdOf: (mint: string) => number | null): (PositionView & { unit: "USD" })[] {
+  return holdings.map((h) => {
+    const tokens = rawToWhole(h.amount, h.decimals);
+    const cost = usd(h.cost);
+    const price = priceUsdOf(h.mint);
     const value = price === null ? null : tokens * price;
-    return {
-      mint,
-      tokens,
-      cost,
-      openedAt: Math.min(...group.map((l) => l.openedAt)),
-      free: false,
-      value,
-      gainPct: value !== null && cost > 0 ? ((value - cost) / cost) * 100 : null,
-      unit,
-    };
+    return { mint: h.mint, tokens, cost, openedAt: h.openedAt, free: false, value, gainPct: value !== null && cost > 0 ? ((value - cost) / cost) * 100 : null, unit: "USD" as const };
   });
 }
 
-/** A token's price in SOL from its dollar price and SOL's, or null when either is not known. */
-export function priceInSol(tokenUsd: number | null | undefined, solUsd: number | null | undefined): number | null {
-  return tokenUsd && solUsd && tokenUsd > 0 && solUsd > 0 ? tokenUsd / solUsd : null;
-}
+/** A demo account not opened yet, as it will be once it is: the starting balance and nothing held or open. The first order opens it in the same transaction. */
+export const unopenedAccount = (address: string): PaperAccountView => ({ address, balance: 10_000_000_000n, tradeCount: 0n, keeperCount: 0n, resetCount: 0, holdings: [], perps: [] });

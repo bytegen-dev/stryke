@@ -7,15 +7,16 @@
  */
 
 import { combineCodec, fixDecoderSize, fixEncoderSize, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, getU64Decoder, getU64Encoder, transformEncoder, type AccountMeta, type AccountSignerMeta, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type Instruction, type InstructionWithAccounts, type InstructionWithData, type ReadonlyAccount, type ReadonlySignerAccount, type ReadonlyUint8Array, type TransactionSigner, type WritableAccount } from '@solana/kit';
+import { findConfigPda, findDemoAccountPda } from '../pdas';
 import { PAPER_TRADING_PROGRAM_ADDRESS } from '../programs';
-import { getAccountMetaFactory, type ResolvedAccount } from '../shared';
+import { expectAddress, getAccountMetaFactory, type ResolvedAccount } from '../shared';
 import { getQuoteDecoder, getQuoteEncoder, type Quote, type QuoteArgs } from '../types';
 
 export const USER_BUY_DISCRIMINATOR = new Uint8Array([90, 234, 206, 165, 93, 56, 248, 213]);
 
 export function getUserBuyDiscriminatorBytes() { return fixEncoderSize(getBytesEncoder(), 8).encode(USER_BUY_DISCRIMINATOR); }
 
-export type UserBuyInstruction<TProgram extends string = typeof PAPER_TRADING_PROGRAM_ADDRESS, TAccountTrader extends string | AccountMeta<string> = string, TAccountDemoAccount extends string | AccountMeta<string> = string, TAccountConfig extends string | AccountMeta<string> = string, TAccountInstructions extends string | AccountMeta<string> = string, TRemainingAccounts extends readonly AccountMeta<string>[] = []> =
+export type UserBuyInstruction<TProgram extends string = typeof PAPER_TRADING_PROGRAM_ADDRESS, TAccountTrader extends string | AccountMeta<string> = string, TAccountDemoAccount extends string | AccountMeta<string> = string, TAccountConfig extends string | AccountMeta<string> = string, TAccountInstructions extends string | AccountMeta<string> = "Sysvar1nstructions1111111111111111111111111", TRemainingAccounts extends readonly AccountMeta<string>[] = []> =
 Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array> & InstructionWithAccounts<[TAccountTrader extends string ? ReadonlySignerAccount<TAccountTrader> & AccountSignerMeta<TAccountTrader> : TAccountTrader, TAccountDemoAccount extends string ? WritableAccount<TAccountDemoAccount> : TAccountDemoAccount, TAccountConfig extends string ? ReadonlyAccount<TAccountConfig> : TAccountConfig, TAccountInstructions extends string ? ReadonlyAccount<TAccountInstructions> : TAccountInstructions, ...TRemainingAccounts]>;
 
 export type UserBuyInstructionData = { discriminator: ReadonlyUint8Array; amount: bigint; quote: Quote;  };
@@ -34,11 +35,48 @@ export function getUserBuyInstructionDataCodec(): FixedSizeCodec<UserBuyInstruct
     return combineCodec(getUserBuyInstructionDataEncoder(), getUserBuyInstructionDataDecoder());
 }
 
+export type UserBuyAsyncInput<TAccountTrader extends string = string, TAccountDemoAccount extends string = string, TAccountConfig extends string = string, TAccountInstructions extends string = string> =  {
+  trader: TransactionSigner<TAccountTrader>;
+demoAccount?: Address<TAccountDemoAccount>;
+config?: Address<TAccountConfig>;
+instructions?: Address<TAccountInstructions>;
+amount: UserBuyInstructionDataArgs["amount"];
+quote: UserBuyInstructionDataArgs["quote"];
+}
+
+export async function getUserBuyInstructionAsync<TAccountTrader extends string, TAccountDemoAccount extends string, TAccountConfig extends string, TAccountInstructions extends string, TProgramAddress extends Address = typeof PAPER_TRADING_PROGRAM_ADDRESS>(input: UserBuyAsyncInput<TAccountTrader, TAccountDemoAccount, TAccountConfig, TAccountInstructions>, config?: { programAddress?: TProgramAddress } ): Promise<UserBuyInstruction<TProgramAddress, TAccountTrader, TAccountDemoAccount, TAccountConfig, TAccountInstructions>> {
+  // Program address.
+const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
+
+ // Original accounts.
+const originalAccounts = { trader: { value: input.trader ?? null, isWritable: false }, demoAccount: { value: input.demoAccount ?? null, isWritable: true }, config: { value: input.config ?? null, isWritable: false }, instructions: { value: input.instructions ?? null, isWritable: false } }
+const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
+
+
+// Original args.
+const args = { ...input,  };
+
+
+// Resolve default values.
+if (!accounts.demoAccount.value) {
+accounts.demoAccount.value = await findDemoAccountPda({ trader: expectAddress(accounts.trader.value) });
+}
+if (!accounts.config.value) {
+accounts.config.value = await findConfigPda();
+}
+if (!accounts.instructions.value) {
+accounts.instructions.value = 'Sysvar1nstructions1111111111111111111111111' as Address<'Sysvar1nstructions1111111111111111111111111'>;
+}
+
+const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
+return Object.freeze({ accounts: [getAccountMeta(accounts.trader), getAccountMeta(accounts.demoAccount), getAccountMeta(accounts.config), getAccountMeta(accounts.instructions)], data: getUserBuyInstructionDataEncoder().encode(args as UserBuyInstructionDataArgs), programAddress } as UserBuyInstruction<TProgramAddress, TAccountTrader, TAccountDemoAccount, TAccountConfig, TAccountInstructions>);
+}
+
 export type UserBuyInput<TAccountTrader extends string = string, TAccountDemoAccount extends string = string, TAccountConfig extends string = string, TAccountInstructions extends string = string> =  {
   trader: TransactionSigner<TAccountTrader>;
 demoAccount: Address<TAccountDemoAccount>;
 config: Address<TAccountConfig>;
-instructions: Address<TAccountInstructions>;
+instructions?: Address<TAccountInstructions>;
 amount: UserBuyInstructionDataArgs["amount"];
 quote: UserBuyInstructionDataArgs["quote"];
 }
@@ -56,7 +94,10 @@ const accounts = originalAccounts as Record<keyof typeof originalAccounts, Resol
 const args = { ...input,  };
 
 
-
+// Resolve default values.
+if (!accounts.instructions.value) {
+accounts.instructions.value = 'Sysvar1nstructions1111111111111111111111111' as Address<'Sysvar1nstructions1111111111111111111111111'>;
+}
 
 const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
 return Object.freeze({ accounts: [getAccountMeta(accounts.trader), getAccountMeta(accounts.demoAccount), getAccountMeta(accounts.config), getAccountMeta(accounts.instructions)], data: getUserBuyInstructionDataEncoder().encode(args as UserBuyInstructionDataArgs), programAddress } as UserBuyInstruction<TProgramAddress, TAccountTrader, TAccountDemoAccount, TAccountConfig, TAccountInstructions>);

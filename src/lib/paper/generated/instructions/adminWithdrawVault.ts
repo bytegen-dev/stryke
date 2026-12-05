@@ -7,6 +7,7 @@
  */
 
 import { combineCodec, fixDecoderSize, fixEncoderSize, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, getU64Decoder, getU64Encoder, transformEncoder, type AccountMeta, type AccountSignerMeta, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type Instruction, type InstructionWithAccounts, type InstructionWithData, type ReadonlyAccount, type ReadonlyUint8Array, type TransactionSigner, type WritableAccount, type WritableSignerAccount } from '@solana/kit';
+import { findConfigPda, findVaultPda } from '../pdas';
 import { PAPER_TRADING_PROGRAM_ADDRESS } from '../programs';
 import { getAccountMetaFactory, type ResolvedAccount } from '../shared';
 
@@ -31,6 +32,42 @@ export function getAdminWithdrawVaultInstructionDataDecoder(): FixedSizeDecoder<
 
 export function getAdminWithdrawVaultInstructionDataCodec(): FixedSizeCodec<AdminWithdrawVaultInstructionDataArgs, AdminWithdrawVaultInstructionData> {
     return combineCodec(getAdminWithdrawVaultInstructionDataEncoder(), getAdminWithdrawVaultInstructionDataDecoder());
+}
+
+export type AdminWithdrawVaultAsyncInput<TAccountAdmin extends string = string, TAccountConfig extends string = string, TAccountVault extends string = string, TAccountSystemProgram extends string = string> =  {
+  admin: TransactionSigner<TAccountAdmin>;
+config?: Address<TAccountConfig>;
+vault?: Address<TAccountVault>;
+systemProgram?: Address<TAccountSystemProgram>;
+lamports: AdminWithdrawVaultInstructionDataArgs["lamports"];
+}
+
+export async function getAdminWithdrawVaultInstructionAsync<TAccountAdmin extends string, TAccountConfig extends string, TAccountVault extends string, TAccountSystemProgram extends string, TProgramAddress extends Address = typeof PAPER_TRADING_PROGRAM_ADDRESS>(input: AdminWithdrawVaultAsyncInput<TAccountAdmin, TAccountConfig, TAccountVault, TAccountSystemProgram>, config?: { programAddress?: TProgramAddress } ): Promise<AdminWithdrawVaultInstruction<TProgramAddress, TAccountAdmin, TAccountConfig, TAccountVault, TAccountSystemProgram>> {
+  // Program address.
+const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
+
+ // Original accounts.
+const originalAccounts = { admin: { value: input.admin ?? null, isWritable: true }, config: { value: input.config ?? null, isWritable: false }, vault: { value: input.vault ?? null, isWritable: true }, systemProgram: { value: input.systemProgram ?? null, isWritable: false } }
+const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
+
+
+// Original args.
+const args = { ...input,  };
+
+
+// Resolve default values.
+if (!accounts.config.value) {
+accounts.config.value = await findConfigPda();
+}
+if (!accounts.vault.value) {
+accounts.vault.value = await findVaultPda();
+}
+if (!accounts.systemProgram.value) {
+accounts.systemProgram.value = '11111111111111111111111111111111' as Address<'11111111111111111111111111111111'>;
+}
+
+const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
+return Object.freeze({ accounts: [getAccountMeta(accounts.admin), getAccountMeta(accounts.config), getAccountMeta(accounts.vault), getAccountMeta(accounts.systemProgram)], data: getAdminWithdrawVaultInstructionDataEncoder().encode(args as AdminWithdrawVaultInstructionDataArgs), programAddress } as AdminWithdrawVaultInstruction<TProgramAddress, TAccountAdmin, TAccountConfig, TAccountVault, TAccountSystemProgram>);
 }
 
 export type AdminWithdrawVaultInput<TAccountAdmin extends string = string, TAccountConfig extends string = string, TAccountVault extends string = string, TAccountSystemProgram extends string = string> =  {

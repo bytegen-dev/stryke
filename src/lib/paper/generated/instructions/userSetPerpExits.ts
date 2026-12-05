@@ -7,8 +7,9 @@
  */
 
 import { combineCodec, fixDecoderSize, fixEncoderSize, getArrayDecoder, getArrayEncoder, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, getU64Decoder, getU64Encoder, transformEncoder, type AccountMeta, type AccountSignerMeta, type Address, type Codec, type Decoder, type Encoder, type Instruction, type InstructionWithAccounts, type InstructionWithData, type ReadonlySignerAccount, type ReadonlyUint8Array, type TransactionSigner, type WritableAccount } from '@solana/kit';
+import { findDemoAccountPda } from '../pdas';
 import { PAPER_TRADING_PROGRAM_ADDRESS } from '../programs';
-import { getAccountMetaFactory, type ResolvedAccount } from '../shared';
+import { expectAddress, getAccountMetaFactory, type ResolvedAccount } from '../shared';
 import { getTrimDecoder, getTrimEncoder, type Trim, type TrimArgs } from '../types';
 
 export const USER_SET_PERP_EXITS_DISCRIMINATOR = new Uint8Array([47, 78, 175, 177, 79, 145, 232, 91]);
@@ -32,6 +33,36 @@ export function getUserSetPerpExitsInstructionDataDecoder(): Decoder<UserSetPerp
 
 export function getUserSetPerpExitsInstructionDataCodec(): Codec<UserSetPerpExitsInstructionDataArgs, UserSetPerpExitsInstructionData> {
     return combineCodec(getUserSetPerpExitsInstructionDataEncoder(), getUserSetPerpExitsInstructionDataDecoder());
+}
+
+export type UserSetPerpExitsAsyncInput<TAccountTrader extends string = string, TAccountDemoAccount extends string = string> =  {
+  trader: TransactionSigner<TAccountTrader>;
+demoAccount?: Address<TAccountDemoAccount>;
+market: UserSetPerpExitsInstructionDataArgs["market"];
+stopPx: UserSetPerpExitsInstructionDataArgs["stopPx"];
+trims: UserSetPerpExitsInstructionDataArgs["trims"];
+}
+
+export async function getUserSetPerpExitsInstructionAsync<TAccountTrader extends string, TAccountDemoAccount extends string, TProgramAddress extends Address = typeof PAPER_TRADING_PROGRAM_ADDRESS>(input: UserSetPerpExitsAsyncInput<TAccountTrader, TAccountDemoAccount>, config?: { programAddress?: TProgramAddress } ): Promise<UserSetPerpExitsInstruction<TProgramAddress, TAccountTrader, TAccountDemoAccount>> {
+  // Program address.
+const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
+
+ // Original accounts.
+const originalAccounts = { trader: { value: input.trader ?? null, isWritable: false }, demoAccount: { value: input.demoAccount ?? null, isWritable: true } }
+const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
+
+
+// Original args.
+const args = { ...input,  };
+
+
+// Resolve default values.
+if (!accounts.demoAccount.value) {
+accounts.demoAccount.value = await findDemoAccountPda({ trader: expectAddress(accounts.trader.value) });
+}
+
+const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
+return Object.freeze({ accounts: [getAccountMeta(accounts.trader), getAccountMeta(accounts.demoAccount)], data: getUserSetPerpExitsInstructionDataEncoder().encode(args as UserSetPerpExitsInstructionDataArgs), programAddress } as UserSetPerpExitsInstruction<TProgramAddress, TAccountTrader, TAccountDemoAccount>);
 }
 
 export type UserSetPerpExitsInput<TAccountTrader extends string = string, TAccountDemoAccount extends string = string> =  {

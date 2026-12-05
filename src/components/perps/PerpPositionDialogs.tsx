@@ -8,7 +8,7 @@ import { ExitFields, useExits } from "@/components/perps/ExitFields";
 import { fmtSize } from "@/components/perps/PerpOrderDialog";
 import { useMoney } from "@/components/SettingsProvider";
 import { TAKER_FEE, type PositionView } from "@/lib/perps/paper.ts";
-import type { PerpAction } from "@/lib/server/paperPerps.ts";
+import type { PerpAction } from "@/lib/perps/signed.ts";
 import { fmtPrice } from "@/lib/tokens/format.ts";
 import { cn } from "@/lib/utils";
 

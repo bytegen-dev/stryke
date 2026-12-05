@@ -7,6 +7,7 @@
  */
 
 import { combineCodec, fixDecoderSize, fixEncoderSize, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, transformEncoder, type AccountMeta, type AccountSignerMeta, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type Instruction, type InstructionWithAccounts, type InstructionWithData, type ReadonlyAccount, type ReadonlySignerAccount, type ReadonlyUint8Array, type TransactionSigner, type WritableAccount } from '@solana/kit';
+import { findConfigPda } from '../pdas';
 import { PAPER_TRADING_PROGRAM_ADDRESS } from '../programs';
 import { getAccountMetaFactory, type ResolvedAccount } from '../shared';
 import { getPerpQuoteDecoder, getPerpQuoteEncoder, type PerpQuote, type PerpQuoteArgs } from '../types';
@@ -15,7 +16,7 @@ export const KEEPER_SETTLE_PERP_DISCRIMINATOR = new Uint8Array([57, 36, 53, 247,
 
 export function getKeeperSettlePerpDiscriminatorBytes() { return fixEncoderSize(getBytesEncoder(), 8).encode(KEEPER_SETTLE_PERP_DISCRIMINATOR); }
 
-export type KeeperSettlePerpInstruction<TProgram extends string = typeof PAPER_TRADING_PROGRAM_ADDRESS, TAccountPayer extends string | AccountMeta<string> = string, TAccountDemoAccount extends string | AccountMeta<string> = string, TAccountConfig extends string | AccountMeta<string> = string, TAccountInstructions extends string | AccountMeta<string> = string, TRemainingAccounts extends readonly AccountMeta<string>[] = []> =
+export type KeeperSettlePerpInstruction<TProgram extends string = typeof PAPER_TRADING_PROGRAM_ADDRESS, TAccountPayer extends string | AccountMeta<string> = string, TAccountDemoAccount extends string | AccountMeta<string> = string, TAccountConfig extends string | AccountMeta<string> = string, TAccountInstructions extends string | AccountMeta<string> = "Sysvar1nstructions1111111111111111111111111", TRemainingAccounts extends readonly AccountMeta<string>[] = []> =
 Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array> & InstructionWithAccounts<[TAccountPayer extends string ? ReadonlySignerAccount<TAccountPayer> & AccountSignerMeta<TAccountPayer> : TAccountPayer, TAccountDemoAccount extends string ? WritableAccount<TAccountDemoAccount> : TAccountDemoAccount, TAccountConfig extends string ? ReadonlyAccount<TAccountConfig> : TAccountConfig, TAccountInstructions extends string ? ReadonlyAccount<TAccountInstructions> : TAccountInstructions, ...TRemainingAccounts]>;
 
 export type KeeperSettlePerpInstructionData = { discriminator: ReadonlyUint8Array; quote: PerpQuote;  };
@@ -34,11 +35,44 @@ export function getKeeperSettlePerpInstructionDataCodec(): FixedSizeCodec<Keeper
     return combineCodec(getKeeperSettlePerpInstructionDataEncoder(), getKeeperSettlePerpInstructionDataDecoder());
 }
 
+export type KeeperSettlePerpAsyncInput<TAccountPayer extends string = string, TAccountDemoAccount extends string = string, TAccountConfig extends string = string, TAccountInstructions extends string = string> =  {
+  payer: TransactionSigner<TAccountPayer>;
+demoAccount: Address<TAccountDemoAccount>;
+config?: Address<TAccountConfig>;
+instructions?: Address<TAccountInstructions>;
+quote: KeeperSettlePerpInstructionDataArgs["quote"];
+}
+
+export async function getKeeperSettlePerpInstructionAsync<TAccountPayer extends string, TAccountDemoAccount extends string, TAccountConfig extends string, TAccountInstructions extends string, TProgramAddress extends Address = typeof PAPER_TRADING_PROGRAM_ADDRESS>(input: KeeperSettlePerpAsyncInput<TAccountPayer, TAccountDemoAccount, TAccountConfig, TAccountInstructions>, config?: { programAddress?: TProgramAddress } ): Promise<KeeperSettlePerpInstruction<TProgramAddress, TAccountPayer, TAccountDemoAccount, TAccountConfig, TAccountInstructions>> {
+  // Program address.
+const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
+
+ // Original accounts.
+const originalAccounts = { payer: { value: input.payer ?? null, isWritable: false }, demoAccount: { value: input.demoAccount ?? null, isWritable: true }, config: { value: input.config ?? null, isWritable: false }, instructions: { value: input.instructions ?? null, isWritable: false } }
+const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
+
+
+// Original args.
+const args = { ...input,  };
+
+
+// Resolve default values.
+if (!accounts.config.value) {
+accounts.config.value = await findConfigPda();
+}
+if (!accounts.instructions.value) {
+accounts.instructions.value = 'Sysvar1nstructions1111111111111111111111111' as Address<'Sysvar1nstructions1111111111111111111111111'>;
+}
+
+const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
+return Object.freeze({ accounts: [getAccountMeta(accounts.payer), getAccountMeta(accounts.demoAccount), getAccountMeta(accounts.config), getAccountMeta(accounts.instructions)], data: getKeeperSettlePerpInstructionDataEncoder().encode(args as KeeperSettlePerpInstructionDataArgs), programAddress } as KeeperSettlePerpInstruction<TProgramAddress, TAccountPayer, TAccountDemoAccount, TAccountConfig, TAccountInstructions>);
+}
+
 export type KeeperSettlePerpInput<TAccountPayer extends string = string, TAccountDemoAccount extends string = string, TAccountConfig extends string = string, TAccountInstructions extends string = string> =  {
   payer: TransactionSigner<TAccountPayer>;
 demoAccount: Address<TAccountDemoAccount>;
 config: Address<TAccountConfig>;
-instructions: Address<TAccountInstructions>;
+instructions?: Address<TAccountInstructions>;
 quote: KeeperSettlePerpInstructionDataArgs["quote"];
 }
 
@@ -55,7 +89,10 @@ const accounts = originalAccounts as Record<keyof typeof originalAccounts, Resol
 const args = { ...input,  };
 
 
-
+// Resolve default values.
+if (!accounts.instructions.value) {
+accounts.instructions.value = 'Sysvar1nstructions1111111111111111111111111' as Address<'Sysvar1nstructions1111111111111111111111111'>;
+}
 
 const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
 return Object.freeze({ accounts: [getAccountMeta(accounts.payer), getAccountMeta(accounts.demoAccount), getAccountMeta(accounts.config), getAccountMeta(accounts.instructions)], data: getKeeperSettlePerpInstructionDataEncoder().encode(args as KeeperSettlePerpInstructionDataArgs), programAddress } as KeeperSettlePerpInstruction<TProgramAddress, TAccountPayer, TAccountDemoAccount, TAccountConfig, TAccountInstructions>);

@@ -8,24 +8,24 @@ import { ShareButton } from "@/components/PnlCardDialog";
 import { TokenLogo } from "@/components/TokenLogo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useMoney } from "@/components/SettingsProvider";
-import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
 import type { ClosedPaperTrade } from "@/lib/paper/history.ts";
-import { LAMPORTS_PER_SOL } from "@/lib/paper/program.ts";
+import { usd } from "@/lib/paper/program.ts";
+import type { ChainId } from "@/lib/chain/chains.ts";
 import { cn } from "@/lib/utils";
 
-const sol = (lamports: bigint) => Number(lamports) / LAMPORTS_PER_SOL;
 
 /**
- * The finished paper trades, newest first: what was invested, what came out and the gain, how long it was held and when it closed. A menu on each (trade the token, view the
+ * The finished demo trades, newest first: what was invested, what came out and the gain, how long it was held and when it closed. A menu on each (trade the token, view the
  * sell's transaction, hide the trade), then Share P&L beside it. The token's name and picture are read here (a token sold in full is not among the open ones) and passed to both.
  */
-export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHide }: { trades: ClosedPaperTrade[]; now: number; onShare: (t: ClosedPaperTrade, brief: TokenBrief | undefined) => void; onTrade: (mint: string, brief: TokenBrief | undefined) => void; isHidden: (t: ClosedPaperTrade) => boolean; onHide: (t: ClosedPaperTrade, on: boolean) => void }) {
+export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHide }: { trades: ClosedPaperTrade[]; now: number; onShare: (t: ClosedPaperTrade, brief: TokenBrief | undefined) => void; onTrade: (mint: string, brief: TokenBrief | undefined, chain: ChainId) => void; isHidden: (t: ClosedPaperTrade) => boolean; onHide: (t: ClosedPaperTrade, on: boolean) => void }) {
   const fmt = useMoney();
-  const briefs = useTokenBriefs([...new Set(trades.map((t) => t.mint))]);
+  const briefs = useDemoBriefs(trades);
   const [menu, setMenu] = useState<string | null>(null);
   const item = "flex h-10 w-full items-center gap-2.5 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-40";
   return (
@@ -38,15 +38,15 @@ export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHi
           <li key={t.signature} className={cn("grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-4 gap-y-2 border-b border-border/60 py-3.5 last:border-b-0", isHidden(t) && "opacity-60")}>
             <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={36} />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <Link href={paperTokenHref(t.mint)} title={t.mint} className="w-fit font-bold underline-offset-4 hover:text-primary hover:underline">{name}</Link>
+              <Link href={paperTokenHref(t.mint, undefined, t.chain)} title={t.mint} className="w-fit font-bold underline-offset-4 hover:text-primary hover:underline">{name}</Link>
               <span className="truncate text-xs text-muted-foreground">
-                Invested {fmt(sol(t.invested), "SOL")}
+                Invested {fmt(usd(t.invested), "USD")}
                 {held && <> &middot; held {held}</>}
                 {t.closedAt !== null && <> &middot; closed {ago(t.closedAt, now)}</>}
               </span>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <span className="font-bold tabular-nums">{fmt(sol(t.received), "SOL")}</span>
+              <span className="font-bold tabular-nums">{fmt(usd(t.received), "USD")}</span>
               {t.pct !== null ? <GainPill pct={t.pct} /> : <Pill>Closed</Pill>}
             </div>
             <span className="flex items-center gap-2">
@@ -57,7 +57,7 @@ export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHi
                 </button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-48 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
-                <button type="button" onClick={() => { setMenu(null); onTrade(t.mint, brief); }} className={item}>
+                <button type="button" onClick={() => { setMenu(null); onTrade(t.mint, brief, t.chain); }} className={item}>
                   <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade
                 </button>
                 <a href={`https://solscan.io/tx/${t.signature}?cluster=devnet`} target="_blank" rel="noopener noreferrer" className={item}>
