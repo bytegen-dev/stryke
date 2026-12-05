@@ -15,24 +15,31 @@ fn a_long_opened_and_closed_higher_comes_back_with_its_gain() {
     let a = demo(&w.svm, &trader.pubkey());
     assert_eq!(a.positions.len(), 1);
     assert_eq!(a.positions[0].size, 10_000_000);
-    assert_eq!(a.balance, STARTING_BALANCE - 1_000 * USD - 4_500_000);
+    assert_eq!(a.perp_balance, STARTING_BALANCE - 1_000 * USD - 4_500_000);
+    // Spot is not touched.
+    assert_eq!(a.balance, STARTING_BALANCE);
     assert_eq!(a.trade_count, 1);
 
     close_perp(&mut w.svm, &signer, &trader, 10_000, btc(110_000.0)).unwrap();
     let a = demo(&w.svm, &trader.pubkey());
     assert!(a.positions.is_empty());
-    assert_eq!(a.balance, STARTING_BALANCE + 1_000 * USD - 4_500_000 - 4_950_000);
+    assert_eq!(a.perp_balance, STARTING_BALANCE + 1_000 * USD - 4_500_000 - 4_950_000);
+    assert_eq!(a.balance, STARTING_BALANCE);
     assert_eq!(a.trade_count, 2);
 }
 
 #[test]
-fn spot_and_perps_spend_from_one_balance() {
+fn spot_and_perps_have_their_own_balances() {
     let (mut w, signer) = world_with_config();
     let trader = trader_with_account(&mut w.svm);
-    trade(&mut w.svm, &signer, &trader, Side::Buy, 9_000, quote(Pubkey::new_unique(), 0, 1.0)).unwrap();
-    // $1,000 is left: $1,000 of margin and its fee is more than that.
-    expect_err(open_perp(&mut w.svm, &signer, &trader, 0, 1_000, 10, 0, vec![], btc(100_000.0)), INSUFFICIENT_BALANCE);
-    open_perp(&mut w.svm, &signer, &trader, 0, 900, 10, 0, vec![], btc(100_000.0)).unwrap();
+    // Spending nearly all of spot leaves perps whole.
+    trade(&mut w.svm, &signer, &trader, Side::Buy, 9_900, quote(Pubkey::new_unique(), 0, 1.0)).unwrap();
+    open_perp(&mut w.svm, &signer, &trader, 1, 5_000, 10, 0, vec![], btc(100_000.0)).unwrap();
+    let a = demo(&w.svm, &trader.pubkey());
+    assert_eq!(a.balance, STARTING_BALANCE - 9_900 * USD);
+    assert!(a.perp_balance < STARTING_BALANCE - 5_000 * USD + USD);
+    // Perps cannot borrow from spot: what is left in perps is the limit.
+    expect_err(open_perp(&mut w.svm, &signer, &trader, 0, 5_000, 10, 0, vec![], perp_quote("ETH", 3_000.0, 3_000.0)), INSUFFICIENT_BALANCE);
 }
 
 #[test]
@@ -91,13 +98,13 @@ fn the_keeper_liquidates_a_position_and_anyone_can_send_it() {
     let (mut w, signer) = world_with_config();
     let trader = trader_with_account(&mut w.svm);
     open_perp(&mut w.svm, &signer, &trader, 0, 1_000, 10, 0, vec![], btc(100_000.0)).unwrap();
-    let before = demo(&w.svm, &trader.pubkey()).balance;
+    let before = demo(&w.svm, &trader.pubkey()).perp_balance;
 
     let keeper = funded(&mut w.svm);
     settle(&mut w.svm, &signer, &keeper, &trader.pubkey(), btc(90_000.0), None).unwrap();
     let a = demo(&w.svm, &trader.pubkey());
     assert!(a.positions.is_empty());
-    assert_eq!(a.balance, before);
+    assert_eq!(a.perp_balance, before);
     assert_eq!(a.keeper_count, 1);
     // The person's own count is untouched.
     assert_eq!(a.trade_count, 1);

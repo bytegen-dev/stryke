@@ -41,7 +41,7 @@ const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline und
 const HIDDEN_KEY = "replay:paper-hidden";
 
 /**
- * The Spot tab of the Demo screen: the wallet's demo account (one per wallet, $10,000 for spot and perps together), its holdings and finished trades, and buying and selling
+ * The Spot tab of the Demo screen: the wallet's demo account (one per wallet, $10,000 for spot and $10,000 for perps, kept apart), its holdings and finished trades, and buying and selling
  * at real prices without risking anything. The account is opened by the first trade, in the same approval.
  */
 export function PaperPanel() {
@@ -257,7 +257,7 @@ export function PaperPanel() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Demo balance" value={figure(balance, "USD").main} hint="Cash for spot and perps" />
+        <StatTile icon={Wallet} label="Spot balance" value={figure(balance, "USD").main} hint="Cash for spot trades" />
         <StatTile icon={Target} label={`Spot ${pnlLabel(pnlView)}`} action={<PnlSwitch />} value={`${pnlShown > 0.005 ? "+" : ""}${figure(pnlShown, "USD").main}`} loading={pricing || (opened && !history)} tone={pnlShown > 0.005 ? "good" : pnlShown < -0.005 ? "bad" : undefined} hint={`${((pnlShown / STARTING_USD) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}${winRate === null ? "" : ` · ${Math.round(winRate * 100)}% win rate`}`} />
         <StatTile
           icon={Coins}

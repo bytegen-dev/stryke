@@ -1513,7 +1513,7 @@
     {
       "name": "DemoAccount",
       "docs": [
-        "One wallet's demo account, at the `demo` + wallet seeds: dollars with 6 decimals for spot and perps together. The balance is a number in this account, not real money."
+        "One wallet's demo account, at the `demo` + wallet seeds: dollars with 6 decimals, one balance for spot and another for perps. Both are numbers in this account, not real money."
       ],
       "type": {
         "kind": "struct",
@@ -1525,7 +1525,7 @@
           {
             "name": "balance",
             "docs": [
-              "Dollars not in a holding or behind a position."
+              "Spot dollars: not in a holding."
             ],
             "type": "u64"
           },
@@ -1552,11 +1552,26 @@
             "type": "u8"
           },
           {
+            "name": "perp_balance",
+            "docs": [
+              "Perps dollars: not behind a position. Kept apart from spot, so a loss on one never spends the other."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "perps_funded",
+            "docs": [
+              "Whether `perp_balance` has been given its start. An account opened before perps had their own balance has these bytes at zero: its perps balance is started",
+              "the first time it trades perps (see `engine::fund_perps`)."
+            ],
+            "type": "bool"
+          },
+          {
             "name": "_reserved",
             "type": {
               "array": [
                 "u8",
-                32
+                23
               ]
             }
           },

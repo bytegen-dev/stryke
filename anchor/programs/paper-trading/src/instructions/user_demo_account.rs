@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 
 use crate::{constants::*, state::DemoAccount};
 
-/// Opens the wallet's demo account with $10,000. One per wallet.
+/// Opens the wallet's demo account with $10,000 for spot and $10,000 for perps. One per wallet.
 #[derive(Accounts)]
 pub struct UserInitDemoAccount<'info> {
     #[account(mut)]
@@ -22,6 +22,8 @@ pub fn handle_user_init_demo_account(ctx: Context<UserInitDemoAccount>) -> Resul
     let account = &mut ctx.accounts.demo_account;
     account.trader = ctx.accounts.trader.key();
     account.balance = STARTING_BALANCE;
+    account.perp_balance = STARTING_BALANCE;
+    account.perps_funded = true;
     account.bump = ctx.bumps.demo_account;
     Ok(())
 }
@@ -33,7 +35,7 @@ pub struct DemoReset {
     pub reset_count: u32,
 }
 
-/// Starts the demo account over: every holding and position goes, and the balance is $10,000 again. The trade count keeps going up, so a price signed before the reset
+/// Starts the demo account over: every holding and position goes, and spot and perps are $10,000 each again. The trade count keeps going up, so a price signed before the reset
 /// cannot be used after it.
 #[derive(Accounts)]
 pub struct UserResetDemoAccount<'info> {
@@ -52,6 +54,8 @@ pub fn handle_user_reset_demo_account(ctx: Context<UserResetDemoAccount>) -> Res
     account.holdings.clear();
     account.positions.clear();
     account.balance = STARTING_BALANCE;
+    account.perp_balance = STARTING_BALANCE;
+    account.perps_funded = true;
     account.reset_count = account.reset_count.saturating_add(1);
     emit!(DemoReset { trader: account.trader, reset_count: account.reset_count });
     Ok(())

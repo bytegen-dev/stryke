@@ -11,7 +11,7 @@ export const symbolOf = (market: string, known?: Map<string, { symbol: string }>
  */
 export function demoPerpsAccount(view: PaperAccountView, history: ClosedPerp[], known?: Map<string, { symbol: string }>): PaperPerpsAccount {
   return {
-    balance: usd(view.balance),
+    balance: usd(view.perpBalance),
     positions: view.perps.map((p) => ({
       id: p.market,
       market: p.market,

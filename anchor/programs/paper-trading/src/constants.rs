@@ -3,7 +3,7 @@ use anchor_lang::prelude::*;
 #[constant]
 pub const GLOBAL_CONFIG_SEED: &[u8] = b"config";
 
-/// The seed of a wallet's demo account: practice dollars for spot and perps together.
+/// The seed of a wallet's demo account: practice dollars for spot, and apart from them for perps.
 #[constant]
 pub const DEMO_ACCOUNT_SEED: &[u8] = b"demo";
 
@@ -11,7 +11,7 @@ pub const DEMO_ACCOUNT_SEED: &[u8] = b"demo";
 #[constant]
 pub const USD: u64 = 1_000_000_u64;
 
-/// What a new (or reset) demo account starts with: $10,000. Only a number kept in the account. No real money moves.
+/// What a new (or reset) demo account starts with, for spot and again for perps: $10,000 each. Only numbers kept in the account. No real money moves.
 #[constant]
 pub const STARTING_BALANCE: u64 = 10_000_000_000_u64;
 

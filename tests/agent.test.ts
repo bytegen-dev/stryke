@@ -631,9 +631,9 @@ test("a finished demo trade is told in a line that says what was bought or sold 
 });
 
 test("get_paper_account shows what the demo account holds, with the token's name and address, and says so when there is none", async () => {
-  const snapshot = { wallet: "Wa11etWa11etWa11etWa11etWa11etWa11etWa11etW", balanceUsd: 9050.5, trades: 4, perpsOpen: 1, positions: [{ mint: MINT, chain: "solana", tokens: 1234.5678, costUsd: 950, openedAt: 1_700_000_000 }] };
+  const snapshot = { wallet: "Wa11etWa11etWa11etWa11etWa11etWa11etWa11etW", balanceUsd: 9050.5, perpsBalanceUsd: 8000, trades: 4, perpsOpen: 1, positions: [{ mint: MINT, chain: "solana", tokens: 1234.5678, costUsd: 950, openedAt: 1_700_000_000 }] };
   const [acc] = JSON.parse(await runTool("get_paper_account", {}, ctx({ paper: async () => [snapshot] })));
-  assert.deepEqual([acc.demo_balance_usd, acc.trades_made, acc.perps_open, acc.positions.length], [9050.5, 4, 1, 1]);
+  assert.deepEqual([acc.spot_balance_usd, acc.perps_balance_usd, acc.trades_made, acc.perps_open, acc.positions.length], [9050.5, 8000, 4, 1, 1]);
   assert.deepEqual([acc.positions[0].token, acc.positions[0].mint, acc.positions[0].tokens, acc.positions[0].cost_usd], ["Wrapped SOL (SOL)", MINT, 1234.57, 950]);
   assert.equal(JSON.parse(await runTool("get_paper_account", {}, ctx({ paper: async () => [] }))).found, false);
   assert.match(JSON.parse(await runTool("get_paper_account", {}, ctx())).error, /cannot be read/);

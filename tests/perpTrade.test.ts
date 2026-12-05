@@ -85,7 +85,7 @@ test("the perps tools read the account and the markets", async () => {
   const names = TOOLS.map((t) => t.name);
   for (const n of ["get_paper_perps", "get_perp_market", "propose_paper_perp"]) assert.ok(names.includes(n), n);
   const acc = JSON.parse(await runTool("get_paper_perps", {}, ctx([held()])));
-  assert.equal(acc.demo_balance_usd, 10_000);
+  assert.equal(acc.perps_balance_usd, 10_000);
   assert.deepEqual(acc.open_positions[0], {
     market: "ETH", symbol: "ETH", side: "short", size: 1, entry_price: 4_100, current_price: 4_000, leverage: 5, margin_usdc: 820, liquidation_price: 4_820, unrealized_result_usdc: 100,
     return_on_margin_percent: 12.2, stop_loss: 4_300, take_profits: [{ price: 3_800, percent_of_size: 50 }], funding_paid_usdc: 0.2, opened: "2023-11-14T22:13:20.000Z",

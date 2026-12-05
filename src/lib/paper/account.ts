@@ -26,6 +26,8 @@ export async function readPaperAccount(trader: string, rpcUrl: string = PAPER_RP
   return {
     address: pda,
     balance: d.balance,
+    // An account from before perps had a balance of their own reads as $10,000 for perps: the program starts it at that on its first perps trade.
+    perpBalance: d.perpsFunded ? d.perpBalance : 10_000_000_000n,
     tradeCount: d.tradeCount,
     keeperCount: d.keeperCount,
     resetCount: d.resetCount,

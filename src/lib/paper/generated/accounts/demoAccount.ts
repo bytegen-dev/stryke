@@ -6,7 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
-import { assertAccountExists, assertAccountsExist, combineCodec, decodeAccount, fetchEncodedAccount, fetchEncodedAccounts, fixDecoderSize, fixEncoderSize, getAddressDecoder, getAddressEncoder, getArrayDecoder, getArrayEncoder, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, getU32Decoder, getU32Encoder, getU64Decoder, getU64Encoder, getU8Decoder, getU8Encoder, transformEncoder, type Account, type Address, type Codec, type Decoder, type EncodedAccount, type Encoder, type FetchAccountConfig, type FetchAccountsConfig, type MaybeAccount, type MaybeEncodedAccount, type ReadonlyUint8Array } from '@solana/kit';
+import { assertAccountExists, assertAccountsExist, combineCodec, decodeAccount, fetchEncodedAccount, fetchEncodedAccounts, fixDecoderSize, fixEncoderSize, getAddressDecoder, getAddressEncoder, getArrayDecoder, getArrayEncoder, getBooleanDecoder, getBooleanEncoder, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, getU32Decoder, getU32Encoder, getU64Decoder, getU64Encoder, getU8Decoder, getU8Encoder, transformEncoder, type Account, type Address, type Codec, type Decoder, type EncodedAccount, type Encoder, type FetchAccountConfig, type FetchAccountsConfig, type MaybeAccount, type MaybeEncodedAccount, type ReadonlyUint8Array } from '@solana/kit';
 import { getHoldingDecoder, getHoldingEncoder, getPerpPositionDecoder, getPerpPositionEncoder, type Holding, type HoldingArgs, type PerpPosition, type PerpPositionArgs } from '../types';
 
 export const DEMO_ACCOUNT_DISCRIMINATOR = new Uint8Array([115, 100, 43, 86, 64, 71, 21, 9]);
@@ -14,29 +14,43 @@ export const DEMO_ACCOUNT_DISCRIMINATOR = new Uint8Array([115, 100, 43, 86, 64, 
 export function getDemoAccountDiscriminatorBytes() { return fixEncoderSize(getBytesEncoder(), 8).encode(DEMO_ACCOUNT_DISCRIMINATOR); }
 
 export type DemoAccount = { discriminator: ReadonlyUint8Array; trader: Address; 
-/** Dollars not in a holding or behind a position. */
+/** Spot dollars: not in a holding. */
 balance: bigint; 
 /** The person's orders made. A signed price names the number it is for, so it works once. */
 tradeCount: bigint; 
 /** The keeper's settles made, counted apart so a settle never spoils a price signed for an order in flight. */
-keeperCount: bigint; resetCount: number; bump: number; reserved: ReadonlyUint8Array; holdings: Array<Holding>; positions: Array<PerpPosition>;  };
+keeperCount: bigint; resetCount: number; bump: number; 
+/** Perps dollars: not behind a position. Kept apart from spot, so a loss on one never spends the other. */
+perpBalance: bigint; 
+/**
+ * Whether `perp_balance` has been given its start. An account opened before perps had their own balance has these bytes at zero: its perps balance is started
+ * the first time it trades perps (see `engine::fund_perps`).
+ */
+perpsFunded: boolean; reserved: ReadonlyUint8Array; holdings: Array<Holding>; positions: Array<PerpPosition>;  };
 
 export type DemoAccountArgs = { trader: Address; 
-/** Dollars not in a holding or behind a position. */
+/** Spot dollars: not in a holding. */
 balance: number | bigint; 
 /** The person's orders made. A signed price names the number it is for, so it works once. */
 tradeCount: number | bigint; 
 /** The keeper's settles made, counted apart so a settle never spoils a price signed for an order in flight. */
-keeperCount: number | bigint; resetCount: number; bump: number; reserved: ReadonlyUint8Array; holdings: Array<HoldingArgs>; positions: Array<PerpPositionArgs>;  };
+keeperCount: number | bigint; resetCount: number; bump: number; 
+/** Perps dollars: not behind a position. Kept apart from spot, so a loss on one never spends the other. */
+perpBalance: number | bigint; 
+/**
+ * Whether `perp_balance` has been given its start. An account opened before perps had their own balance has these bytes at zero: its perps balance is started
+ * the first time it trades perps (see `engine::fund_perps`).
+ */
+perpsFunded: boolean; reserved: ReadonlyUint8Array; holdings: Array<HoldingArgs>; positions: Array<PerpPositionArgs>;  };
 
 /** Gets the encoder for {@link DemoAccountArgs} account data. */
 export function getDemoAccountEncoder(): Encoder<DemoAccountArgs> {
-    return transformEncoder(getStructEncoder([['discriminator', fixEncoderSize(getBytesEncoder(), 8)], ['trader', getAddressEncoder()], ['balance', getU64Encoder()], ['tradeCount', getU64Encoder()], ['keeperCount', getU64Encoder()], ['resetCount', getU32Encoder()], ['bump', getU8Encoder()], ['reserved', fixEncoderSize(getBytesEncoder(), 32)], ['holdings', getArrayEncoder(getHoldingEncoder())], ['positions', getArrayEncoder(getPerpPositionEncoder())]]), (value) => ({ ...value, discriminator: DEMO_ACCOUNT_DISCRIMINATOR }));
+    return transformEncoder(getStructEncoder([['discriminator', fixEncoderSize(getBytesEncoder(), 8)], ['trader', getAddressEncoder()], ['balance', getU64Encoder()], ['tradeCount', getU64Encoder()], ['keeperCount', getU64Encoder()], ['resetCount', getU32Encoder()], ['bump', getU8Encoder()], ['perpBalance', getU64Encoder()], ['perpsFunded', getBooleanEncoder()], ['reserved', fixEncoderSize(getBytesEncoder(), 23)], ['holdings', getArrayEncoder(getHoldingEncoder())], ['positions', getArrayEncoder(getPerpPositionEncoder())]]), (value) => ({ ...value, discriminator: DEMO_ACCOUNT_DISCRIMINATOR }));
 }
 
 /** Gets the decoder for {@link DemoAccount} account data. */
 export function getDemoAccountDecoder(): Decoder<DemoAccount> {
-    return getStructDecoder([['discriminator', fixDecoderSize(getBytesDecoder(), 8)], ['trader', getAddressDecoder()], ['balance', getU64Decoder()], ['tradeCount', getU64Decoder()], ['keeperCount', getU64Decoder()], ['resetCount', getU32Decoder()], ['bump', getU8Decoder()], ['reserved', fixDecoderSize(getBytesDecoder(), 32)], ['holdings', getArrayDecoder(getHoldingDecoder())], ['positions', getArrayDecoder(getPerpPositionDecoder())]]);
+    return getStructDecoder([['discriminator', fixDecoderSize(getBytesDecoder(), 8)], ['trader', getAddressDecoder()], ['balance', getU64Decoder()], ['tradeCount', getU64Decoder()], ['keeperCount', getU64Decoder()], ['resetCount', getU32Decoder()], ['bump', getU8Decoder()], ['perpBalance', getU64Decoder()], ['perpsFunded', getBooleanDecoder()], ['reserved', fixDecoderSize(getBytesDecoder(), 23)], ['holdings', getArrayDecoder(getHoldingDecoder())], ['positions', getArrayDecoder(getPerpPositionDecoder())]]);
 }
 
 /** Gets the codec for {@link DemoAccount} account data. */
