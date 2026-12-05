@@ -16,7 +16,7 @@ const STEPS: IntroStep[] = [
   },
   {
     title: "You start with $10,000",
-    text: "One demo balance for spot and perps together. Reset it whenever you want to start over.",
+    text: "$10,000 for spot and $10,000 for perps, kept apart, so a loss on one never spends the other. Reset whenever you want to start over.",
     visual: PaperMoneyVisual,
   },
   {

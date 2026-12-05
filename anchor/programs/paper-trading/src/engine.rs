@@ -152,6 +152,15 @@ fn checked_trims(p: &PerpPosition, trims: &[Trim]) -> Result<Vec<Trim>> {
 }
 
 /// The smallest size step of a market with `sz_decimals`.
+/// Gives perps their own starting balance the first time an account that predates it trades perps. Its open positions (their margin was taken from the shared
+/// balance) are closed into the perps balance from then on.
+pub fn fund_perps(account: &mut DemoAccount) {
+    if !account.perps_funded {
+        account.perp_balance = STARTING_BALANCE;
+        account.perps_funded = true;
+    }
+}
+
 fn step(sz_decimals: u8) -> u64 {
     10u64.pow(8 - sz_decimals as u32)
 }
@@ -198,7 +207,8 @@ pub fn open(account: &mut DemoAccount, order: &OpenOrder, quote: &PerpQuote, now
     let margin = to_u64(div_up(value, order.leverage as u128))?;
     let fee = to_u64(fee(value))?;
     let total = margin.checked_add(fee).ok_or_else(overflow)?;
-    require!(account.balance >= total, PaperError::InsufficientBalance);
+    fund_perps(account);
+    require!(account.perp_balance >= total, PaperError::InsufficientBalance);
 
     match held {
         Some(i) => {
@@ -241,7 +251,7 @@ pub fn open(account: &mut DemoAccount, order: &OpenOrder, quote: &PerpQuote, now
             account.positions.push(p);
         }
     }
-    account.balance -= total;
+    account.perp_balance -= total;
     Ok(Fill { size, px, margin, fee })
 }
 
@@ -300,7 +310,8 @@ fn close_some(account: &mut DemoAccount, i: usize, size: u64, px: u64, reason: C
         r.open_fee -= open_fee;
         r.funding -= funding;
     }
-    account.balance = account.balance.checked_add(back).ok_or_else(overflow)?;
+    fund_perps(account);
+    account.perp_balance = account.perp_balance.checked_add(back).ok_or_else(overflow)?;
     Ok(Closed {
         market: p.market,
         side: p.side,
@@ -409,7 +420,7 @@ mod tests {
     }
 
     fn account() -> DemoAccount {
-        DemoAccount { trader: Pubkey::default(), balance: STARTING_BALANCE, trade_count: 0, keeper_count: 0, reset_count: 0, bump: 0, _reserved: [0; 32], holdings: vec![], positions: vec![] }
+        DemoAccount { trader: Pubkey::default(), balance: STARTING_BALANCE, trade_count: 0, keeper_count: 0, reset_count: 0, bump: 0, perp_balance: STARTING_BALANCE, perps_funded: true, _reserved: [0; 23], holdings: vec![], positions: vec![] }
     }
 
     fn quote(fill: f64, mark: f64) -> PerpQuote {
@@ -421,6 +432,18 @@ mod tests {
     }
 
     #[test]
+    fn an_account_from_before_perps_had_their_own_balance_gets_one_on_its_first_perp_trade() {
+        let mut a = account();
+        a.perp_balance = 0;
+        a.perps_funded = false;
+        a.balance = 3_000 * USD;
+        open(&mut a, &order(0, 1_000, 10), &quote(100_000.0, 100_000.0), 0).unwrap();
+        assert!(a.perps_funded);
+        assert_eq!(a.perp_balance, STARTING_BALANCE - 1_000 * USD - 4_500_000);
+        assert_eq!(a.balance, 3_000 * USD);
+    }
+
+    #[test]
     fn a_long_opens_with_the_size_its_margin_buys_and_pays_the_fee() {
         let mut a = account();
         let f = open(&mut a, &order(0, 1_000, 10), &quote(100_000.0, 100_000.0), 0).unwrap();
@@ -428,7 +451,8 @@ mod tests {
         assert_eq!(f.size, 10_000_000);
         assert_eq!(f.margin, 1_000 * USD);
         assert_eq!(f.fee, 4_500_000);
-        assert_eq!(a.balance, STARTING_BALANCE - 1_000 * USD - 4_500_000);
+        assert_eq!(a.perp_balance, STARTING_BALANCE - 1_000 * USD - 4_500_000);
+        assert_eq!(a.balance, STARTING_BALANCE);
         assert_eq!(a.positions[0].maintenance_ppm, 12_500);
     }
 
@@ -439,7 +463,7 @@ mod tests {
         let c = close(&mut a, &quote(110_000.0, 110_000.0), 10_000).unwrap();
         // 0.1 BTC up $10,000 is $1,000; the closing fee on $11,000 is $4.95.
         assert_eq!(c.pnl, (1_000 * USD - 4_950_000 - 4_500_000) as i64);
-        assert_eq!(a.balance, STARTING_BALANCE + 1_000 * USD - 4_950_000 - 4_500_000);
+        assert_eq!(a.perp_balance, STARTING_BALANCE + 1_000 * USD - 4_950_000 - 4_500_000);
         assert!(a.positions.is_empty());
     }
 
@@ -455,11 +479,11 @@ mod tests {
     fn a_position_is_liquidated_when_the_mark_eats_its_margin() {
         let mut a = account();
         open(&mut a, &order(0, 1_000, 10), &quote(100_000.0, 100_000.0), 0).unwrap();
-        let before = a.balance;
+        let before = a.perp_balance;
         let out = settle(&mut a, &quote(91_000.0, 91_000.0), 0).unwrap();
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].reason, CloseReason::Liquidated);
-        assert_eq!(a.balance, before);
+        assert_eq!(a.perp_balance, before);
         assert!(a.positions.is_empty());
     }
 

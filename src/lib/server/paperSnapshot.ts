@@ -19,6 +19,7 @@ export async function paperSnapshots(wallets: string[]): Promise<PaperSnapshot[]
           {
             wallet,
             balanceUsd: usd(account.balance),
+            perpsBalanceUsd: usd(account.perpBalance),
             trades: Number(account.tradeCount),
             positions: paperPositions(account.holdings, () => null).map((p, i) => ({ mint: p.mint, chain: account.holdings[i].chain, tokens: p.tokens, costUsd: p.cost, openedAt: p.openedAt })),
             perpsOpen: account.perps.length,

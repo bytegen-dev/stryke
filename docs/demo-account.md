@@ -1,14 +1,14 @@
 # Demo account
 
-One practice account per Solana wallet, kept on the paper trading program on devnet: $10,000 for spot and perps together. It replaces paper SOL, pUSD and the server's paper perps, which are dropped (no migration).
+One practice account per Solana wallet, kept on the paper trading program on devnet: $10,000 for spot and a separate $10,000 for perps. It replaces paper SOL, pUSD and the server's paper perps, which are dropped (no migration).
 
 ## What a person sees
 
 - "Paper" is called "Demo" everywhere. The screen moves from `/paper` to `/demo` (the old address redirects).
-- One balance, shown in dollars: "$10,000".
+- Two balances, shown in dollars: spot "$10,000" and perps "$10,000". They are kept apart, so a loss on one never spends the other (decided on 2026-12-05; at first they were one).
 - Spot: any token on Solana, Ethereum, Base, BNB Chain or Arbitrum, bought and sold in dollars.
-- Perps: Hyperliquid's markets, with margin taken from the same balance.
-- One Reset puts everything back to $10,000.
+- Perps: Hyperliquid's markets, with margin taken from the perps balance.
+- One Reset puts both back to $10,000.
 - Each order is a devnet transaction: about 1 to 2 seconds, while the dialog shows it is waiting. The first order opens the account in the same transaction.
 - The P&L card can still show the token's native currency (SOL, ETH, BNB), converted at today's rate.
 
@@ -18,7 +18,9 @@ One account per wallet at the seeds `demo` + wallet:
 
 | Field | |
 |---|---|
-| balance | dollars with 6 decimals, starts at 10,000 |
+| balance | spot dollars with 6 decimals, starts at 10,000 |
+| perp_balance | perps dollars with 6 decimals, starts at 10,000; in the bytes that were reserved, so accounts made before it keep their layout |
+| perps_funded | whether perp_balance has had its start; an older account gets it on its first perps trade, and its open positions close into it |
 | trade_count | counts the person's orders; each signed price names the number it is for, so it works once |
 | keeper_count | counts the keeper's settles, so its signed prices also work once and never clash with an order in flight |
 | reset_count | |

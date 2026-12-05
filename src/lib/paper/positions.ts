@@ -47,7 +47,10 @@ export interface DemoPerp {
 export interface PaperAccountView {
   address: string;
   /** Dollars not in a holding or behind a position, with 6 decimals. */
+  /** Spot dollars, with 6 decimals. */
   balance: bigint;
+  /** Perps dollars, with 6 decimals: a balance of their own, apart from spot. */
+  perpBalance: bigint;
   tradeCount: bigint;
   keeperCount: bigint;
   resetCount: number;
@@ -90,4 +93,4 @@ export function paperPositions(holdings: DemoHolding[], priceUsdOf: (mint: strin
 }
 
 /** A demo account not opened yet, as it will be once it is: the starting balance and nothing held or open. The first order opens it in the same transaction. */
-export const unopenedAccount = (address: string): PaperAccountView => ({ address, balance: 10_000_000_000n, tradeCount: 0n, keeperCount: 0n, resetCount: 0, holdings: [], perps: [] });
+export const unopenedAccount = (address: string): PaperAccountView => ({ address, balance: 10_000_000_000n, perpBalance: 10_000_000_000n, tradeCount: 0n, keeperCount: 0n, resetCount: 0, holdings: [], perps: [] });

@@ -50,7 +50,7 @@ async function openAccounts(rpcUrl: string): Promise<PaperAccountView[]> {
     try {
       const d = decode.decode(getBase64Encoder().encode(account.data[0]));
       if (d.positions.length === 0) continue;
-      out.push({ address: pubkey, balance: d.balance, tradeCount: d.tradeCount, keeperCount: d.keeperCount, resetCount: d.resetCount, holdings: [], perps: d.positions.map((p) => perpFromChain({ ...p, market: marketName(new Uint8Array(p.market)) })), trader: d.trader } as PaperAccountView & { trader: string });
+      out.push({ address: pubkey, balance: d.balance, perpBalance: d.perpsFunded ? d.perpBalance : 10_000_000_000n, tradeCount: d.tradeCount, keeperCount: d.keeperCount, resetCount: d.resetCount, holdings: [], perps: d.positions.map((p) => perpFromChain({ ...p, market: marketName(new Uint8Array(p.market)) })), trader: d.trader } as PaperAccountView & { trader: string });
     } catch {
       /* an account that doesn't decode is skipped */
     }

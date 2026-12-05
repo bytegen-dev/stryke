@@ -74,12 +74,12 @@ pub struct PerpPosition {
     pub funding_at: i64,
 }
 
-/// One wallet's demo account, at the `demo` + wallet seeds: dollars with 6 decimals for spot and perps together. The balance is a number in this account, not real money.
+/// One wallet's demo account, at the `demo` + wallet seeds: dollars with 6 decimals, one balance for spot and another for perps. Both are numbers in this account, not real money.
 #[account]
 #[derive(InitSpace)]
 pub struct DemoAccount {
     pub trader: Pubkey,
-    /// Dollars not in a holding or behind a position.
+    /// Spot dollars: not in a holding.
     pub balance: u64,
     /// The person's orders made. A signed price names the number it is for, so it works once.
     pub trade_count: u64,
@@ -87,7 +87,12 @@ pub struct DemoAccount {
     pub keeper_count: u64,
     pub reset_count: u32,
     pub bump: u8,
-    pub _reserved: [u8; 32],
+    /// Perps dollars: not behind a position. Kept apart from spot, so a loss on one never spends the other.
+    pub perp_balance: u64,
+    /// Whether `perp_balance` has been given its start. An account opened before perps had their own balance has these bytes at zero: its perps balance is started
+    /// the first time it trades perps (see `engine::fund_perps`).
+    pub perps_funded: bool,
+    pub _reserved: [u8; 23],
     #[max_len(MAX_HOLDINGS)]
     pub holdings: Vec<Holding>,
     #[max_len(MAX_POSITIONS)]

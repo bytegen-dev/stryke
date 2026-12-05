@@ -107,7 +107,7 @@ export function usePaperPerps() {
       const since = list.filter((c) => c.order > resetAt);
       const history = closedPerps(since, (m) => symbolOf(m, byName));
       const acc = viewAccount(demoPerpsAccount(v ?? unopenedAccount(owner), history, byName), byName);
-      // The balance is shared with spot, so the perps result is what perps made: the trades closed since the last reset and what is open now.
+      // The perps result is what perps made: the trades closed since the last reset and what is open now.
       const totalPnl = history.reduce((s, c) => s + c.pnl, 0) + acc.positions.reduce((s, p) => s + p.margin - p.marginIn + (p.unrealizedPnl ?? 0), 0);
       return { ...acc, totalPnl, equity: STARTING_USD + totalPnl };
     },
