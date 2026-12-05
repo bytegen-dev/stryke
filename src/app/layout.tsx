@@ -4,6 +4,7 @@ import { Providers } from "@/components/Providers";
 import { SettingsProvider } from "@/components/SettingsProvider";
 import { SigningWalletProvider } from "@/components/SigningWalletProvider";
 import { PwaRegister } from "@/components/PwaRegister";
+import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { HEAD_SCRIPT } from "@/lib/settings.ts";
 import "./globals.css";
 
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </SigningWalletProvider>
         </SettingsProvider>
         <PwaRegister />
+        <UpdatePrompt />
       </body>
     </html>
   );

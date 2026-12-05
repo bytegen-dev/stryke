@@ -8,7 +8,11 @@ const moved = siteBase.startsWith("https://")
   ? oldHosts.map((host) => ({ source: "/:path*", has: [{ type: "host" as const, value: host }], destination: `${siteBase}/:path*`, permanent: true }))
   : [];
 
+// Each build has an id the running page can compare with the server's (`/api/version`), so an open tab knows when a newer version is out.
+const buildId = process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now());
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_BUILD_ID: buildId },
   // The local development database is loaded only when it is used (never in production), so it is not bundled with the app.
   serverExternalPackages: ["@electric-sql/pglite"],
   async redirects() {
