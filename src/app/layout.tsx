@@ -21,8 +21,22 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
   appleWebApp: { capable: true, title: "Stryke", statusBarStyle: "black-translucent" },
-  // Not for search engines yet: the app is being built.
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/" },
+  // Only the sign-in page is indexed (see robots.ts); the screens behind it are not.
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    siteName: "Stryke CoTrader",
+    title: "Stryke CoTrader",
+    description: "An AI CoTrader that watches your trades with you, learns from your past, and tells you when your own rules say to act.",
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Stryke CoTrader",
+    description: "An AI CoTrader that watches your trades with you, learns from your past, and tells you when your own rules say to act.",
+  },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#03090b" };
