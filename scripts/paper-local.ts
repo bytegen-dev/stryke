@@ -1,26 +1,30 @@
-// Tries the paper trading program the way the app does, against a local validator, before anything goes to devnet. Run with bun (it reads the app's TypeScript as it is).
+// Tries the demo account program the way the app does, against a local validator, before anything goes to devnet. Run with bun (it reads the app's TypeScript as it is).
 //
 //   solana-test-validator --reset &
 //   solana program deploy anchor/target/deploy/paper_trading.so --program-id anchor/target/deploy/paper_trading-keypair.json --keypair <deployer.json> -u localhost
 //   PAPER_PRICE_SIGNER_SEED=<seed from `pnpm paper:key`> bun scripts/paper-local.ts setup <deployer.json>   # once: the program's config (RPC_URL=<devnet address> for a real deployment)
-//   PAPER_PRICE_SIGNER_SEED=<same seed>                  bun scripts/paper-local.ts e2e                     # a trader's whole flow, and the ways it must fail
+//   PAPER_PRICE_SIGNER_SEED=<same seed>                  bun scripts/paper-local.ts e2e                     # a trader's whole flow (spot, perps, the keeper), and the ways it must fail
 //
 // The app's own functions build every transaction (src/lib/paper/tx.ts), and this signs them the way a wallet would. RPC_URL changes the validator's address.
 import { address, createKeyPairFromPrivateKeyBytes, createKeyPairSignerFromBytes, createSolanaRpc, getAddressFromPublicKey, signBytes, generateKeyPairSigner, getAddressEncoder, getBase64EncodedWireTransaction, getProgramDerivedAddress, getTransactionDecoder, pipe, signTransaction, type KeyPairSigner } from "@solana/kit";
 import { readFileSync } from "node:fs";
 import { fetchGlobalConfig } from "../src/lib/paper/generated/accounts/globalConfig";
 import { getAdminInitConfigInstructionAsync } from "../src/lib/paper/generated/instructions/adminInitConfig";
-import { buildInitAccountTx, buildResetTx, buildTradeTx } from "../src/lib/paper/tx";
-import { readPaperAccount, PAPER_RPC } from "../src/lib/paper/account";
-import { tokenKey, STARTING_BALANCE_USD, type PaperBook } from "../src/lib/paper/book";
-import { buildQuoteMessage, type PaperSide } from "../src/lib/paper/message";
-import { PAPER_PROGRAM_ID } from "../src/lib/paper/program";
-import type { SignedPrice } from "../src/lib/paper/signedPrice";
-import { buyCost, sellProceeds, tokensForSpend } from "../src/lib/paper/trade";
+import { getKeeperSettlePerpInstructionAsync } from "../src/lib/paper/generated/instructions/keeperSettlePerp";
+import { buildClosePerpTx, buildOpenPerpTx, buildResetTx, buildSetExitsTx, buildTradeTx, perpQuoteArgs } from "../src/lib/paper/tx";
+import { readPaperAccount } from "../src/lib/paper/account";
+import { tokenKey } from "../src/lib/paper/book";
+import { ed25519Instruction } from "../src/lib/paper/ed25519";
+import { buildPerpMessage, buildSpotMessage, type PaperSide, type PerpPriceAction } from "../src/lib/paper/message";
+import { DEMO_DECIMALS, PAPER_PROGRAM_ID, PRICE_SCALE, STARTING_BALANCE, USD_UNIT } from "../src/lib/paper/program";
+import type { SignedPerpPrice, SignedPrice } from "../src/lib/paper/signedPrice";
+import { buyCost, tokensForSpend } from "../src/lib/paper/trade";
+import type { ChainId } from "../src/lib/chain/chains";
 import { appendTransactionMessageInstructions, compileTransaction, createTransactionMessage, setTransactionMessageFeePayerSigner, setTransactionMessageLifetimeUsingBlockhash } from "@solana/kit";
 
 const RPC_URL = process.env.RPC_URL ?? "http://127.0.0.1:8899";
 const SOL = 1_000_000_000n;
+const USD = BigInt(USD_UNIT);
 // The e2e run uses a relayer with a well-known key, so it only ever runs against a chain on this machine. (`setup` makes the program's config and uses no such key: it is also how a real deployment is set up.)
 const local = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(RPC_URL);
 const rpc = createSolanaRpc(RPC_URL);
@@ -69,14 +73,23 @@ async function airdrop(to: string, sol: bigint) {
   }
 }
 
-/** A price signed the way the server does it, with the choices a test needs to get wrong. */
-async function priceFor(o: { mint: string; side: PaperSide; trader: string; tradeNumber: bigint; priceSol: number; decimals: number; expiresIn?: number; signedBy?: PriceSigner; book?: PaperBook }): Promise<SignedPrice> {
+/** A spot price signed the way the server does it, with the choices a test needs to get wrong. `token` is the program's key for it. */
+async function priceFor(o: { token: string; chain?: ChainId; side: PaperSide; trader: string; tradeNumber: bigint; usd: number; decimals: number; expiresIn?: number; signedBy?: PriceSigner }): Promise<SignedPrice> {
   const signer = o.signedBy ?? priceSigner;
-  const priceLamports = BigInt(Math.round(o.priceSol * Number(SOL)));
+  const price = BigInt(Math.round(o.usd * PRICE_SCALE));
   const expiresAt = BigInt(Math.floor(Date.now() / 1000) + (o.expiresIn ?? 60));
-  const book = o.book ?? "sol";
-  const message = buildQuoteMessage({ book, programId: PAPER_PROGRAM_ID, trader: o.trader, mint: o.mint, side: o.side, decimals: o.decimals, priceLamports, tradeNumber: o.tradeNumber, expiresAt });
-  return { token: o.mint, mint: o.mint, book, decimals: o.decimals, priceLamports, expiresAt: Number(expiresAt), signer: signer.address, signature: await signer.sign(message), message };
+  const message = buildSpotMessage({ programId: PAPER_PROGRAM_ID, trader: o.trader, token: o.token, side: o.side, decimals: o.decimals, price, tradeNumber: o.tradeNumber, expiresAt });
+  return { token: o.token, chain: o.chain ?? "solana", key: o.token, decimals: o.decimals, price, expiresAt: Number(expiresAt), signer: signer.address, signature: await signer.sign(message), message };
+}
+
+/** A perps price signed the way the server does it: one price for fill, mark and oracle, BTC's limits, and no funding unless asked. */
+async function perpFor(o: { action: PerpPriceAction; trader: string; number: bigint; px: number; funding?: number }): Promise<SignedPerpPrice> {
+  const px = BigInt(Math.round(o.px * PRICE_SCALE));
+  const fundingHourly = BigInt(Math.round((o.funding ?? 0) * PRICE_SCALE));
+  const expiresAt = BigInt(Math.floor(Date.now() / 1000) + 60);
+  const fields = { market: "BTC", action: o.action, fillPx: px, markPx: px, oraclePx: px, fundingHourly, maxLeverage: 40, szDecimals: 5 };
+  const message = buildPerpMessage({ ...fields, programId: PAPER_PROGRAM_ID, trader: o.trader, number: o.number, expiresAt });
+  return { ...fields, expiresAt: Number(expiresAt), signer: priceSigner.address, signature: await priceSigner.sign(message), message };
 }
 
 let passed = 0;
@@ -119,6 +132,8 @@ async function setup(deployerFile: string) {
   console.log(`Config made. Price signer: ${priceSigner.address}`);
 }
 
+const read = async (me: string) => (await readPaperAccount(me))!;
+
 async function e2e() {
   // The config must name this seed's key, or no price would be accepted.
   const [configAddress] = await getProgramDerivedAddress({ programAddress: address(PAPER_PROGRAM_ID), seeds: [new TextEncoder().encode("config")] });
@@ -130,82 +145,87 @@ async function e2e() {
   await airdrop(me, 5n);
   const mint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"; // any address will do: the price is signed for it, and nothing on this chain is read there
   console.log(`Trader ${me}`);
+  check((await readPaperAccount(me)) === null, "a new wallet has no demo account");
 
-  check((await readPaperAccount(me)) === null, "a new wallet has no paper account");
-  await walletSends(await buildInitAccountTx(me), wallet);
-  let a = (await readPaperAccount(me))!;
-  check(a.balanceLamports === 100n * SOL && a.lots.length === 0 && a.tradeCount === 0n, "opening an account gives 100 paper SOL");
-
-  // Buy 1 SOL of a token priced at 0.5 SOL: 2 whole tokens.
-  let price = await priceFor({ mint, side: "buy", trader: me, tradeNumber: a.tradeCount, priceSol: 0.5, decimals: 6 });
-  const bought = tokensForSpend(1n * SOL, price.priceLamports, 6);
-  await walletSends(await buildTradeTx({ trader: me, side: "buy", tokenAmount: bought, price }), wallet);
-  a = (await readPaperAccount(me))!;
-  check(bought === 2_000_000n && a.balanceLamports === 99n * SOL && a.lots.length === 1 && a.lots[0].tokenAmount === 2_000_000n && a.lots[0].costLamports === buyCost(bought, price.priceLamports, 6), "a buy spends 1 paper SOL and opens a lot");
-  check(a.lots[0].decimals === 6 && a.lots[0].mint === mint && Math.abs(a.lots[0].openedAt - Date.now() / 1000) < 600 && a.tradeCount === 1n, "the lot records the token, its decimals and when it was bought");
+  // The first buy opens the account in the same transaction: $100 of a token at $0.50 is 200 tokens.
+  let price = await priceFor({ token: mint, side: "buy", trader: me, tradeNumber: 0n, usd: 0.5, decimals: 6 });
+  const bought = tokensForSpend(100n * USD, price.price, 6);
+  await walletSends(await buildTradeTx({ trader: me, side: "buy", amount: bought, price, init: true }), wallet);
+  let a = await read(me);
+  check(bought === 200_000_000n && a.balance === STARTING_BALANCE - 100n * USD && a.holdings.length === 1 && a.holdings[0].cost === buyCost(bought, price.price, 6), "the first buy opens the account and spends $100 of $10,000");
+  check(a.holdings[0].decimals === 6 && a.holdings[0].mint === mint && a.holdings[0].chain === "solana" && Math.abs(a.holdings[0].openedAt - Date.now() / 1000) < 600 && a.tradeCount === 1n, "the holding records the token, its decimals and when it was bought");
 
   // The same signed price cannot be used again.
-  const replay = await buildTradeTx({ trader: me, side: "buy", tokenAmount: bought, price });
+  const replay = await buildTradeTx({ trader: me, side: "buy", amount: bought, price });
   await mustFail("a price used twice is refused", () => walletSends(replay, wallet), /6006|0x1776/);
 
   // A price signed by another key, an expired one, and one changed after signing.
   const stranger = await signerFromSeed(Buffer.alloc(32, 7).toString("base64"));
-  const forged = await priceFor({ mint, side: "buy", trader: me, tradeNumber: a.tradeCount, priceSol: 0.0001, decimals: 6, signedBy: stranger });
-  await mustFail("a price signed by another key is refused", async () => walletSends(await buildTradeTx({ trader: me, side: "buy", tokenAmount: 1_000_000n, price: forged }), wallet), /6005|0x1775/);
-  const stale = await priceFor({ mint, side: "buy", trader: me, tradeNumber: a.tradeCount, priceSol: 0.5, decimals: 6, expiresIn: -5 });
-  await mustFail("an expired price is refused", async () => walletSends(await buildTradeTx({ trader: me, side: "buy", tokenAmount: 1_000_000n, price: stale }), wallet), /6007|0x1777/);
-  const real = await priceFor({ mint, side: "buy", trader: me, tradeNumber: a.tradeCount, priceSol: 0.5, decimals: 6 });
-  await mustFail("a price changed after signing is refused", async () => walletSends(await buildTradeTx({ trader: me, side: "buy", tokenAmount: 1_000_000n, price: { ...real, priceLamports: 1n } }), wallet), /6006|0x1776/);
+  const forged = await priceFor({ token: mint, side: "buy", trader: me, tradeNumber: a.tradeCount, usd: 0.0001, decimals: 6, signedBy: stranger });
+  await mustFail("a price signed by another key is refused", async () => walletSends(await buildTradeTx({ trader: me, side: "buy", amount: 1_000_000n, price: forged }), wallet), /6005|0x1775/);
+  const stale = await priceFor({ token: mint, side: "buy", trader: me, tradeNumber: a.tradeCount, usd: 0.5, decimals: 6, expiresIn: -5 });
+  await mustFail("an expired price is refused", async () => walletSends(await buildTradeTx({ trader: me, side: "buy", amount: 1_000_000n, price: stale }), wallet), /6007|0x1777/);
+  const real = await priceFor({ token: mint, side: "buy", trader: me, tradeNumber: a.tradeCount, usd: 0.5, decimals: 6 });
+  await mustFail("a price changed after signing is refused", async () => walletSends(await buildTradeTx({ trader: me, side: "buy", amount: 1_000_000n, price: { ...real, price: 1n } }), wallet), /6006|0x1776/);
 
-  // Sell half at double the price: 1 token for 1 SOL, and the rest keeps its cost.
-  a = (await readPaperAccount(me))!;
-  price = await priceFor({ mint, side: "sell", trader: me, tradeNumber: a.tradeCount, priceSol: 1, decimals: 6 });
-  await walletSends(await buildTradeTx({ trader: me, side: "sell", tokenAmount: 1_000_000n, price }), wallet);
-  a = (await readPaperAccount(me))!;
-  check(a.balanceLamports === 99n * SOL + sellProceeds(1_000_000n, price.priceLamports, 6) && a.lots[0].tokenAmount === 1_000_000n && a.lots[0].costLamports === SOL / 2n, "a sell brings 1 paper SOL and the rest of the lot keeps half the cost");
-  price = await priceFor({ mint, side: "sell", trader: me, tradeNumber: a.tradeCount, priceSol: 1, decimals: 6 });
-  await mustFail("selling more than is held is refused", async () => walletSends(await buildTradeTx({ trader: me, side: "sell", tokenAmount: 5_000_000n, price }), wallet), /6012|0x177c/);
+  // Sell half at double the price: 100 tokens for $100, and the rest keeps half the cost.
+  price = await priceFor({ token: mint, side: "sell", trader: me, tradeNumber: a.tradeCount, usd: 1, decimals: 6 });
+  await walletSends(await buildTradeTx({ trader: me, side: "sell", amount: 100_000_000n, price }), wallet);
+  a = await read(me);
+  check(a.balance === STARTING_BALANCE && a.holdings[0].amount === 100_000_000n && a.holdings[0].cost === 50n * USD, "a sell of half at $1 brings $100 and the rest keeps half the cost");
+  price = await priceFor({ token: mint, side: "sell", trader: me, tradeNumber: a.tradeCount, usd: 1, decimals: 6 });
+  await mustFail("selling more than is held is refused", async () => walletSends(await buildTradeTx({ trader: me, side: "sell", amount: 500_000_000n, price }), wallet), /6012|0x177c/);
+
+  // A token on Base trades from the same dollars, and reads back as its chain and address. Its 18 decimals are counted in DEMO_DECIMALS, as the price route does.
+  const base = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+  const key = tokenKey("base", base);
+  price = await priceFor({ token: key, chain: "base", side: "buy", trader: me, tradeNumber: a.tradeCount, usd: 2, decimals: Math.min(18, DEMO_DECIMALS) });
+  const tokens = tokensForSpend(100n * USD, price.price, DEMO_DECIMALS);
+  await walletSends(await buildTradeTx({ trader: me, side: "buy", amount: tokens, price }), wallet);
+  a = await read(me);
+  const onBase = a.holdings.find((h) => h.chain === "base");
+  check(tokens === 50_000_000n && a.balance === STARTING_BALANCE - 100n * USD && onBase?.mint === base && onBase.decimals === DEMO_DECIMALS, "a Base token bought for $100 is 50 tokens, kept as base and its address");
+
+  // Perps from the same balance: a $100 long on BTC at 5x.
+  let perp = await perpFor({ action: "open-long", trader: me, number: a.tradeCount, px: 100_000 });
+  await walletSends(await buildOpenPerpTx({ trader: me, side: "long", margin: 100, leverage: 5, price: perp }), wallet);
+  a = await read(me);
+  let btc = a.perps.find((p) => p.market === "BTC");
+  check(Boolean(btc) && btc!.side === "long" && btc!.leverage === 5 && a.balance <= STARTING_BALANCE - 200n * USD, "a perps long takes its margin from the same balance");
+  check(Math.abs(btc!.size * 100_000 - 500) < 1, "the position is worth five times the margin");
+
+  perp = await perpFor({ action: "open-short", trader: me, number: a.tradeCount, px: 100_000 });
+  await mustFail("a short where a long is open is refused", async () => walletSends(await buildOpenPerpTx({ trader: me, side: "short", margin: 50, leverage: 5, price: perp }), wallet), /6023|0x1787/);
+
+  await walletSends(await buildSetExitsTx({ trader: me, market: "BTC", stopPx: 95_000, trims: [{ px: 110_000, fraction: 0.5 }] }), wallet);
+  a = await read(me);
+  btc = a.perps.find((p) => p.market === "BTC")!;
+  check(btc.stopPx === 95_000 && btc.trims.length === 1 && btc.trims[0].px === 110_000, "a stop and a take profit are set");
+  await mustFail("a stop above a long's entry is refused", async () => walletSends(await buildSetExitsTx({ trader: me, market: "BTC", stopPx: 105_000, trims: [] }), wallet), /6025|0x1789/);
+
+  const size = btc.size;
+  perp = await perpFor({ action: "close", trader: me, number: a.tradeCount, px: 102_000 });
+  await walletSends(await buildClosePerpTx({ trader: me, fraction: 0.5, price: perp }), wallet);
+  a = await read(me);
+  btc = a.perps.find((p) => p.market === "BTC")!;
+  check(Math.abs(btc.size - size / 2) < 1e-6, "closing half leaves half");
+
+  // The keeper (any wallet) settles at a mark under the stop: the position closes.
+  const keeper = await generateKeyPairSigner();
+  await airdrop(keeper.address, 1n);
+  perp = await perpFor({ action: "settle", trader: me, number: a.keeperCount, px: 94_000 });
+  const settle = await getKeeperSettlePerpInstructionAsync({ payer: keeper, demoAccount: address(a.address), quote: perpQuoteArgs(perp) }, { programAddress: address(PAPER_PROGRAM_ID) });
+  const { value: latest } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
+  const msg = pipe(createTransactionMessage({ version: 0 }), (m) => setTransactionMessageFeePayerSigner(keeper, m), (m) => setTransactionMessageLifetimeUsingBlockhash(latest, m), (m) => appendTransactionMessageInstructions([ed25519Instruction(perp), settle], m));
+  await send(getBase64EncodedWireTransaction(await signTransaction([keeper.keyPair], compileTransaction(msg))));
+  a = await read(me);
+  check(!a.perps.some((p) => p.market === "BTC") && a.keeperCount === 1n, "the keeper's settle under the stop closes the position");
 
   await walletSends(await buildResetTx(me), wallet);
-  a = (await readPaperAccount(me))!;
-  check(a.balanceLamports === 100n * SOL && a.lots.length === 0 && a.resetCount === 1, "starting over gives 100 paper SOL and no positions");
-  await usdFlow(wallet);
+  a = await read(me);
+  check(a.balance === STARTING_BALANCE && a.holdings.length === 0 && a.perps.length === 0 && a.resetCount === 1, "starting over gives $10,000 and nothing held or open");
   await claimFlow();
   console.log(`\n${passed} checks passed.`);
-}
-
-/** The pUSD account, beside the paper SOL one: opened, a buy and a sell of a Base token in dollars, a price signed for paper SOL refused, and a reset. */
-async function usdFlow(wallet: KeyPairSigner) {
-  const me = wallet.address;
-  const usd = (t: string) => readPaperAccount(t, PAPER_RPC, "usd");
-  const base = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"; // USDC on Base: any address will do, as for paper SOL
-  const key = tokenKey("base", base);
-  check((await usd(me)) === null, "a wallet has no pUSD account until it opens one");
-  await walletSends(await buildInitAccountTx(me, "usd"), wallet);
-  let u = (await usd(me))!;
-  check(u.balanceLamports === STARTING_BALANCE_USD && u.book === "usd" && u.lots.length === 0, "opening a pUSD account gives 10,000 pUSD");
-
-  // Buy $100 of a token at $2 (18 decimals): 50 tokens.
-  let price = await priceFor({ book: "usd", mint: key, side: "buy", trader: me, tradeNumber: u.tradeCount, priceSol: 2, decimals: 18 });
-  const tokens = tokensForSpend(100n * SOL, price.priceLamports, 18);
-  await walletSends(await buildTradeTx({ trader: me, side: "buy", tokenAmount: tokens, price }), wallet);
-  u = (await usd(me))!;
-  check(tokens === 50n * 10n ** 18n && u.balanceLamports === STARTING_BALANCE_USD - 100n * SOL, "a pUSD buy spends $100 for 50 tokens");
-  check(u.lots[0].mint === base && u.lots[0].chain === "base" && u.lots[0].decimals === 18, "the lot reads back as the token's chain and address");
-  const sol = (await readPaperAccount(me))!;
-  check(sol.lots.length === 0 && sol.tradeCount === 4n, "the paper SOL account did not move");
-
-  const wrongBook = await priceFor({ book: "sol", mint: key, side: "buy", trader: me, tradeNumber: u.tradeCount, priceSol: 2, decimals: 18 });
-  await mustFail("a price signed for paper SOL is refused in the pUSD account", async () => walletSends(await buildTradeTx({ trader: me, side: "buy", tokenAmount: 10n ** 18n, price: { ...wrongBook, book: "usd" } }), wallet), /6006|0x1776/);
-
-  price = await priceFor({ book: "usd", mint: key, side: "sell", trader: me, tradeNumber: u.tradeCount, priceSol: 3, decimals: 18 });
-  await walletSends(await buildTradeTx({ trader: me, side: "sell", tokenAmount: 25n * 10n ** 18n, price }), wallet);
-  u = (await usd(me))!;
-  check(u.balanceLamports === STARTING_BALANCE_USD - 100n * SOL + 75n * SOL && u.lots[0].costLamports === 50n * SOL, "a pUSD sell of half at $3 brings $75 and the rest keeps half the cost");
-
-  await walletSends(await buildResetTx(me, "usd"), wallet);
-  u = (await usd(me))!;
-  check(u.balanceLamports === STARTING_BALANCE_USD && u.lots.length === 0 && u.resetCount === 1, "starting the pUSD account over gives 10,000 pUSD and no positions");
 }
 
 /** The server's side of a claim of test SOL, with the same functions the route uses: the vault, the approval and the relayer that pays. */

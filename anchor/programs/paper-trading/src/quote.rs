@@ -8,7 +8,7 @@ use solana_sdk_ids::ed25519_program;
 
 use crate::{constants::*, error::PaperError};
 
-/// What a quote is for.
+/// Which way a spot trade goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Side {
@@ -16,57 +16,84 @@ pub enum Side {
     Sell = 1,
 }
 
-/// Which paper account a price is for. Each signs under its own tag, so a price in paper SOL can never be used in the pUSD account, or the other way round.
+/// What a perp price is signed for. Each is its own byte in the message, so a price for opening a long cannot close a position or settle one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Book {
-    Sol,
-    Usd,
+#[repr(u8)]
+pub enum PerpAction {
+    OpenLong = 1,
+    OpenShort = 2,
+    Close = 3,
+    Settle = 4,
 }
 
-impl Book {
-    fn domain(self) -> &'static [u8] {
-        match self {
-            Book::Sol => DOMAIN,
-            Book::Usd => USD_DOMAIN,
-        }
-    }
-}
-
-/// The price a trade is made at, as the instruction is given it. The server signs these fields (with the trader, the side and the trade number).
+/// The price a spot trade is made at, as the instruction is given it. The server signs these fields (with the trader, the side and the trade number).
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Quote {
-    /// The token's mint on mainnet, which is where its price comes from. Nothing on devnet is read at this address.
-    pub mint: Pubkey,
+    /// The token's key (see `Holding::token`). Nothing on devnet is read at this address.
+    pub token: Pubkey,
     /// The token's decimals, so a price per whole token applies to an amount in the smallest unit.
     pub decimals: u8,
-    /// Paper lamports (or pUSD with nine decimals) for one whole token.
-    pub price_lamports: u64,
+    /// Dollars for one whole token, with 12 decimals.
+    pub price: u64,
     /// When the price stops being usable, in seconds since 1970.
     pub expires_at: i64,
 }
 
-const DOMAIN: &[u8] = b"replay-paper-quote-v1";
-/// The pUSD account's tag: the same length as the paper SOL one, so the two messages are laid out the same.
-const USD_DOMAIN: &[u8] = b"replay-paper-usd-q-v1";
-/// Domain tag, program, trader, mint, side, decimals, price, trade number, expiry.
-pub const MESSAGE_LEN: usize = 21 + 32 + 32 + 32 + 1 + 1 + 8 + 8 + 8;
-
-/// The exact bytes the price signer signs. The program builds them itself from the trade it is asked to make, so nothing the caller says can change what was signed.
-pub fn message(program_id: &Pubkey, trader: &Pubkey, side: Side, quote: &Quote, trade_number: u64) -> Vec<u8> {
-    message_for(Book::Sol, program_id, trader, side, quote, trade_number)
+/// A perp market's prices from Hyperliquid at one moment, as the instruction is given them. The server signs these fields (with the trader, the action and a number).
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PerpQuote {
+    /// Hyperliquid's name for the market, in UTF-8, padded with zeros.
+    pub market: [u8; 32],
+    /// What a market order on this side fills at (the book's price), with 12 decimals. For a close or a settle, the closing side's.
+    pub fill_px: u64,
+    /// The mark price: liquidation, stops and take profits are measured against it.
+    pub mark_px: u64,
+    /// The oracle price: funding is counted on it.
+    pub oracle_px: u64,
+    /// The hourly funding rate, with 12 decimals: positive when longs pay.
+    pub funding_hourly: i64,
+    pub max_leverage: u8,
+    pub sz_decimals: u8,
+    pub expires_at: i64,
 }
 
-/// The bytes signed for a trade in one paper account: its tag, then the same fields.
-pub fn message_for(book: Book, program_id: &Pubkey, trader: &Pubkey, side: Side, quote: &Quote, trade_number: u64) -> Vec<u8> {
-    let mut m = Vec::with_capacity(MESSAGE_LEN);
-    m.extend_from_slice(book.domain());
+const SPOT_DOMAIN: &[u8] = b"stryke-demo-spot-v1";
+const PERP_DOMAIN: &[u8] = b"stryke-demo-perp-v1";
+/// Domain tag, program, trader, token, side, decimals, price, trade number, expiry.
+pub const SPOT_MESSAGE_LEN: usize = 19 + 32 + 32 + 32 + 1 + 1 + 8 + 8 + 8;
+/// Domain tag, program, trader, market, action, fill, mark, oracle, funding, highest leverage, size decimals, number, expiry.
+pub const PERP_MESSAGE_LEN: usize = 19 + 32 + 32 + 32 + 1 + 8 + 8 + 8 + 8 + 1 + 1 + 8 + 8;
+
+/// The exact bytes the price signer signs for a spot trade. The program builds them itself from the trade it is asked to make, so nothing the caller says can change what was signed.
+pub fn spot_message(program_id: &Pubkey, trader: &Pubkey, side: Side, quote: &Quote, trade_number: u64) -> Vec<u8> {
+    let mut m = Vec::with_capacity(SPOT_MESSAGE_LEN);
+    m.extend_from_slice(SPOT_DOMAIN);
     m.extend_from_slice(program_id.as_ref());
     m.extend_from_slice(trader.as_ref());
-    m.extend_from_slice(quote.mint.as_ref());
+    m.extend_from_slice(quote.token.as_ref());
     m.push(side as u8);
     m.push(quote.decimals);
-    m.extend_from_slice(&quote.price_lamports.to_le_bytes());
+    m.extend_from_slice(&quote.price.to_le_bytes());
     m.extend_from_slice(&trade_number.to_le_bytes());
+    m.extend_from_slice(&quote.expires_at.to_le_bytes());
+    m
+}
+
+/// The exact bytes the price signer signs for a perp action. `number` is the account's trade count for the person's own orders, and its keeper count for a settle.
+pub fn perp_message(program_id: &Pubkey, trader: &Pubkey, action: PerpAction, quote: &PerpQuote, number: u64) -> Vec<u8> {
+    let mut m = Vec::with_capacity(PERP_MESSAGE_LEN);
+    m.extend_from_slice(PERP_DOMAIN);
+    m.extend_from_slice(program_id.as_ref());
+    m.extend_from_slice(trader.as_ref());
+    m.extend_from_slice(&quote.market);
+    m.push(action as u8);
+    m.extend_from_slice(&quote.fill_px.to_le_bytes());
+    m.extend_from_slice(&quote.mark_px.to_le_bytes());
+    m.extend_from_slice(&quote.oracle_px.to_le_bytes());
+    m.extend_from_slice(&quote.funding_hourly.to_le_bytes());
+    m.push(quote.max_leverage);
+    m.push(quote.sz_decimals);
+    m.extend_from_slice(&number.to_le_bytes());
     m.extend_from_slice(&quote.expires_at.to_le_bytes());
     m
 }
@@ -74,17 +101,6 @@ pub fn message_for(book: Book, program_id: &Pubkey, trader: &Pubkey, side: Side,
 fn u16_at(data: &[u8], at: usize) -> Result<u16> {
     let bytes = data.get(at..at + 2).ok_or(PaperError::QuoteMalformed)?;
     Ok(u16::from_le_bytes([bytes[0], bytes[1]]))
-}
-
-/// What a trade is, for checking a price against: who is trading, on which side, which trade this is for them, and the time.
-pub struct Trade<'a> {
-    pub book: Book,
-    pub program_id: &'a Pubkey,
-    pub price_signer: &'a Pubkey,
-    pub trader: &'a Pubkey,
-    pub side: Side,
-    pub trade_number: u64,
-    pub now: i64,
 }
 
 /// Checks that the instruction right before this one is the ed25519 program's, holding one signature by `signer` over exactly `expected`, with the signature, key and
@@ -112,14 +128,24 @@ fn verify_signed(instructions: &AccountInfo, signer: &Pubkey, expected: &[u8]) -
     Ok(())
 }
 
-/// Checks the ed25519 instruction right before this one: it holds one signature, by `price_signer`, over exactly the message for this trade; and the quote has not
-/// expired and does not run too long.
-pub fn verify(instructions: &AccountInfo, trade: &Trade, quote: &Quote) -> Result<()> {
-    let Trade { book, program_id, price_signer, trader, side, trade_number, now } = *trade;
-    require!(quote.price_lamports > 0 && quote.decimals <= MAX_DECIMALS, PaperError::InvalidQuote);
-    require!(now <= quote.expires_at, PaperError::QuoteExpired);
-    require!(quote.expires_at <= now.saturating_add(MAX_QUOTE_TTL_SECS), PaperError::QuoteTooLong);
-    verify_signed(instructions, price_signer, &message_for(book, program_id, trader, side, quote, trade_number))
+fn fresh(expires_at: i64, now: i64) -> Result<()> {
+    require!(now <= expires_at, PaperError::QuoteExpired);
+    require!(expires_at <= now.saturating_add(MAX_QUOTE_TTL_SECS), PaperError::QuoteTooLong);
+    Ok(())
+}
+
+/// Checks the ed25519 instruction right before this one holds the price signer's signature over exactly this spot trade, and the price is fresh.
+pub fn verify_spot(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pubkey, trader: &Pubkey, side: Side, quote: &Quote, trade_number: u64, now: i64) -> Result<()> {
+    require!(quote.price > 0 && quote.decimals <= MAX_DECIMALS, PaperError::InvalidQuote);
+    fresh(quote.expires_at, now)?;
+    verify_signed(instructions, signer, &spot_message(program_id, trader, side, quote, trade_number))
+}
+
+/// Checks the ed25519 instruction right before this one holds the price signer's signature over exactly this perp action, and the prices are fresh and make sense.
+pub fn verify_perp(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pubkey, trader: &Pubkey, action: PerpAction, quote: &PerpQuote, number: u64, now: i64) -> Result<()> {
+    require!(quote.fill_px > 0 && quote.mark_px > 0 && quote.oracle_px > 0 && quote.max_leverage >= 1 && quote.sz_decimals <= 8, PaperError::InvalidQuote);
+    fresh(quote.expires_at, now)?;
+    verify_signed(instructions, signer, &perp_message(program_id, trader, action, quote, number))
 }
 
 const CLAIM_DOMAIN: &[u8] = b"replay-paper-claim-v1";
@@ -138,8 +164,7 @@ pub fn claim_message(program_id: &Pubkey, trader: &Pubkey, expires_at: i64) -> V
 
 /// Checks the signed approval right before this instruction names this wallet, comes from `signer`, and is fresh.
 pub fn verify_claim(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pubkey, trader: &Pubkey, expires_at: i64, now: i64) -> Result<()> {
-    require!(now <= expires_at, PaperError::QuoteExpired);
-    require!(expires_at <= now.saturating_add(MAX_QUOTE_TTL_SECS), PaperError::QuoteTooLong);
+    fresh(expires_at, now)?;
     verify_signed(instructions, signer, &claim_message(program_id, trader, expires_at))
 }
 
@@ -147,14 +172,27 @@ pub fn verify_claim(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pu
 mod tests {
     use super::*;
 
+    fn hex(m: &[u8]) -> String {
+        m.iter().map(|b| format!("{b:02x}")).collect()
+    }
+
     /// The app's server builds these bytes in TypeScript (src/lib/paper/message.ts, tested against the same hex), so the two must never drift apart.
     #[test]
-    fn the_signed_message_is_laid_out_as_the_server_builds_it() {
-        let quote = Quote { mint: Pubkey::new_from_array([2; 32]), decimals: 6, price_lamports: 123_456_789, expires_at: 1_700_000_000 };
-        let m = message(&crate::id(), &Pubkey::new_from_array([1; 32]), Side::Buy, &quote, 7);
-        assert_eq!(m.len(), MESSAGE_LEN);
-        let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(hex, EXPECTED_HEX);
+    fn the_spot_message_is_laid_out_as_the_server_builds_it() {
+        let quote = Quote { token: Pubkey::new_from_array([2; 32]), decimals: 6, price: 123_456_789_000, expires_at: 1_700_000_000 };
+        let m = spot_message(&crate::id(), &Pubkey::new_from_array([1; 32]), Side::Buy, &quote, 7);
+        assert_eq!(m.len(), SPOT_MESSAGE_LEN);
+        assert_eq!(hex(&m), SPOT_EXPECTED_HEX);
+    }
+
+    #[test]
+    fn the_perp_message_is_laid_out_as_the_server_builds_it() {
+        let mut market = [0u8; 32];
+        market[..3].copy_from_slice(b"BTC");
+        let quote = PerpQuote { market, fill_px: 100_000_000_000_000_000, mark_px: 99_990_000_000_000_000, oracle_px: 99_980_000_000_000_000, funding_hourly: -12_500_000, max_leverage: 40, sz_decimals: 5, expires_at: 1_700_000_000 };
+        let m = perp_message(&crate::id(), &Pubkey::new_from_array([1; 32]), PerpAction::OpenLong, &quote, 7);
+        assert_eq!(m.len(), PERP_MESSAGE_LEN);
+        assert_eq!(hex(&m), PERP_EXPECTED_HEX);
     }
 
     /// The server builds these bytes in TypeScript too (src/lib/paper/message.ts), tested against the same hex.
@@ -162,28 +200,10 @@ mod tests {
     fn the_claim_message_is_laid_out_as_the_server_builds_it() {
         let m = claim_message(&crate::id(), &Pubkey::new_from_array([1; 32]), 1_700_000_000);
         assert_eq!(m.len(), CLAIM_MESSAGE_LEN);
-        let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(hex, CLAIM_EXPECTED_HEX);
+        assert_eq!(hex(&m), CLAIM_EXPECTED_HEX);
     }
 
-    /// The pUSD tag is the only difference from a paper SOL price: the same length, and every field after it the same.
-    #[test]
-    fn a_pusd_price_differs_from_a_sol_one_only_in_its_tag() {
-        let quote = Quote { mint: Pubkey::new_from_array([2; 32]), decimals: 6, price_lamports: 123_456_789, expires_at: 1_700_000_000 };
-        let trader = Pubkey::new_from_array([1; 32]);
-        let sol = message_for(Book::Sol, &crate::id(), &trader, Side::Buy, &quote, 7);
-        let usd = message_for(Book::Usd, &crate::id(), &trader, Side::Buy, &quote, 7);
-        assert_eq!(usd.len(), MESSAGE_LEN);
-        assert_eq!(&usd[..21], b"replay-paper-usd-q-v1");
-        assert_ne!(sol[..21], usd[..21]);
-        assert_eq!(sol[21..], usd[21..]);
-        let hex: String = usd.iter().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(hex, USD_EXPECTED_HEX);
-    }
-
-    pub const USD_EXPECTED_HEX: &str = "7265706c61792d70617065722d7573642d712d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101010202020202020202020202020202020202020202020202020202020202020202000615cd5b0700000000070000000000000000f1536500000000";
-
+    pub const SPOT_EXPECTED_HEX: &str = "737472796b652d64656d6f2d73706f742d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010102020202020202020202020202020202020202020202020202020202020202020006081a99be1c000000070000000000000000f1536500000000";
+    pub const PERP_EXPECTED_HEX: &str = "737472796b652d64656d6f2d706572702d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010142544300000000000000000000000000000000000000000000000000000000000100008a5d784563010060170f603c630100c0a4c047336301e04341ffffffffff2805070000000000000000f1536500000000";
     pub const CLAIM_EXPECTED_HEX: &str = "7265706c61792d70617065722d636c61696d2d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010100f1536500000000";
-
-    pub const EXPECTED_HEX: &str = "7265706c61792d70617065722d71756f74652d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101010202020202020202020202020202020202020202020202020202020202020202000615cd5b0700000000070000000000000000f1536500000000";
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { PerpsWalletPicker } from "@/components/perps/PerpsWalletPicker";
 import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,12 +16,12 @@ import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 const fmtFunding = (f: number) => `${f >= 0 ? "+" : "-"}${Math.abs(f * 100).toFixed(4)}%`;
 
 /**
- * A perps market's paper trading page, the perps counterpart of a token's: its price and the day's move, its chart from Hyperliquid's candles, its volume, open interest,
+ * A perps market's demo trading page, the perps counterpart of a token's: its price and the day's move, its chart from Hyperliquid's candles, its volume, open interest,
  * funding and highest leverage, one button to open (or add to) a position, and your positions and finished trades on it.
  */
 export function PerpMarketPanel({ market }: { market: string }) {
   const router = useRouter();
-  const { account, markets, byName, failed, act, retry, wallet, wallets, chooseWallet } = usePaperPerps();
+  const { account, markets, byName, failed, act, retry, needsWallet } = usePaperPerps();
   const [ordering, setOrdering] = useState(false);
 
   const back = (
@@ -32,6 +31,19 @@ export function PerpMarketPanel({ market }: { market: string }) {
   );
 
   const m = byName.get(market) ?? null;
+  if (needsWallet) {
+    return (
+      <div className="flex flex-col gap-6">
+        {back}
+        <Section title="Connect a wallet to practice" icon={Search}>
+          <div className="flex flex-col items-start gap-3 p-4">
+            <p className="text-sm leading-relaxed text-muted-foreground">Your demo account belongs to the wallet you connect. Connect one on the Demo screen.</p>
+            <button type="button" onClick={() => router.push("/demo")} className="cut-btn cut-btn-solid inline-flex h-10 items-center px-5 text-sm font-bold">Connect a wallet</button>
+          </div>
+        </Section>
+      </div>
+    );
+  }
   if (!markets || !account) {
     if (!failed)
       return (
@@ -64,10 +76,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {back}
-        <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} />
-      </div>
+      {back}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
@@ -76,7 +85,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{m.symbol}</h1>
               <span className="inline-flex h-6 shrink-0 items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 text-xs font-bold text-primary">
-                <FlaskConical className="size-3.5" aria-hidden /> Paper trading
+                <FlaskConical className="size-3.5" aria-hidden /> Demo
               </span>
             </div>
             <span className="text-sm text-muted-foreground">Perps on Hyperliquid · <span className="whitespace-nowrap">up to {m.maxLeverage}x</span></span>
@@ -103,10 +112,10 @@ export function PerpMarketPanel({ market }: { market: string }) {
         <StatTile icon={Gauge} label="Leverage" value={`Up to ${m.maxLeverage}x`} />
       </dl>
 
-      <PerpTrades account={account} markets={markets} byName={byName} act={act} market={m.name} empty={{ text: `Go long or short on ${m.symbol} with paper money.` }} />
+      <PerpTrades account={account} markets={markets} byName={byName} act={act} market={m.name} empty={{ text: `Go long or short on ${m.symbol} with demo dollars.` }} />
 
       <p className="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
-        <Coins className="size-3.5 shrink-0" aria-hidden /> Paper money. Prices, fees and funding come from Hyperliquid.
+        <Coins className="size-3.5 shrink-0" aria-hidden /> Demo dollars. Prices, fees and funding come from Hyperliquid.
       </p>
 
       {ordering && markets && <PerpOrderDialog key={m.name} open onClose={() => setOrdering(false)} markets={markets} balance={account.balance} act={act} initial={m} positions={account.positions} />}

@@ -152,7 +152,7 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
       ) : (
         <div className="flex flex-col gap-5">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {opening ? `Opening your paper account takes about ${needed} test SOL.` : "This wallet is nearly out of test SOL for network fees."}{" "}
+            {opening ? `Opening your demo account takes about ${needed} test SOL.` : "This wallet is nearly out of test SOL for network fees."}{" "}
             {canClaim
               ? `Stryke gives you ${sol} for free, once per wallet: you sign a message to ask for it.`
               : state === null

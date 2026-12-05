@@ -31,12 +31,12 @@ export const PAPER_TRADING_ERROR__QUOTE_TOO_LONG = 0x1778; // 6008
 export const PAPER_TRADING_ERROR__INVALID_QUOTE = 0x1779; // 6009
 /** InvalidAmount: The amount is too small to trade */
 export const PAPER_TRADING_ERROR__INVALID_AMOUNT = 0x177a; // 6010
-/** InsufficientBalance: Not enough paper balance for this buy */
+/** InsufficientBalance: Not enough balance for this */
 export const PAPER_TRADING_ERROR__INSUFFICIENT_BALANCE = 0x177b; // 6011
 /** InsufficientTokens: Not enough of this token to sell */
 export const PAPER_TRADING_ERROR__INSUFFICIENT_TOKENS = 0x177c; // 6012
-/** TooManyLots: The account holds the most open positions it can: sell one first */
-export const PAPER_TRADING_ERROR__TOO_MANY_LOTS = 0x177d; // 6013
+/** TooManyHoldings: The account holds the most tokens it can: sell one first */
+export const PAPER_TRADING_ERROR__TOO_MANY_HOLDINGS = 0x177d; // 6013
 /** MathOverflow: The numbers are too large */
 export const PAPER_TRADING_ERROR__MATH_OVERFLOW = 0x177e; // 6014
 /** DecimalsMismatch: This token is already held with a different number of decimals */
@@ -47,12 +47,30 @@ export const PAPER_TRADING_ERROR__VAULT_TOO_LOW = 0x1780; // 6016
 export const PAPER_TRADING_ERROR__CLAIM_LIMIT_REACHED = 0x1781; // 6017
 /** InvalidRecipient: Test SOL cannot be sent to the vault itself */
 export const PAPER_TRADING_ERROR__INVALID_RECIPIENT = 0x1782; // 6018
+/** TooManyPositions: The account holds the most positions it can: close one first */
+export const PAPER_TRADING_ERROR__TOO_MANY_POSITIONS = 0x1783; // 6019
+/** InvalidLeverage: That leverage isn't allowed on this market */
+export const PAPER_TRADING_ERROR__INVALID_LEVERAGE = 0x1784; // 6020
+/** BelowMinimum: The position would be worth less than the minimum */
+export const PAPER_TRADING_ERROR__BELOW_MINIMUM = 0x1785; // 6021
+/** PositionNotFound: No position is open on that market */
+export const PAPER_TRADING_ERROR__POSITION_NOT_FOUND = 0x1786; // 6022
+/** OppositeSide: A position on the other side is open on that market: close it first */
+export const PAPER_TRADING_ERROR__OPPOSITE_SIDE = 0x1787; // 6023
+/** LeverageMismatch: The position is open at another leverage: add to it at that leverage */
+export const PAPER_TRADING_ERROR__LEVERAGE_MISMATCH = 0x1788; // 6024
+/** InvalidStop: The stop has to be on the losing side of the entry, and before liquidation */
+export const PAPER_TRADING_ERROR__INVALID_STOP = 0x1789; // 6025
+/** InvalidTrims: Each take profit has to be on the winning side of the entry, and together they cannot be more than the position */
+export const PAPER_TRADING_ERROR__INVALID_TRIMS = 0x178a; // 6026
+/** InvalidFraction: Choose how much to close, more than 0% and at most 100% */
+export const PAPER_TRADING_ERROR__INVALID_FRACTION = 0x178b; // 6027
 
-export type PaperTradingError = typeof PAPER_TRADING_ERROR__CLAIM_LIMIT_REACHED | typeof PAPER_TRADING_ERROR__DECIMALS_MISMATCH | typeof PAPER_TRADING_ERROR__INSUFFICIENT_BALANCE | typeof PAPER_TRADING_ERROR__INSUFFICIENT_TOKENS | typeof PAPER_TRADING_ERROR__INVALID_AMOUNT | typeof PAPER_TRADING_ERROR__INVALID_PRICE_SIGNER | typeof PAPER_TRADING_ERROR__INVALID_QUOTE | typeof PAPER_TRADING_ERROR__INVALID_RECIPIENT | typeof PAPER_TRADING_ERROR__MATH_OVERFLOW | typeof PAPER_TRADING_ERROR__NOT_ADMIN | typeof PAPER_TRADING_ERROR__NOT_UPGRADE_AUTHORITY | typeof PAPER_TRADING_ERROR__QUOTE_EXPIRED | typeof PAPER_TRADING_ERROR__QUOTE_MALFORMED | typeof PAPER_TRADING_ERROR__QUOTE_MISMATCH | typeof PAPER_TRADING_ERROR__QUOTE_MISSING | typeof PAPER_TRADING_ERROR__QUOTE_TOO_LONG | typeof PAPER_TRADING_ERROR__QUOTE_WRONG_SIGNER | typeof PAPER_TRADING_ERROR__TOO_MANY_LOTS | typeof PAPER_TRADING_ERROR__VAULT_TOO_LOW;
+export type PaperTradingError = typeof PAPER_TRADING_ERROR__BELOW_MINIMUM | typeof PAPER_TRADING_ERROR__CLAIM_LIMIT_REACHED | typeof PAPER_TRADING_ERROR__DECIMALS_MISMATCH | typeof PAPER_TRADING_ERROR__INSUFFICIENT_BALANCE | typeof PAPER_TRADING_ERROR__INSUFFICIENT_TOKENS | typeof PAPER_TRADING_ERROR__INVALID_AMOUNT | typeof PAPER_TRADING_ERROR__INVALID_FRACTION | typeof PAPER_TRADING_ERROR__INVALID_LEVERAGE | typeof PAPER_TRADING_ERROR__INVALID_PRICE_SIGNER | typeof PAPER_TRADING_ERROR__INVALID_QUOTE | typeof PAPER_TRADING_ERROR__INVALID_RECIPIENT | typeof PAPER_TRADING_ERROR__INVALID_STOP | typeof PAPER_TRADING_ERROR__INVALID_TRIMS | typeof PAPER_TRADING_ERROR__LEVERAGE_MISMATCH | typeof PAPER_TRADING_ERROR__MATH_OVERFLOW | typeof PAPER_TRADING_ERROR__NOT_ADMIN | typeof PAPER_TRADING_ERROR__NOT_UPGRADE_AUTHORITY | typeof PAPER_TRADING_ERROR__OPPOSITE_SIDE | typeof PAPER_TRADING_ERROR__POSITION_NOT_FOUND | typeof PAPER_TRADING_ERROR__QUOTE_EXPIRED | typeof PAPER_TRADING_ERROR__QUOTE_MALFORMED | typeof PAPER_TRADING_ERROR__QUOTE_MISMATCH | typeof PAPER_TRADING_ERROR__QUOTE_MISSING | typeof PAPER_TRADING_ERROR__QUOTE_TOO_LONG | typeof PAPER_TRADING_ERROR__QUOTE_WRONG_SIGNER | typeof PAPER_TRADING_ERROR__TOO_MANY_HOLDINGS | typeof PAPER_TRADING_ERROR__TOO_MANY_POSITIONS | typeof PAPER_TRADING_ERROR__VAULT_TOO_LOW;
 
 let paperTradingErrorMessages: Record<PaperTradingError, string> | undefined;
 if (process.env.NODE_ENV !== 'production') {
-  paperTradingErrorMessages = { [PAPER_TRADING_ERROR__CLAIM_LIMIT_REACHED]: `All of today's test SOL has been given out. Try again tomorrow`, [PAPER_TRADING_ERROR__DECIMALS_MISMATCH]: `This token is already held with a different number of decimals`, [PAPER_TRADING_ERROR__INSUFFICIENT_BALANCE]: `Not enough paper balance for this buy`, [PAPER_TRADING_ERROR__INSUFFICIENT_TOKENS]: `Not enough of this token to sell`, [PAPER_TRADING_ERROR__INVALID_AMOUNT]: `The amount is too small to trade`, [PAPER_TRADING_ERROR__INVALID_PRICE_SIGNER]: `The price signer cannot be the empty address`, [PAPER_TRADING_ERROR__INVALID_QUOTE]: `The price must be more than zero, and the token's decimals no more than 18`, [PAPER_TRADING_ERROR__INVALID_RECIPIENT]: `Test SOL cannot be sent to the vault itself`, [PAPER_TRADING_ERROR__MATH_OVERFLOW]: `The numbers are too large`, [PAPER_TRADING_ERROR__NOT_ADMIN]: `Only the config's admin can do this`, [PAPER_TRADING_ERROR__NOT_UPGRADE_AUTHORITY]: `Only the program's upgrade authority can set up the config`, [PAPER_TRADING_ERROR__QUOTE_EXPIRED]: `The signed price has expired`, [PAPER_TRADING_ERROR__QUOTE_MALFORMED]: `The signed price is not in the expected form`, [PAPER_TRADING_ERROR__QUOTE_MISMATCH]: `The signed price is not for this trade`, [PAPER_TRADING_ERROR__QUOTE_MISSING]: `The transaction has no signed price right before this instruction`, [PAPER_TRADING_ERROR__QUOTE_TOO_LONG]: `The signed price expires too far ahead`, [PAPER_TRADING_ERROR__QUOTE_WRONG_SIGNER]: `The price was not signed by the price signer`, [PAPER_TRADING_ERROR__TOO_MANY_LOTS]: `The account holds the most open positions it can: sell one first`, [PAPER_TRADING_ERROR__VAULT_TOO_LOW]: `The vault does not hold enough test SOL for that` };
+  paperTradingErrorMessages = { [PAPER_TRADING_ERROR__BELOW_MINIMUM]: `The position would be worth less than the minimum`, [PAPER_TRADING_ERROR__CLAIM_LIMIT_REACHED]: `All of today's test SOL has been given out. Try again tomorrow`, [PAPER_TRADING_ERROR__DECIMALS_MISMATCH]: `This token is already held with a different number of decimals`, [PAPER_TRADING_ERROR__INSUFFICIENT_BALANCE]: `Not enough balance for this`, [PAPER_TRADING_ERROR__INSUFFICIENT_TOKENS]: `Not enough of this token to sell`, [PAPER_TRADING_ERROR__INVALID_AMOUNT]: `The amount is too small to trade`, [PAPER_TRADING_ERROR__INVALID_FRACTION]: `Choose how much to close, more than 0% and at most 100%`, [PAPER_TRADING_ERROR__INVALID_LEVERAGE]: `That leverage isn't allowed on this market`, [PAPER_TRADING_ERROR__INVALID_PRICE_SIGNER]: `The price signer cannot be the empty address`, [PAPER_TRADING_ERROR__INVALID_QUOTE]: `The price must be more than zero, and the token's decimals no more than 18`, [PAPER_TRADING_ERROR__INVALID_RECIPIENT]: `Test SOL cannot be sent to the vault itself`, [PAPER_TRADING_ERROR__INVALID_STOP]: `The stop has to be on the losing side of the entry, and before liquidation`, [PAPER_TRADING_ERROR__INVALID_TRIMS]: `Each take profit has to be on the winning side of the entry, and together they cannot be more than the position`, [PAPER_TRADING_ERROR__LEVERAGE_MISMATCH]: `The position is open at another leverage: add to it at that leverage`, [PAPER_TRADING_ERROR__MATH_OVERFLOW]: `The numbers are too large`, [PAPER_TRADING_ERROR__NOT_ADMIN]: `Only the config's admin can do this`, [PAPER_TRADING_ERROR__NOT_UPGRADE_AUTHORITY]: `Only the program's upgrade authority can set up the config`, [PAPER_TRADING_ERROR__OPPOSITE_SIDE]: `A position on the other side is open on that market: close it first`, [PAPER_TRADING_ERROR__POSITION_NOT_FOUND]: `No position is open on that market`, [PAPER_TRADING_ERROR__QUOTE_EXPIRED]: `The signed price has expired`, [PAPER_TRADING_ERROR__QUOTE_MALFORMED]: `The signed price is not in the expected form`, [PAPER_TRADING_ERROR__QUOTE_MISMATCH]: `The signed price is not for this trade`, [PAPER_TRADING_ERROR__QUOTE_MISSING]: `The transaction has no signed price right before this instruction`, [PAPER_TRADING_ERROR__QUOTE_TOO_LONG]: `The signed price expires too far ahead`, [PAPER_TRADING_ERROR__QUOTE_WRONG_SIGNER]: `The price was not signed by the price signer`, [PAPER_TRADING_ERROR__TOO_MANY_HOLDINGS]: `The account holds the most tokens it can: sell one first`, [PAPER_TRADING_ERROR__TOO_MANY_POSITIONS]: `The account holds the most positions it can: close one first`, [PAPER_TRADING_ERROR__VAULT_TOO_LOW]: `The vault does not hold enough test SOL for that` };
 }
 
 export function getPaperTradingErrorMessage(code: PaperTradingError): string {

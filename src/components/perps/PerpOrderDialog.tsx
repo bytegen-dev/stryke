@@ -10,7 +10,7 @@ import { MarketPicker } from "@/components/perps/MarketPicker";
 import { useMoney } from "@/components/SettingsProvider";
 import { fillPrice, type PerpMarket } from "@/lib/perps/markets.ts";
 import { liquidationPx, maintenanceRateFor, MIN_NOTIONAL, TAKER_FEE, type PositionView, type Side } from "@/lib/perps/paper.ts";
-import type { PerpAction } from "@/lib/server/paperPerps.ts";
+import type { PerpAction } from "@/lib/perps/signed.ts";
 import { fmtPrice } from "@/lib/tokens/format.ts";
 import { cn } from "@/lib/utils";
 

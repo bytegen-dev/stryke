@@ -3,8 +3,8 @@ import { isMint } from "../tokens/search.ts";
 import { isPerpProposal, readPerpProposal, type PerpProposal } from "./perpTrade.ts";
 
 /**
- * A paper trade the CoTrader suggests. It is only a suggestion: nothing is placed until the person reviews it in the chat and approves it in their own wallet, in the
- * same dialog as any paper trade, at the price of that moment. A CoTrader has no way to sign, send or place anything.
+ * A demo trade the CoTrader suggests. It is only a suggestion: nothing is placed until the person reviews it in the chat and approves it in their own wallet, in the
+ * same dialog as any demo trade, at the price of that moment. A CoTrader has no way to sign, send or place anything.
  */
 export interface PaperProposal {
   side: "buy" | "sell";
@@ -13,13 +13,13 @@ export interface PaperProposal {
   /** For showing. */
   symbol: string;
   name: string;
-  /** A buy: paper SOL to spend, as text. A sell: whole tokens to sell as text, or "all". */
+  /** A buy: dollars to spend, as text. A sell: whole tokens to sell as text, or "all". */
   amount: string;
 }
 
-/** The most proposals one reply may carry, and the most a buy may spend (the paper account starts with 100 SOL). */
+/** The most proposals one reply may carry, and the most a buy may spend, in dollars (the demo account starts with $10,000). */
 export const MAX_PROPOSALS = 3;
-export const MAX_PROPOSED_BUY_SOL = 100;
+export const MAX_PROPOSED_BUY_USD = 10_000;
 
 export type Cleaned = { ok: true; proposal: PaperProposal } | { ok: false; error: string };
 
@@ -35,17 +35,18 @@ export function cleanProposal(input: unknown, known?: { name: string; symbol: st
   if (side === "sell" && typeof a.amount === "string" && a.amount.trim().toLowerCase() === "all") amount = "all";
   else {
     const n = typeof a.amount === "number" ? a.amount : typeof a.amount === "string" ? Number(a.amount.trim()) : NaN;
-    if (!Number.isFinite(n) || n <= 0) return { ok: false, error: side === "buy" ? "amount is the paper SOL to spend: a number above zero." : 'amount is how many tokens to sell: a number above zero, or "all".' };
-    if (side === "buy" && n > MAX_PROPOSED_BUY_SOL) return { ok: false, error: `A paper buy is at most ${MAX_PROPOSED_BUY_SOL} SOL.` };
-    // Written out in full (no exponent), to at most nine decimals, which is what a SOL amount can hold.
-    amount = Number(n.toFixed(9)).toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 9 });
+    if (!Number.isFinite(n) || n <= 0) return { ok: false, error: side === "buy" ? "amount is the dollars to spend: a number above zero." : 'amount is how many tokens to sell: a number above zero, or "all".' };
+    if (side === "buy" && n > MAX_PROPOSED_BUY_USD) return { ok: false, error: `A demo buy is at most $${MAX_PROPOSED_BUY_USD.toLocaleString("en-US")}.` };
+    // Written out in full (no exponent): a buy to the cent, a sell to at most nine decimals.
+    const places = side === "buy" ? 2 : 9;
+    amount = Number(n.toFixed(places)).toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: places });
     if (Number(amount) <= 0) return { ok: false, error: "That amount is too small." };
   }
   const symbol = known?.symbol || shortMint(mint);
   return { ok: true, proposal: { side, mint, symbol, name: known?.name || symbol, amount } };
 }
 
-/** Any trade a CoTrader can suggest: a paper spot trade, or a paper perps one (marked `kind: "perp"`). */
+/** Any trade a CoTrader can suggest: a demo spot trade, or a demo perps one (marked `kind: "perp"`). */
 export type Proposal = PaperProposal | PerpProposal;
 
 /** What a saved proposal must look like to be shown again: anything else in a stored message is left out. */
@@ -67,46 +68,36 @@ export function readProposals(value: unknown): Proposal[] {
   return out;
 }
 
-/** The line that says what a proposal is, for the card: "Buy 5 SOL of Bonk", "Sell all Bonk", "Sell 1,000 Bonk". */
+/** The line that says what a proposal is, for the card: "Buy $500 of Bonk", "Sell all Bonk", "Sell 1,000 Bonk". */
 export function describeProposal(p: PaperProposal): string {
   const token = p.name || p.symbol;
-  if (p.side === "buy") return `Buy ${p.amount} SOL of ${token}`;
+  if (p.side === "buy") return `Buy $${Number(p.amount).toLocaleString("en-US", { maximumFractionDigits: 2 })} of ${token}`;
   return p.amount === "all" ? `Sell all ${token}` : `Sell ${Number(p.amount).toLocaleString("en-US", { maximumFractionDigits: 9 })} ${token}`;
 }
 
-/** What a finished paper trade was, for telling the person in the chat. */
+/** What a finished demo trade was, for telling the person in the chat. */
 export interface PaperTradeDone {
   side: "buy" | "sell";
   symbol: string;
-  /** Whole tokens bought or sold, and the paper SOL spent or received. */
+  /** Whole tokens bought or sold, and the dollars spent or received. */
   tokens: number;
-  sol: number;
+  usd: number;
   /** A sell whose P&L card comes with the message. */
   withCard?: boolean;
 }
 
+const usdText = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const num = (n: number) => (n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n >= 1 ? Number(n.toFixed(4)).toString() : Number(n.toPrecision(3)).toString());
 
-/** The line the CoTrader says once a paper trade it suggested has been made: "Done: bought 1,234 ANSEM for 2 SOL." */
+/** The line the CoTrader says once a demo trade it suggested has been made: "Buy successful: bought 1,234 ANSEM for $200.00, in your demo account." */
 export function tradeDoneMessage(d: PaperTradeDone): string {
-  const what = d.side === "buy" ? `bought ${num(d.tokens)} ${d.symbol} for ${num(d.sol)} SOL` : `sold ${num(d.tokens)} ${d.symbol} for ${num(d.sol)} SOL`;
-  return `${d.side === "buy" ? "Buy" : "Sell"} successful: ${what}, in your paper account. ${d.side === "sell" && d.withCard ? "Your P&L card is below, to share if you like." : "Anything else?"}`;
+  const what = d.side === "buy" ? `bought ${num(d.tokens)} ${d.symbol} for ${usdText(d.usd)}` : `sold ${num(d.tokens)} ${d.symbol} for ${usdText(d.usd)}`;
+  return `${d.side === "buy" ? "Buy" : "Sell"} successful: ${what}, in your demo account. ${d.side === "sell" && d.withCard ? "Your P&L card is below, to share if you like." : "Anything else?"}`;
 }
 
-/**
- * What the tokens a sell took had cost, in paper SOL, and when the oldest of them was bought: a sell uses the oldest lots first (first in, first out), as the paper program
- * does. Null when the lots do not hold that many.
- */
-export function soldCost(lots: { mint: string; tokenAmount: bigint; costLamports: bigint; openedAt: number }[], mint: string, tokensRaw: bigint): { costSol: number; openedAt: number } | null {
-  const mine = lots.filter((l) => l.mint === mint && l.tokenAmount > 0n).sort((a, b) => a.openedAt - b.openedAt);
-  let left = tokensRaw;
-  let cost = 0n;
-  for (const lot of mine) {
-    if (left <= 0n) break;
-    const take = left < lot.tokenAmount ? left : lot.tokenAmount;
-    cost += (lot.costLamports * take) / lot.tokenAmount;
-    left -= take;
-  }
-  if (left > 0n || mine.length === 0 || tokensRaw <= 0n) return null;
-  return { costSol: Number(cost) / 1e9, openedAt: mine[0].openedAt };
+/** What the tokens a sell took had cost, in dollars, at the holding's average cost (as the program keeps it), and when it was first bought. Null when it holds fewer. */
+export function soldCost(holdings: { mint: string; amount: bigint; cost: bigint; openedAt: number }[], mint: string, tokensRaw: bigint): { costUsd: number; openedAt: number } | null {
+  const h = holdings.find((x) => x.mint === mint && x.amount > 0n);
+  if (!h || tokensRaw <= 0n || tokensRaw > h.amount) return null;
+  return { costUsd: Number((h.cost * tokensRaw) / h.amount) / 1e6, openedAt: h.openedAt };
 }
