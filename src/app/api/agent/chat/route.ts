@@ -10,11 +10,12 @@ import { open, secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { paperSnapshots } from "@/lib/server/paperSnapshot.ts";
-import { runPaperPerps } from "@/lib/server/paperPerps.ts";
+import { demoPerpsView } from "@/lib/server/demoPerps.ts";
 import { readLive } from "@/lib/server/livePerps.ts";
 import { liveView } from "@/lib/perps/live.ts";
 import { tradingKeyId } from "@/lib/perps/agents.ts";
-import { isEvmAddress, ledgerKey } from "@/lib/perps/signed.ts";
+import { isEvmAddress } from "@/lib/perps/signed.ts";
+import { isAddressFor } from "@/lib/chain/chains.ts";
 import { byName, getMarkets } from "@/lib/perps/markets.ts";
 import { getStores } from "@/lib/server/stores.ts";
 
@@ -29,7 +30,7 @@ const NO_STORE = { "cache-control": "no-store" };
 export async function POST(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
-  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown; demoWallet?: unknown } | null;
   const history = cleanHistory(body?.messages);
   if (!history) return NextResponse.json({ error: "Write a message first." }, { status: 400, headers: NO_STORE });
 
@@ -64,11 +65,16 @@ export async function POST(request: Request) {
 
   try {
     const perpMarkets = once(async () => byName(await getMarkets()));
+    // The Solana wallet whose demo account this device trades: only an address, so only a public account is read with it.
+    const demoWallet = typeof body?.demoWallet === "string" && isAddressFor("solana", body.demoWallet) ? body.demoWallet : null;
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
-    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, project: tokenProject, paper: () => paperSnapshots([account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
-      // Paper perps, settled to now (as the Paper trading screen reads it), and Hyperliquid's markets: both read once per reply, however many tools ask.
-      // The paper perps of the EVM wallet the person trades them with on this device (each wallet has its own), or the account's single one without an EVM wallet.
-      perps: once(async () => ({ account: (await runPaperPerps(ledgerKey(account.id, isEvmAddress(body?.perpsWallet) ? body.perpsWallet : null))).view, markets: await perpMarkets() })),
+    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, project: tokenProject, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
+      // The perps of the demo account of the Solana wallet the person trades demo with on this device (or the account's own wallet), and Hyperliquid's markets: both read
+      // once per reply, however many tools ask.
+      perps: once(async () => {
+        const markets = await perpMarkets();
+        return { account: await demoPerpsView(demoWallet ?? account.wallet, markets), markets };
+      }),
       perpMarkets,
       // Live perps on Hyperliquid for that same wallet (real money), and whether trading is turned on for it here. None without an EVM wallet.
       ...(isEvmAddress(body?.perpsWallet)

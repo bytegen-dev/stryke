@@ -7,6 +7,7 @@
  */
 
 import { combineCodec, fixDecoderSize, fixEncoderSize, getAddressDecoder, getAddressEncoder, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, transformEncoder, type AccountMeta, type AccountSignerMeta, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type Instruction, type InstructionWithAccounts, type InstructionWithData, type ReadonlyAccount, type ReadonlyUint8Array, type TransactionSigner, type WritableAccount, type WritableSignerAccount } from '@solana/kit';
+import { findConfigPda } from '../pdas';
 import { PAPER_TRADING_PROGRAM_ADDRESS } from '../programs';
 import { getAccountMetaFactory, type ResolvedAccount } from '../shared';
 
@@ -14,7 +15,7 @@ export const ADMIN_INIT_CONFIG_DISCRIMINATOR = new Uint8Array([231, 149, 184, 6,
 
 export function getAdminInitConfigDiscriminatorBytes() { return fixEncoderSize(getBytesEncoder(), 8).encode(ADMIN_INIT_CONFIG_DISCRIMINATOR); }
 
-export type AdminInitConfigInstruction<TProgram extends string = typeof PAPER_TRADING_PROGRAM_ADDRESS, TAccountAuthority extends string | AccountMeta<string> = string, TAccountConfig extends string | AccountMeta<string> = string, TAccountProgram extends string | AccountMeta<string> = string, TAccountProgramData extends string | AccountMeta<string> = string, TAccountSystemProgram extends string | AccountMeta<string> = "11111111111111111111111111111111", TRemainingAccounts extends readonly AccountMeta<string>[] = []> =
+export type AdminInitConfigInstruction<TProgram extends string = typeof PAPER_TRADING_PROGRAM_ADDRESS, TAccountAuthority extends string | AccountMeta<string> = string, TAccountConfig extends string | AccountMeta<string> = string, TAccountProgram extends string | AccountMeta<string> = "CK5tcBAbDEuygUUD1VeCnaW9duBAp9PhLhhVey6PmPVz", TAccountProgramData extends string | AccountMeta<string> = string, TAccountSystemProgram extends string | AccountMeta<string> = "11111111111111111111111111111111", TRemainingAccounts extends readonly AccountMeta<string>[] = []> =
 Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array> & InstructionWithAccounts<[TAccountAuthority extends string ? WritableSignerAccount<TAccountAuthority> & AccountSignerMeta<TAccountAuthority> : TAccountAuthority, TAccountConfig extends string ? WritableAccount<TAccountConfig> : TAccountConfig, TAccountProgram extends string ? ReadonlyAccount<TAccountProgram> : TAccountProgram, TAccountProgramData extends string ? ReadonlyAccount<TAccountProgramData> : TAccountProgramData, TAccountSystemProgram extends string ? ReadonlyAccount<TAccountSystemProgram> : TAccountSystemProgram, ...TRemainingAccounts]>;
 
 export type AdminInitConfigInstructionData = { discriminator: ReadonlyUint8Array; priceSigner: Address;  };
@@ -33,10 +34,47 @@ export function getAdminInitConfigInstructionDataCodec(): FixedSizeCodec<AdminIn
     return combineCodec(getAdminInitConfigInstructionDataEncoder(), getAdminInitConfigInstructionDataDecoder());
 }
 
+export type AdminInitConfigAsyncInput<TAccountAuthority extends string = string, TAccountConfig extends string = string, TAccountProgram extends string = string, TAccountProgramData extends string = string, TAccountSystemProgram extends string = string> =  {
+  authority: TransactionSigner<TAccountAuthority>;
+config?: Address<TAccountConfig>;
+program?: Address<TAccountProgram>;
+programData: Address<TAccountProgramData>;
+systemProgram?: Address<TAccountSystemProgram>;
+priceSigner: AdminInitConfigInstructionDataArgs["priceSigner"];
+}
+
+export async function getAdminInitConfigInstructionAsync<TAccountAuthority extends string, TAccountConfig extends string, TAccountProgram extends string, TAccountProgramData extends string, TAccountSystemProgram extends string, TProgramAddress extends Address = typeof PAPER_TRADING_PROGRAM_ADDRESS>(input: AdminInitConfigAsyncInput<TAccountAuthority, TAccountConfig, TAccountProgram, TAccountProgramData, TAccountSystemProgram>, config?: { programAddress?: TProgramAddress } ): Promise<AdminInitConfigInstruction<TProgramAddress, TAccountAuthority, TAccountConfig, TAccountProgram, TAccountProgramData, TAccountSystemProgram>> {
+  // Program address.
+const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
+
+ // Original accounts.
+const originalAccounts = { authority: { value: input.authority ?? null, isWritable: true }, config: { value: input.config ?? null, isWritable: true }, program: { value: input.program ?? null, isWritable: false }, programData: { value: input.programData ?? null, isWritable: false }, systemProgram: { value: input.systemProgram ?? null, isWritable: false } }
+const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
+
+
+// Original args.
+const args = { ...input,  };
+
+
+// Resolve default values.
+if (!accounts.config.value) {
+accounts.config.value = await findConfigPda();
+}
+if (!accounts.program.value) {
+accounts.program.value = 'CK5tcBAbDEuygUUD1VeCnaW9duBAp9PhLhhVey6PmPVz' as Address<'CK5tcBAbDEuygUUD1VeCnaW9duBAp9PhLhhVey6PmPVz'>;
+}
+if (!accounts.systemProgram.value) {
+accounts.systemProgram.value = '11111111111111111111111111111111' as Address<'11111111111111111111111111111111'>;
+}
+
+const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
+return Object.freeze({ accounts: [getAccountMeta(accounts.authority), getAccountMeta(accounts.config), getAccountMeta(accounts.program), getAccountMeta(accounts.programData), getAccountMeta(accounts.systemProgram)], data: getAdminInitConfigInstructionDataEncoder().encode(args as AdminInitConfigInstructionDataArgs), programAddress } as AdminInitConfigInstruction<TProgramAddress, TAccountAuthority, TAccountConfig, TAccountProgram, TAccountProgramData, TAccountSystemProgram>);
+}
+
 export type AdminInitConfigInput<TAccountAuthority extends string = string, TAccountConfig extends string = string, TAccountProgram extends string = string, TAccountProgramData extends string = string, TAccountSystemProgram extends string = string> =  {
   authority: TransactionSigner<TAccountAuthority>;
 config: Address<TAccountConfig>;
-program: Address<TAccountProgram>;
+program?: Address<TAccountProgram>;
 programData: Address<TAccountProgramData>;
 systemProgram?: Address<TAccountSystemProgram>;
 priceSigner: AdminInitConfigInstructionDataArgs["priceSigner"];
@@ -56,6 +94,9 @@ const args = { ...input,  };
 
 
 // Resolve default values.
+if (!accounts.program.value) {
+accounts.program.value = 'CK5tcBAbDEuygUUD1VeCnaW9duBAp9PhLhhVey6PmPVz' as Address<'CK5tcBAbDEuygUUD1VeCnaW9duBAp9PhLhhVey6PmPVz'>;
+}
 if (!accounts.systemProgram.value) {
 accounts.systemProgram.value = '11111111111111111111111111111111' as Address<'11111111111111111111111111111111'>;
 }

@@ -11,7 +11,7 @@ const KEY = "stryke:perps-guided";
 const STEPS: IntroStep[] = [
   {
     title: "Perps",
-    text: "Go long or short with leverage on Hyperliquid, with real money from your own wallet. To practice first, use Perps under Paper trading.",
+    text: "Go long or short with leverage on Hyperliquid, with real money from your own wallet. To practice first, use Perps on the Demo screen.",
     icon: HyperliquidIcon,
   },
   {

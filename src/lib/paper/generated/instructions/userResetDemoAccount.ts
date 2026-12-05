@@ -7,8 +7,9 @@
  */
 
 import { combineCodec, fixDecoderSize, fixEncoderSize, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, transformEncoder, type AccountMeta, type AccountSignerMeta, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type Instruction, type InstructionWithAccounts, type InstructionWithData, type ReadonlySignerAccount, type ReadonlyUint8Array, type TransactionSigner, type WritableAccount } from '@solana/kit';
+import { findDemoAccountPda } from '../pdas';
 import { PAPER_TRADING_PROGRAM_ADDRESS } from '../programs';
-import { getAccountMetaFactory, type ResolvedAccount } from '../shared';
+import { expectAddress, getAccountMetaFactory, type ResolvedAccount } from '../shared';
 
 export const USER_RESET_DEMO_ACCOUNT_DISCRIMINATOR = new Uint8Array([110, 87, 172, 243, 91, 26, 30, 166]);
 
@@ -31,6 +32,29 @@ export function getUserResetDemoAccountInstructionDataDecoder(): FixedSizeDecode
 
 export function getUserResetDemoAccountInstructionDataCodec(): FixedSizeCodec<UserResetDemoAccountInstructionDataArgs, UserResetDemoAccountInstructionData> {
     return combineCodec(getUserResetDemoAccountInstructionDataEncoder(), getUserResetDemoAccountInstructionDataDecoder());
+}
+
+export type UserResetDemoAccountAsyncInput<TAccountTrader extends string = string, TAccountDemoAccount extends string = string> =  {
+  trader: TransactionSigner<TAccountTrader>;
+demoAccount?: Address<TAccountDemoAccount>;
+}
+
+export async function getUserResetDemoAccountInstructionAsync<TAccountTrader extends string, TAccountDemoAccount extends string, TProgramAddress extends Address = typeof PAPER_TRADING_PROGRAM_ADDRESS>(input: UserResetDemoAccountAsyncInput<TAccountTrader, TAccountDemoAccount>, config?: { programAddress?: TProgramAddress } ): Promise<UserResetDemoAccountInstruction<TProgramAddress, TAccountTrader, TAccountDemoAccount>> {
+  // Program address.
+const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
+
+ // Original accounts.
+const originalAccounts = { trader: { value: input.trader ?? null, isWritable: false }, demoAccount: { value: input.demoAccount ?? null, isWritable: true } }
+const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
+
+
+// Resolve default values.
+if (!accounts.demoAccount.value) {
+accounts.demoAccount.value = await findDemoAccountPda({ trader: expectAddress(accounts.trader.value) });
+}
+
+const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
+return Object.freeze({ accounts: [getAccountMeta(accounts.trader), getAccountMeta(accounts.demoAccount)], data: getUserResetDemoAccountInstructionDataEncoder().encode({}), programAddress } as UserResetDemoAccountInstruction<TProgramAddress, TAccountTrader, TAccountDemoAccount>);
 }
 
 export type UserResetDemoAccountInput<TAccountTrader extends string = string, TAccountDemoAccount extends string = string> =  {

@@ -7,8 +7,9 @@
  */
 
 import { combineCodec, fixDecoderSize, fixEncoderSize, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, transformEncoder, type AccountMeta, type AccountSignerMeta, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type Instruction, type InstructionWithAccounts, type InstructionWithData, type ReadonlyAccount, type ReadonlyUint8Array, type TransactionSigner, type WritableAccount, type WritableSignerAccount } from '@solana/kit';
+import { findDemoAccountPda } from '../pdas';
 import { PAPER_TRADING_PROGRAM_ADDRESS } from '../programs';
-import { getAccountMetaFactory, type ResolvedAccount } from '../shared';
+import { expectAddress, getAccountMetaFactory, type ResolvedAccount } from '../shared';
 
 export const USER_INIT_DEMO_ACCOUNT_DISCRIMINATOR = new Uint8Array([78, 116, 200, 173, 12, 109, 18, 160]);
 
@@ -31,6 +32,33 @@ export function getUserInitDemoAccountInstructionDataDecoder(): FixedSizeDecoder
 
 export function getUserInitDemoAccountInstructionDataCodec(): FixedSizeCodec<UserInitDemoAccountInstructionDataArgs, UserInitDemoAccountInstructionData> {
     return combineCodec(getUserInitDemoAccountInstructionDataEncoder(), getUserInitDemoAccountInstructionDataDecoder());
+}
+
+export type UserInitDemoAccountAsyncInput<TAccountTrader extends string = string, TAccountDemoAccount extends string = string, TAccountSystemProgram extends string = string> =  {
+  trader: TransactionSigner<TAccountTrader>;
+demoAccount?: Address<TAccountDemoAccount>;
+systemProgram?: Address<TAccountSystemProgram>;
+}
+
+export async function getUserInitDemoAccountInstructionAsync<TAccountTrader extends string, TAccountDemoAccount extends string, TAccountSystemProgram extends string, TProgramAddress extends Address = typeof PAPER_TRADING_PROGRAM_ADDRESS>(input: UserInitDemoAccountAsyncInput<TAccountTrader, TAccountDemoAccount, TAccountSystemProgram>, config?: { programAddress?: TProgramAddress } ): Promise<UserInitDemoAccountInstruction<TProgramAddress, TAccountTrader, TAccountDemoAccount, TAccountSystemProgram>> {
+  // Program address.
+const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
+
+ // Original accounts.
+const originalAccounts = { trader: { value: input.trader ?? null, isWritable: true }, demoAccount: { value: input.demoAccount ?? null, isWritable: true }, systemProgram: { value: input.systemProgram ?? null, isWritable: false } }
+const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
+
+
+// Resolve default values.
+if (!accounts.demoAccount.value) {
+accounts.demoAccount.value = await findDemoAccountPda({ trader: expectAddress(accounts.trader.value) });
+}
+if (!accounts.systemProgram.value) {
+accounts.systemProgram.value = '11111111111111111111111111111111' as Address<'11111111111111111111111111111111'>;
+}
+
+const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
+return Object.freeze({ accounts: [getAccountMeta(accounts.trader), getAccountMeta(accounts.demoAccount), getAccountMeta(accounts.systemProgram)], data: getUserInitDemoAccountInstructionDataEncoder().encode({}), programAddress } as UserInitDemoAccountInstruction<TProgramAddress, TAccountTrader, TAccountDemoAccount, TAccountSystemProgram>);
 }
 
 export type UserInitDemoAccountInput<TAccountTrader extends string = string, TAccountDemoAccount extends string = string, TAccountSystemProgram extends string = string> =  {

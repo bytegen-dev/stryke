@@ -117,19 +117,19 @@ export function AlertsVisual() {
   );
 }
 
-/** Paper trading, step 1: one paper account, money for each kind of trading. */
+/** Demo trading, step 1: one demo account, $10,000 for both kinds of trading. */
 export function PaperMoneyVisual() {
   const p = usePhase([200, 650]);
   return (
     <Stage>
       <div className="w-full max-w-[300px]">
         <div className="mx-auto w-full max-w-[210px]">
-          <Node icon={FlaskConical} label="Your paper account" visible={p >= 1} highlighted />
+          <Node icon={FlaskConical} label="Your demo account" visible={p >= 1} highlighted />
         </div>
         <Fork visible={p >= 2} />
         <div className="-mt-px grid grid-cols-2 gap-3">
-          <Branch icon={Coins} label="100 paper SOL for spot" visible={p >= 2} />
-          <Branch icon={DollarSign} label="$10,000 paper USDC for perps" visible={p >= 2} />
+          <Branch icon={Coins} label="Spot" visible={p >= 2} />
+          <Branch icon={DollarSign} label="Perps" visible={p >= 2} />
         </div>
       </div>
     </Stage>

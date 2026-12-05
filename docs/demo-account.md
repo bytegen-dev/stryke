@@ -5,11 +5,11 @@ One practice account per Solana wallet, kept on the paper trading program on dev
 ## What a person sees
 
 - "Paper" is called "Demo" everywhere. The screen moves from `/paper` to `/demo` (the old address redirects).
-- One balance, shown in dollars: "$10,000". The account is marked Demo; the word pUSD is only in the small print.
+- One balance, shown in dollars: "$10,000".
 - Spot: any token on Solana, Ethereum, Base, BNB Chain or Arbitrum, bought and sold in dollars.
 - Perps: Hyperliquid's markets, with margin taken from the same balance.
 - One Reset puts everything back to $10,000.
-- Each order is a devnet transaction: about 1 to 2 seconds. The order shows straight away as "Opening…" and becomes a position when the network confirms it.
+- Each order is a devnet transaction: about 1 to 2 seconds, while the dialog shows it is waiting. The first order opens the account in the same transaction.
 - The P&L card can still show the token's native currency (SOL, ETH, BNB), converted at today's rate.
 
 ## On the program
@@ -29,7 +29,7 @@ About 3.3 KB, so opening it costs about 0.024 test SOL of rent. The 0.05 test SO
 
 Token key: a Solana token is its mint. A token on an EVM chain is the chain's name in 12 bytes, then its 20-byte address, as now for pUSD.
 
-Units: dollars with 6 decimals, prices with 12 decimals (so a token at $0.00000001 still has 4 digits), perp sizes with 8.
+Units: dollars with 6 decimals, prices with 12 decimals (so a token at $0.00000001 still has 4 digits), perp sizes with 8. Token amounts are 64-bit, so every token is counted in at most 6 decimals (an 18-decimal token would overflow at about 18 whole tokens).
 
 ### Signed prices
 
@@ -55,7 +55,7 @@ The claim instruction and the vault stay. The pSOL and pUSD instructions and the
 
 ## On the server
 
-- `/api/demo/price`: signs a spot price, or a perps price with the market's book, mark, oracle and funding from Hyperliquid.
+- `/api/paper/price` signs a spot price, and `/api/paper/perp-price` a perps price with the market's book, mark, oracle and funding from Hyperliquid.
 - The keeper runs in the cron. It reads every demo account with open perps, works out from Hyperliquid's prices which positions are liquidated, stopped or past a take profit, or haven't had funding counted for an hour, and sends `keeper_settle_perp` for those. The relayer pays the network fee.
 - The server's paper perps store, its route and its settle in the cron are removed. Live perps on Hyperliquid are untouched.
 - The CoTrader reads the demo account and suggests trades in it. The person still approves each one.

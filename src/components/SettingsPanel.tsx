@@ -131,7 +131,7 @@ export function SettingsPanel() {
       </Section>
 
       <Section title="Signing" icon={Signature}>
-        <SettingRow title="Confirm before signing" text="Your Privy wallets ask before they sign a message or a paper trade. Turned off, they sign straight away. Real-money transactions always ask.">
+        <SettingRow title="Confirm before signing" text="Your Privy wallets ask before they sign a message or a demo trade. Turned off, they sign straight away. Real-money transactions always ask.">
           <Toggle on={settings.confirmSigning} onChange={(confirmSigning) => set({ confirmSigning })} label="Confirm before signing" />
         </SettingRow>
       </Section>

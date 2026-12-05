@@ -23,7 +23,7 @@ import { useWatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
-import { isUsdChain } from "@/lib/paper/book.ts";
+import { isDemoChain } from "@/lib/paper/book.ts";
 import { PaperTokenSection } from "@/components/paper/PaperTokenSection";
 import { walletLabel } from "@/lib/watch/name.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
@@ -219,7 +219,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
               <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{t.name}</h1>
               {paper && (
                 <span className="inline-flex h-6 shrink-0 items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 text-xs font-bold text-primary">
-                  <FlaskConical className="size-3.5" aria-hidden /> Paper trading
+                  <FlaskConical className="size-3.5" aria-hidden /> Demo
                 </span>
               )}
             </div>
@@ -311,9 +311,9 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
           {/* Buying and selling are done from the wallet the person connects to sign, and approved there: nothing moves without their signature. */}
           <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
             {/* Practice instead: the paper trading screen, with the Buy dialog open for this token when the person has set that up. */}
-            {onSolana || isUsdChain(chain) ? (
+            {onSolana || isDemoChain(chain) ? (
               <Link href={paperTokenHref(t.mint, "buy", chain)} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-                <FlaskConical className="size-4 text-primary" aria-hidden /> Paper trade
+                <FlaskConical className="size-4 text-primary" aria-hidden /> Demo trade
               </Link>
             ) : (
               <span className="mr-auto inline-flex items-center gap-2 text-xs text-muted-foreground"><ChainIcon chain={chain} className="size-4" /> {c.label}</span>

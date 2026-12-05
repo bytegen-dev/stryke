@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { shortMint } from "@/lib/format.ts";
-import { fmtPrice } from "@/lib/paper/format.ts";
 import { PAPER_CHAIN, buildTradeTx } from "@/lib/paper/tx";
 import { waitForChange } from "@/lib/paper/account";
 import { paperError } from "@/lib/paper/messages.ts";
@@ -19,8 +18,8 @@ import type { PaperSide } from "@/lib/paper/message.ts";
 import type { PaperAccountView } from "@/lib/paper/positions.ts";
 import { fetchSignedPrice, stillGood, type SignedPrice } from "@/lib/paper/signedPrice.ts";
 import { buyCost, rawToText, rawToWhole, sellProceeds, tokensForSpend, wholeToRaw } from "@/lib/paper/trade.ts";
-import { LAMPORTS_PER_SOL } from "@/lib/paper/program.ts";
-import { BOOK_UNIT, bookFor } from "@/lib/paper/book.ts";
+import { MAX_HOLDINGS, usd } from "@/lib/paper/program.ts";
+import { useMoney } from "@/components/SettingsProvider";
 import type { ChainId } from "@/lib/chain/chains.ts";
 import { fmtCompactUsd, fmtPrice as fmtUsdPrice } from "@/lib/tokens/format.ts";
 import type { TokenInfo } from "@/lib/tokens/info.ts";
@@ -35,22 +34,18 @@ export interface Chosen {
   logo: string | null;
 }
 
-const MAX_LOTS = 32;
-const sol = (lamports: bigint) => Number(lamports) / LAMPORTS_PER_SOL;
 const chip = "h-8 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground";
 
 /**
- * Buying or selling in the paper account, laid out like the live trade dialog: Buy or Sell at the top, the account being traded from, how much, what it would give, and one button
- * to approve in your wallet. It trades at the market's real price with practice money: the price is signed by the server for this one trade, and the program on the test network
- * checks it. With no token to start from it also has the search for one.
- *
- * A Solana token trades from the paper SOL account; a token on another chain (`chain`) from the pUSD account, in dollars, with the account passed in being that one. The
- * Solana wallet signs either way: both accounts are on Solana's test network.
+ * Buying or selling in the demo account, laid out like the live trade dialog: Buy or Sell at the top, the account being traded from, how much, what it would give, and one button
+ * to approve in your wallet. It trades at the market's real price with demo dollars: the price is signed by the server for this one trade, and the program on the test network
+ * checks it. With no token to start from it also has the search for one. A token on another chain (`chain`) trades the same way: the Solana wallet signs, as the account is
+ * on Solana's test network. When the account is not opened yet (`opened` false), the first trade opens it in the same transaction.
  */
-export function PaperTradeDialog({ startSide, open, onClose, onDone, account, trader, signer, initial, initialAmount, chain = "solana" }: { startSide: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null, result?: { side: PaperSide; tokens: number; sol: number }) => void; account: PaperAccountView; trader: string; signer: WalletSigner; /** A token to start with (the trending card's, or a CoTrader's suggestion). */ initial?: Chosen | null; /** An amount to start with: paper SOL (or pUSD) for a buy; for a sell, whole tokens, or "all". */ initialAmount?: string; /** The chain the token is on: Solana (paper SOL) unless said. */ chain?: ChainId }) {
-  const book = bookFor(chain);
-  const { unit, name: unitName } = BOOK_UNIT[book];
-  const onChain = (l: { chain?: ChainId }) => book === "sol" || l.chain === chain;
+export function PaperTradeDialog({ startSide, open, onClose, onDone, account, trader, signer, initial, initialAmount, chain = "solana", opened = true }: { startSide: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null, result?: { side: PaperSide; tokens: number; usd: number }) => void; account: PaperAccountView; /** Whether the account is on the chain yet. */ opened?: boolean; trader: string; signer: WalletSigner; /** A token to start with (the trending card's, or a CoTrader's suggestion). */ initial?: Chosen | null; /** An amount to start with: dollars for a buy; for a sell, whole tokens, or "all". */ initialAmount?: string; /** The chain the token is on: Solana unless said. */ chain?: ChainId }) {
+  const onChain = (l: { chain: ChainId }) => l.chain === chain;
+  const fmt = useMoney();
+  const money = (v: number) => fmt(v, "USD");
   const [side, setSide] = useState<PaperSide>(startSide);
   const [chosen, setChosen] = useState<Chosen | null>(initial ?? null);
   const [text, setText] = useState(initial ? initial.symbol || initial.name : "");
@@ -59,8 +54,8 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
     if (!initialAmount) return "";
     if (initialAmount !== "all") return initialAmount;
     // "All" of what is held of that token.
-    const lots = account.lots.filter((l) => l.mint === initial?.mint && onChain(l));
-    return lots.length ? rawToText(lots.reduce((n, l) => n + l.tokenAmount, 0n), lots[0].decimals) : "";
+    const h = account.holdings.find((l) => l.mint === initial?.mint && onChain(l));
+    return h ? rawToText(h.amount, h.decimals) : "";
   });
   const [price, setPrice] = useState<SignedPrice | null>(null);
   const [problem, setProblem] = useState<{ mint: string; text: string } | null>(null);
@@ -72,8 +67,8 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
   const [info, setInfo] = useState<{ mint: string; value: TokenInfo | null } | null>(null);
 
   const mint = chosen?.mint ?? null;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `onChain` only reads `book` and `chain`.
-  const heldMints = useMemo(() => [...new Set(account.lots.filter(onChain).map((l) => l.mint))], [account.lots, book, chain]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `onChain` only reads `chain`.
+  const heldMints = useMemo(() => [...new Set(account.holdings.filter(onChain).map((l) => l.mint))], [account.holdings, chain]);
   const briefs = useTokenBriefs(heldMints, chain);
   const chosenBrief = useTokenBriefs(mint ? [mint] : [], chain)[mint ?? ""];
   const live = price && price.token === mint ? price : null;
@@ -83,7 +78,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
   // Buying: a pasted address is the token, and anything else is searched for.
   useEffect(() => {
     const q = text.trim();
-    if (side !== "buy" || chosen || q.length < 2 || isMint(q) || book !== "sol") return;
+    if (side !== "buy" || chosen || q.length < 2 || isMint(q) || chain !== "solana") return;
     let alive = true;
     const id = setTimeout(async () => {
       try {
@@ -98,7 +93,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
       alive = false;
       clearTimeout(id);
     };
-  }, [text, side, chosen, book]);
+  }, [text, side, chosen, chain]);
 
   // Who the token is: its picture, price and market cap, for the card at the top of the trade.
   useEffect(() => {
@@ -143,9 +138,9 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
   }, [open, mint, side, trader, account.tradeCount, chain]);
 
   const held = useMemo(() => {
-    const lots = account.lots.filter((l) => l.mint === mint && (book === "sol" || l.chain === chain));
-    return { raw: lots.reduce((n, l) => n + l.tokenAmount, 0n), decimals: lots[0]?.decimals ?? live?.decimals ?? 0 };
-  }, [account.lots, mint, live, book, chain]);
+    const h = account.holdings.find((l) => l.mint === mint && l.chain === chain);
+    return { raw: h?.amount ?? 0n, decimals: h?.decimals ?? live?.decimals ?? 0 };
+  }, [account.holdings, mint, live, chain]);
 
   const noneHeld = side === "sell" && Boolean(chosen) && held.raw === 0n;
 
@@ -153,19 +148,19 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
   const preview = useMemo(() => {
     if (!live) return null;
     if (side === "buy") {
-      const spend = wholeToRaw(amount, 9);
+      const spend = wholeToRaw(amount, 6);
       if (!spend) return null;
-      const tokens = tokensForSpend(spend, live.priceLamports, live.decimals);
-      const cost = buyCost(tokens, live.priceLamports, live.decimals);
-      return { tokens, lamports: cost, tooMuch: cost > account.balanceLamports, tooSmall: tokens === 0n };
+      const tokens = tokensForSpend(spend, live.price, live.decimals);
+      const cost = buyCost(tokens, live.price, live.decimals);
+      return { tokens, usd: cost, tooMuch: cost > account.balance, tooSmall: tokens === 0n || cost === 0n };
     }
     const raw = wholeToRaw(amount, held.decimals);
     if (!raw) return null;
-    const proceeds = sellProceeds(raw, live.priceLamports, held.decimals);
-    return { tokens: raw, lamports: proceeds, tooMuch: raw > held.raw, tooSmall: proceeds === 0n };
-  }, [live, amount, side, account.balanceLamports, held]);
+    const proceeds = sellProceeds(raw, live.price, held.decimals);
+    return { tokens: raw, usd: proceeds, tooMuch: raw > held.raw, tooSmall: proceeds === 0n };
+  }, [live, amount, side, account.balance, held]);
 
-  const tooManyLots = side === "buy" && account.lots.length >= MAX_LOTS;
+  const tooManyLots = side === "buy" && held.raw === 0n && account.holdings.length >= MAX_HOLDINGS;
   const canApprove = Boolean(preview && !preview.tooMuch && !preview.tooSmall && !tooManyLots && !noneHeld && !busy);
 
   const approve = async () => {
@@ -175,13 +170,12 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
     try {
       const p = live && stillGood(live, 20) ? live : await fetchSignedPrice({ mint, side, trader, tradeNumber: account.tradeCount, chain });
       // Priced again if it was read afresh: a buy spends the same amount at the new price.
-      const tokenAmount = side === "buy" ? tokensForSpend(wholeToRaw(amount, 9) ?? 0n, p.priceLamports, p.decimals) : preview.tokens;
-      const tx = await buildTradeTx({ trader, side, tokenAmount, price: p });
+      const tokenAmount = side === "buy" ? tokensForSpend(wholeToRaw(amount, 6) ?? 0n, p.price, p.decimals) : preview.tokens;
+      const tx = await buildTradeTx({ trader, side, amount: tokenAmount, price: p, init: !opened });
       const signature = await signer.signAndSendTransaction(tx, { chain: PAPER_CHAIN });
-      const next = await waitForChange(trader, (a) => !!a && a.tradeCount > account.tradeCount, 30, book);
-      const sol = (lamports: bigint) => Number(lamports) / LAMPORTS_PER_SOL;
+      const next = await waitForChange(trader, (a) => !!a && a.tradeCount > account.tradeCount);
       const decimals = side === "buy" ? p.decimals : held.decimals;
-      onDone(next, { side, tokens: rawToWhole(tokenAmount, decimals), sol: sol(side === "buy" ? buyCost(tokenAmount, p.priceLamports, p.decimals) : sellProceeds(tokenAmount, p.priceLamports, held.decimals)) });
+      onDone(next, { side, tokens: rawToWhole(tokenAmount, decimals), usd: usd(side === "buy" ? buyCost(tokenAmount, p.price, p.decimals) : sellProceeds(tokenAmount, p.price, held.decimals)) });
       if (next && next.tradeCount > account.tradeCount) setDone(signature);
       else setError("It was sent, but your account hasn't updated yet. Check again in a moment.");
     } catch (e) {
@@ -212,7 +206,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
     <Modal open={open} onClose={onClose} title={title} className="sm:max-w-lg">
       {done ? (
         <div className="flex flex-col gap-4">
-          <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it, and the trade is in your paper account.</p>
+          <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it, and the trade is in your demo account.</p>
           <a href={`https://solscan.io/tx/${done}?cluster=devnet`} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-4">
             See it on Solscan <ExternalLink className="size-4" aria-hidden />
           </a>
@@ -230,12 +224,12 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
             ))}
           </div>
           <p className="text-sm text-muted-foreground">
-            {side === "sell" ? (chosen ? `Sell ${label} for ${unitName}.` : "Choose a token you hold.") : chosen ? `Spend ${unitName} to buy ${label}.` : book === "sol" ? "Choose a token to buy." : "Open a token's page to buy it."}
+            {side === "sell" ? (chosen ? `Sell ${label} for demo dollars.` : "Choose a token you hold.") : chosen ? `Spend demo dollars to buy ${label}.` : chain === "solana" ? "Choose a token to buy." : "Open a token's page to buy it."}
           </p>
 
           <div className="flex items-center justify-between gap-3 border border-primary/30 bg-primary/5 p-3 text-sm">
-            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Check className="size-4 shrink-0 text-primary" aria-hidden /> Paper account <strong className="font-mono">{shortMint(account.address)}</strong></span>
-            <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{book === "sol" ? "Practice SOL" : "Practice dollars"}</span>
+            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Check className="size-4 shrink-0 text-primary" aria-hidden /> Demo account {opened ? <strong className="font-mono">{shortMint(account.address)}</strong> : <span className="text-muted-foreground">opens with this trade</span>}</span>
+            <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{money(usd(account.balance))} to trade</span>
           </div>
 
           {side === "sell" && !chosen && (
@@ -249,7 +243,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
             </div>
           )}
 
-          {side === "buy" && !chosen && book === "sol" && (
+          {side === "buy" && !chosen && chain === "solana" && (
             <div className="flex flex-col gap-2">
               <label className="flex flex-col gap-2">
                 <span className="text-sm font-bold">Token</span>
@@ -300,12 +294,12 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
             <div className="flex flex-col gap-2">
               <label className="flex flex-col gap-2">
                 <span className="flex items-baseline justify-between gap-3 text-sm font-bold">
-                  {side === "buy" ? (book === "sol" ? "Paper SOL to spend" : "pUSD to spend") : `Amount of ${label} to sell`}
-                  <span className="text-xs font-normal text-muted-foreground">{side === "buy" ? `You have ${fmtAmount(sol(account.balanceLamports))} ${unitName}` : `You hold ${fmtAmount(rawToWhole(held.raw, held.decimals))} ${label}`}</span>
+                  {side === "buy" ? "Dollars to spend" : `Amount of ${label} to sell`}
+                  <span className="text-xs font-normal text-muted-foreground">{side === "buy" ? `You have ${money(usd(account.balance))}` : `You hold ${fmtAmount(rawToWhole(held.raw, held.decimals))} ${label}`}</span>
                 </span>
                 <div className="flex h-11">
                   <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-label="Amount" className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
-                  <span className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground">{side === "buy" ? unit : label.slice(0, 8)}</span>
+                  <span className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground">{side === "buy" ? "USD" : label.slice(0, 8)}</span>
                 </div>
               </label>
               {/* How much of the holding to sell, as a share of it: the slider and the amount follow each other. */}
@@ -324,12 +318,12 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
               <div className="flex flex-wrap gap-2">
                 {side === "sell"
                   ? [25, 50, 75, 100].map((p) => <button key={p} type="button" onClick={() => setAmount(rawToText((held.raw * BigInt(p)) / 100n, held.decimals))} className={chip}>{p === 100 ? "Max" : `${p}%`}</button>)
-                  : (book === "sol" ? [1, 5, 10] : [100, 500, 1000]).map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className={chip}>{v.toLocaleString("en-US")} {unit}</button>)}
+                  : [100, 500, 1000].map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className={chip}>${v.toLocaleString("en-US")}</button>)}
               </div>
-              {preview?.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">{side === "buy" ? `That is more ${unitName} than you have.` : "That is more than you hold."}</p>}
+              {preview?.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">{side === "buy" ? "That is more than your demo balance." : "That is more than you hold."}</p>}
               {preview?.tooSmall && !preview.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">That amount is too small to trade.</p>}
-              {noneHeld && <p role="alert" className="text-xs font-bold text-destructive">You hold none of {label} in your paper account.</p>}
-              {tooManyLots && <p role="alert" className="text-xs font-bold text-destructive">You hold the most positions the account can ({MAX_LOTS}). Sell one first.</p>}
+              {noneHeld && <p role="alert" className="text-xs font-bold text-destructive">You hold none of {label} in your demo account.</p>}
+              {tooManyLots && <p role="alert" className="text-xs font-bold text-destructive">You hold the most tokens the account can ({MAX_HOLDINGS}). Sell one first.</p>}
             </div>
           )}
 
@@ -337,9 +331,9 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
           {problemText && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{problemText}</p>}
           {live && preview && !preview.tooMuch && !preview.tooSmall && (
             <div className="flex flex-col gap-1.5 border border-border bg-background/40 p-3 text-sm">
-              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">{side === "buy" ? "You pay" : "You sell"}</span><strong className="tabular-nums">{side === "buy" ? `${fmtAmount(sol(preview.lamports))} ${unit}` : `${fmtAmount(rawToWhole(preview.tokens, held.decimals))} ${label}`}</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><ArrowDownUp className="size-3.5" aria-hidden /> You get</span><strong className="tabular-nums">{side === "buy" ? `${fmtAmount(rawToWhole(preview.tokens, live.decimals))} ${label}` : `${fmtAmount(sol(preview.lamports))} ${unit}`}</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Price</span><span className="tabular-nums">{fmtPrice(sol(live.priceLamports))} {unit} each</span></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">{side === "buy" ? "You pay" : "You sell"}</span><strong className="tabular-nums">{side === "buy" ? money(usd(preview.usd)) : `${fmtAmount(rawToWhole(preview.tokens, held.decimals))} ${label}`}</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><ArrowDownUp className="size-3.5" aria-hidden /> You get</span><strong className="tabular-nums">{side === "buy" ? `${fmtAmount(rawToWhole(preview.tokens, live.decimals))} ${label}` : money(usd(preview.usd))}</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Price</span><span className="tabular-nums">{fmtUsdPrice(Number(live.price) / 1e12)} each</span></div>
             </div>
           )}
 

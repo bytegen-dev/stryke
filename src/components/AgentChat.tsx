@@ -159,7 +159,7 @@ interface Mine {
   isDefault: boolean;
   asleep?: boolean;
 }
-const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts", get_token: "market data", get_paper_account: "paper account" };
+const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts", get_token: "market data", get_paper_account: "demo account" };
 const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
 
 /**
@@ -170,7 +170,8 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   const [busy, setBusy] = useState(false);
   const { settings: { shareName } } = useSettings();
   // The paper perps the CoTrader reads are those of the EVM wallet they are traded with on this device.
-  const { evmWallets } = useSigningWallet();
+  const { evmWallets, paperSigner } = useSigningWallet();
+  const demoWallet = paperSigner?.address ?? null;
   const [perpsWallet] = usePerpsWallet(evmWallets);
   const [replyTo, setReplyTo] = useState<Quote | null>(null);
   const [away, setAway] = useState(false);
@@ -258,7 +259,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, ...(perpsWallet ? { perpsWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
       const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {

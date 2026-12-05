@@ -4,9 +4,9 @@ import { paperTokenHref, readTrade } from "../src/lib/paper/link.ts";
 
 const MINT = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
 
-test("a token's paper page is under /paper/token, and may ask for a dialog", () => {
-  assert.equal(paperTokenHref(MINT), `/paper/token/${MINT}`);
-  assert.equal(paperTokenHref(MINT, "buy"), `/paper/token/${MINT}?trade=buy`);
+test("a token's demo page is under /demo/token, and may ask for a dialog", () => {
+  assert.equal(paperTokenHref(MINT), `/demo/token/${MINT}`);
+  assert.equal(paperTokenHref(MINT, "buy"), `/demo/token/${MINT}?trade=buy`);
 });
 
 test("only the two sides can be asked for", () => {

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { createPublicKey, randomBytes, verify } from "node:crypto";
 import { test } from "node:test";
 import { decodeBase58 } from "../src/lib/base58.ts";
-import { buildQuoteMessage, MESSAGE_LENGTH } from "../src/lib/paper/message.ts";
-import { decimalsFromMintAccount, priceInLamports } from "../src/lib/paper/price.ts";
+import { buildPerpMessage, buildSpotMessage, PERP_MESSAGE_LENGTH, SPOT_MESSAGE_LENGTH } from "../src/lib/paper/message.ts";
+import { decimalsFromMintAccount, priceUnits } from "../src/lib/paper/price.ts";
 import { PAPER_PROGRAM_ID } from "../src/lib/paper/program.ts";
 import { priceSignerFromSeed } from "../src/lib/paper/signer.ts";
 
@@ -20,30 +20,40 @@ const addr = (fill: number) => {
   return s;
 };
 
-// The same vector the program's own test pins (anchor/programs/paper-trading/src/quote.rs), worked out separately in Python from the layout.
-const VECTOR =
-  "7265706c61792d70617065722d71756f74652d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101010202020202020202020202020202020202020202020202020202020202020202000615cd5b0700000000070000000000000000f1536500000000";
+// The vectors the program's own tests pin (anchor/programs/paper-trading/src/quote.rs, SPOT_EXPECTED_HEX and PERP_EXPECTED_HEX).
+const SPOT_VECTOR =
+  "737472796b652d64656d6f2d73706f742d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010102020202020202020202020202020202020202020202020202020202020202020006081a99be1c000000070000000000000000f1536500000000";
+const PERP_VECTOR =
+  "737472796b652d64656d6f2d706572702d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010142544300000000000000000000000000000000000000000000000000000000000100008a5d784563010060170f603c630100c0a4c047336301e04341ffffffffff2805070000000000000000f1536500000000";
 
-test("the signed message is the same bytes the program builds", () => {
-  const m = buildQuoteMessage({ programId: PAPER_PROGRAM_ID, trader: addr(1), mint: addr(2), side: "buy", decimals: 6, priceLamports: 123_456_789n, tradeNumber: 7n, expiresAt: 1_700_000_000n });
-  assert.equal(m.length, MESSAGE_LENGTH);
-  assert.equal(hex(m), VECTOR);
+const spot = { programId: PAPER_PROGRAM_ID, trader: addr(1), token: addr(2), side: "buy" as const, decimals: 6, price: 123_456_789_000n, tradeNumber: 7n, expiresAt: 1_700_000_000n };
+const perp = { programId: PAPER_PROGRAM_ID, trader: addr(1), market: "BTC", action: "open-long" as const, fillPx: 100_000_000_000_000_000n, markPx: 99_990_000_000_000_000n, oraclePx: 99_980_000_000_000_000n, fundingHourly: -12_500_000n, maxLeverage: 40, szDecimals: 5, number: 7n, expiresAt: 1_700_000_000n };
+
+test("a spot price is the same bytes the program builds", () => {
+  const m = buildSpotMessage(spot);
+  assert.equal(m.length, SPOT_MESSAGE_LENGTH);
+  assert.equal(hex(m), SPOT_VECTOR);
 });
 
-test("a sell differs from a buy in one byte, so a price for one cannot be used for the other", () => {
-  const f = { programId: PAPER_PROGRAM_ID, trader: addr(1), mint: addr(2), decimals: 6, priceLamports: 5n, tradeNumber: 0n, expiresAt: 1n };
-  const buy = buildQuoteMessage({ ...f, side: "buy" });
-  const sell = buildQuoteMessage({ ...f, side: "sell" });
+test("a perps price is the same bytes the program builds", () => {
+  const m = buildPerpMessage(perp);
+  assert.equal(m.length, PERP_MESSAGE_LENGTH);
+  assert.equal(hex(m), PERP_VECTOR);
+});
+
+test("a sell differs from a buy in one byte, and a perps price for one action cannot be used for another", () => {
+  const buy = buildSpotMessage(spot);
+  const sell = buildSpotMessage({ ...spot, side: "sell" });
   const differing = [...buy].flatMap((b, i) => (b === sell[i] ? [] : [i]));
-  assert.deepEqual(differing, [21 + 32 * 3]);
+  assert.deepEqual(differing, [19 + 32 * 3]);
+  for (const action of ["open-short", "close", "settle"] as const) assert.notEqual(hex(buildPerpMessage({ ...perp, action })), PERP_VECTOR, action);
 });
 
 test("an address that is not one, or decimals that cannot be, are refused", () => {
-  const ok = { programId: PAPER_PROGRAM_ID, trader: addr(1), mint: addr(2), side: "buy" as const, decimals: 6, priceLamports: 1n, tradeNumber: 0n, expiresAt: 1n };
-  assert.throws(() => buildQuoteMessage({ ...ok, trader: "nope" }), /not an address/);
-  assert.throws(() => buildQuoteMessage({ ...ok, mint: "0OIl" }), /not an address/);
-  assert.throws(() => buildQuoteMessage({ ...ok, decimals: 19 }), /decimals/);
-  assert.throws(() => buildQuoteMessage({ ...ok, decimals: -1 }), /decimals/);
+  assert.throws(() => buildSpotMessage({ ...spot, trader: "nope" }), /not an address/);
+  assert.throws(() => buildSpotMessage({ ...spot, token: "0OIl" }), /not an address/);
+  assert.throws(() => buildSpotMessage({ ...spot, decimals: 19 }), /decimals/);
+  assert.throws(() => buildSpotMessage({ ...spot, decimals: -1 }), /decimals/);
 });
 
 test("the server's key signs what the program will verify", () => {
@@ -52,7 +62,7 @@ test("the server's key signs what the program will verify", () => {
   assert.ok(signer);
   const key = decodeBase58(signer.address);
   assert.equal(key?.length, 32);
-  const message = buildQuoteMessage({ programId: PAPER_PROGRAM_ID, trader: addr(1), mint: addr(2), side: "sell", decimals: 9, priceLamports: 42n, tradeNumber: 3n, expiresAt: 99n });
+  const message = buildSpotMessage({ ...spot, side: "sell", decimals: 9, price: 42n, tradeNumber: 3n, expiresAt: 99n });
   const signature = signer.sign(message);
   assert.equal(signature.length, 64);
   const publicKey = createPublicKey({ key: Buffer.concat([Buffer.from("302a300506032b6570032100", "hex"), Buffer.from(key!)]), format: "der", type: "spki" });
@@ -68,14 +78,13 @@ test("the same seed is always the same signer, and a bad seed is no signer", () 
   for (const bad of [undefined, null, "", "not base64 at all!", Buffer.alloc(31).toString("base64"), Buffer.alloc(33).toString("base64")]) assert.equal(priceSignerFromSeed(bad), null, String(bad));
 });
 
-test("a token's price in SOL is its dollar price over SOL's, in lamports", () => {
-  assert.equal(priceInLamports(150, 150), 1_000_000_000n); // worth one SOL
-  assert.equal(priceInLamports(0.000_3, 150), 2_000n);
-  assert.equal(priceInLamports(300, 150), 2_000_000_000n);
+test("a dollar price keeps 12 decimals, so even a very cheap token has a price", () => {
+  assert.equal(priceUnits(150), 150_000_000_000_000n);
+  assert.equal(priceUnits(0.000_000_01), 10_000n);
 });
 
-test("a price that is missing, not a number, or worth under a lamport is no price", () => {
-  for (const [token, sol] of [[null, 150], [1, null], [undefined, undefined], [0, 150], [1, 0], [-1, 150], [NaN, 150], [1, Infinity], [1e-20, 150]] as const) assert.equal(priceInLamports(token, sol), null, `${token} ${sol}`);
+test("a price that is missing, not a number, or too small to write is no price", () => {
+  for (const v of [null, undefined, 0, -1, NaN, Infinity, 1e-20]) assert.equal(priceUnits(v), null, String(v));
 });
 
 test("decimals come from the mint account, and anything else is not a mint", () => {
@@ -93,12 +102,13 @@ test("decimals come from the mint account, and anything else is not a mint", () 
 
 test("a buy's cost rounds up and a sell's proceeds round down", async () => {
   const { buyCost, sellProceeds, tokensForSpend } = await import("../src/lib/paper/trade.ts");
-  assert.equal(buyCost(2_000_000n, 500_000_000n, 6), 1_000_000_000n); // two tokens at half a SOL
-  assert.equal(buyCost(1n, 1n, 6), 1n); // a millionth of a lamport costs a lamport
+  // Two whole tokens (6 decimals) at $0.50 cost $1.
+  assert.equal(buyCost(2_000_000n, 500_000_000_000n, 6), 1_000_000n);
+  assert.equal(buyCost(1n, 1n, 6), 1n); // a sliver of a cent costs a millionth of a dollar
   assert.equal(sellProceeds(1n, 1n, 6), 0n);
-  assert.equal(sellProceeds(15n, 4_000_000_000n, 0), 60_000_000_000n);
+  assert.equal(sellProceeds(15n, 4_000_000_000_000n, 0), 60_000_000n); // 15 tokens at $4
   // What a spend buys never costs more than the spend.
-  for (const [spend, price, decimals] of [[1_000_000_000n, 3n, 6], [7n, 5n, 0], [123_456_789n, 987_654_321n, 9]] as const) {
+  for (const [spend, price, decimals] of [[1_000_000_000n, 3n, 6], [7n, 5n, 0], [123_456_789n, 987_654_321_000n, 9]] as const) {
     const amount = tokensForSpend(spend, price, decimals);
     assert.ok(buyCost(amount, price, decimals) <= spend, `${spend} ${price} ${decimals}`);
     assert.ok(buyCost(amount + 1n, price, decimals) > spend, `one more would cost over ${spend}`);
@@ -116,27 +126,23 @@ test("a typed amount becomes the smallest unit exactly, and anything else is ref
   assert.equal(rawToWhole(1_500_000n, 6), 1.5);
 });
 
-test("lots of one token become one open position, valued at today's price", async () => {
-  const { paperPositions, priceInSol } = await import("../src/lib/paper/positions.ts");
-  const lots = [
-    { mint: "A", tokenAmount: 10_000_000n, costLamports: 1_000_000_000n, openedAt: 200, decimals: 6 },
-    { mint: "B", tokenAmount: 5n, costLamports: 500_000_000n, openedAt: 50, decimals: 0 },
-    { mint: "A", tokenAmount: 10_000_000n, costLamports: 3_000_000_000n, openedAt: 100, decimals: 6 },
+test("each holding is an open position in dollars, valued at today's price", async () => {
+  const { paperPositions } = await import("../src/lib/paper/positions.ts");
+  const holdings = [
+    { mint: "A", chain: "solana" as const, amount: 20_000_000n, cost: 4_000_000n, openedAt: 100, decimals: 6 },
+    { mint: "0xb", chain: "base" as const, amount: 5n, cost: 500_000n, openedAt: 50, decimals: 0 },
   ];
-  const [a, b] = paperPositions(lots, (m) => (m === "A" ? 0.3 : null));
+  const [a, b] = paperPositions(holdings, (m) => (m === "A" ? 0.3 : null));
   assert.deepEqual([a.mint, a.tokens, a.cost, a.openedAt, a.value], ["A", 20, 4, 100, 6]);
   assert.equal(a.gainPct, 50);
-  assert.equal(a.unit, "SOL");
-  assert.deepEqual([b.mint, b.tokens, b.cost, b.value, b.gainPct], ["B", 5, 0.5, null, null]);
-  assert.equal(priceInSol(150, 150), 1);
-  assert.equal(priceInSol(null, 150), null);
-  assert.equal(priceInSol(1, 0), null);
+  assert.equal(a.unit, "USD");
+  assert.deepEqual([b.mint, b.tokens, b.cost, b.value, b.gainPct], ["0xb", 5, 0.5, null, null]);
 });
 
 test("the instruction that carries the signature points only at itself", async () => {
   const { ed25519Instruction } = await import("../src/lib/paper/ed25519.ts");
   const signer = priceSignerFromSeed(Buffer.alloc(32, 5).toString("base64"))!;
-  const message = buildQuoteMessage({ programId: PAPER_PROGRAM_ID, trader: addr(1), mint: addr(2), side: "buy", decimals: 6, priceLamports: 1n, tradeNumber: 0n, expiresAt: 1n });
+  const message = buildSpotMessage({ ...spot, price: 1n, tradeNumber: 0n, expiresAt: 1n });
   const signature = signer.sign(message);
   const ix = ed25519Instruction({ signer: signer.address, signature, message });
   assert.equal(ix.programAddress, "Ed25519SigVerify111111111111111111111111111");
@@ -170,7 +176,7 @@ test("the claim approval is the same bytes the program builds, and is not shaped
   const m = buildClaimMessage({ programId: PAPER_PROGRAM_ID, trader: addr(1), expiresAt: 1_700_000_000n });
   assert.equal(m.length, CLAIM_MESSAGE_LENGTH);
   assert.equal(hex(m), CLAIM_VECTOR);
-  assert.notEqual(CLAIM_MESSAGE_LENGTH, MESSAGE_LENGTH);
+  assert.notEqual(CLAIM_MESSAGE_LENGTH, SPOT_MESSAGE_LENGTH);
   assert.throws(() => buildClaimMessage({ programId: PAPER_PROGRAM_ID, trader: "nope", expiresAt: 1n }), /not an address/);
 });
 

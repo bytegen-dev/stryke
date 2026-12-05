@@ -1,31 +1,52 @@
 import { decodeBase58 } from "../base58.ts";
-import type { PaperBook } from "./book.ts";
+import { marketBytes } from "./book.ts";
+
+/**
+ * The exact bytes the server signs for the demo account's program (anchor/programs/paper-trading/src/quote.rs). The program builds the same bytes from what it is asked to
+ * do and requires an exact match, so any difference here makes the order fail. Numbers are little-endian.
+ */
 
 export type PaperSide = "buy" | "sell";
 
-export interface QuoteFields {
-  /** Which paper account it is for: each signs under its own tag. Paper SOL when not given. */
-  book?: PaperBook;
-  /** The program that will check it. */
+/** What a perp price is signed for: the person's open or close, or the keeper's settle. */
+export type PerpPriceAction = "open-long" | "open-short" | "close" | "settle";
+export const PERP_ACTION_BYTE: Record<PerpPriceAction, number> = { "open-long": 1, "open-short": 2, close: 3, settle: 4 };
+
+export interface SpotFields {
   programId: string;
-  /** The wallet that trades. */
   trader: string;
-  /** The token's mainnet mint (paper SOL), or its token key (pUSD, see book.ts): the price comes from mainnet, and nothing on devnet is read at this address. */
-  mint: string;
+  /** The token's key (book.ts). */
+  token: string;
   side: PaperSide;
   decimals: number;
-  /** Paper lamports for one whole token. */
-  priceLamports: bigint;
+  /** Dollars for one whole token, with 12 decimals. */
+  price: bigint;
   /** The trader's trade number this price is for. It works once, for that trade. */
   tradeNumber: bigint;
-  /** When the price stops being usable, in seconds since 1970. */
   expiresAt: bigint;
 }
 
-const DOMAIN = new TextEncoder().encode("replay-paper-quote-v1");
-/** The pUSD account's tag: the same length as paper SOL's, so the rest of the message is laid out the same. */
-const USD_DOMAIN = new TextEncoder().encode("replay-paper-usd-q-v1");
-export const MESSAGE_LENGTH = 143;
+export interface PerpFields {
+  programId: string;
+  trader: string;
+  market: string;
+  action: PerpPriceAction;
+  /** Prices with 12 decimals; the hourly funding rate with 12 decimals (positive when longs pay). */
+  fillPx: bigint;
+  markPx: bigint;
+  oraclePx: bigint;
+  fundingHourly: bigint;
+  maxLeverage: number;
+  szDecimals: number;
+  /** The account's trade count (the person's orders) or keeper count (a settle). */
+  number: bigint;
+  expiresAt: bigint;
+}
+
+const SPOT_DOMAIN = new TextEncoder().encode("stryke-demo-spot-v1");
+const PERP_DOMAIN = new TextEncoder().encode("stryke-demo-perp-v1");
+export const SPOT_MESSAGE_LENGTH = 141;
+export const PERP_MESSAGE_LENGTH = 166;
 
 function key(name: string, value: string): Uint8Array {
   const bytes = decodeBase58(value);
@@ -33,33 +54,63 @@ function key(name: string, value: string): Uint8Array {
   return bytes;
 }
 
-/**
- * The exact bytes the program expects the price signer to have signed (anchor/programs/paper-trading/src/quote.rs, `message_for`): the book's tag, the program, the trader, the
- * token, buy or sell, the decimals, the price, the trade number and the expiry, numbers little-endian. The program builds the same bytes from the trade it is asked
- * to make and requires an exact match, so any difference here makes the trade fail.
- */
-export function buildQuoteMessage(q: QuoteFields): Uint8Array {
-  if (!Number.isInteger(q.decimals) || q.decimals < 0 || q.decimals > 18) throw new Error("The token's decimals are not usable.");
-  const out = new Uint8Array(MESSAGE_LENGTH);
+function writer(length: number) {
+  const out = new Uint8Array(length);
   const view = new DataView(out.buffer);
   let at = 0;
-  const put = (bytes: Uint8Array) => {
-    out.set(bytes, at);
-    at += bytes.length;
+  return {
+    out,
+    bytes(b: Uint8Array) {
+      out.set(b, at);
+      at += b.length;
+    },
+    u8(n: number) {
+      out[at++] = n;
+    },
+    u64(n: bigint) {
+      view.setBigUint64(at, n, true);
+      at += 8;
+    },
+    i64(n: bigint) {
+      view.setBigInt64(at, n, true);
+      at += 8;
+    },
   };
-  put(q.book === "usd" ? USD_DOMAIN : DOMAIN);
-  put(key("The program", q.programId));
-  put(key("The trader", q.trader));
-  put(key("The token", q.mint));
-  out[at++] = q.side === "buy" ? 0 : 1;
-  out[at++] = q.decimals;
-  view.setBigUint64(at, q.priceLamports, true);
-  at += 8;
-  view.setBigUint64(at, q.tradeNumber, true);
-  at += 8;
-  view.setBigInt64(at, q.expiresAt, true);
-  at += 8;
-  return out;
+}
+
+/** A spot price: the tag, the program, the trader, the token, buy or sell, the decimals, the price, the trade number and the expiry. */
+export function buildSpotMessage(q: SpotFields): Uint8Array {
+  if (!Number.isInteger(q.decimals) || q.decimals < 0 || q.decimals > 18) throw new Error("The token's decimals are not usable.");
+  const w = writer(SPOT_MESSAGE_LENGTH);
+  w.bytes(SPOT_DOMAIN);
+  w.bytes(key("The program", q.programId));
+  w.bytes(key("The trader", q.trader));
+  w.bytes(key("The token", q.token));
+  w.u8(q.side === "buy" ? 0 : 1);
+  w.u8(q.decimals);
+  w.u64(q.price);
+  w.u64(q.tradeNumber);
+  w.i64(q.expiresAt);
+  return w.out;
+}
+
+/** A perp price: the tag, the program, the trader, the market, the action, the fill, mark and oracle prices, the funding rate, the market's limits, the number and the expiry. */
+export function buildPerpMessage(q: PerpFields): Uint8Array {
+  const w = writer(PERP_MESSAGE_LENGTH);
+  w.bytes(PERP_DOMAIN);
+  w.bytes(key("The program", q.programId));
+  w.bytes(key("The trader", q.trader));
+  w.bytes(marketBytes(q.market));
+  w.u8(PERP_ACTION_BYTE[q.action]);
+  w.u64(q.fillPx);
+  w.u64(q.markPx);
+  w.u64(q.oraclePx);
+  w.i64(q.fundingHourly);
+  w.u8(q.maxLeverage);
+  w.u8(q.szDecimals);
+  w.u64(q.number);
+  w.i64(q.expiresAt);
+  return w.out;
 }
 
 export interface ClaimFields {
@@ -73,10 +124,7 @@ export interface ClaimFields {
 const CLAIM_DOMAIN = new TextEncoder().encode("replay-paper-claim-v1");
 export const CLAIM_MESSAGE_LENGTH = 93;
 
-/**
- * The exact bytes the server signs to approve one wallet's claim of test SOL (anchor/programs/paper-trading/src/quote.rs, `claim_message`): a tag, the program, the
- * wallet and the expiry. It has its own tag and length, so it can never be taken for the price of a trade.
- */
+/** The bytes the server signs to approve one wallet's claim of test SOL: its own tag and length, so it can never be taken for a price. */
 export function buildClaimMessage(c: ClaimFields): Uint8Array {
   const out = new Uint8Array(CLAIM_MESSAGE_LENGTH);
   out.set(CLAIM_DOMAIN, 0);

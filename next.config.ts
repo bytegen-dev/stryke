@@ -5,7 +5,12 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
   async redirects() {
     // The Watch screen is now Wallets: old links, bookmarks and notifications from before the rename still arrive.
-    return [{ source: "/watch", destination: "/wallets", permanent: true }];
+    // Paper trading is now Demo, at /demo.
+    return [
+      { source: "/watch", destination: "/wallets", permanent: true },
+      { source: "/paper", destination: "/demo", permanent: true },
+      { source: "/paper/:path*", destination: "/demo/:path*", permanent: true },
+    ];
   },
   async headers() {
     return [

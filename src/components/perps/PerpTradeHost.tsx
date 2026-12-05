@@ -13,7 +13,7 @@ import { perpCard } from "@/components/perps/perpCard";
 import { useSettings } from "@/components/SettingsProvider";
 import { perpDoneMessage, type PerpProposal } from "@/lib/agent/perpTrade.ts";
 import { PAPER_TRADE_DONE_EVENT, PERP_TRADE_EVENT } from "@/lib/paper/events.ts";
-import type { PerpAction } from "@/lib/server/paperPerps.ts";
+import type { PerpAction } from "@/lib/perps/signed.ts";
 
 type Opened = { proposal: PerpProposal; agentId?: string; key: number };
 
@@ -40,7 +40,7 @@ type ReviewProps = Omit<Opened, "key"> & { onClose: () => void };
 
 /** A paper order: the paper perps account it is placed on. */
 function PaperReview(props: ReviewProps) {
-  return <Review {...props} source={{ ...usePaperPerps(), ready: true, home: "/paper" }} />;
+  return <Review {...props} source={{ ...usePaperPerps(), ready: true, home: "/demo?tab=perps" }} />;
 }
 
 /** A real order: the live Hyperliquid account of the wallet perps are traded with. */
