@@ -46,6 +46,8 @@ export const sharedNow = (): number => Math.floor(Date.now() / SHARE_MS) * (SHAR
 function adapterFor(chainId: ChainId): ChainAdapter | null {
   const chain = chainOf(chainId);
   if (chain.kind === "solana") return process.env.HELIUS_API_KEY ? solanaAdapter(process.env.HELIUS_API_KEY) : null;
+  // A chain Alchemy does not serve is read through its own public RPC, so it needs no key.
+  if (!chain.alchemyNetwork) return chain.rpcUrl ? evmAdapter(chain, "") : null;
   return process.env.ALCHEMY_API_KEY ? evmAdapter(chain, process.env.ALCHEMY_API_KEY) : null;
 }
 

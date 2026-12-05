@@ -40,7 +40,9 @@ const timeOf = (t: AlchemyTransfer): number => {
 };
 
 async function rpc<T>(chain: Chain, apiKey: string, method: string, params: unknown[], timeoutMs: number): Promise<T> {
-  const res = await fetch(`https://${chain.alchemyNetwork}.g.alchemy.com/v2/${encodeURIComponent(apiKey)}`, {
+  const url = chain.alchemyNetwork ? `https://${chain.alchemyNetwork}.g.alchemy.com/v2/${encodeURIComponent(apiKey)}` : chain.rpcUrl;
+  if (!url) throw new Error(`${chain.label} has no reader`);
+  const res = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -175,6 +177,8 @@ function build(wallet: string, chain: Chain, transfers: AlchemyTransfer[], until
 export function evmAdapter(chain: Chain, apiKey: string): ChainAdapter {
   return {
     async history(wallet, o) {
+      // Only Alchemy lists a wallet's transfers: a chain read through its own RPC has a balance but no history yet.
+      if (!chain.alchemyNetwork) return build(wallet, chain, [], null);
       const budget = o.untilSignature ? 10_000 : 20_000;
       const [sent, received] = await Promise.all([
         readTransfers(chain, apiKey, wallet, "from", o.untilSignature, budget),
@@ -191,7 +195,7 @@ export function evmAdapter(chain: Chain, apiKey: string): ChainAdapter {
       }
     },
     async stableBalance(wallet) {
-      if (chain.stables.length === 0) return null;
+      if (chain.stables.length === 0 || !chain.alchemyNetwork) return null;
       try {
         const res = await rpc<{ tokenBalances?: { contractAddress?: string; tokenBalance?: string | null }[] }>(chain, apiKey, "alchemy_getTokenBalances", [wallet, chain.stables.map((s) => s.address)], 8_000);
         const byAddress = new Map(chain.stables.map((s) => [s.address.toLowerCase(), s]));
