@@ -61,7 +61,7 @@ const SPARKS: { x: number; y: number; r: number }[] = [
 export function positionCard(
   p: { mint: string; cost: number; value: number | null; gainPct: number | null; openedAt: number; unit: string },
   brief: { symbol?: string; name?: string; logo?: string | null } | undefined,
-  opts: { paper: boolean; hide: boolean },
+  opts: { paper: boolean; hide: boolean; /** Whose marks are doodled on the card, when the unit does not say (a demo trade is in dollars). */ doodle?: Doodle },
 ): PnlCardData | null {
   if (p.value === null || p.gainPct === null || !(p.cost > 0) || !Number.isFinite(p.gainPct)) return null;
   return {
@@ -77,6 +77,7 @@ export function positionCard(
     unit: p.unit,
     openedAt: p.openedAt,
     closedAt: null,
+    ...(opts.doodle ? { doodle: opts.doodle } : {}),
   };
 }
 

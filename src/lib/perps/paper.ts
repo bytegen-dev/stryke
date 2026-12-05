@@ -91,6 +91,9 @@ export interface PaperPerpsAccount {
   seq: number;
   /** The nonces of the last signed actions, newest first, so none is done twice. Absent on an account nothing has been signed for. */
   signed?: string[];
+  /** The on-chain demo account's address and its count of trades, when the account is read from the chain. */
+  address?: string;
+  tradeCount?: bigint;
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -409,6 +412,8 @@ export interface AccountView {
   positions: PositionView[];
   history: ClosedPerp[];
   startedAt: number;
+  address?: string;
+  tradeCount?: bigint;
 }
 
 /** The account as the screen shows it, at the markets' current prices. */
@@ -419,7 +424,7 @@ export function viewAccount(acc: PaperPerpsAccount, markets: Map<string, PerpMar
     return { ...p, markPx: m?.markPx ?? null, liquidationPx: liquidationPx(p), unrealizedPnl: u, roePct: u === null ? null : (u / p.marginIn) * 100 };
   });
   const equity = acc.balance + positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
-  return { balance: acc.balance, equity, totalPnl: equity - PAPER_PERPS_START, positions, history: acc.history, startedAt: acc.startedAt };
+  return { balance: acc.balance, equity, totalPnl: equity - PAPER_PERPS_START, positions, history: acc.history, startedAt: acc.startedAt, address: acc.address, tradeCount: acc.tradeCount };
 }
 
 /** Reads a stored account back, or null when it is not one (it is then started again). */
