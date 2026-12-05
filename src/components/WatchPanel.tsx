@@ -564,7 +564,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
           <div className="flex flex-col gap-6 pt-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Portfolio" loading={first || checking} value={portfolio === null ? (first ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue, watch.unit)} in tokens` : null].filter(Boolean).join(" · ") || NO_HINT} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<span className="flex items-center gap-1.5"><PnlSwitch />{!showOpen && <PnlToggle />}</span>} loading={first || checking} hint={first ? NO_HINT : (pnlFigure.sub ?? NO_HINT)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} controls={<div className="h-5">{!showOpen && <PnlToggle />}</div>} loading={first || checking} hint={first ? NO_HINT : (pnlFigure.sub ?? NO_HINT)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
         <StatTile icon={Layers} label="Open positions" value={watch.view.length} href={`/trades?wallet=${watch.id}`} />
         <StatTile icon={ShieldAlert} label="Rules on" value={`${on} of ${RULES_TOTAL}`} />
       </div>
