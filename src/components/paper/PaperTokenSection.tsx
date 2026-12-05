@@ -36,7 +36,7 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `same` only reads `chain`
     [p.account, token.mint, tokenUsd, chain]);
 
-  const shareCard = positions[0] ? positionCard(positions[0], { symbol: token.symbol, name: token.name, logo: token.logo ?? tokenBriefs[token.mint]?.logo }, { paper: true, hide: settings.hideBalances }) : null;
+  const shareCard = positions[0] ? positionCard(positions[0], { symbol: token.symbol, name: token.name, logo: token.logo ?? tokenBriefs[token.mint]?.logo }, { paper: true, hide: settings.hideBalances, doodle: chain === "solana" ? "solana" : undefined }) : null;
 
   /** Asks for a trade: with too little test SOL for the network fee, the Get test SOL dialog comes first. */
   const ask = useCallback((side: "buy" | "sell") => (p.lowFee ? setSol(side) : setDialog(side)), [p.lowFee]);
