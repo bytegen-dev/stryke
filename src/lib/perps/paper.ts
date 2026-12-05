@@ -433,3 +433,9 @@ export function parseAccount(json: unknown): PaperPerpsAccount | null {
   if (!a || !finite(a.balance) || !Array.isArray(a.positions) || !Array.isArray(a.history) || !finite(a.startedAt) || !finite(a.seq)) return null;
   return a as PaperPerpsAccount;
 }
+
+/** How many of the finished trades ended in a gain (a liquidation counts as a loss), and the share, or null when none finished. */
+export function winRateOf(history: { pnl: number }[]): { wins: number; total: number; rate: number | null } {
+  const wins = history.filter((t) => t.pnl > 0).length;
+  return { wins, total: history.length, rate: history.length > 0 ? wins / history.length : null };
+}
