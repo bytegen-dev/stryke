@@ -431,7 +431,13 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
 
 /** The frame around every screen in the app: the sidebar on a wide screen, a top bar with a drawer on a narrow one, and the first-run dialog. */
 /** `hasSession` is whether the browser sent a session cookie. It only decides what is drawn while the app asks who is signed in: the dashboard's shape if there is one, the sign-in screen at once if there is not, so a visitor never sees the dashboard flash. */
+/** Screens that get the wide layout. */
+const WIDE_SCREENS = ["/dashboard", "/trades", "/perps", "/demo", "/token", "/wallets", "/alerts", "/calls"];
+
 export function AppShell({ children, hasSession = true }: { children: React.ReactNode; hasSession?: boolean }) {
+  // Screens full of tables, charts and tiles use a wide screen; forms and settings keep a reading width.
+  const path = usePathname();
+  const wide = WIDE_SCREENS.some((p) => path.startsWith(p));
   const [drawer, setDrawer] = useState(false);
   // On a medium screen (tablet) the persistent rail is icon-only; expanding it opens an overlay
   // menu over the page (with a backdrop), the same shape as the mobile drawer but reached from the rail.
@@ -597,7 +603,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
 
   // Nothing inside the app is for a visitor: they get the sign-in screen at whatever address they opened.
   if (me === null) return <SignInScreen />;
-  if (me === undefined) return hasSession ? <ShellSkeleton /> : <SignInScreen />;
+  if (me === undefined) return hasSession ? <ShellSkeleton wide={wide} /> : <SignInScreen />;
 
   return (
     <div className="flex min-h-dvh w-full flex-1 md:flex-row">
@@ -644,7 +650,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           </div>
         </header>
 
-        <main className="stagger-in mx-auto w-full max-w-5xl flex-1 px-[max(1rem,env(safe-area-inset-left))] py-6 pr-[max(1rem,env(safe-area-inset-right))] pb-20 sm:px-8 sm:py-10 sm:pb-24">{children}</main>
+        <main className={cn("stagger-in mx-auto w-full flex-1", wide ? "max-w-screen-2xl" : "max-w-5xl", "px-[max(1rem,env(safe-area-inset-left))] py-6 pr-[max(1rem,env(safe-area-inset-right))] pb-20 sm:px-8 sm:py-10 sm:pb-24")}>{children}</main>
       </div>
 
       {/* The drawer is always there and slides in and out (and the dimming fades), so it moves instead of appearing. While shut it cannot be reached by keyboard or screen reader. */}
