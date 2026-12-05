@@ -26,6 +26,7 @@ const market = (over: Partial<PerpMarket> = {}): PerpMarket => ({
 const markets = new Map([["ETH", market()], ["xyz:TSLA", market({ name: "xyz:TSLA", symbol: "TSLA", dex: "xyz", asset: 110001 })]]);
 const empty: LiveSummary = { accountValue: 1000, marginUsed: 0, withdrawable: 1000, positions: [] };
 const holding: LiveSummary = { accountValue: 1000, marginUsed: 300, withdrawable: 700, positions: [{ coin: "ETH", side: "long", size: 0.5, entryPx: 2900, leverage: 5, isCross: false, liquidationPx: 2400, marginUsed: 300, unrealizedPnl: 50, roePct: 16.6, funding: 0.4 }] };
+const WALLET = "0x1111111111111111111111111111111111111111";
 const stop: LiveOrder = { coin: "ETH", oid: 41, isBuy: false, size: 0.5, limitPx: 2300, triggerPx: 2500, tpsl: "sl", reduceOnly: true, wholePosition: false };
 
 /** A pretend exchange: records each action and answers each in turn (ok, every order filled, unless told otherwise). */
@@ -40,7 +41,7 @@ function exchange(answers: ExchangeResult[] = []) {
 
 test("opening sets isolated leverage, buys at market with room for slippage, then sets the stop on what filled", async () => {
   const x = exchange();
-  const r = await runLiveAction({ action: "open", market: "ETH", side: "long", margin: 200, leverage: 5, stopPx: 2800, trims: null }, { summary: empty, orders: [] }, markets, x.send);
+  const r = await runLiveAction({ action: "open", market: "ETH", side: "long", margin: 200, leverage: 5, stopPx: 2800, trims: null }, { summary: empty, orders: [] }, markets, x.send, WALLET);
   assert.deepEqual(r, { ok: true });
   assert.deepEqual(x.sent[0], { type: "updateLeverage", asset: 1, isCross: false, leverage: 5 });
   const order = (x.sent[1].orders as Record<string, unknown>[])[0];
@@ -53,15 +54,14 @@ test("opening sets isolated leverage, buys at market with room for slippage, the
 
 test("an order Hyperliquid refuses comes back in its words, and nothing else is sent", async () => {
   const x = exchange([{ ok: true, statuses: [] }, { ok: true, statuses: [{ error: "Insufficient margin to place order. asset=1" }] }]);
-  const r = await runLiveAction({ action: "open", market: "ETH", side: "long", margin: 200, leverage: 5, stopPx: 2800 }, { summary: empty, orders: [] }, markets, x.send);
+  const r = await runLiveAction({ action: "open", market: "ETH", side: "long", margin: 200, leverage: 5, stopPx: 2800 }, { summary: empty, orders: [] }, markets, x.send, WALLET);
   assert.deepEqual(r, { ok: false, error: "Insufficient margin to place order." });
   assert.equal(x.sent.length, 2);
 });
 
 test("orders that can't go are refused before anything is sent", async () => {
   const x = exchange();
-  const run = (a: Parameters<typeof runLiveAction>[0], summary = empty) => runLiveAction(a, { summary, orders: [] }, markets, x.send);
-  assert.equal((await run({ action: "open", market: "xyz:TSLA", side: "long", margin: 50, leverage: 2 })).ok, false);
+  const run = (a: Parameters<typeof runLiveAction>[0], summary = empty) => runLiveAction(a, { summary, orders: [] }, markets, x.send, WALLET);
   const flip = await run({ action: "open", market: "ETH", side: "short", margin: 50, leverage: 2 }, holding);
   assert.ok(!flip.ok && /Close it before going short/.test(flip.error));
   assert.equal((await run({ action: "open", market: "ETH", side: "long", margin: 5000, leverage: 2 })).ok, false);
@@ -73,14 +73,14 @@ test("orders that can't go are refused before anything is sent", async () => {
 
 test("adding to a position keeps its leverage and sends no leverage change", async () => {
   const x = exchange();
-  await runLiveAction({ action: "open", market: "ETH", side: "long", margin: 100, leverage: 10 }, { summary: holding, orders: [] }, markets, x.send);
+  await runLiveAction({ action: "open", market: "ETH", side: "long", margin: 100, leverage: 10 }, { summary: holding, orders: [] }, markets, x.send, WALLET);
   assert.equal(x.sent.length, 1);
   assert.equal(x.sent[0].type, "order");
 });
 
 test("closing all sells the whole size reduce-only, then takes its stop off the book", async () => {
   const x = exchange();
-  const r = await runLiveAction({ action: "close", id: "ETH", fraction: 1 }, { summary: holding, orders: [stop] }, markets, x.send);
+  const r = await runLiveAction({ action: "close", id: "ETH", fraction: 1 }, { summary: holding, orders: [stop] }, markets, x.send, WALLET);
   assert.deepEqual(r, { ok: true });
   const order = (x.sent[0].orders as Record<string, unknown>[])[0];
   assert.deepEqual({ b: order.b, s: order.s, r: order.r }, { b: false, s: "0.5", r: true });
@@ -89,20 +89,20 @@ test("closing all sells the whole size reduce-only, then takes its stop off the 
 
 test("closing part leaves the stop in place", async () => {
   const x = exchange();
-  await runLiveAction({ action: "close", id: "ETH", fraction: 0.5 }, { summary: holding, orders: [stop] }, markets, x.send);
+  await runLiveAction({ action: "close", id: "ETH", fraction: 0.5 }, { summary: holding, orders: [stop] }, markets, x.send, WALLET);
   assert.equal(x.sent.length, 1);
   assert.equal((x.sent[0].orders as Record<string, unknown>[])[0].s, "0.25");
 });
 
 test("new exits replace the waiting ones; one left out stays", async () => {
   const x = exchange();
-  await runLiveAction({ action: "exits", id: "ETH", stopPx: 2600, trims: [{ px: 3500, fraction: 0.5 }] }, { summary: holding, orders: [stop] }, markets, x.send);
+  await runLiveAction({ action: "exits", id: "ETH", stopPx: 2600, trims: [{ px: 3500, fraction: 0.5 }] }, { summary: holding, orders: [stop] }, markets, x.send, WALLET);
   assert.deepEqual(x.sent[0], { type: "cancel", cancels: [{ a: 1, o: 41 }] });
   const placed = x.sent[1].orders as { s: string; t: { trigger: { tpsl: string; triggerPx: string } } }[];
   assert.deepEqual(placed.map((o) => [o.t.trigger.tpsl, o.t.trigger.triggerPx, o.s]), [["sl", "2600", "0.5"], ["tp", "3500", "0.25"]]);
 
   const y = exchange();
-  await runLiveAction({ action: "exits", id: "ETH", trims: [{ px: 3500, fraction: 1 }] }, { summary: holding, orders: [stop] }, markets, y.send);
+  await runLiveAction({ action: "exits", id: "ETH", trims: [{ px: 3500, fraction: 1 }] }, { summary: holding, orders: [stop] }, markets, y.send, WALLET);
   assert.equal(y.sent.length, 1, "the stop is kept, so nothing is cancelled");
 });
 
@@ -131,4 +131,36 @@ test("nonces only go up, even within one millisecond", () => {
   const a = nextNonce(1_000);
   const b = nextNonce(1_000);
   assert.ok(b > a);
+});
+
+test("opening on a stock market moves the missing margin over first, then trades, then moves the rest back", async () => {
+  const x = exchange();
+  const state = { summary: empty, orders: [], mode: "disabled", free: { xyz: 10 } };
+  const r = await runLiveAction({ action: "open", market: "xyz:TSLA", side: "long", margin: 100, leverage: 5 }, state, markets, x.send, WALLET);
+  assert.deepEqual(r, { ok: true });
+  // $100 at 5x with room for a 0.5% fee is $100.50 on the exchange; $10 is there already.
+  assert.deepEqual(x.sent[0], { type: "agentSendAsset", destination: WALLET, sourceDex: "", destinationDex: "xyz", token: "USDC:0x6d1e7cde53ba9467b783cb7c530ce054", amount: "90.50", fromSubAccount: "", nonce: 0 });
+  assert.deepEqual(x.sent[1], { type: "updateLeverage", asset: 110001, isCross: false, leverage: 5 });
+  assert.equal(((x.sent[2].orders as Record<string, unknown>[])[0]).a, 110001);
+});
+
+test("an account that shares one balance with the stock markets moves nothing", async () => {
+  const x = exchange();
+  const r = await runLiveAction({ action: "open", market: "xyz:TSLA", side: "long", margin: 100, leverage: 5 }, { summary: empty, orders: [], mode: "unifiedAccount" }, markets, x.send, WALLET);
+  assert.deepEqual(r, { ok: true });
+  assert.ok(x.sent.every((s) => s.type !== "agentSendAsset"));
+});
+
+test("a stock-market trade can't use more than the main account and the exchange hold together", async () => {
+  const x = exchange();
+  const r = await runLiveAction({ action: "open", market: "xyz:TSLA", side: "long", margin: 1200, leverage: 2 }, { summary: empty, orders: [], mode: "disabled", free: { xyz: 50 } }, markets, x.send, WALLET);
+  assert.ok(!r.ok && /Not enough available/.test(r.error));
+  assert.equal(x.sent.length, 0);
+});
+
+test("a transfer Hyperliquid refuses stops the trade before an order is sent", async () => {
+  const x = exchange([{ ok: false, error: "Insufficient balance for transfer" }]);
+  const r = await runLiveAction({ action: "open", market: "xyz:TSLA", side: "long", margin: 100, leverage: 5 }, { summary: empty, orders: [], mode: "disabled", free: {} }, markets, x.send, WALLET);
+  assert.deepEqual(r, { ok: false, error: "Your money couldn't be moved to the stock markets: Insufficient balance for transfer" });
+  assert.equal(x.sent.length, 1);
 });

@@ -149,7 +149,7 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
         }}
       />
 
-      <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">Real money, on Hyperliquid. Each position has its own margin: it is the most that position can lose. Stock markets trade on paper only for now.</p>
+      <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">Real money, on Hyperliquid. Each position has its own margin: it is the most that position can lose.</p>
 
       <Modal open={searching && ready && !!markets} onClose={() => setSearching(false)} title="Search for a market" className="gap-4 sm:max-w-lg">
         <div className="border border-border">

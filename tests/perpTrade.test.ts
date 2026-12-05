@@ -139,7 +139,6 @@ test("live perps: the CoTrader reads the real account and suggests a real order,
 
   assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "BTC", side: "long", margin_usdc: 50, leverage: 2 }, live(false))).error, /Turn on trading/);
   assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "BTC", side: "long", margin_usdc: 500, leverage: 2 }, live(true))).error, /Only 80\.00 USDC is available/);
-  assert.match(JSON.parse(await runTool("propose_perp", { action: "open", market: "TSLA", side: "long", margin_usdc: 50, leverage: 2 }, live(true))).error, /demo only/);
 
   const ok = JSON.parse(await runTool("propose_perp", { action: "open", market: "BTC", side: "long", margin_usdc: 50, leverage: 2 }, live(true)));
   assert.equal(ok.suggested, true);
