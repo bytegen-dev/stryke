@@ -10,3 +10,6 @@ export const QUOTE_TTL_SECONDS = 60;
 export const STARTING_BALANCE_LAMPORTS = 100_000_000_000n;
 
 export const LAMPORTS_PER_SOL = 1_000_000_000;
+
+/** The app's devnet RPC (signed-in, limited to a few reads). Paper trading runs on devnet only. */
+export const PAPER_RPC = "/api/paper/rpc";
