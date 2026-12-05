@@ -160,8 +160,8 @@ export const CHAINS: Record<ChainId, Chain> = {
     kind: "evm",
     native: { symbol: "ETH", name: "Ether", price: wrapped("robinhood", "0x0000000000000000000000000000000000000000") },
     alchemyNetwork: "robinhood-mainnet",
-    dexScreener: null, // DexScreener does not index it yet, so tokens there have no live price
-    gecko: null, // nor does GeckoTerminal, so there is no candle history either
+    dexScreener: "robinhood",
+    gecko: "robinhood",
     stables: [], // no known dollar stablecoin to read yet
     explorer: "https://robinhoodchain.blockscout.com",
     paths: EVM_PATHS,
