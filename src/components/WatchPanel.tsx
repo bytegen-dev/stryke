@@ -29,6 +29,7 @@ import { ArrowDownToLine, Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, Grip
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
+import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { WalletOptions } from "@/components/WalletOptions";
 import { activeCount, applyView, DEFAULT_VIEW, moveWallet, parseView, type View } from "@/lib/watch/view.ts";
@@ -347,7 +348,11 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
   // With stablecoins in the wallet, the small line under the figure says how much of it is stablecoins.
   const portfolioSub = (settings.second === NATIVE && !settings.hideBalances && portfolio !== null ? nativeAndStable(portfolio, watch.stableBalance, nativeUsd(watch.unit), watch.unit) : null) ?? portfolioFigure.sub;
   const [pnlRange] = usePnlRange();
-  const pnlValue = watch.pnl[pnlRange];
+  const [pnlView] = usePnlView();
+  const showOpen = pnlView === "unrealized";
+  /** What the open tokens are worth over what they cost. */
+  const unrealizedValue = watch.view.reduce((sum, v) => sum + (v.value === null ? 0 : v.value - v.cost), 0);
+  const pnlValue = showOpen ? unrealizedValue : watch.pnl[pnlRange];
   const pnlFigure = figure(pnlValue, watch.unit);
   const coinsValue = watch.view.reduce((sum, p) => sum + (p.value ?? 0), 0);
   /** The chain this wallet is on, and where to look it up (null when that chain has no explorer yet). */
@@ -559,7 +564,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
           <div className="flex flex-col gap-6 pt-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Portfolio" loading={first || checking} value={portfolio === null ? (first ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue, watch.unit)} in tokens` : null].filter(Boolean).join(" · ") || NO_HINT} />
-        <StatTile icon={Target} label="P&L" action={<PnlToggle />} loading={first || checking} hint={first ? NO_HINT : (pnlFigure.sub ?? NO_HINT)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<span className="flex items-center gap-1.5"><PnlSwitch />{!showOpen && <PnlToggle />}</span>} loading={first || checking} hint={first ? NO_HINT : (pnlFigure.sub ?? NO_HINT)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
         <StatTile icon={Layers} label="Open positions" value={watch.view.length} href={`/trades?wallet=${watch.id}`} />
         <StatTile icon={ShieldAlert} label="Rules on" value={`${on} of ${RULES_TOTAL}`} />
       </div>

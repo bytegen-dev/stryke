@@ -1,5 +1,6 @@
 "use client";
 
+import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { ArrowDownToLine, ArrowUpFromLine, KeyRound, Landmark, Layers, Target, Trophy, Wallet } from "lucide-react";
 import Link from "next/link";
 import { HyperliquidIcon } from "@/components/BrandIcons";
@@ -31,6 +32,7 @@ const quiet = "inline-flex h-10 items-center gap-2 border border-border px-3 tex
 export function LivePerpsPanel({ live, searching, setSearching }: { live: ReturnType<typeof useLivePerps>; searching: boolean; setSearching: (on: boolean) => void }) {
   const { account, ready, available, markets, byName, failed, note, clearNote, act, turnOn, withdraw, retry, wallet, wallets, chooseWallet, known } = live;
   const figure = useFigure();
+  const [pnlView] = usePnlView();
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
   const [depositing, setDepositing] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
@@ -64,8 +66,10 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   const { wins, total, rate: winRate } = winRateOf(account.history);
   /** The whole result: what finished trades made after fees (from the fills Hyperliquid returns) and what open positions show now. */
   const realized = account.history.reduce((s, t) => s + t.pnl, 0);
-  const totalPnl = realized + account.totalPnl;
-  const tone = totalPnl > 0.005 ? "good" : totalPnl < -0.005 ? "bad" : undefined;
+  const unrealized = account.totalPnl;
+  const shown = pnlView === "unrealized" ? unrealized : realized;
+  const other = pnlView === "unrealized" ? realized : unrealized;
+  const tone = shown > 0.005 ? "good" : shown < -0.005 ? "bad" : undefined;
 
   const start = async () => {
     setTurning(true);
@@ -91,7 +95,7 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
 
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Portfolio" value={figure(account.accountValue, "USD").main} hint={`${figure(account.withdrawable, "USD").main} available`} />
-        <StatTile icon={Target} label="P&L" value={`${totalPnl > 0.005 ? "+" : ""}${figure(totalPnl, "USD").main}`} tone={tone} hint={`${realized > 0.005 ? "+" : ""}${figure(realized, "USD").main} realized`} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${other > 0.005 ? "+" : ""}${figure(other, "USD").main} ${pnlView === "unrealized" ? "realized" : "unrealized"}`} />
         <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
         <StatTile
           icon={Trophy}
