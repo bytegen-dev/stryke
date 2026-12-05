@@ -7,7 +7,6 @@
  */
 
 import { combineCodec, fixDecoderSize, fixEncoderSize, getAddressDecoder, getAddressEncoder, getBytesDecoder, getBytesEncoder, getStructDecoder, getStructEncoder, transformEncoder, type AccountMeta, type AccountSignerMeta, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type Instruction, type InstructionWithAccounts, type InstructionWithData, type ReadonlySignerAccount, type ReadonlyUint8Array, type TransactionSigner, type WritableAccount } from '@solana/kit';
-import { findConfigPda } from '../pdas';
 import { PAPER_TRADING_PROGRAM_ADDRESS } from '../programs';
 import { getAccountMetaFactory, type ResolvedAccount } from '../shared';
 
@@ -32,34 +31,6 @@ export function getAdminSetPriceSignerInstructionDataDecoder(): FixedSizeDecoder
 
 export function getAdminSetPriceSignerInstructionDataCodec(): FixedSizeCodec<AdminSetPriceSignerInstructionDataArgs, AdminSetPriceSignerInstructionData> {
     return combineCodec(getAdminSetPriceSignerInstructionDataEncoder(), getAdminSetPriceSignerInstructionDataDecoder());
-}
-
-export type AdminSetPriceSignerAsyncInput<TAccountAdmin extends string = string, TAccountConfig extends string = string> =  {
-  admin: TransactionSigner<TAccountAdmin>;
-config?: Address<TAccountConfig>;
-priceSigner: AdminSetPriceSignerInstructionDataArgs["priceSigner"];
-}
-
-export async function getAdminSetPriceSignerInstructionAsync<TAccountAdmin extends string, TAccountConfig extends string, TProgramAddress extends Address = typeof PAPER_TRADING_PROGRAM_ADDRESS>(input: AdminSetPriceSignerAsyncInput<TAccountAdmin, TAccountConfig>, config?: { programAddress?: TProgramAddress } ): Promise<AdminSetPriceSignerInstruction<TProgramAddress, TAccountAdmin, TAccountConfig>> {
-  // Program address.
-const programAddress = config?.programAddress ?? PAPER_TRADING_PROGRAM_ADDRESS;
-
- // Original accounts.
-const originalAccounts = { admin: { value: input.admin ?? null, isWritable: false }, config: { value: input.config ?? null, isWritable: true } }
-const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedAccount>;
-
-
-// Original args.
-const args = { ...input,  };
-
-
-// Resolve default values.
-if (!accounts.config.value) {
-accounts.config.value = await findConfigPda();
-}
-
-const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
-return Object.freeze({ accounts: [getAccountMeta(accounts.admin), getAccountMeta(accounts.config)], data: getAdminSetPriceSignerInstructionDataEncoder().encode(args as AdminSetPriceSignerInstructionDataArgs), programAddress } as AdminSetPriceSignerInstruction<TProgramAddress, TAccountAdmin, TAccountConfig>);
 }
 
 export type AdminSetPriceSignerInput<TAccountAdmin extends string = string, TAccountConfig extends string = string> =  {

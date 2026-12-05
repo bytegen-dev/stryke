@@ -15,22 +15,22 @@ export function getGlobalConfigDiscriminatorBytes() { return fixEncoderSize(getB
 export type GlobalConfig = { discriminator: ReadonlyUint8Array; 
 /** May change the price signer. Set once, to the program's upgrade authority, when the config is created. */
 admin: Address; 
-/** The key whose ed25519 signature a trade's price must carry (the app's server holds the private half). */
+/** The key whose ed25519 signature a price must carry (the app's server holds the private half). */
 priceSigner: Address; bump: number; 
 /**
  * When the current claim window started (seconds since 1970), and how many claims it holds. The window is a day: a claim past the daily limit is refused until it
- * ends, so a stolen approval key or a crowd of accounts can empty the vault only so fast. (These took the first 12 of the old 64 reserved bytes: the size is the same.)
+ * ends, so a stolen approval key or a crowd of accounts can empty the vault only so fast.
  */
 claimsWindowStart: bigint; claimsInWindow: number; reserved: ReadonlyUint8Array;  };
 
 export type GlobalConfigArgs = { 
 /** May change the price signer. Set once, to the program's upgrade authority, when the config is created. */
 admin: Address; 
-/** The key whose ed25519 signature a trade's price must carry (the app's server holds the private half). */
+/** The key whose ed25519 signature a price must carry (the app's server holds the private half). */
 priceSigner: Address; bump: number; 
 /**
  * When the current claim window started (seconds since 1970), and how many claims it holds. The window is a day: a claim past the daily limit is refused until it
- * ends, so a stolen approval key or a crowd of accounts can empty the vault only so fast. (These took the first 12 of the old 64 reserved bytes: the size is the same.)
+ * ends, so a stolen approval key or a crowd of accounts can empty the vault only so fast.
  */
 claimsWindowStart: number | bigint; claimsInWindow: number; reserved: ReadonlyUint8Array;  };
 

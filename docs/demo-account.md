@@ -1,0 +1,69 @@
+# Demo account
+
+One practice account per Solana wallet, kept on the paper trading program on devnet: $10,000 for spot and perps together. It replaces paper SOL, pUSD and the server's paper perps, which are dropped (no migration).
+
+## What a person sees
+
+- "Paper" is called "Demo" everywhere. The screen moves from `/paper` to `/demo` (the old address redirects).
+- One balance, shown in dollars: "$10,000". The account is marked Demo; the word pUSD is only in the small print.
+- Spot: any token on Solana, Ethereum, Base, BNB Chain or Arbitrum, bought and sold in dollars.
+- Perps: Hyperliquid's markets, with margin taken from the same balance.
+- One Reset puts everything back to $10,000.
+- Each order is a devnet transaction: about 1 to 2 seconds. The order shows straight away as "Opening…" and becomes a position when the network confirms it.
+- The P&L card can still show the token's native currency (SOL, ETH, BNB), converted at today's rate.
+
+## On the program
+
+One account per wallet at the seeds `demo` + wallet:
+
+| Field | |
+|---|---|
+| balance | dollars with 6 decimals, starts at 10,000 |
+| trade_count | counts the person's orders; each signed price names the number it is for, so it works once |
+| keeper_count | counts the keeper's settles, so its signed prices also work once and never clash with an order in flight |
+| reset_count | |
+| holdings, up to 20 | one per token: the token's key, amount, cost (average cost, not first in first out), decimals, opened at |
+| perp positions, up to 12 | market, side, leverage, size, size at open, entry, margin put in, margin now, opening fee, funding paid, maintenance rate, stop, up to 4 take profits, opened at, funding counted at |
+
+About 3.3 KB, so opening it costs about 0.024 test SOL of rent. The 0.05 test SOL a Stryke wallet gets covers it, and thousands of orders.
+
+Token key: a Solana token is its mint. A token on an EVM chain is the chain's name in 12 bytes, then its 20-byte address, as now for pUSD.
+
+Units: dollars with 6 decimals, prices with 12 decimals (so a token at $0.00000001 still has 4 digits), perp sizes with 8.
+
+### Signed prices
+
+The server signs prices only. What the person chose (amount, leverage, stop, take profits, how much to close) is in their own signed instruction.
+
+- **Spot:** tag, program, trader, token key, side, decimals, price, trade number, expiry. As today, with a new tag.
+- **Perps:** tag, program, trader, market, action, fill price, mark price, oracle price, hourly funding rate, the market's highest leverage, its size decimals, the nonce, expiry. The fill price is the book's price for this side, as today.
+
+### Instructions
+
+- `user_init_demo_account`, `user_reset_demo_account`
+- `user_buy` and `user_sell`: spot, with a signed spot price.
+- `user_open_perp`: opens a position, or adds to one on the same side at the same leverage.
+- `user_close_perp`: closes a share, or all of it.
+- `user_set_perp_exits`: changes the stop and take profits. No price is needed: they are checked against the entry and the liquidation price.
+- `keeper_settle_perp`: anyone may send it with a price the server signed. It counts funding since it was last counted, then liquidation, the stop and the take profits, against the mark price.
+
+Opening and closing settle the position first in the same instruction, as the server does today. The rules (taker fee 0.045%, $10 minimum, isolated margin, maintenance at half the margin at the highest leverage, funding paid by longs when the rate is positive) are the ones in `src/lib/perps/paper.ts`, moved into the program.
+
+Every change emits an event. History is read from the account's transactions, as the paper history is now.
+
+The claim instruction and the vault stay. The pSOL and pUSD instructions and the old account types are removed.
+
+## On the server
+
+- `/api/demo/price`: signs a spot price, or a perps price with the market's book, mark, oracle and funding from Hyperliquid.
+- The keeper runs in the cron. It reads every demo account with open perps, works out from Hyperliquid's prices which positions are liquidated, stopped or past a take profit, or haven't had funding counted for an hour, and sends `keeper_settle_perp` for those. The relayer pays the network fee.
+- The server's paper perps store, its route and its settle in the cron are removed. Live perps on Hyperliquid are untouched.
+- The CoTrader reads the demo account and suggests trades in it. The person still approves each one.
+
+## Order of work
+
+1. Program, with LiteSVM tests for every rule above.
+2. Typed client and message builders, checked against the program's bytes.
+3. Price signing and the keeper.
+4. Screens: Demo, the token's Demo section, Perps in demo mode, history, P&L cards, the CoTrader's tools.
+5. Deploy to devnet (an upgrade of the same program, with `--arch v3`). The upgrade authority's key is needed for this.
