@@ -380,7 +380,7 @@ export function WalletKeys() {
 }
 
 /** The EVM chains one address receives on, as the app knows them. */
-const EVM_CHAINS: ChainId[] = ["ethereum", "base", "bnb", "arbitrum", "robinhood"];
+const EVM_CHAINS: ChainId[] = ["ethereum", "base", "bnb", "arbitrum", "robinhood", "elysium"];
 
 /**
  * The chains a wallet is on, as small marks: Solana for a Solana wallet; for an EVM wallet each EVM chain and Hyperliquid. Each opens the wallet on that chain's explorer, in a new

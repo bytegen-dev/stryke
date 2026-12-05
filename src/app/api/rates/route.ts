@@ -37,6 +37,14 @@ async function refreshNative(c: Cache): Promise<void> {
       }
     }),
   );
+  // HYPE, Elysium's coin, is priced by Hyperliquid's own markets: its perpetual's mid price.
+  try {
+    const res = await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "allMids" }), signal: AbortSignal.timeout(8_000) });
+    const mid = res.ok ? Number(((await res.json()) as Record<string, unknown>).HYPE) : NaN;
+    if (Number.isFinite(mid) && mid > 0) found.HYPE = mid;
+  } catch {
+    /* keep the last known price for this coin */
+  }
   if (Object.keys(found).length > 0) c.native = { at: Date.now(), value: found };
 }
 
@@ -73,7 +81,7 @@ async function fx(c: Cache): Promise<Record<string, number>> {
 }
 
 /**
- * GET -> { native: { SOL: 200, ETH: 3200, BNB: 600 }, perUsd: { NGN: 1500, ... } }
+ * GET -> { native: { SOL: 200, ETH: 3200, BNB: 600, HYPE: 40 }, perUsd: { NGN: 1500, ... } }
  * The dollar price of each chain's own coin and units of each supported currency per dollar. A coin whose price could not be found is simply missing. Public: it holds
  * nothing about anyone.
  */

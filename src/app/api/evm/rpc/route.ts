@@ -25,9 +25,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unsupported request." }, { status: 400, headers: NO_STORE });
   }
   const chain = chainOf(body.chain);
-  if (chain.kind !== "evm" || !chain.alchemyNetwork || !key) return NextResponse.json({ error: `${chain.label} can't be read right now.` }, { status: 502, headers: NO_STORE });
+  const url = chain.alchemyNetwork ? (key ? `https://${chain.alchemyNetwork}.g.alchemy.com/v2/${encodeURIComponent(key)}` : null) : (chain.rpcUrl ?? null);
+  if (chain.kind !== "evm" || !url) return NextResponse.json({ error: `${chain.label} can't be read right now.` }, { status: 502, headers: NO_STORE });
   try {
-    const res = await fetch(`https://${chain.alchemyNetwork}.g.alchemy.com/v2/${encodeURIComponent(key)}`, {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: body.method, params: body.params }),

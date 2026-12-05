@@ -6,13 +6,13 @@ import { isSolanaAddress } from "../base58.ts";
  * chain is one entry, not a new branch in the engine.
  */
 
-export type ChainId = "solana" | "ethereum" | "base" | "bnb" | "arbitrum" | "robinhood";
+export type ChainId = "solana" | "ethereum" | "base" | "bnb" | "arbitrum" | "robinhood" | "elysium";
 
 /** The family a chain belongs to: the two read paths the app knows (Helius for Solana, Alchemy for EVM). */
 export type ChainKind = "solana" | "evm";
 
 /** The money amounts on a chain are counted in: the chain's own coin, which is what its rules and figures use. */
-export type NativeSymbol = "SOL" | "ETH" | "BNB";
+export type NativeSymbol = "SOL" | "ETH" | "BNB" | "HYPE";
 
 /** Where a coin's dollar price is looked up: a chain and a token on it (the wrapped coin, or the coin itself). */
 export interface PriceRef {
@@ -37,6 +37,8 @@ export interface Chain {
   native: { symbol: NativeSymbol; name: string; price: PriceRef };
   /** The host Alchemy serves this chain at ("eth-mainnet"), or null when it does not. */
   alchemyNetwork: string | null;
+  /** The chain's own public RPC, for a chain Alchemy does not serve: it can say a balance, but not list a wallet's tokens or its history. Null when Alchemy serves the chain. */
+  rpcUrl?: string | null;
   /** DexScreener's name for this chain, for token prices and details, or null when it does not index the chain yet. */
   dexScreener: string | null;
   /** GeckoTerminal's name for this chain, for candle history, or null when it does not index the chain yet. */
@@ -167,10 +169,27 @@ export const CHAINS: Record<ChainId, Chain> = {
     paths: EVM_PATHS,
     isAddress: isEvmAddress,
   },
+  elysium: {
+    id: "elysium",
+    evmChainId: null, // 99901; wallets cannot send on it from here yet
+    kyber: null,
+    label: "Elysium",
+    kind: "evm",
+    // Kinetiq's Hyperliquid layer 2 (settles to HyperEVM), whose gas is HYPE. HYPE is priced from Hyperliquid (see the rates route), so this reference is only a placeholder.
+    native: { symbol: "HYPE", name: "HYPE", price: wrapped("elysium", "0x0000000000000000000000000000000000000000") },
+    alchemyNetwork: null,
+    rpcUrl: "https://rpc.elysium.kinetiq.xyz",
+    dexScreener: null,
+    gecko: null,
+    stables: [],
+    explorer: "https://elysium.kinetiq.xyz/explorer",
+    paths: EVM_PATHS,
+    isAddress: isEvmAddress,
+  },
 };
 
 /** The chains, in the order they are offered. Solana first (it is the original), then the EVM chains. */
-export const LIVE_CHAINS: Chain[] = [CHAINS.solana, CHAINS.ethereum, CHAINS.base, CHAINS.bnb, CHAINS.robinhood, CHAINS.arbitrum];
+export const LIVE_CHAINS: Chain[] = [CHAINS.solana, CHAINS.ethereum, CHAINS.base, CHAINS.bnb, CHAINS.robinhood, CHAINS.arbitrum, CHAINS.elysium];
 
 /** Chains that are planned but not built yet, shown as "coming soon". Listed here rather than as full chains: nothing can be watched on them. */
 export const SOON_CHAINS: { id: string; label: string; note?: string }[] = [

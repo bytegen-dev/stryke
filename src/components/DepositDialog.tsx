@@ -37,7 +37,7 @@ const SOLANA_MARKS: Mark[] = [NetworkSolana];
 const EVM_MARKS: Mark[] = [NetworkEthereum, NetworkBase, NetworkBinanceSmartChain, NetworkArbitrumOne, NetworkRobinhood, NetworkHyperEvm];
 const isEvm = (address: string) => isAddressFor("ethereum", address);
 /** The mark of one chain, for a deposit limited to it. */
-const CHAIN_MARK: Record<ChainId, Mark> = { solana: NetworkSolana, ethereum: NetworkEthereum, base: NetworkBase, bnb: NetworkBinanceSmartChain, arbitrum: NetworkArbitrumOne, robinhood: NetworkRobinhood };
+const CHAIN_MARK: Record<ChainId, Mark> = { solana: NetworkSolana, ethereum: NetworkEthereum, base: NetworkBase, bnb: NetworkBinanceSmartChain, arbitrum: NetworkArbitrumOne, robinhood: NetworkRobinhood, elysium: NetworkHyperEvm };
 
 /** The marks on the dialog's background: size in pixels, how long one trip across and one trip down take (seconds, different for each, so each takes its own path), and where in that trip it starts (a share of the trip). */
 const DOODLES = [
