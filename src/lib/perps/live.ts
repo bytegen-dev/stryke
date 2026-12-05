@@ -14,8 +14,8 @@ export interface LiveAccountView extends AccountView {
   withdrawable: number;
 }
 
-/** Only Hyperliquid's own markets trade live from here for now: stock markets (`xyz:`) keep their margin apart. */
-export const tradesLive = (m: PerpMarket | undefined): m is PerpMarket & { asset: number } => Boolean(m && m.dex === "" && typeof m.asset === "number");
+/** Every market with a number trades live: Hyperliquid's own, and the stock markets (`xyz:`), whose margin is kept apart and moved by the order (see `runLiveAction`). */
+export const tradesLive = (m: PerpMarket | undefined): m is PerpMarket & { asset: number } => Boolean(m && typeof m.asset === "number");
 
 /** Whether a fill is of a perps market (spot fills are "@107" or "PURR/USDC"). */
 const isPerp = (coin: string) => !coin.startsWith("@") && !coin.includes("/");

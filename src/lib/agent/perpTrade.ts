@@ -60,7 +60,7 @@ export function cleanPerpProposal(input: unknown, markets: Map<string, PerpMarke
   if (!action) return { ok: false, error: 'action must be "open" or "close".' };
   const m = typeof a.market === "string" ? findMarket(markets, a.market) : null;
   if (!m) return { ok: false, error: `No such market. Give its name as ${live ? "get_perps" : "get_paper_perps"} shows it, for example "BTC".` };
-  if (live && (m.dex !== "" || typeof m.asset !== "number")) return { ok: false, error: `${m.symbol} trades in demo only for now: live perps are Hyperliquid's own crypto markets.` };
+  if (live && typeof m.asset !== "number") return { ok: false, error: `${m.symbol} can't be traded live right now.` };
   const tag = live ? { live: true as const } : {};
   const position = held.find((p) => p.market === m.name);
 
