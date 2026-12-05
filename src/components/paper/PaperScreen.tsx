@@ -34,10 +34,10 @@ export function PaperScreen() {
       <div className="flex flex-col gap-6">
         <Tabs<Tab> label="Spot or perps" value={tab} onChange={choose} tabs={[{ id: "spot", label: "Spot" }, { id: "perps", label: "Perps" }]} />
         {tab === "spot" ? (
-          <PaperSearchButton className="w-full" />
+          <PaperSearchButton className="w-full sm:max-w-md" />
         ) : (
           // The same search box as on Spot (PaperSearchButton): choosing a market opens the order for it.
-          <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-hover inline-flex h-11 w-full max-w-full shrink-0 items-center gap-2 px-4 text-sm font-normal text-muted-foreground transition-colors [--cut:11px] hover:text-foreground">
+          <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-hover inline-flex h-11 w-full max-w-full shrink-0 items-center gap-2 px-4 text-sm font-normal text-muted-foreground transition-colors [--cut:11px] hover:text-foreground sm:max-w-md">
             <Search className="size-4 transition-colors group-hover:text-primary" aria-hidden /> Search for a market or commodity
           </button>
         )}
