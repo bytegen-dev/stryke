@@ -1,6 +1,6 @@
 "use client";
 
-import { CandlestickChart, Layers, RotateCcw, Target, Wallet } from "lucide-react";
+import { CandlestickChart, Layers, RotateCcw, Target, Trophy, Wallet } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -47,6 +47,9 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
   }
 
   const inPositions = account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
+  /** Finished trades that ended in a gain, out of all that finished (a liquidation counts as a loss). */
+  const wins = account.history.filter((t) => t.pnl > 0).length;
+  const winRate = account.history.length > 0 ? wins / account.history.length : null;
   const tone = account.totalPnl > 0.005 ? "good" : account.totalPnl < -0.005 ? "bad" : undefined;
 
   const reset = async () => {
@@ -60,13 +63,17 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Demo balance" value={figure(account.balance, "USD").main} hint="For spot and perps" />
         <StatTile icon={Target} label="Perps P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${((account.totalPnl / PAPER_PERPS_START) * 100).toFixed(2)}% all time`} />
-        {/* Three tiles: on a phone the third takes the whole row rather than sitting alone in half of it. */}
-        <div className="col-span-2 lg:col-span-1">
-          <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
-        </div>
+        <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
+        <StatTile
+          icon={Trophy}
+          label="Win rate"
+          value={winRate === null ? "n/a" : `${Math.round(winRate * 100)}%`}
+          tone={winRate === null ? undefined : winRate >= 0.5 ? "good" : "bad"}
+          hint={winRate === null ? "No trades finished" : `${wins} of ${account.history.length} finished ${account.history.length === 1 ? "trade" : "trades"} made money`}
+        />
       </div>
 
       <PerpTrades
