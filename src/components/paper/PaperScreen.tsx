@@ -29,7 +29,7 @@ export function PaperScreen() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="Demo" guide={() => setGuiding(true)}>
-        {tab === "spot" ? "Practice buying and selling with $10,000 of demo dollars,\nat the market's real prices." : "Trade perps with the same demo dollars,\nat Hyperliquid's real prices."}
+        Practice spot and perps trading with $10,000 in demo dollars, at real market prices.
       </PageHeader>
       <div className="flex flex-col gap-6">
         <Tabs<Tab> label="Spot or perps" value={tab} onChange={choose} tabs={[{ id: "spot", label: "Spot" }, { id: "perps", label: "Perps" }]} />
