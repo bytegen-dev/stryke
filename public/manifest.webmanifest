@@ -2,7 +2,7 @@
   "name": "Stryke CoTrader",
   "short_name": "Stryke",
   "description": "A CoTrader that watches your trades with you and tells you when your own rules say to act.",
-  "start_url": "/watch",
+  "start_url": "/wallets",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
