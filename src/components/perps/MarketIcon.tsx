@@ -34,12 +34,12 @@ export function MarketIcon({ market, symbol, size }: { market: string; symbol: s
 }
 
 /**
- * A market's icon as a picture the P&L card can draw: the coin's icon already on the page, written out as an SVG data address. Hyperliquid's own icons are SVG files, which
- * the picture proxy does not pass on, so a market with no web3icons icon gets null (the card draws its letter instead).
+ * A market's icon as a picture the P&L card can draw: the coin's icon already on the page, written out as an SVG data address. A market with no web3icons icon gets
+ * Hyperliquid's, passed through this site (`/api/perps/icon`) so the card can still be saved.
  */
-export function marketIconPicture(market: string): string | null {
+export function marketIconPicture(market: string): string {
   const svg = document.querySelector(`[data-market-icon="${CSS.escape(market)}"] svg`);
-  if (!svg) return null;
+  if (!svg) return `/api/perps/icon?m=${encodeURIComponent(market)}`;
   const copy = svg.cloneNode(true) as SVGElement;
   copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
