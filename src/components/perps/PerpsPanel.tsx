@@ -14,7 +14,7 @@ import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { useFigure, useMoney } from "@/components/SettingsProvider";
 import { PerpsSkeleton } from "@/components/skeletons";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
-import { PAPER_PERPS_START } from "@/lib/perps/paper.ts";
+import { PAPER_PERPS_START, winRateOf } from "@/lib/perps/paper.ts";
 
 const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
 /**
@@ -47,9 +47,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
   }
 
   const inPositions = account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
-  /** Finished trades that ended in a gain, out of all that finished (a liquidation counts as a loss). */
-  const wins = account.history.filter((t) => t.pnl > 0).length;
-  const winRate = account.history.length > 0 ? wins / account.history.length : null;
+  const { wins, total, rate: winRate } = winRateOf(account.history);
   const tone = account.totalPnl > 0.005 ? "good" : account.totalPnl < -0.005 ? "bad" : undefined;
 
   const reset = async () => {
@@ -72,7 +70,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
           label="Win rate"
           value={winRate === null ? "n/a" : `${Math.round(winRate * 100)}%`}
           tone={winRate === null ? undefined : winRate >= 0.5 ? "good" : "bad"}
-          hint={winRate === null ? "No trades finished" : `${wins} of ${account.history.length} finished ${account.history.length === 1 ? "trade" : "trades"} made money`}
+          hint={winRate === null ? "No trades finished" : `${wins} of ${total} finished ${total === 1 ? "trade" : "trades"} made money`}
         />
       </div>
 
