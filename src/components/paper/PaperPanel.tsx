@@ -131,7 +131,7 @@ export function PaperPanel() {
   const unrealized = positions.reduce((n, x) => n + (x.value === null ? 0 : x.value - x.cost), 0);
   const result = realized + unrealized;
   const [pnlView] = usePnlView();
-  const pnlShown = pnlView === "unrealized" ? unrealized : realized;
+  const pnlShown = pnlView === "unrealized" ? unrealized : result;
   /** The share of finished spot trades that made money, or null when none finished since the last reset. */
   const winRate = finished && finished.length > 0 ? finished.filter((t) => t.result > 0n).length / finished.length : null;
   const perpsOpen = account?.perps.length ?? 0;
@@ -258,7 +258,7 @@ export function PaperPanel() {
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Demo balance" value={figure(balance, "USD").main} hint={perpsOpen > 0 ? `Shared with ${perpsOpen} perp${perpsOpen === 1 ? "" : "s"}` : "For spot and perps"} />
-        <StatTile icon={Target} label={`Spot ${pnlLabel(pnlView)}`} action={<PnlSwitch />} value={`${pnlShown > 0.005 ? "+" : ""}${figure(pnlShown, "USD").main}`} loading={pricing || (opened && !history)} tone={pnlShown > 0.005 ? "good" : pnlShown < -0.005 ? "bad" : undefined} hint={`${((pnlShown / STARTING_USD) * 100).toFixed(2)}% all time${winRate === null ? "" : ` · ${Math.round(winRate * 100)}% win rate`}`} />
+        <StatTile icon={Target} label={`Spot ${pnlLabel(pnlView)}`} action={<PnlSwitch />} value={`${pnlShown > 0.005 ? "+" : ""}${figure(pnlShown, "USD").main}`} loading={pricing || (opened && !history)} tone={pnlShown > 0.005 ? "good" : pnlShown < -0.005 ? "bad" : undefined} hint={`${((pnlShown / STARTING_USD) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}${winRate === null ? "" : ` · ${Math.round(winRate * 100)}% win rate`}`} />
         <StatTile
           icon={Coins}
           label="Positions"

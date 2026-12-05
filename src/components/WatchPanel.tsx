@@ -351,7 +351,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
   const [pnlView] = usePnlView();
   const showOpen = pnlView === "unrealized";
   /** What the open tokens are worth over what they cost. */
-  const unrealizedValue = watch.view.reduce((sum, v) => sum + (v.value === null ? 0 : v.value - v.cost), 0);
+  const unrealizedValue = watch.view.reduce((sum, v) => sum + (v.value === null || v.free ? 0 : v.value - v.cost), 0);
   const pnlValue = showOpen ? unrealizedValue : watch.pnl[pnlRange];
   const pnlFigure = figure(pnlValue, watch.unit);
   const coinsValue = watch.view.reduce((sum, p) => sum + (p.value ?? 0), 0);

@@ -340,7 +340,7 @@ export function OverviewView({ data, now, agents = null, onSync, trades = null }
   const [pnlView] = usePnlView();
   const open = pnlView === "unrealized";
   // What the open tokens are worth over what they cost, in the shared unit, and the open perps positions' result (in dollars).
-  const unrealizedSpot = positions.filter((p) => counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit((p.value ?? 0) - p.cost, p.unit) ?? 0), 0);
+  const unrealizedSpot = positions.filter((p) => !p.free && counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit((p.value ?? 0) - p.cost, p.unit) ?? 0), 0);
   const unrealizedPerps = typeof perps === "object" && perps ? (toUnit(perps.unrealized, "USD") ?? 0) : 0;
   const total = open ? unrealizedSpot + unrealizedPerps : pnl + (perpsPnl ?? 0);
   const pnlFigure = figure(total, unit);

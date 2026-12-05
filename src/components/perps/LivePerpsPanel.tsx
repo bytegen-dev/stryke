@@ -67,8 +67,8 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   /** The whole result: what finished trades made after fees (from the fills Hyperliquid returns) and what open positions show now. */
   const realized = account.history.reduce((s, t) => s + t.pnl, 0);
   const unrealized = account.totalPnl;
-  const shown = pnlView === "unrealized" ? unrealized : realized;
-  const other = pnlView === "unrealized" ? realized : unrealized;
+  const shown = pnlView === "unrealized" ? unrealized : realized + unrealized;
+  const other = realized;
   const tone = shown > 0.005 ? "good" : shown < -0.005 ? "bad" : undefined;
 
   const start = async () => {
@@ -95,7 +95,7 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
 
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Portfolio" value={figure(account.accountValue, "USD").main} hint={`${figure(account.withdrawable, "USD").main} available`} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${other > 0.005 ? "+" : ""}${figure(other, "USD").main} ${pnlView === "unrealized" ? "realized" : "unrealized"}`} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${other > 0.005 ? "+" : ""}${figure(other, "USD").main} realized`} />
         <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
         <StatTile
           icon={Trophy}
