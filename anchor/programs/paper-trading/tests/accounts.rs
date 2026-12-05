@@ -67,16 +67,27 @@ fn the_admin_cannot_set_an_empty_price_signer() {
 // ---- accounts ----
 
 #[test]
-fn a_new_account_starts_with_the_starting_balance() {
+fn a_new_account_starts_with_ten_thousand_dollars() {
     let mut w = world();
     let trader = funded(&mut w.svm);
     send(&mut w.svm, init_account_ix(&trader.pubkey()), &trader).unwrap();
-    let a = paper(&w.svm, &trader.pubkey());
+    let a = demo(&w.svm, &trader.pubkey());
     assert_eq!(a.trader, trader.pubkey());
-    assert_eq!(a.balance_lamports, STARTING_BALANCE_LAMPORTS);
+    assert_eq!(a.balance, STARTING_BALANCE);
+    assert_eq!(STARTING_BALANCE, 10_000 * USD);
     assert_eq!(a.trade_count, 0);
+    assert_eq!(a.keeper_count, 0);
     assert_eq!(a.reset_count, 0);
-    assert!(a.lots.is_empty());
+    assert!(a.holdings.is_empty() && a.positions.is_empty());
+}
+
+#[test]
+fn opening_an_account_costs_well_under_the_test_sol_a_wallet_gets() {
+    let mut w = world();
+    let trader = funded(&mut w.svm);
+    send(&mut w.svm, init_account_ix(&trader.pubkey()), &trader).unwrap();
+    let rent = w.svm.get_account(&demo_pda(&trader.pubkey())).unwrap().lamports;
+    assert!(rent < CLAIM_LAMPORTS / 2, "rent is {rent}");
 }
 
 #[test]
@@ -94,29 +105,24 @@ fn each_wallet_has_its_own_account() {
     let b = funded(&mut w.svm);
     send(&mut w.svm, init_account_ix(&a.pubkey()), &a).unwrap();
     send(&mut w.svm, init_account_ix(&b.pubkey()), &b).unwrap();
-    assert_eq!(paper(&w.svm, &a.pubkey()).trader, a.pubkey());
-    assert_eq!(paper(&w.svm, &b.pubkey()).trader, b.pubkey());
+    assert_eq!(demo(&w.svm, &a.pubkey()).trader, a.pubkey());
+    assert_eq!(demo(&w.svm, &b.pubkey()).trader, b.pubkey());
 }
 
 #[test]
-fn a_reset_closes_the_lots_and_refills_the_balance() {
-    let mut w = world();
-    let trader = funded(&mut w.svm);
-    send(&mut w.svm, init_account_ix(&trader.pubkey()), &trader).unwrap();
+fn a_reset_clears_holdings_and_positions_and_refills_the_balance() {
+    let (mut w, signer) = world_with_config();
+    let trader = trader_with_account(&mut w.svm);
+    trade(&mut w.svm, &signer, &trader, Side::Buy, 10, quote(Pubkey::new_unique(), 0, 1.0)).unwrap();
+    open_perp(&mut w.svm, &signer, &trader, 0, 100, 5, 0, vec![], perp_quote("BTC", 100_000.0, 100_000.0)).unwrap();
 
-    let mut a = paper(&w.svm, &trader.pubkey());
-    a.balance_lamports = 3;
-    a.trade_count = 7;
-    a.lots.push(Lot { mint: Pubkey::new_unique(), token_amount: 10, cost_lamports: 20, opened_at: 1, decimals: 0 });
-    overwrite(&mut w.svm, &trader.pubkey(), &a);
-
-    send(&mut w.svm, reset_ix(&trader.pubkey(), paper_pda(&trader.pubkey())), &trader).unwrap();
-    let after = paper(&w.svm, &trader.pubkey());
-    assert!(after.lots.is_empty());
-    assert_eq!(after.balance_lamports, STARTING_BALANCE_LAMPORTS);
+    send(&mut w.svm, reset_ix(&trader.pubkey(), demo_pda(&trader.pubkey())), &trader).unwrap();
+    let after = demo(&w.svm, &trader.pubkey());
+    assert!(after.holdings.is_empty() && after.positions.is_empty());
+    assert_eq!(after.balance, STARTING_BALANCE);
     assert_eq!(after.reset_count, 1);
     // The count is kept, so a price signed for an earlier trade number cannot be used again.
-    assert_eq!(after.trade_count, 7);
+    assert_eq!(after.trade_count, 2);
 }
 
 #[test]
@@ -126,17 +132,17 @@ fn nobody_can_reset_another_wallets_account() {
     let attacker = funded(&mut w.svm);
     send(&mut w.svm, init_account_ix(&victim.pubkey()), &victim).unwrap();
 
-    let mut a = paper(&w.svm, &victim.pubkey());
-    a.balance_lamports = 5;
+    let mut a = demo(&w.svm, &victim.pubkey());
+    a.balance = 5;
     overwrite(&mut w.svm, &victim.pubkey(), &a);
 
-    expect_err(send(&mut w.svm, reset_ix(&attacker.pubkey(), paper_pda(&victim.pubkey())), &attacker), CONSTRAINT_SEEDS);
-    assert_eq!(paper(&w.svm, &victim.pubkey()).balance_lamports, 5);
+    expect_err(send(&mut w.svm, reset_ix(&attacker.pubkey(), demo_pda(&victim.pubkey())), &attacker), CONSTRAINT_SEEDS);
+    assert_eq!(demo(&w.svm, &victim.pubkey()).balance, 5);
 }
 
 #[test]
 fn a_reset_needs_an_account_first() {
     let mut w = world();
     let trader = funded(&mut w.svm);
-    assert!(send(&mut w.svm, reset_ix(&trader.pubkey(), paper_pda(&trader.pubkey())), &trader).is_err());
+    assert!(send(&mut w.svm, reset_ix(&trader.pubkey(), demo_pda(&trader.pubkey())), &trader).is_err());
 }

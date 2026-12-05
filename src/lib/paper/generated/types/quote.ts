@@ -8,33 +8,33 @@
 
 import { combineCodec, getAddressDecoder, getAddressEncoder, getI64Decoder, getI64Encoder, getStructDecoder, getStructEncoder, getU64Decoder, getU64Encoder, getU8Decoder, getU8Encoder, type Address, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder } from '@solana/kit';
 
-/** The price a trade is made at, as the instruction is given it. The server signs these fields (with the trader, the side and the trade number). */
+/** The price a spot trade is made at, as the instruction is given it. The server signs these fields (with the trader, the side and the trade number). */
 export type Quote = { 
-/** The token's mint on mainnet, which is where its price comes from. Nothing on devnet is read at this address. */
-mint: Address; 
+/** The token's key (see `Holding::token`). Nothing on devnet is read at this address. */
+token: Address; 
 /** The token's decimals, so a price per whole token applies to an amount in the smallest unit. */
 decimals: number; 
-/** Paper lamports for one whole token. */
-priceLamports: bigint; 
+/** Dollars for one whole token, with 12 decimals. */
+price: bigint; 
 /** When the price stops being usable, in seconds since 1970. */
 expiresAt: bigint;  };
 
 export type QuoteArgs = { 
-/** The token's mint on mainnet, which is where its price comes from. Nothing on devnet is read at this address. */
-mint: Address; 
+/** The token's key (see `Holding::token`). Nothing on devnet is read at this address. */
+token: Address; 
 /** The token's decimals, so a price per whole token applies to an amount in the smallest unit. */
 decimals: number; 
-/** Paper lamports for one whole token. */
-priceLamports: number | bigint; 
+/** Dollars for one whole token, with 12 decimals. */
+price: number | bigint; 
 /** When the price stops being usable, in seconds since 1970. */
 expiresAt: number | bigint;  };
 
 export function getQuoteEncoder(): FixedSizeEncoder<QuoteArgs> {
-    return getStructEncoder([['mint', getAddressEncoder()], ['decimals', getU8Encoder()], ['priceLamports', getU64Encoder()], ['expiresAt', getI64Encoder()]]);
+    return getStructEncoder([['token', getAddressEncoder()], ['decimals', getU8Encoder()], ['price', getU64Encoder()], ['expiresAt', getI64Encoder()]]);
 }
 
 export function getQuoteDecoder(): FixedSizeDecoder<Quote> {
-    return getStructDecoder([['mint', getAddressDecoder()], ['decimals', getU8Decoder()], ['priceLamports', getU64Decoder()], ['expiresAt', getI64Decoder()]]);
+    return getStructDecoder([['token', getAddressDecoder()], ['decimals', getU8Decoder()], ['price', getU64Decoder()], ['expiresAt', getI64Decoder()]]);
 }
 
 export function getQuoteCodec(): FixedSizeCodec<QuoteArgs, Quote> {
