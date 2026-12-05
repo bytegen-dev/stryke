@@ -32,6 +32,8 @@ export function demoPerpsAccount(view: PaperAccountView, history: ClosedPerp[], 
       fundingAt: p.fundingAt,
     })),
     history,
+    address: view.address,
+    tradeCount: view.tradeCount,
     startedAt: 0,
     seq: 0,
   };

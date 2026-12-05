@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, History, Layers, LogOut, MoreHorizontal, RotateCcw, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Coins, EyeOff, FlaskConical, History, Layers, LogOut, MoreHorizontal, RotateCcw, Target, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
@@ -21,6 +21,7 @@ import { PositionRows } from "@/components/PositionRows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFigure, useSettings } from "@/components/SettingsProvider";
 import { SyncButton } from "@/components/SyncButton";
+import { DemoFooter } from "@/components/paper/DemoFooter";
 import { PaperSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
@@ -45,13 +46,13 @@ const HIDDEN_KEY = "replay:paper-hidden";
  * The Spot tab of the Demo screen: the wallet's demo account (one per wallet, $10,000 for spot and perps together), its holdings and finished trades, and buying and selling
  * at real prices without risking anything. The account is opened by the first trade, in the same approval.
  */
-export function PaperPanel() {
+export function PaperPanel({ startChoosing = false }: { /** Opens on the choice of wallet, when "Use another wallet" was pressed on the Perps tab. */ startChoosing?: boolean }) {
   const p = usePaperAccount();
   const router = useRouter();
   const me = useMe();
   // Signed in with email or Google, so there should be a Stryke wallet; when there is none, the person is offered the sign-in that brings it back.
   const viaPrivy = privyEnabled() && Boolean(me?.account.login);
-  const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, fee, needed, lowFee, reading, refresh } = p;
+  const { signer, isReplayWallet, replayChecked, fee, needed, lowFee, reading, refresh } = p;
   const opened = Boolean(p.account);
   const account = p.account ?? (signer ? unopenedAccount(signer.address) : null);
   const figure = useFigure();
@@ -64,7 +65,7 @@ export function PaperPanel() {
     const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 60_000);
     return () => clearInterval(id);
   }, []);
-  const [choosing, setChoosing] = useState(false);
+  const [choosing, setChoosing] = useState(startChoosing);
   /** The token the Buy dialog starts from, when it was opened from the trending card or a position's menu. */
   const [startWith, setStartWith] = useState<Chosen | null>(null);
   /** Set while the Get test SOL dialog is up, with what to carry on with once the wallet has enough. */
@@ -96,7 +97,6 @@ export function PaperPanel() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when the trade count or resets change, not for each new read of the account
   }, [opened, historyKey, historyTries, signer?.address]);
-  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => {
       try {
@@ -189,20 +189,6 @@ export function PaperPanel() {
     );
   }
 
-  // Which wallet is signing, and how to change it.
-  const walletLine = (
-    <>
-      {isReplayWallet ? "Your Stryke wallet" : "Your connected wallet"} ·{" "}
-      <button type="button" onClick={() => setChoosing(true)} className="underline underline-offset-4 hover:text-foreground">Use another wallet</button>
-      {!isReplayWallet && hasReplayWallet && (
-        <>
-          {" "}·{" "}
-          <button type="button" onClick={disconnect} className="underline underline-offset-4 hover:text-foreground">Use your Stryke wallet</button>
-        </>
-      )}
-    </>
-  );
-
   /** Carries on with what was asked, once the wallet has what it needs. */
   const run = (next: "buy" | "sell" | "reset") => setDialog(next);
   /** Asks for something that costs a network fee. When the wallet has too little test SOL, the Get test SOL dialog comes first. */
@@ -293,7 +279,7 @@ export function PaperPanel() {
         <StatTile icon={Target} label="Spot P&L" value={`${result > 0.005 ? "+" : ""}${figure(result, "USD").main}`} loading={pricing || (opened && !history)} tone={result > 0.005 ? "good" : result < -0.005 ? "bad" : undefined} hint={`${((result / STARTING_USD) * 100).toFixed(2)}% all time`} />
         <StatTile
           icon={Coins}
-          label="Holdings"
+          label="Positions"
           value={figure(inPositions, "USD").main}
           loading={pricing}
           hint={`${positions.length} open`}
@@ -380,33 +366,8 @@ export function PaperPanel() {
           </div>
         )}
       </Section>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-          {opened ? (
-          <p className="flex items-center gap-1">
-            <span>Demo account {shortMint(account.address)}</span>
-            <button
-              type="button"
-              onClick={() => void navigator.clipboard?.writeText(account.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
-              aria-label={copied ? "Address copied" : "Copy the demo account address"}
-              title={copied ? "Copied" : account.address}
-              className="grid size-6 shrink-0 place-items-center transition-colors hover:text-foreground"
-            >
-              {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-            </button>
-          </p>
-          ) : (
-            <p>Your demo account opens with your first trade.</p>
-          )}
-          <p>{opened && <>{account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · </>}{walletLine}</p>
-        </div>
-        {/* Starting over means something to start over from: not before the first trade. */}
-        {opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) && (
-          <button type="button" onClick={() => ask("reset")} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
-            <RotateCcw className="size-4" aria-hidden /> Reset account
-          </button>
-        )}
-      </div>
+      {/* Starting over means something to start over from: not before the first trade. */}
+      <DemoFooter address={account.address} opened={opened} tradeCount={account.tradeCount} onChooseWallet={() => setChoosing(true)} onReset={opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) ? () => ask("reset") : undefined} />
 
       {solDialog}
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
