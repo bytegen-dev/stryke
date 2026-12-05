@@ -1,5 +1,13 @@
 import type { NextConfig } from "next";
 
+// After a move to a new domain: every host in OLD_SITE_HOSTS (comma separated, no scheme, for example "old.example.com") sends each path to the same path on NEXT_PUBLIC_SITE_URL.
+// Read at build time, so a change needs a new deploy.
+const siteBase = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
+const oldHosts = (process.env.OLD_SITE_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+const moved = siteBase.startsWith("https://")
+  ? oldHosts.map((host) => ({ source: "/:path*", has: [{ type: "host" as const, value: host }], destination: `${siteBase}/:path*`, permanent: true }))
+  : [];
+
 const nextConfig: NextConfig = {
   // The local development database is loaded only when it is used (never in production), so it is not bundled with the app.
   serverExternalPackages: ["@electric-sql/pglite"],
@@ -7,6 +15,7 @@ const nextConfig: NextConfig = {
     // The Watch screen is now Wallets: old links, bookmarks and notifications from before the rename still arrive.
     // Paper trading is now Demo, at /demo.
     return [
+      ...moved,
       { source: "/watch", destination: "/wallets", permanent: true },
       { source: "/paper", destination: "/demo", permanent: true },
       { source: "/paper/:path*", destination: "/demo/:path*", permanent: true },
