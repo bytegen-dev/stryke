@@ -29,11 +29,11 @@ test("a token key refuses what is not an EVM address, and any other key is a Sol
   assert.equal(demoTokenKey("solana", addr(3)), addr(3));
 });
 
-test("the demo account trades Solana and the EVM chains with prices", () => {
+test("the demo account trades Solana and every EVM chain that has prices", () => {
   assert.equal(isDemoChain("solana"), true);
   assert.equal(isDemoChain("ethereum"), true);
   assert.equal(isDemoChain("base"), true);
-  assert.equal(isDemoChain("robinhood"), false);
+  assert.equal(isDemoChain("robinhood"), true);
 });
 
 test("a market's name fits the program's 32 bytes and reads back", () => {
