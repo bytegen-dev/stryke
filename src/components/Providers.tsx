@@ -25,7 +25,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <PrivyProvider
       appId={PRIVY_APP_ID}
       config={{
-        loginMethods: ["email", "google"],
+        loginMethods: ["email", "google", "passkey"],
         embeddedWallets: { solana: { createOnLogin: "off" } },
         // The EVM chains Privy's wallets may send on: the ones trades and transfers are offered on.
         supportedChains: [mainnet, base, bsc, arbitrum],

@@ -17,11 +17,12 @@ import { useSettings } from "@/components/SettingsProvider";
 import { MAX_NAME, newSeed } from "@/lib/agent/profile.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { shortMint } from "@/lib/format.ts";
+import { PasskeyRow } from "@/components/PasskeyRow";
 import { privyEnabled, SIGNOUT_EVENT } from "@/lib/privy/client.ts";
 import { LoginEmail } from "@/components/LoginEmail";
 import { WalletKeys } from "@/components/WalletKeys";
 
-const LOGIN_NAMES: Record<string, string> = { email: "Email", google: "Google", twitter: "X" };
+const LOGIN_NAMES: Record<string, string> = { email: "Email", google: "Google", twitter: "X", passkey: "Passkey" };
 
 /** The fields of how the person is known: a picture (their wallet's, a generated one, or their own) and the name the CoTraders call them by. */
 function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet: string; displayName: string; avatar: string; onDone: () => void; onCancel: () => void }) {
@@ -133,6 +134,7 @@ export function AccountPanel() {
   const { id, wallet, plan, login, displayName, avatar } = me.account;
   const rows: [string, React.ReactNode][] = [
     ["Signed in with", login ? <span key="via" className="break-all">{LOGIN_NAMES[login] ?? "Email or Google"}{privyEnabled() && <LoginEmail />}</span> : "A wallet extension"],
+    ...(login && privyEnabled() ? ([["Passkey", <PasskeyRow key="passkey" />]] as [string, React.ReactNode][]) : []),
     ["Plan", <Pill key="plan" tone="good" className="capitalize">{plan}</Pill>],
     ["Wallet", <CopyValue key="w" value={wallet} label="Copy the address" />],
     ["UID", <CopyValue key="uid" value={id} label="Copy your UID" />],
