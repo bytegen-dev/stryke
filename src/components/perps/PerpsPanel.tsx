@@ -1,11 +1,12 @@
 "use client";
 
 import { CandlestickChart, Layers, RotateCcw, Target, Wallet } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
+import { DemoFooter } from "@/components/paper/DemoFooter";
+import { WalletChoice } from "@/components/paper/WalletChoice";
 import { MarketList } from "@/components/perps/MarketPicker";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpTrades } from "@/components/perps/PerpTrades";
@@ -22,24 +23,18 @@ const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline und
  * button at the top of the screen): choosing a market opens the order for it.
  */
 export function PerpsPanel({ searching, setSearching }: { searching: boolean; setSearching: (on: boolean) => void }) {
-  const { account, markets, byName, failed, act, retry, needsWallet } = usePaperPerps();
+  const { account, markets, byName, failed, act, retry, needsWallet, opened } = usePaperPerps();
   const fmt = useMoney();
   const figure = useFigure();
   const [resetting, setResetting] = useState(false);
+  /** Set while the wallet is being chosen, from "Use another wallet". */
+  const [choosing, setChoosing] = useState(false);
   /** The market an order is being opened for, once one is chosen from the search. */
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (needsWallet) {
-    return (
-      <Section title="Perps" icon={CandlestickChart}>
-        <EmptyState icon={Wallet} title="Connect a wallet to practice" action={<Link href="/demo" className={link}>Connect a wallet</Link>}>
-          Your demo account belongs to the wallet you connect, with {fmt(PAPER_PERPS_START, "USD")} for spot and perps together.
-        </EmptyState>
-      </Section>
-    );
-  }
+  if (needsWallet || choosing) return <WalletChoice hasSigner={!needsWallet} onDone={() => setChoosing(false)} />;
   if (!account) {
     if (!failed) return <PerpsSkeleton />;
     return (
@@ -82,14 +77,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
         empty={{ text: "Go long or short on crypto and stocks with demo dollars.", action: markets && <button type="button" onClick={() => setSearching(true)} className={link}>Open a position</button> }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p className="max-w-md text-xs leading-relaxed text-muted-foreground">Demo dollars, kept on Solana&apos;s test network. Prices, fees and funding come from Hyperliquid.</p>
-        {(account.positions.length > 0 || account.history.length > 0) && (
-          <button type="button" onClick={() => setResetting(true)} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
-            <RotateCcw className="size-4" aria-hidden /> Reset account
-          </button>
-        )}
-      </div>
+      <DemoFooter address={account.address ?? ""} opened={opened} tradeCount={account.tradeCount ?? 0n} onChooseWallet={() => setChoosing(true)} onReset={account.positions.length > 0 || account.history.length > 0 ? () => setResetting(true) : undefined} />
 
       <Modal open={searching && !!markets} onClose={() => setSearching(false)} title="Search for a market or commodity" className="gap-4 sm:max-w-lg">
         <div className="border border-border">

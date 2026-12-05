@@ -28,20 +28,19 @@ export function PaperScreen() {
   const choose = (next: Tab) => router.replace(next === "spot" ? path : `${path}?tab=perps`, { scroll: false });
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Demo" action={
-          tab === "spot" ? (
-            <PaperSearchButton />
-          ) : (
-            // The same search box as on Spot (PaperSearchButton): choosing a market opens the order for it.
-            <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-hover inline-flex h-11 max-w-full shrink-0 items-center gap-2 px-4 text-sm font-normal text-muted-foreground transition-colors [--cut:11px] hover:text-foreground">
-              <Search className="size-4 transition-colors group-hover:text-primary" aria-hidden /> Search for a market or commodity
-            </button>
-          )
-        } guide={() => setGuiding(true)}>
+      <PageHeader title="Demo" guide={() => setGuiding(true)}>
         {tab === "spot" ? "Practice buying and selling with $10,000 of demo dollars,\nat the market's real prices." : "Trade perps with the same demo dollars,\nat Hyperliquid's real prices."}
       </PageHeader>
       <div className="flex flex-col gap-6">
         <Tabs<Tab> label="Spot or perps" value={tab} onChange={choose} tabs={[{ id: "spot", label: "Spot" }, { id: "perps", label: "Perps" }]} />
+        {tab === "spot" ? (
+          <PaperSearchButton className="w-full" />
+        ) : (
+          // The same search box as on Spot (PaperSearchButton): choosing a market opens the order for it.
+          <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-hover inline-flex h-11 w-full max-w-full shrink-0 items-center gap-2 px-4 text-sm font-normal text-muted-foreground transition-colors [--cut:11px] hover:text-foreground">
+            <Search className="size-4 transition-colors group-hover:text-primary" aria-hidden /> Search for a market or commodity
+          </button>
+        )}
         {tab === "spot" ? <PaperPanel /> : <PerpsPanel searching={searching} setSearching={setSearching} />}
       </div>
       <PaperGuide open={guiding} setOpen={setGuiding} />

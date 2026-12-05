@@ -1,15 +1,12 @@
 "use client";
 
-import { ArrowLeftRight, Check, Coins, Copy, EyeOff, FlaskConical, History, Layers, LogOut, MoreHorizontal, RotateCcw, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Coins, EyeOff, FlaskConical, History, Layers, LogOut, MoreHorizontal, RotateCcw, Target, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
-import { ConnectSigner } from "@/components/paper/ConnectSigner";
-import { ReplayWalletPrompt } from "@/components/paper/ReplayWalletPrompt";
-import { useMe } from "@/components/useMe";
-import { privyEnabled } from "@/lib/privy/client.ts";
+import { WalletChoice } from "@/components/paper/WalletChoice";
 import { PaperHistoryRows } from "@/components/paper/PaperHistoryRows";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
@@ -21,6 +18,7 @@ import { PositionRows } from "@/components/PositionRows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFigure, useSettings } from "@/components/SettingsProvider";
 import { SyncButton } from "@/components/SyncButton";
+import { DemoFooter } from "@/components/paper/DemoFooter";
 import { PaperSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
@@ -48,10 +46,7 @@ const HIDDEN_KEY = "replay:paper-hidden";
 export function PaperPanel() {
   const p = usePaperAccount();
   const router = useRouter();
-  const me = useMe();
-  // Signed in with email or Google, so there should be a Stryke wallet; when there is none, the person is offered the sign-in that brings it back.
-  const viaPrivy = privyEnabled() && Boolean(me?.account.login);
-  const { signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked, fee, needed, lowFee, reading, refresh } = p;
+  const { signer, replayChecked, fee, needed, lowFee, reading, refresh } = p;
   const opened = Boolean(p.account);
   const account = p.account ?? (signer ? unopenedAccount(signer.address) : null);
   const figure = useFigure();
@@ -96,7 +91,6 @@ export function PaperPanel() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs when the trade count or resets change, not for each new read of the account
   }, [opened, historyKey, historyTries, signer?.address]);
-  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => {
       try {
@@ -159,25 +153,7 @@ export function PaperPanel() {
 
   // Not "connect a wallet" until it is known that there is none to use: on a reload the Stryke wallet is found a moment after the page.
   if (!signer && !replayChecked) return <PaperSkeleton />;
-  if (!signer || choosing) {
-    return (
-      <Section title="Demo account" icon={FlaskConical}>
-        <EmptyState
-          icon={Wallet}
-          title={signer ? "Choose a wallet" : viaPrivy ? "Use your Stryke wallet to practice" : "Connect a wallet to practice"}
-          action={
-            <div className="flex w-full flex-col items-center gap-3">
-              {!signer && viaPrivy && <ReplayWalletPrompt />}
-              <ConnectSigner onConnected={() => setChoosing(false)} quietWhenEmpty={!signer && viaPrivy} />
-              {signer && <button type="button" onClick={() => setChoosing(false)} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Keep using {isReplayWallet ? "your Stryke wallet" : "this wallet"}</button>}
-            </div>
-          }
-        >
-          {!signer && viaPrivy ? `You signed in with email or Google, but this browser has lost the login that unlocks your Stryke wallet. Sign in again to use it. Your demo account starts with ${START}, and every trade is approved in that wallet.` : `Your demo account belongs to the wallet you connect. It starts with ${START} for spot and perps, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.`}
-        </EmptyState>
-      </Section>
-    );
-  }
+  if (!signer || choosing) return <WalletChoice hasSigner={Boolean(signer)} onDone={() => setChoosing(false)} />;
   if (reading || !account) return <PaperSkeleton />;
   if (p.failed) {
     return (
@@ -188,20 +164,6 @@ export function PaperPanel() {
       </Section>
     );
   }
-
-  // Which wallet is signing, and how to change it.
-  const walletLine = (
-    <>
-      {isReplayWallet ? "Your Stryke wallet" : "Your connected wallet"} ·{" "}
-      <button type="button" onClick={() => setChoosing(true)} className="underline underline-offset-4 hover:text-foreground">Use another wallet</button>
-      {!isReplayWallet && hasReplayWallet && (
-        <>
-          {" "}·{" "}
-          <button type="button" onClick={disconnect} className="underline underline-offset-4 hover:text-foreground">Use your Stryke wallet</button>
-        </>
-      )}
-    </>
-  );
 
   /** Carries on with what was asked, once the wallet has what it needs. */
   const run = (next: "buy" | "sell" | "reset") => setDialog(next);
@@ -228,13 +190,13 @@ export function PaperPanel() {
   /** The card for an open position, or null when it has no cost or no price to measure a gain by. */
   const cardFor = (mint: string): PnlCardData | null => {
     const pos = positions.find((x) => x.mint === mint);
-    return pos ? positionCard(pos, briefs[mint], { paper: true, hide: settings.hideBalances }) : null;
+    return pos ? positionCard(pos, briefs[mint], { paper: true, hide: settings.hideBalances, doodle: chainOf.get(mint) === "solana" ? "solana" : undefined }) : null;
   };
   /** The card for a finished trade in the history. */
   const cardForTrade = (t: ClosedPaperTrade, rowBrief?: TokenBrief): PnlCardData | null => {
     if (t.pct === null || !Number.isFinite(t.pct)) return null;
     const brief = rowBrief ?? briefs[t.mint];
-    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : usd(t.invested), worth: settings.hideBalances ? null : usd(t.received), unit: "USD", openedAt: t.openedAt, closedAt: t.closedAt };
+    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : usd(t.invested), worth: settings.hideBalances ? null : usd(t.received), unit: "USD", openedAt: t.openedAt, closedAt: t.closedAt, ...(t.chain === "solana" ? { doodle: "solana" as const } : {}) };
   };
 
   const rowMenu = (x: { mint: string }) => {
@@ -293,7 +255,7 @@ export function PaperPanel() {
         <StatTile icon={Target} label="Spot P&L" value={`${result > 0.005 ? "+" : ""}${figure(result, "USD").main}`} loading={pricing || (opened && !history)} tone={result > 0.005 ? "good" : result < -0.005 ? "bad" : undefined} hint={`${((result / STARTING_USD) * 100).toFixed(2)}% all time`} />
         <StatTile
           icon={Coins}
-          label="Holdings"
+          label="Positions"
           value={figure(inPositions, "USD").main}
           loading={pricing}
           hint={`${positions.length} open`}
@@ -380,33 +342,8 @@ export function PaperPanel() {
           </div>
         )}
       </Section>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-          {opened ? (
-          <p className="flex items-center gap-1">
-            <span>Demo account {shortMint(account.address)}</span>
-            <button
-              type="button"
-              onClick={() => void navigator.clipboard?.writeText(account.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
-              aria-label={copied ? "Address copied" : "Copy the demo account address"}
-              title={copied ? "Copied" : account.address}
-              className="grid size-6 shrink-0 place-items-center transition-colors hover:text-foreground"
-            >
-              {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-            </button>
-          </p>
-          ) : (
-            <p>Your demo account opens with your first trade.</p>
-          )}
-          <p>{opened && <>{account.tradeCount.toString()} {account.tradeCount === 1n ? "trade" : "trades"} · </>}{walletLine}</p>
-        </div>
-        {/* Starting over means something to start over from: not before the first trade. */}
-        {opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) && (
-          <button type="button" onClick={() => ask("reset")} className="inline-flex h-9 shrink-0 items-center gap-2 border border-destructive/50 px-4 text-sm font-bold text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-white">
-            <RotateCcw className="size-4" aria-hidden /> Reset account
-          </button>
-        )}
-      </div>
+      {/* Starting over means something to start over from: not before the first trade. */}
+      <DemoFooter address={account.address} opened={opened} tradeCount={account.tradeCount} onChooseWallet={() => setChoosing(true)} onReset={opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) ? () => ask("reset") : undefined} />
 
       {solDialog}
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
