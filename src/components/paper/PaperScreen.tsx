@@ -25,12 +25,7 @@ export function PaperScreen() {
   const [searching, setSearching] = useState(false);
   /** The guide to demo trading: opens by itself the first time, and from "How it works". */
   const [guiding, setGuiding] = useState(false);
-  /** Set when "Use another wallet" is pressed on the Perps tab: the Spot tab opens on the choice of wallet. */
-  const [pickWallet, setPickWallet] = useState(false);
-  const choose = (next: Tab) => {
-    setPickWallet(false);
-    router.replace(next === "spot" ? path : `${path}?tab=perps`, { scroll: false });
-  };
+  const choose = (next: Tab) => router.replace(next === "spot" ? path : `${path}?tab=perps`, { scroll: false });
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="Demo" guide={() => setGuiding(true)}>
@@ -46,7 +41,7 @@ export function PaperScreen() {
             <Search className="size-4 transition-colors group-hover:text-primary" aria-hidden /> Search for a market or commodity
           </button>
         )}
-        {tab === "spot" ? <PaperPanel startChoosing={pickWallet} /> : <PerpsPanel searching={searching} setSearching={setSearching} onChooseWallet={() => { setPickWallet(true); router.replace(path, { scroll: false }); }} />}
+        {tab === "spot" ? <PaperPanel /> : <PerpsPanel searching={searching} setSearching={setSearching} />}
       </div>
       <PaperGuide open={guiding} setOpen={setGuiding} />
     </div>

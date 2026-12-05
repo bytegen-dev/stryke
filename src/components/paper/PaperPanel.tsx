@@ -6,10 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
-import { ConnectSigner } from "@/components/paper/ConnectSigner";
-import { ReplayWalletPrompt } from "@/components/paper/ReplayWalletPrompt";
-import { useMe } from "@/components/useMe";
-import { privyEnabled } from "@/lib/privy/client.ts";
+import { WalletChoice } from "@/components/paper/WalletChoice";
 import { PaperHistoryRows } from "@/components/paper/PaperHistoryRows";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
@@ -46,13 +43,10 @@ const HIDDEN_KEY = "replay:paper-hidden";
  * The Spot tab of the Demo screen: the wallet's demo account (one per wallet, $10,000 for spot and perps together), its holdings and finished trades, and buying and selling
  * at real prices without risking anything. The account is opened by the first trade, in the same approval.
  */
-export function PaperPanel({ startChoosing = false }: { /** Opens on the choice of wallet, when "Use another wallet" was pressed on the Perps tab. */ startChoosing?: boolean }) {
+export function PaperPanel() {
   const p = usePaperAccount();
   const router = useRouter();
-  const me = useMe();
-  // Signed in with email or Google, so there should be a Stryke wallet; when there is none, the person is offered the sign-in that brings it back.
-  const viaPrivy = privyEnabled() && Boolean(me?.account.login);
-  const { signer, isReplayWallet, replayChecked, fee, needed, lowFee, reading, refresh } = p;
+  const { signer, replayChecked, fee, needed, lowFee, reading, refresh } = p;
   const opened = Boolean(p.account);
   const account = p.account ?? (signer ? unopenedAccount(signer.address) : null);
   const figure = useFigure();
@@ -65,7 +59,7 @@ export function PaperPanel({ startChoosing = false }: { /** Opens on the choice 
     const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 60_000);
     return () => clearInterval(id);
   }, []);
-  const [choosing, setChoosing] = useState(startChoosing);
+  const [choosing, setChoosing] = useState(false);
   /** The token the Buy dialog starts from, when it was opened from the trending card or a position's menu. */
   const [startWith, setStartWith] = useState<Chosen | null>(null);
   /** Set while the Get test SOL dialog is up, with what to carry on with once the wallet has enough. */
@@ -159,25 +153,7 @@ export function PaperPanel({ startChoosing = false }: { /** Opens on the choice 
 
   // Not "connect a wallet" until it is known that there is none to use: on a reload the Stryke wallet is found a moment after the page.
   if (!signer && !replayChecked) return <PaperSkeleton />;
-  if (!signer || choosing) {
-    return (
-      <Section title="Demo account" icon={FlaskConical}>
-        <EmptyState
-          icon={Wallet}
-          title={signer ? "Choose a wallet" : viaPrivy ? "Use your Stryke wallet to practice" : "Connect a wallet to practice"}
-          action={
-            <div className="flex w-full flex-col items-center gap-3">
-              {!signer && viaPrivy && <ReplayWalletPrompt />}
-              <ConnectSigner onConnected={() => setChoosing(false)} quietWhenEmpty={!signer && viaPrivy} />
-              {signer && <button type="button" onClick={() => setChoosing(false)} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Keep using {isReplayWallet ? "your Stryke wallet" : "this wallet"}</button>}
-            </div>
-          }
-        >
-          {!signer && viaPrivy ? `You signed in with email or Google, but this browser has lost the login that unlocks your Stryke wallet. Sign in again to use it. Your demo account starts with ${START}, and every trade is approved in that wallet.` : `Your demo account belongs to the wallet you connect. It starts with ${START} for spot and perps, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.`}
-        </EmptyState>
-      </Section>
-    );
-  }
+  if (!signer || choosing) return <WalletChoice hasSigner={Boolean(signer)} onDone={() => setChoosing(false)} />;
   if (reading || !account) return <PaperSkeleton />;
   if (p.failed) {
     return (
@@ -214,13 +190,13 @@ export function PaperPanel({ startChoosing = false }: { /** Opens on the choice 
   /** The card for an open position, or null when it has no cost or no price to measure a gain by. */
   const cardFor = (mint: string): PnlCardData | null => {
     const pos = positions.find((x) => x.mint === mint);
-    return pos ? positionCard(pos, briefs[mint], { paper: true, hide: settings.hideBalances }) : null;
+    return pos ? positionCard(pos, briefs[mint], { paper: true, hide: settings.hideBalances, doodle: chainOf.get(mint) === "solana" ? "solana" : undefined }) : null;
   };
   /** The card for a finished trade in the history. */
   const cardForTrade = (t: ClosedPaperTrade, rowBrief?: TokenBrief): PnlCardData | null => {
     if (t.pct === null || !Number.isFinite(t.pct)) return null;
     const brief = rowBrief ?? briefs[t.mint];
-    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : usd(t.invested), worth: settings.hideBalances ? null : usd(t.received), unit: "USD", openedAt: t.openedAt, closedAt: t.closedAt };
+    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : usd(t.invested), worth: settings.hideBalances ? null : usd(t.received), unit: "USD", openedAt: t.openedAt, closedAt: t.closedAt, ...(t.chain === "solana" ? { doodle: "solana" as const } : {}) };
   };
 
   const rowMenu = (x: { mint: string }) => {
