@@ -128,6 +128,7 @@ Without any keys the app starts, and each feature says plainly when it is not se
 | `HELIUS_API_KEY` | Reading wallets. Required for syncing. |
 | `DATABASE_URL` | A Neon Postgres connection string. Required in production. |
 | `NEXT_PUBLIC_SITE_URL` | The public https address of the app. |
+| `OLD_SITE_HOSTS` | After a move to a new domain: the old hosts, comma separated and without `https://`, that redirect to `NEXT_PUBLIC_SITE_URL` with the path kept. Build-time, so a change needs a new deploy. |
 | `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Email and Google sign-in. Both are needed. `PRIVY_VERIFICATION_KEY` is optional and lets tokens be verified offline. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications. `pnpm vapid` makes a pair. |
 | `CRON_SECRET` | The scheduler endpoint, `GET /api/cron/check`, called about every minute with `Authorization: Bearer <CRON_SECRET>`. Vercel Cron sends it itself; a server that stays running does this with its own timer. |
