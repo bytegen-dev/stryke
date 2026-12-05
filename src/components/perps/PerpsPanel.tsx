@@ -1,5 +1,6 @@
 "use client";
 
+import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { CandlestickChart, Layers, RotateCcw, Target, Trophy, Wallet } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
@@ -27,6 +28,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
   const fmt = useMoney();
   const figure = useFigure();
   const [resetting, setResetting] = useState(false);
+  const [pnlView] = usePnlView();
   /** Set while the wallet is being chosen, from "Use another wallet". */
   const [choosing, setChoosing] = useState(false);
   /** The market an order is being opened for, once one is chosen from the search. */
@@ -48,7 +50,9 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
 
   const inPositions = account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
   const { wins, total, rate: winRate } = winRateOf(account.history);
-  const tone = account.totalPnl > 0.005 ? "good" : account.totalPnl < -0.005 ? "bad" : undefined;
+  const unrealized = account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0);
+  const shown = pnlView === "unrealized" ? unrealized : account.totalPnl;
+  const tone = shown > 0.005 ? "good" : shown < -0.005 ? "bad" : undefined;
 
   const reset = async () => {
     setBusy(true);
@@ -63,7 +67,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Demo balance" value={figure(account.balance, "USD").main} hint="For spot and perps" />
-        <StatTile icon={Target} label="Perps P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${((account.totalPnl / PAPER_PERPS_START) * 100).toFixed(2)}% all time`} />
+        <StatTile icon={Target} label={`Perps ${pnlLabel(pnlView)}`} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${((shown / PAPER_PERPS_START) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}`} />
         <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
         <StatTile
           icon={Trophy}

@@ -11,6 +11,7 @@ import { CyclingIcon } from "@/components/kit/CyclingIcon";
 import { EmptyState, Pill, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
 import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { PositionMenu } from "@/components/PositionMenu";
@@ -336,10 +337,15 @@ export function OverviewView({ data, now, agents = null, onSync, trades = null }
   const perpsPnlUsd = typeof perps === "object" && perps?.pnl ? perps.pnl[pnlRange] : 0;
   const perpsPnl = perpsPnlUsd === 0 ? 0 : toUnit(perpsPnlUsd, "USD");
   const pnlAvailable = counted.length > 0;
-  const total = pnl + (perpsPnl ?? 0);
+  const [pnlView] = usePnlView();
+  const open = pnlView === "unrealized";
+  // What the open tokens are worth over what they cost, in the shared unit, and the open perps positions' result (in dollars).
+  const unrealizedSpot = positions.filter((p) => !p.free && counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit((p.value ?? 0) - p.cost, p.unit) ?? 0), 0);
+  const unrealizedPerps = typeof perps === "object" && perps ? (toUnit(perps.unrealized, "USD") ?? 0) : 0;
+  const total = open ? unrealizedSpot + unrealizedPerps : pnl + (perpsPnl ?? 0);
   const pnlFigure = figure(total, unit);
   const sign = (n: number, u: Unit) => `${n > 0 ? "+" : ""}${figure(n, u).main}`;
-  const pnlSplit = perpsPnlUsd !== 0 ? `Spot ${sign(pnl, unit)} · Perps ${sign(perpsPnlUsd, "USD")}` : null;
+  const pnlSplit = open ? (typeof perps === "object" && perps && perps.unrealized !== 0 ? `Spot ${sign(unrealizedSpot, unit)} · Perps ${sign(perps.unrealized, "USD")}` : null) : perpsPnlUsd !== 0 ? `Spot ${sign(pnl, unit)} · Perps ${sign(perpsPnlUsd, "USD")}` : null;
   const coins = positions.filter((p) => counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
   const portfolioFigure = figure(balance + coins, unit);
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
@@ -362,7 +368,7 @@ export function OverviewView({ data, now, agents = null, onSync, trades = null }
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Spot" href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? "No price yet" : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
         <PerpsTile summary={perps} />
-        <StatTile icon={Target} label="P&L" action={hasWallets ? <PnlToggle /> : undefined} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit ?? (pnlAvailable ? pnlFigure.sub : null), lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <span className="flex items-center gap-1.5"><PnlSwitch />{!open && <PnlToggle />}</span> : undefined} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit ?? (pnlAvailable ? pnlFigure.sub : null), lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
         <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
       </dl>
 
