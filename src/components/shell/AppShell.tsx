@@ -603,7 +603,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
 
   // Nothing inside the app is for a visitor: they get the sign-in screen at whatever address they opened.
   if (me === null) return <SignInScreen />;
-  if (me === undefined) return hasSession ? <ShellSkeleton /> : <SignInScreen />;
+  if (me === undefined) return hasSession ? <ShellSkeleton wide={wide} /> : <SignInScreen />;
 
   return (
     <div className="flex min-h-dvh w-full flex-1 md:flex-row">

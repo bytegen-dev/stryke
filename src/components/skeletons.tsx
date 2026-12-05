@@ -239,7 +239,7 @@ export function TokenSkeleton() {
 }
 
 /** The whole app frame before we know who is signed in: the sidebar's shape on a wide screen, the top bar on a narrow one, and the page area. */
-export function ShellSkeleton() {
+export function ShellSkeleton({ wide = false }: { /** Match the page area's width to the wide screens (Overview, Trades and the like). */ wide?: boolean }) {
   return (
     <Status className="flex min-h-dvh w-full flex-1 md:flex-row">
       <aside className="hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r border-border bg-card p-4 md:flex">
@@ -260,7 +260,7 @@ export function ShellSkeleton() {
           <Skeleton className="size-7" />
           <Skeleton className="h-6 w-20" />
         </header>
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-6 sm:px-8 sm:py-10">
+        <main className={cn("mx-auto flex w-full flex-1 flex-col gap-8 px-4 py-6 sm:px-8 sm:py-10", wide ? "max-w-screen-2xl" : "max-w-5xl")}>
           <div className="flex flex-col gap-3">
             <Skeleton className="h-9 w-48" />
             <Skeleton className="h-4 w-80 max-w-full" />
