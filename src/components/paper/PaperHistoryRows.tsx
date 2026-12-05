@@ -9,6 +9,7 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useMoney } from "@/components/SettingsProvider";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
+import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
@@ -20,9 +21,9 @@ const sol = (lamports: bigint) => Number(lamports) / LAMPORTS_PER_SOL;
 
 /**
  * The finished paper trades, newest first: what was invested, what came out and the gain, how long it was held and when it closed. A menu on each (trade the token, view the
- * sell's transaction, hide the trade), then Share P&L beside it.
+ * sell's transaction, hide the trade), then Share P&L beside it. The token's name and picture are read here (a token sold in full is not among the open ones) and passed to both.
  */
-export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHide }: { trades: ClosedPaperTrade[]; now: number; onShare: (t: ClosedPaperTrade) => void; onTrade: (mint: string) => void; isHidden: (t: ClosedPaperTrade) => boolean; onHide: (t: ClosedPaperTrade, on: boolean) => void }) {
+export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHide }: { trades: ClosedPaperTrade[]; now: number; onShare: (t: ClosedPaperTrade, brief: TokenBrief | undefined) => void; onTrade: (mint: string, brief: TokenBrief | undefined) => void; isHidden: (t: ClosedPaperTrade) => boolean; onHide: (t: ClosedPaperTrade, on: boolean) => void }) {
   const fmt = useMoney();
   const briefs = useTokenBriefs([...new Set(trades.map((t) => t.mint))]);
   const [menu, setMenu] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHi
                 </button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-48 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
-                <button type="button" onClick={() => { setMenu(null); onTrade(t.mint); }} className={item}>
+                <button type="button" onClick={() => { setMenu(null); onTrade(t.mint, brief); }} className={item}>
                   <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade
                 </button>
                 <a href={`https://solscan.io/tx/${t.signature}?cluster=devnet`} target="_blank" rel="noopener noreferrer" className={item}>
@@ -67,7 +68,7 @@ export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHi
                 </button>
               </PopoverContent>
             </Popover>
-            <ShareButton disabled={t.pct === null} onClick={() => onShare(t)} />
+            <ShareButton disabled={t.pct === null} onClick={() => onShare(t, brief)} />
             </span>
           </li>
         );
