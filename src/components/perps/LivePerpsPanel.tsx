@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, ArrowUpFromLine, Coins, KeyRound, Landmark, Layers, Target, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, KeyRound, Landmark, Layers, Target, Trophy, Wallet } from "lucide-react";
 import Link from "next/link";
 import { HyperliquidIcon } from "@/components/BrandIcons";
 import { useState } from "react";
@@ -16,6 +16,7 @@ import type { useLivePerps } from "@/components/perps/useLivePerps";
 import { useFigure } from "@/components/SettingsProvider";
 import { PerpsSkeleton } from "@/components/skeletons";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
+import { winRateOf } from "@/lib/perps/paper.ts";
 import { cn } from "@/lib/utils";
 import { privyWalletName } from "@/lib/watch/name.ts";
 
@@ -59,6 +60,8 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
 
   const label = privyWalletName("EVM", wallets.indexOf(wallet) + 1);
   const funded = account.accountValue > 0;
+  const inPositions = account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
+  const { wins, total, rate: winRate } = winRateOf(account.history);
   const tone = account.totalPnl > 0.005 ? "good" : account.totalPnl < -0.005 ? "bad" : undefined;
 
   const start = async () => {
@@ -84,10 +87,16 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
       </div>
 
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Account value" value={figure(account.accountValue, "USD").main} />
-        <StatTile icon={Target} label="Unrealized P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint={`${account.positions.length} open`} />
-        <StatTile icon={Layers} label="Margin in use" value={figure(account.marginUsed, "USD").main} />
-        <StatTile icon={Coins} label="Available" value={figure(account.withdrawable, "USD").main} />
+        <StatTile icon={Wallet} label="Portfolio" value={figure(account.accountValue, "USD").main} hint={`${figure(account.withdrawable, "USD").main} available`} />
+        <StatTile icon={Target} label="Unrealized P&L" value={`${account.totalPnl > 0.005 ? "+" : ""}${figure(account.totalPnl, "USD").main}`} tone={tone} hint="On open positions" />
+        <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
+        <StatTile
+          icon={Trophy}
+          label="Win rate"
+          value={winRate === null ? "n/a" : `${Math.round(winRate * 100)}%`}
+          tone={winRate === null ? undefined : winRate >= 0.5 ? "good" : "bad"}
+          hint={winRate === null ? "No trades finished" : `${wins} of ${total} finished ${total === 1 ? "trade" : "trades"} made money`}
+        />
       </div>
 
       {!ready && (

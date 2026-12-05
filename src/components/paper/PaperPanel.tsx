@@ -128,6 +128,8 @@ export function PaperPanel() {
   // What spot made since the last reset: the gains and losses of what was sold, and of what is held now.
   const realized = (sinceReset ?? []).reduce((n, t) => n + usd(t.pnl), 0);
   const result = realized + positions.reduce((n, x) => n + (x.value === null ? 0 : x.value - x.cost), 0);
+  /** The share of finished spot trades that made money, or null when none finished since the last reset. */
+  const winRate = finished && finished.length > 0 ? finished.filter((t) => t.result > 0n).length / finished.length : null;
   const perpsOpen = account?.perps.length ?? 0;
 
   /** Sends one transaction on the test network and waits for the account to show it. When it does not show, it says so rather than carrying on as if it had. */
@@ -252,7 +254,7 @@ export function PaperPanel() {
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Demo balance" value={figure(balance, "USD").main} hint={perpsOpen > 0 ? `Shared with ${perpsOpen} perp${perpsOpen === 1 ? "" : "s"}` : "For spot and perps"} />
-        <StatTile icon={Target} label="Spot P&L" value={`${result > 0.005 ? "+" : ""}${figure(result, "USD").main}`} loading={pricing || (opened && !history)} tone={result > 0.005 ? "good" : result < -0.005 ? "bad" : undefined} hint={`${((result / STARTING_USD) * 100).toFixed(2)}% all time`} />
+        <StatTile icon={Target} label="Spot P&L" value={`${result > 0.005 ? "+" : ""}${figure(result, "USD").main}`} loading={pricing || (opened && !history)} tone={result > 0.005 ? "good" : result < -0.005 ? "bad" : undefined} hint={`${((result / STARTING_USD) * 100).toFixed(2)}% all time${winRate === null ? "" : ` · ${Math.round(winRate * 100)}% win rate`}`} />
         <StatTile
           icon={Coins}
           label="Positions"
