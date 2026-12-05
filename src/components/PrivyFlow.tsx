@@ -127,7 +127,7 @@ export function PrivyFlow() {
         if (!token) throw new Error("Your sign-in expired. Try again.");
         const { message } = await json<{ message: string }>(await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: embedded.address }) }), "Couldn't start the sign-in.");
         const { signature } = await signMessage({ wallet: embedded, message: new TextEncoder().encode(message), options: { uiOptions: { showWalletUIs: false } } });
-        const provider = user.google ? "google" : user.email ? "email" : user.twitter ? "twitter" : "wallet";
+        const provider = user.google ? "google" : user.email ? "email" : user.twitter ? "twitter" : user.linkedAccounts.some((a) => a.type === "passkey") ? "passkey" : "wallet";
         await json(await fetch("/api/auth/privy", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ message, signature: toBase64(signature), provider }) }), "Couldn't sign you in.");
         stopTimers();
         wanted.current = false;

@@ -36,7 +36,7 @@ export interface PrivyLoginDeps {
 
 export type PrivyLoginResult = { ok: true; account: Account } | { ok: false; status: 400 | 401 | 409; error: string };
 
-const PROVIDERS = new Set<IdentityProvider>(["email", "google", "twitter"]);
+const PROVIDERS = new Set<IdentityProvider>(["email", "google", "twitter", "passkey"]);
 export const providerOf = (v: unknown): IdentityProvider => {
   const s = String(v ?? "").toLowerCase().replace(/_oauth$/, "");
   return s === "x" ? "twitter" : PROVIDERS.has(s as IdentityProvider) ? (s as IdentityProvider) : "wallet";

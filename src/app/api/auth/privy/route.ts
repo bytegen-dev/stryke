@@ -12,7 +12,7 @@ import { getStores } from "@/lib/server/stores.ts";
  * Finishes a sign-in made with Privy (email or Google), after the browser has the login's embedded Solana wallet.
  *
  *   POST  with  Authorization: Bearer <the Privy access token>
- *         { "message": "<challenge from /api/auth/challenge for the embedded wallet>", "signature": "<the wallet's signature, base64>", "provider"?: "email" | "google" | "twitter" }
+ *         { "message": "<challenge from /api/auth/challenge for the embedded wallet>", "signature": "<the wallet's signature, base64>", "provider"?: "email" | "google" | "twitter" | "passkey" }
  *   ->    { "account": { "id", "wallet", "plan" } }, and a session cookie
  *
  * Two proofs are needed (see lib/auth/privyLogin.ts). 400 a bad or used message, 401 a token or signature that does not check out, 409 a wallet that already belongs to

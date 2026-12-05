@@ -20,7 +20,7 @@ export interface Account {
 }
 
 /** How a Privy login signed in, for display only (never for deciding who someone is). */
-export type IdentityProvider = "email" | "google" | "twitter" | "wallet";
+export type IdentityProvider = "email" | "google" | "twitter" | "passkey" | "wallet";
 
 export type ClaimResult =
   /** `created` is true when this login was linked to the account just now, false when it already was. */
