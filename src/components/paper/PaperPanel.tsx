@@ -23,6 +23,7 @@ import { SyncButton } from "@/components/SyncButton";
 import { PaperSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
+import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { readPaperAccount, waitForChange } from "@/lib/paper/account";
 import { closedPaperTrades, fetchPaperHistory, type ClosedPaperTrade, type PaperTrade } from "@/lib/paper/history.ts";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
@@ -249,9 +250,9 @@ export function PaperPanel() {
     return pos ? positionCard(pos, briefs[mint], { paper: true, hide: settings.hideBalances }) : null;
   };
   /** The card for a finished trade in the history. */
-  const cardForTrade = (t: ClosedPaperTrade): PnlCardData | null => {
+  const cardForTrade = (t: ClosedPaperTrade, rowBrief?: TokenBrief): PnlCardData | null => {
     if (t.pct === null || !Number.isFinite(t.pct)) return null;
-    const brief = briefs[t.mint];
+    const brief = rowBrief ?? briefs[t.mint];
     return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : Number(t.invested) / LAMPORTS_PER_SOL, worth: settings.hideBalances ? null : Number(t.received) / LAMPORTS_PER_SOL, unit: "SOL", openedAt: t.openedAt, closedAt: t.closedAt };
   };
 
@@ -361,8 +362,8 @@ export function PaperPanel() {
                 <PaperHistoryRows
                   trades={shownFinished}
                   now={now}
-                  onShare={(t) => setCard(cardForTrade(t))}
-                  onTrade={(mint) => { const b = briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }}
+                  onShare={(t, b) => setCard(cardForTrade(t, b))}
+                  onTrade={(mint, rb) => { const b = rb ?? briefs[mint]; setStartWith({ mint, symbol: b?.symbol ?? "", name: b?.name ?? "", logo: b?.logo ?? null }); ask("buy"); }}
                   isHidden={(t) => hidden.includes(t.signature)}
                   onHide={(t, on) => hide(t.signature, on)}
                 />
