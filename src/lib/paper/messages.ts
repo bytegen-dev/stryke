@@ -1,6 +1,7 @@
 /** What a person is told when a paper transaction did not go through, in their words. */
 export function paperError(e: unknown, fallback = "That couldn't be completed. Nothing was sent unless your wallet says so."): string {
   const m = e instanceof Error ? e.message : "";
+  if (/blockhash not found/i.test(m)) return "The test network didn't take it in time. Try again.";
   if (/6007|expired/i.test(m)) return "The price expired while your wallet was open. Try again.";
   if (/6006/.test(m)) return "Your account changed since the price was read. Reload and try again.";
   if (/reject|declin|denied|cancel|closed/i.test(m)) return "You declined it in your wallet, so nothing was sent.";

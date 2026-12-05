@@ -2,10 +2,10 @@ import { address, createSolanaRpc, getAddressEncoder, getProgramDerivedAddress, 
 import { BOOK_SEED, fromTokenKey, type PaperBook } from "./book.ts";
 import { fetchMaybePaperAccount } from "./generated/accounts/paperAccount";
 import type { PaperAccountView, PaperLot } from "./positions.ts";
-import { PAPER_PROGRAM_ID } from "./program.ts";
+import { PAPER_PROGRAM_ID, PAPER_RPC } from "./program.ts";
 
-/** The app's devnet RPC (signed-in, limited to a few reads). Paper trading runs on devnet only. */
-export const PAPER_RPC = "/api/paper/rpc";
+export { PAPER_RPC };
+
 const programAddress = address(PAPER_PROGRAM_ID);
 
 /** Where a wallet's paper account of `book` is: the book's seed, then the wallet. */
