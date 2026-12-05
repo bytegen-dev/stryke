@@ -1,7 +1,8 @@
 import type { Hex } from "viem";
 import { open as unseal, secretFromEnv } from "../agent/secret.ts";
-import { fillPrice, HYPERLIQUID_INFO_URL, type PerpMarket } from "../perps/markets.ts";
+import { fillPrice, HYPERLIQUID_INFO_URL, PERP_DEXES, type PerpMarket } from "../perps/markets.ts";
 import {
+  agentSendAsset,
   parsePerpPnl,
   type PerpPnl,
   cancelAction,
@@ -43,11 +44,54 @@ export async function hlInfo<T>(body: object, fetcher: Fetch = fetch): Promise<T
   return (await res.json()) as T;
 }
 
-/** The wallet's account, its waiting orders and its recent fills, read at once. */
-export async function readLive(wallet: string, fetcher: Fetch = fetch): Promise<{ summary: LiveSummary; orders: LiveOrder[]; fills: ReturnType<typeof parseFills> }> {
+export interface LiveState {
+  summary: LiveSummary;
+  orders: LiveOrder[];
+  fills: ReturnType<typeof parseFills>;
+  /** How the account holds its money (`userAbstraction`): "unifiedAccount" and "portfolioMargin" share one balance with the stock markets; anything else keeps them apart. */
+  mode?: string | null;
+  /** What is free to trade with on each other exchange ("xyz": the stock markets), where the account keeps it apart. */
+  free?: Record<string, number>;
+}
+
+/** Whether the stock markets keep their own balance for this account, so money has to be moved there before a trade. */
+const keepsApart = (mode: string | null | undefined) => mode !== "unifiedAccount" && mode !== "portfolioMargin";
+
+/**
+ * The wallet's account, its waiting orders and its recent fills, read at once. The positions and orders on the stock markets are read from their own exchange and joined in, so
+ * the account reads as one.
+ */
+export async function readLive(wallet: string, fetcher: Fetch = fetch): Promise<LiveState> {
   const user = wallet.toLowerCase();
-  const [state, orders, fills] = await Promise.all([hlInfo({ type: "clearinghouseState", user }, fetcher), hlInfo({ type: "frontendOpenOrders", user }, fetcher), hlInfo({ type: "userFills", user }, fetcher)]);
-  return { summary: parseClearinghouse(state), orders: parseOpenOrders(orders), fills: parseFills(fills) };
+  const others = PERP_DEXES.filter((d) => d !== "");
+  const [state, orders, fills, mode, ...rest] = await Promise.all([
+    hlInfo({ type: "clearinghouseState", user }, fetcher),
+    hlInfo({ type: "frontendOpenOrders", user }, fetcher),
+    hlInfo({ type: "userFills", user }, fetcher),
+    hlInfo<unknown>({ type: "userAbstraction", user }, fetcher).catch(() => null),
+    ...others.map(async (dex) => ({ dex, state: parseClearinghouse(await hlInfo({ type: "clearinghouseState", user, dex }, fetcher)), orders: parseOpenOrders(await hlInfo({ type: "frontendOpenOrders", user, dex }, fetcher)) })),
+  ]);
+  const summary = parseClearinghouse(state);
+  const allOrders = parseOpenOrders(orders);
+  const free: Record<string, number> = {};
+  for (const r of rest) {
+    summary.positions.push(...r.state.positions);
+    summary.accountValue += r.state.accountValue;
+    summary.marginUsed += r.state.marginUsed;
+    allOrders.push(...r.orders);
+    free[r.dex] = r.state.withdrawable;
+  }
+  return { summary, orders: allOrders, fills: parseFills(fills), mode: typeof mode === "string" ? mode : null, free };
+}
+
+/** Moves what is free on an exchange's own balance back to the main perps account, so it counts as available and can be withdrawn. Best effort: a failure leaves it where it is. */
+async function sweepBack(wallet: string, dex: string, send: (action: object) => Promise<ExchangeResult>): Promise<void> {
+  try {
+    const free = Math.floor(parseClearinghouse(await hlInfo({ type: "clearinghouseState", user: wallet.toLowerCase(), dex })).withdrawable * 100) / 100;
+    if (free >= 0.01) await send(agentSendAsset(wallet, dex, "", free.toFixed(2)));
+  } catch {
+    /* it stays on the exchange, and the next trade there uses it */
+  }
 }
 
 /** The wallet's perps P&L over the last day, week and month. */
@@ -77,8 +121,10 @@ export function nextNonce(now = Date.now()): number {
 export function exchangeWith(privateKey: Hex, fetcher: Fetch = fetch) {
   return async (action: object): Promise<ExchangeResult> => {
     const nonce = nextNonce();
-    const signature = await signL1(privateKey, action, nonce);
-    const res = await fetcher(HYPERLIQUID_EXCHANGE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, nonce, signature, vaultAddress: null, expiresAfter: null }), signal: AbortSignal.timeout(10_000) });
+    // A transfer carries its nonce inside the action as well, and the two have to match.
+    const sent = (action as { type?: string }).type === "agentSendAsset" ? { ...action, nonce } : action;
+    const signature = await signL1(privateKey, sent, nonce);
+    const res = await fetcher(HYPERLIQUID_EXCHANGE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: sent, nonce, signature, vaultAddress: null, expiresAfter: null }), signal: AbortSignal.timeout(10_000) });
     return parseExchange(await res.json().catch(() => null));
   };
 }
@@ -134,18 +180,30 @@ function exitsProblem(side: "long" | "short", markPx: number, stopPx: number | n
  * Carries out one action on the wallet's live account. `send` sends an action to Hyperliquid signed by the trading key (`exchangeWith`); `state` is the account read just
  * before, so the action is checked against what is held now. Opening uses isolated margin at the chosen leverage, so the margin put in is all a position can lose, as on paper.
  */
-export async function runLiveAction(a: PerpAction, state: { summary: LiveSummary; orders: LiveOrder[] }, markets: Map<string, PerpMarket>, send: (action: object) => Promise<ExchangeResult>): Promise<LiveResult> {
+export async function runLiveAction(a: PerpAction, state: { summary: LiveSummary; orders: LiveOrder[]; mode?: string | null; free?: Record<string, number> }, markets: Map<string, PerpMarket>, send: (action: object) => Promise<ExchangeResult>, wallet: string): Promise<LiveResult> {
+  if (a.action === "reset") return fail("A live account can't be reset.");
+  const result = await perform(a, state, markets, send, wallet);
+  // Whatever was moved to a stock market for the trade and not used goes back to the main account.
+  const dex = markets.get(a.action === "open" ? a.market : a.id)?.dex;
+  if (dex && keepsApart(state.mode)) await sweepBack(wallet, dex, send);
+  return result;
+}
+
+async function perform(a: PerpAction, state: { summary: LiveSummary; orders: LiveOrder[]; mode?: string | null; free?: Record<string, number> }, markets: Map<string, PerpMarket>, send: (action: object) => Promise<ExchangeResult>, wallet: string): Promise<LiveResult> {
   if (a.action === "reset") return fail("A live account can't be reset.");
 
   if (a.action === "open") {
     const m = markets.get(a.market);
-    if (!tradesLive(m)) return fail(m ? `${m.symbol} trades on paper only for now.` : "That market isn't available.");
+    if (!tradesLive(m)) return fail(m ? `${m.symbol} can't be traded live right now.` : "That market isn't available.");
     const held = state.summary.positions.find((p) => p.coin === m.name);
     if (held && held.side !== a.side) return fail(`You hold a ${m.symbol} ${held.side}. Close it before going ${a.side}.`);
     const leverage = held ? held.leverage : Math.round(a.leverage);
     if (!Number.isFinite(leverage) || leverage < 1 || leverage > m.maxLeverage) return fail(`Leverage on ${m.symbol} is from 1x to ${m.maxLeverage}x.`);
     if (!(a.margin > 0)) return fail("Put in an amount above zero.");
-    if (a.margin > state.summary.withdrawable + 1e-6) return fail("Not enough available in your Hyperliquid account.");
+    // A stock market keeps its own balance (unless the account shares one): what is free there counts, and the rest is moved over from the main account below.
+    const apart = m.dex !== "" && keepsApart(state.mode);
+    const onExchange = apart ? (state.free?.[m.dex] ?? 0) : 0;
+    if (a.margin > state.summary.withdrawable + onExchange + 1e-6) return fail("Not enough available in your Hyperliquid account.");
     const isBuy = a.side === "long";
     const px = fillPrice(m, isBuy ? "buy" : "sell");
     const size = roundSize((a.margin * leverage) / px, m.szDecimals);
@@ -155,6 +213,15 @@ export async function runLiveAction(a: PerpAction, state: { summary: LiveSummary
       if (bad) return fail(bad);
     }
 
+    if (apart) {
+      // The margin and the fee (up to 0.1% of the position, to be safe) have to be on the stock exchange's balance: move what is missing, rounded up to the cent.
+      const need = a.margin * (1 + leverage * 0.001);
+      const missing = Math.min(Math.ceil((need - onExchange) * 100) / 100, Math.floor(state.summary.withdrawable * 100) / 100);
+      if (missing >= 0.01) {
+        const err = firstError(await send(agentSendAsset(wallet, "", m.dex, missing.toFixed(2))));
+        if (err) return fail(`Your money couldn't be moved to the stock markets: ${err}`);
+      }
+    }
     if (!held) {
       const lev = await send(leverageAction(m.asset, leverage, false));
       const err = firstError(lev);

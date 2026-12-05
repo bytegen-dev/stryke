@@ -73,6 +73,13 @@ export const triggerWire = (asset: number, isBuy: boolean, triggerPx: number, li
 
 export const orderAction = (orders: OrderWire[], grouping: "na" | "normalTpsl" | "positionTpsl" = "na") => ({ type: "order", orders, grouping });
 export const cancelAction = (cancels: { a: number; o: number }[]) => ({ type: "cancel", cancels });
+/** USDC as Hyperliquid names it when moving it between exchanges: its name and token id. */
+export const USDC_TOKEN = "USDC:0x6d1e7cde53ba9467b783cb7c530ce054";
+/**
+ * Moving USDC between a wallet's own accounts on Hyperliquid's exchanges ("" is its main perps, "xyz" the stock markets), signed by a trading key, so no wallet prompt. It can only
+ * go to the wallet itself. The nonce is filled in when it is sent (`exchangeWith`), as it has to match the one signed.
+ */
+export const agentSendAsset = (wallet: string, sourceDex: string, destinationDex: string, amount: string) => ({ type: "agentSendAsset", destination: wallet, sourceDex, destinationDex, token: USDC_TOKEN, amount, fromSubAccount: "", nonce: 0 });
 export const leverageAction = (asset: number, leverage: number, isCross: boolean) => ({ type: "updateLeverage", asset, isCross, leverage });
 
 /** The hash an L1 action is signed by: its msgpack bytes, the nonce as 8 bytes, then whether it is for a vault (never, here). */

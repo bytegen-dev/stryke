@@ -140,7 +140,7 @@ export function useLivePerps() {
     [wallet, evmSignerFor, load],
   );
 
-  // Only Hyperliquid's own markets trade live for now.
+  // Every market with a number trades live, the stock markets too.
   const liveMarkets = useMemo(() => (markets ? markets.filter((m) => tradesLive(m)) : null), [markets]);
   const byName = useMemo(() => new Map((markets ?? []).map((m) => [m.name, m])), [markets]);
   const retry = useCallback(() => {

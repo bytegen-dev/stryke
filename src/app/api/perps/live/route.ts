@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   if (!key) return NextResponse.json({ error: "Turn on trading for this wallet first." }, { status: 409, headers: NO_STORE });
   try {
     const markets = byName(await getMarkets());
-    const r = await runLiveAction(action, await readLive(wallet), markets, exchangeWith(key.privateKey));
+    const r = await runLiveAction(action, await readLive(wallet), markets, exchangeWith(key.privateKey), wallet);
     // The account as it is after the order (Hyperliquid answers once it has filled).
     const after = await readLive(wallet).then((s) => liveView(s.summary, s.orders, s.fills, markets)).catch(() => null);
     if (!r.ok) return NextResponse.json({ error: r.error, account: after }, { status: 400, headers: NO_STORE });
