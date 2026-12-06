@@ -47,13 +47,15 @@ export const forgetDecimals = () => known.clear();
  * An EVM token's decimals, from its `decimals()` on its own chain, through the app's Alchemy key. Null when the address answers nothing usable (not a token). Server only.
  * Kept once read, like a Solana mint's.
  */
-export async function evmDecimals(chain: { id: string; label: string; alchemyNetwork?: string | null }, address: string, fetcher: typeof fetch = fetch): Promise<number | null> {
+export async function evmDecimals(chain: { id: string; label: string; alchemyNetwork?: string | null; rpcUrl?: string | null }, address: string, fetcher: typeof fetch = fetch): Promise<number | null> {
   const id = `${chain.id}:${address.toLowerCase()}`;
   const cached = known.get(id);
   if (cached !== undefined) return cached;
   const key = (process.env.ALCHEMY_API_KEY ?? "").trim();
-  if (!key || !chain.alchemyNetwork) throw new Error(`${chain.label} can't be read right now.`);
-  const res = await fetcher(`https://${chain.alchemyNetwork}.g.alchemy.com/v2/${encodeURIComponent(key)}`, {
+  // Alchemy where it serves the chain; a chain it doesn't serve (Elysium) is read from its own public node.
+  const url = key && chain.alchemyNetwork ? `https://${chain.alchemyNetwork}.g.alchemy.com/v2/${encodeURIComponent(key)}` : chain.rpcUrl;
+  if (!url) throw new Error(`${chain.label} can't be read right now.`);
+  const res = await fetcher(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     // decimals(): 0x313ce567.

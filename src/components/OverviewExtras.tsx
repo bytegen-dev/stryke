@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowLeftRight, Crosshair, Flame, LineChart as LineChartIcon, Trophy } from "lucide-react";
+import { ArrowLeftRight, Crosshair, Flame, LineChart as LineChartIcon, Search, Trophy, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EmptyState, GainPill, Pill, Section } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { DOWN, LineChart, UP } from "@/components/LineChart";
-import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
+import { useMoney } from "@/components/SettingsProvider";
+import { ChainFilter, type ChainChoice } from "@/components/kit/ChainFilter";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { ScrambleText } from "@/components/kit/ScrambleText";
 import { LIVE_CHAINS, type Chain, type ChainId } from "@/lib/chain/chains.ts";
@@ -19,6 +20,7 @@ import { ago } from "@/lib/ago.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { shortMint } from "@/lib/format.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
+import { isEvm, isMint, type TokenHit } from "@/lib/tokens/search.ts";
 import type { TrendingToken } from "@/lib/tokens/trending.ts";
 import type { ClosedTrade, HistoryRow } from "@/lib/watch/history.ts";
 import { holdLabel, type NearRule, type Point, type TradeRecord } from "@/lib/watch/overview.ts";
@@ -116,12 +118,12 @@ export function PnlAndTradesSection({ points, unit, range, loading, rows, now, s
 const pctText = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(0)}%`;
 
 /** The rules something has started moving toward, closest first, each with a bar of how far along it is. */
-export function NearRulesSection({ items, hasRules }: { items: NearRule[]; hasRules: boolean }) {
+export function NearRulesSection({ items, hasRules, className }: { items: NearRule[]; hasRules: boolean; className?: string }) {
   const fmt = useMoney();
   const shown = items.slice(0, 5);
   const briefs = useTokenBriefs(shown.flatMap((r) => (r.mint ? [r.mint] : [])));
   return (
-    <Section title="Monitoring" icon={Crosshair} action={<Link href="/wallets" className={HEAD_LINK}>Rules</Link>}>
+    <Section className={className} headerClassName="min-h-14" title="Monitoring" icon={Crosshair} action={<Link href="/wallets" className={HEAD_LINK}>Rules</Link>}>
       {!hasRules ? (
         <EmptyState icon={Crosshair} title="No rules yet" action={<Link href="/wallets" className="text-sm font-bold text-primary underline underline-offset-4">Set rules</Link>}>
           Give a wallet a stop, a trim or a daily target, and how close each one is shows here.
@@ -259,8 +261,42 @@ function keep(chain: ChainId, trend: ChainTrend): void {
  * animates; the chains can still be picked. The next chain is read ahead, so it is ready when its turn comes.
  */
 export function TrendingSection() {
-  const nativeUsd = useNativeUsd();
   const [at, setAt] = useState(0);
+  // Searching: the heading is a search box and the tokens under it are what it found.
+  const [searching, setSearching] = useState(false);
+  const [text, setText] = useState("");
+  const [filter, setFilter] = useState<ChainChoice>("all");
+  const [found, setFound] = useState<{ q: string; chain: ChainChoice; hits: TokenHit[] } | null>(null);
+  const q = text.trim();
+  useEffect(() => {
+    if (!searching || q.length < 2) return;
+    let alive = true;
+    const id = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/tokens/search?q=${encodeURIComponent(q)}&chain=${filter}`);
+        const j = (await res.json().catch(() => null)) as { hits?: TokenHit[] } | null;
+        if (alive) setFound({ q, chain: filter, hits: res.ok ? (j?.hits ?? []).slice(0, 12) : [] });
+      } catch {
+        if (alive) setFound({ q, chain: filter, hits: [] });
+      }
+    }, 280);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [searching, q, filter]);
+  const results = found && found.q === q && found.chain === filter ? found.hits : null;
+  // The trending tokens stay up until something has been typed to search for.
+  const showResults = searching && q.length >= 2;
+  const field = useRef<HTMLInputElement>(null);
+  const startSearching = () => {
+    setSearching(true);
+    field.current?.focus();
+  };
+  const stopSearching = () => {
+    setSearching(false);
+    setText("");
+  };
   const [trends, setTrends] = useState<Partial<Record<ChainId, ChainTrend | "failed">>>({});
   const asked = useRef(new Set<ChainId>());
   // Reduced motion is known only in the browser: until then the bar holds still, as it will for anyone who asked for less motion.
@@ -316,16 +352,14 @@ export function TrendingSection() {
   const trend = trends[chain.id];
   const list = trend && trend !== "failed" ? trend.tokens.slice(0, 12) : [];
   const briefs = useTokenBriefs(chain.id === "solana" ? list.map((t) => t.mint) : []);
-  const coinUsd = nativeUsd(chain.native.symbol);
-  const volume = trend && trend !== "failed" ? trend.volume : null;
   const go = (i: number) => setAt(((i % TREND_CHAINS.length) + TREND_CHAINS.length) % TREND_CHAINS.length);
   // Moves on to the next chain every TREND_MS, unless the pointer is on the bar or focus is in it. Picking a chain starts the wait again.
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (!moving || held) return;
+    if (!moving || held || searching) return;
     const id = setTimeout(() => setAt((a) => (a + 1) % TREND_CHAINS.length), TREND_MS);
     return () => clearTimeout(id);
-  }, [moving, held, at]);
+  }, [moving, held, searching, at]);
 
   // The underline under the chains is one bar that slides to the chain showing: placed straight on the element, measured from that chain's tab (and again when the row
   // changes size). The first placing does not slide.
@@ -364,31 +398,54 @@ export function TrendingSection() {
         if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false);
       }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border px-4 py-3">
-        <h2 className="flex min-w-0 items-center gap-2 text-base font-bold">
+      {/* The heading and the search box share one row. Opening the search folds the title away and the small box on the right widens across the row, its words giving way to the
+          field and the chain filter coming in; closing runs it back. */}
+      <div className="flex min-h-14 items-center border-b border-border px-4 py-3">
+        <h2 className={cn("flex min-w-0 items-center gap-2 overflow-hidden text-base font-bold transition-[max-width,opacity,margin] duration-500 ease-out motion-reduce:transition-none", searching ? "pointer-events-none mr-0 max-w-0 opacity-0" : "mr-4 max-w-96 opacity-100")} aria-hidden={searching}>
           <Flame className="size-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden />
           <span className="whitespace-nowrap">
             Trending on <ScrambleText text={chain.label} />
           </span>
         </h2>
-        <dl className="flex items-center gap-5 text-xs" aria-live="polite">
-          {coinUsd !== null && (
-            <div className="flex items-baseline gap-2">
-              <dt className="text-muted-foreground">{chain.native.symbol}</dt>
-              <dd className="font-bold tabular-nums">{fmtPrice(coinUsd)}</dd>
-            </div>
-          )}
-          {volume && (
-            <div className="flex items-baseline gap-2">
-              <dt className="text-muted-foreground">DEX volume, 24h</dt>
-              <dd className="font-bold tabular-nums">{fmtCompactUsd(volume.usd24h)}</dd>
-              {volume.change !== null && <dd className={cn("font-bold tabular-nums", volume.change >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(volume.change)}</dd>}
-            </div>
-          )}
-        </dl>
+        <div data-on={searching} className={cn("group cut-card pulse-soft relative ml-auto flex h-9 min-w-0 items-center gap-2 pl-4 pr-3 text-sm transition-[width,--pk] duration-500 ease-out [transition-duration:500ms,900ms] [--cut:9px] motion-reduce:transition-none", searching ? "w-full" : "w-44 sm:w-72")}>
+          <Search className={cn("size-4 shrink-0 transition-colors", searching ? "search-look text-primary" : "text-muted-foreground group-hover:text-primary")} strokeWidth={1.75} aria-hidden />
+          <div className="relative min-w-0 flex-1">
+            <input
+              ref={field}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && stopSearching()}
+              placeholder="Search a token by name, ticker or address"
+              aria-label="Search for a token"
+              tabIndex={searching ? 0 : -1}
+              autoComplete="off"
+              spellCheck={false}
+              className={cn("h-8 w-full min-w-0 bg-transparent text-sm outline-none transition-opacity duration-300 placeholder:text-muted-foreground", searching ? "opacity-100 delay-200" : "pointer-events-none opacity-0")}
+            />
+            {/* The words on the small box: a button over the whole box until it opens. */}
+            <button
+              type="button"
+              onClick={startSearching}
+              tabIndex={searching ? -1 : 0}
+              aria-hidden={searching}
+              className={cn("absolute -left-8 right-0 top-0 flex h-8 items-center gap-2 whitespace-nowrap pl-8 text-left font-normal text-muted-foreground transition-[opacity,color] duration-300 hover:text-foreground", searching ? "pointer-events-none opacity-0" : "opacity-100")}
+              style={{ left: "-2rem" }}
+            >
+              Search for a token
+            </button>
+          </div>
+          <div className={cn("flex items-center gap-1 overflow-hidden transition-[max-width,opacity] duration-500 ease-out motion-reduce:transition-none", searching ? "max-w-72 opacity-100" : "pointer-events-none max-w-0 opacity-0")} aria-hidden={!searching}>
+            <ChainFilter value={filter} onChange={setFilter} className="h-7 border-0 text-xs" />
+            <button type="button" onClick={stopSearching} tabIndex={searching ? 0 : -1} aria-label="Close search" className="grid size-7 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        </div>
       </div>
 
+      <AnimatedHeight>
       {/* The chains: one underline slides to the one showing. */}
+      <div className={cn("overflow-hidden transition-[max-height,opacity] duration-500 ease-out motion-reduce:transition-none", showResults ? "pointer-events-none max-h-0 opacity-0" : "max-h-14 opacity-100")} aria-hidden={showResults}>
       <div ref={tabRow} role="tablist" aria-label="Chain" className="relative flex overflow-x-auto border-b border-border [scrollbar-width:none]">
         {TREND_CHAINS.map((c, i) => {
           const on = i === at;
@@ -408,8 +465,12 @@ export function TrendingSection() {
         })}
         <span ref={underline} aria-hidden className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-primary motion-safe:transition-[transform,width] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]" />
       </div>
+      </div>
 
-      {trend === undefined ? (
+      <div key={showResults ? "search" : "trending"} className={moving ? "trend-in" : undefined}>
+      {showResults ? (
+        <SearchResults q={q} hits={results} />
+      ) : trend === undefined ? (
         <div className="grid gap-px bg-border/60 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {Array.from({ length: 12 }, (_, i) => (
             <div key={i} className="flex items-center gap-3 bg-secondary px-4 py-3">
@@ -454,7 +515,91 @@ export function TrendingSection() {
           })}
         </ul>
       )}
+      </div>
+      </AnimatedHeight>
     </section>
+  );
+}
+
+/** Lets what is inside change height without the box jumping: the height follows the content and eases to each new one (not at all with reduced motion). */
+export function AnimatedHeight({ children }: { children: React.ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => setHeight(el.offsetHeight));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <div style={height === null ? undefined : { height }} className="overflow-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none">
+      <div ref={inner}>{children}</div>
+    </div>
+  );
+}
+
+/** A line of figures, tiny, under a price: still at rest, and while the row it is in is pointed at it slides on without end (the line is written twice, so it comes round). */
+function Figures({ text }: { text: string }) {
+  return (
+    <div className="w-32 overflow-hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground [mask-image:linear-gradient(to_right,transparent,black_10px,black_calc(100%-14px),transparent)]">
+      <div className="figures-loop flex w-max" style={{ animationDuration: `${Math.max(6, text.length * 0.3)}s` }}>
+        <span className="pr-8">{text}</span>
+        <span className="pr-8" aria-hidden>{text}</span>
+      </div>
+    </div>
+  );
+}
+
+/** What a search in the trending bar found, laid out like the trending tokens: each opens its own page. Skeletons while it is being looked for. */
+function SearchResults({ q, hits }: { q: string; hits: TokenHit[] | null }) {
+  const grid = "grid gap-px bg-border/60 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
+  if (hits === null) {
+    return (
+      <div className={grid} role="status" aria-label="Searching">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="flex items-center gap-3 bg-secondary px-4 py-3">
+            <Skeleton className="size-8 shrink-0" />
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+            <Skeleton className="h-6 w-16" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const direct = isMint(q) && !isEvm(q) && !hits.some((h) => h.mint === q);
+  if (hits.length === 0 && !direct) return <p className="px-4 py-6 text-sm text-muted-foreground">No token found. Check the name, or paste its address.</p>;
+  return (
+    <ul className={grid}>
+      {direct && (
+        <li className="bg-secondary">
+          <Link href={`/token/${q}`} className="flex items-center gap-3 px-4 py-3 text-sm font-bold transition-colors hover:bg-primary/10">
+            <TokenLogo logo={null} mint={q} size={32} /> Open {shortMint(q)}
+          </Link>
+        </li>
+      )}
+      {hits.map((h, i) => (
+        <li key={`${h.chain}:${h.mint}`} className="trend-in bg-secondary" style={{ animationDelay: `${i * 35}ms` }}>
+          <Link href={h.chain === "solana" ? `/token/${h.mint}` : `/token/${h.mint}?chain=${h.chain}`} title={h.mint} className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-3 px-4 py-3 transition-colors hover:bg-primary/10">
+            <TokenLogo logo={h.logo} mint={h.mint} size={32} />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate text-sm font-bold">{h.symbol}</span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <ChainIcon chain={h.chain} className="size-3.5" />
+                <span className="truncate">{h.name} · {shortMint(h.mint)}</span>
+              </span>
+            </div>
+            <div className="flex flex-col items-end gap-0.5">
+              <span className="text-sm font-bold tabular-nums">{fmtPrice(h.priceUsd)}</span>
+              <Figures text={[h.marketCap ? `MC ${fmtCompactUsd(h.marketCap)}` : null, `Vol ${fmtCompactUsd(h.volume24h)}`, `Liq ${fmtCompactUsd(h.liquidityUsd)}`].filter(Boolean).join("  ·  ")} />
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

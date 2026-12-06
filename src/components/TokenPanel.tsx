@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { LineChart, DOWN, UP } from "@/components/LineChart";
+import { TokenChart } from "@/components/TokenChart";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { Pill, Section, StatTile } from "@/components/kit/kit";
 import { TokenSkeleton } from "@/components/skeletons";
@@ -163,8 +164,8 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
   }, [infoUrl, tries]);
 
   const back = (
-    <button type="button" onClick={() => router.back()} className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
-      <ArrowLeft className="size-4" aria-hidden /> Back
+    <button type="button" onClick={() => router.back()} className="group inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+      <ArrowLeft className="size-4 transition-transform duration-200 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1" aria-hidden /> Back
     </button>
   );
 
@@ -254,7 +255,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
       {!paper && swap && onSolana && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
       {!paper && swap && !onSolana && <EvmTradeDialog key={`${swap}-${evmTrader ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: evmTrader }} chain={chain} startSide={swap} nativeUsd={nativeUsd(c.native.symbol)} />}
 
-      {t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} network={c.dexScreener ?? "solana"} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null}
+      <TokenChart address={mint} chain={chain} fallback={t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} network={c.dexScreener ?? "solana"} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null} />
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Layers} label="Market cap" value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? `${fmtCompactUsd(t.fdv)} fully diluted` : undefined} />

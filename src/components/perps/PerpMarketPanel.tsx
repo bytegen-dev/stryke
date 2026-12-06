@@ -1,5 +1,6 @@
 "use client";
 
+import { paperPerpHref } from "@/lib/paper/link.ts";
 import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,7 +10,7 @@ import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpTrades } from "@/components/perps/PerpTrades";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { TokenSkeleton } from "@/components/skeletons";
-import { PriceChart } from "@/components/TokenPanel";
+import { PerpChart } from "@/components/perps/PerpChart";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 
 /** Funding for an hour as a percent with its sign, to four decimals: "+0.0013%". */
@@ -25,8 +26,8 @@ export function PerpMarketPanel({ market }: { market: string }) {
   const [ordering, setOrdering] = useState(false);
 
   const back = (
-    <button type="button" onClick={() => router.back()} className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
-      <ArrowLeft className="size-4" aria-hidden /> Back
+    <button type="button" onClick={() => router.back()} className="group inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+      <ArrowLeft className="size-4 transition-transform duration-200 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1" aria-hidden /> Back
     </button>
   );
 
@@ -103,7 +104,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
         </button>
       </div>
 
-      <PriceChart src={`/api/perps/markets/${encodeURIComponent(m.name)}/chart`} symbol={m.symbol} empty="This market may be new." />
+      <PerpChart market={m} />
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={TrendingUp} label="24h volume" value={fmtCompactUsd(m.dayVolumeUsd)} />
@@ -118,7 +119,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
         <Coins className="size-3.5 shrink-0" aria-hidden /> Demo dollars. Prices, fees and funding come from Hyperliquid.
       </p>
 
-      {ordering && markets && <PerpOrderDialog key={m.name} open onClose={() => setOrdering(false)} markets={markets} balance={account.balance} act={act} initial={m} positions={account.positions} />}
+      {ordering && markets && <PerpOrderDialog chartHref={paperPerpHref} key={m.name} open onClose={() => setOrdering(false)} markets={markets} balance={account.balance} act={act} initial={m} positions={account.positions} />}
     </div>
   );
 }

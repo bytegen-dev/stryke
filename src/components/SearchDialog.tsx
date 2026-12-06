@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AGENT_EVENT, useChatLog } from "@/components/AgentChat";
+import { ChainIcon } from "@/components/kit/ChainIcon";
 import { Kbd, Pill } from "@/components/kit/kit";
 import { TokenLogo } from "@/components/TokenLogo";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
@@ -16,7 +17,7 @@ import { parseMarkdown, plainText } from "@/lib/agent/markdown.ts";
 import { shortMint } from "@/lib/format.ts";
 import { ENTRIES, searchEntries, type Entry, type Group } from "@/lib/searchIndex.ts";
 import { fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
-import { isMint, type TokenHit } from "@/lib/tokens/search.ts";
+import { isEvm, isMint, type TokenHit } from "@/lib/tokens/search.ts";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -40,8 +41,8 @@ interface Row {
   token?: TokenHit;
 }
 
-/** The order the groups appear in. The person's own things and tokens come first; the app's own entries follow. */
-const ORDER = ["CoTraders", "Messages", "Your tokens", "Your wallets", "Tokens", "Go to", "Do", "Settings", "Rules", "Connections", "Docs", "Alerts"];
+/** The order the groups appear in. The person's own things come first, then the app's own entries; tokens found on the markets come last, since they are the most likely to be noise. */
+const ORDER = ["CoTraders", "Messages", "Your tokens", "Your wallets", "Go to", "Do", "Settings", "Rules", "Connections", "Docs", "Alerts", "Tokens"];
 /** With nothing typed, only these are shown: the rest would be a wall. */
 const BROWSE: Group[] = ["Go to", "Do", "Docs"];
 
@@ -86,7 +87,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
     let alive = true;
     const id = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/tokens/search?q=${encodeURIComponent(text)}`);
+        const res = await fetch(`/api/tokens/search?q=${encodeURIComponent(text)}&chain=all`);
         const j = (await res.json().catch(() => null)) as { hits?: TokenHit[] } | null;
         if (alive) setTokens({ q: text, hits: res.ok ? (j?.hits ?? []) : [], failed: !res.ok });
       } catch {
@@ -122,8 +123,8 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
     }
     const matched = [...searchEntries(text, [...mine, ...app])];
     // A pasted address opens that token straight away, whether or not a search finds it.
-    const direct: Row[] = isMint(text) ? [{ key: `open:${text}`, group: "Tokens", title: `Open ${shortMint(text)}`, text: "Open this token's page", icon: "coins", href: `/token/${text}` }] : [];
-    const fromServer: Row[] = tokens && tokens.q === text ? tokens.hits.map((h) => ({ key: `t:${h.mint}`, group: "Tokens", title: h.name, text: `${h.symbol} · ${shortMint(h.mint)}`, href: `/token/${h.mint}`, token: h })) : [];
+    const direct: Row[] = isMint(text) && !isEvm(text) ? [{ key: `open:${text}`, group: "Tokens", title: `Open ${shortMint(text)}`, text: "Open this token's page", icon: "coins", href: `/token/${text}` }] : [];
+    const fromServer: Row[] = tokens && tokens.q === text ? tokens.hits.map((h) => ({ key: `t:${h.chain}:${h.mint}`, group: "Tokens", title: h.name, text: `${h.symbol} · ${shortMint(h.mint)}`, href: h.chain === "solana" ? `/token/${h.mint}` : `/token/${h.mint}?chain=${h.chain}`, token: h })) : [];
     const seen = new Set<string>();
     const all = [...direct, ...fromServer, ...matched].filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true)));
     return ORDER.flatMap((g) => all.filter((r) => r.group === g));
@@ -215,7 +216,12 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
                             )}
                             <div className="flex min-w-0 flex-1 flex-col">
                               <span className="truncate text-sm font-bold">{r.title}</span>
-                              {r.text && <span className="truncate text-xs text-muted-foreground">{r.text}</span>}
+                              {r.text && (
+                                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                  {r.token && <ChainIcon chain={r.token.chain} className="size-3.5" />}
+                                  <span className="truncate">{r.text}</span>
+                                </span>
+                              )}
                             </div>
                             {r.token ? (
                               <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">

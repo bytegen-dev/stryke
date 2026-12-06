@@ -87,10 +87,10 @@ export function SplitStatTile({ top, bottom }: { top: Half; bottom: Half }) {
 }
 
 /** A box with a titled header, for a group of related things. */
-export function Section({ icon: Icon, title, action, children, className, id }: { icon?: IconComponent; title: string; action?: ReactNode; children: ReactNode; className?: string; /** An anchor, so a link can scroll to this box and light it. */ id?: string }) {
+export function Section({ icon: Icon, title, action, children, className, headerClassName, id }: { icon?: IconComponent; title: string; action?: ReactNode; children: ReactNode; className?: string; /** For the header row, such as a height to share with the box beside it. */ headerClassName?: string; /** An anchor, so a link can scroll to this box and light it. */ id?: string }) {
   return (
     <section id={id} aria-label={title} className={cn("flex flex-col border border-border bg-secondary", className)}>
-      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <div className={cn("flex items-center justify-between gap-3 border-b border-border px-4 py-3", headerClassName)}>
         <h2 className="flex items-center gap-2 text-base font-bold">
           {Icon && <Icon className="size-4 text-primary" strokeWidth={1.75} aria-hidden />} {title}
         </h2>
