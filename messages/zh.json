@@ -521,7 +521,8 @@
     "price": "价格",
     "all": "全部",
     "synced": "已同步 {when}",
-    "inTokens": "代币 {amount}"
+    "inTokens": "代币 {amount}",
+    "dismiss": "关闭"
   },
   "wallets": {
     "signIn": "登录",
@@ -1535,5 +1536,268 @@
     "signOutTitle": "退出 Stryke？",
     "signOutText": "你将在此设备上退出 Stryke CoTrader。钱包、规则和提醒会保留在你的账户中，重新登录即可继续。",
     "staySignedIn": "保持登录"
+  },
+  "searchIndex": {
+    "overview": {
+      "title": "概览",
+      "text": "你的资产、持仓、提醒和 CoTrader 都在这里"
+    },
+    "wallets": {
+      "title": "钱包",
+      "text": "你的钱包，以及为每个钱包设定的规则"
+    },
+    "trades": {
+      "title": "交易",
+      "text": "钱包当前持有的资产，以及已完成的交易"
+    },
+    "paper": {
+      "title": "模拟",
+      "text": "用 10,000 美元模拟资金按真实价格练习买卖"
+    },
+    "paper-perps": {
+      "title": "模拟永续合约",
+      "text": "在 Hyperliquid 的真实市场上练习带杠杆的做多和做空"
+    },
+    "alerts": {
+      "title": "提醒",
+      "text": "你的规则发出的所有提醒"
+    },
+    "agents": {
+      "title": "智能体",
+      "text": "创建你的 CoTrader，为它取名并选择说话方式"
+    },
+    "calls": {
+      "title": "喊单评分",
+      "text": "Telegram 群里喊过的代币后来表现如何"
+    },
+    "connections": {
+      "title": "连接",
+      "text": "智能体与服务、API 密钥和 Webhook"
+    },
+    "account": {
+      "title": "账户",
+      "text": "你的登录方式、套餐和钱包"
+    },
+    "settings": {
+      "title": "设置",
+      "text": "主题、货币、隐藏余额和通知"
+    },
+    "theme": {
+      "title": "主题",
+      "text": "浅色、深色或跟随设备"
+    },
+    "contrast": {
+      "title": "高对比度",
+      "text": "文字、边框和焦点框更醒目"
+    },
+    "motion": {
+      "title": "减少动画",
+      "text": "关闭整个应用中的动效"
+    },
+    "currency": {
+      "title": "货币",
+      "text": "以美元、奈拉、欧元等显示金额"
+    },
+    "hide": {
+      "title": "隐藏余额",
+      "text": "别人能看到你的屏幕时，用圆点代替金额"
+    },
+    "popups": {
+      "title": "弹窗和声音",
+      "text": "屏幕角落的消息及其提示音"
+    },
+    "notifications": {
+      "title": "通知",
+      "text": "即使应用已关闭，也能在此设备上收到提醒"
+    },
+    "add-wallet": {
+      "title": "添加钱包",
+      "text": "你用来交易的钱包，或想要跟踪的钱包"
+    },
+    "upload-chat": {
+      "title": "上传 Telegram 聊天记录",
+      "text": "为导出的聊天记录中的喊单评分"
+    },
+    "turn-on": {
+      "title": "开启通知",
+      "text": "应用关闭时也能收到提醒"
+    },
+    "chat": {
+      "title": "与你的 CoTrader 聊天",
+      "text": "询问你的钱包、持仓、交易和提醒"
+    },
+    "intro": {
+      "title": "显示介绍",
+      "text": "简要了解 CoTrader 能做什么"
+    },
+    "sign-out": {
+      "title": "退出登录",
+      "text": "结束本次会话"
+    },
+    "stop": {
+      "title": "止损提醒",
+      "text": "代币比我的投入下跌这么多时提醒我"
+    },
+    "giveback": {
+      "title": "利润回吐提醒",
+      "text": "代币从最高利润回落这么多时提醒我"
+    },
+    "target": {
+      "title": "每日盈利目标",
+      "text": "今日结果达到这个数时提醒我"
+    },
+    "loss-limit": {
+      "title": "每日亏损上限",
+      "text": "今日亏损达到这个数时提醒我"
+    },
+    "trim": {
+      "title": "分批止盈计划",
+      "text": "在你选定的涨幅分步止盈"
+    },
+    "merrymen": {
+      "title": "Merrymen",
+      "text": "自动模式：智能体在你签署的限额内替你交易（即将推出）"
+    },
+    "claude": {
+      "title": "Claude",
+      "text": "向 Claude 询问你的钱包和提醒（即将推出）"
+    },
+    "grokbot": {
+      "title": "Grokbot",
+      "text": "读取你的持仓和规则的 Grok 机器人（即将推出）"
+    },
+    "hermes": {
+      "title": "Hermes",
+      "text": "通过 OpenRouter 让 CoTrader 的聊天使用 Hermes 模型"
+    },
+    "own-agent": {
+      "title": "你自己的智能体",
+      "text": "通过 API 连接任意智能体方案（即将推出）"
+    },
+    "api-keys": {
+      "title": "个人 API 密钥",
+      "text": "让你自己的脚本读取钱包和提醒（即将推出）"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "text": "把提醒发送到你自己的 URL（即将推出）"
+    },
+    "docs": {
+      "title": "阅读文档",
+      "text": "关于 Replay 和 CoTrader 的一切"
+    },
+    "docs-safety": {
+      "title": "这安全吗？",
+      "text": "CoTrader 能做什么、不能做什么，以及保存哪些内容"
+    },
+    "docs-watching": {
+      "title": "监控如何运作",
+      "text": "钱包、持仓、规则和提醒"
+    },
+    "docs-scorecard": {
+      "title": "喊单评分如何运作",
+      "text": "你上传的聊天记录会被如何处理"
+    },
+    "docs-tokens": {
+      "title": "代币：搜索和页面",
+      "text": "代币数据的来源"
+    },
+    "docs-api": {
+      "title": "公开 API",
+      "text": "以 JSON 提供 Replay 的计算结果"
+    }
+  },
+  "search": {
+    "group": {
+      "cotraders": "CoTraders",
+      "messages": "消息",
+      "yourTokens": "你的代币",
+      "yourWallets": "你的钱包",
+      "goTo": "前往",
+      "do": "操作",
+      "settings": "设置",
+      "rules": "规则",
+      "connections": "连接",
+      "docs": "文档",
+      "alerts": "提醒",
+      "tokens": "代币"
+    },
+    "title": "搜索",
+    "placeholder": "搜索页面、设置、你的代币或任意代币",
+    "watched": "监控中的钱包，{count} 个持仓",
+    "youHold": "你持有该代币",
+    "youHoldFree": "你持有该代币，免费获得",
+    "agentAsleep": "{tone}，休眠中",
+    "agentDefault": "默认 CoTrader。{tone}",
+    "agentDefaultAsleep": "默认 CoTrader。{tone}，休眠中",
+    "youTo": "你发给 {name}",
+    "from": "来自 {name}",
+    "openMint": "打开 {mint}",
+    "openPage": "打开该代币的页面",
+    "marketCap": "市值 {amount}",
+    "liquidity": "流动性 {amount}",
+    "searchingTokens": "正在搜索代币",
+    "noTokenSearch": "代币搜索暂时不可用。",
+    "nothingTry": "没有与“{text}”匹配的结果。试试代币的名称或代号，或粘贴它的地址。",
+    "nothingNoTokens": "没有与“{text}”匹配的结果。代币搜索暂时不可用。",
+    "toMove": "移动",
+    "toOpen": "打开",
+    "toClose": "关闭"
+  },
+  "notify": {
+    "label": "通知",
+    "sent": "已发送。如果没有出现，请检查电脑是否已为此浏览器开启通知，并确认专注模式或勿扰模式已关闭。",
+    "tooMany": "测试次数过多。请几分钟后再试。",
+    "testFailed": "无法发送测试。",
+    "turnOnFailed": "无法开启通知。请重试。",
+    "bannerTitle": "在此设备上接收提醒",
+    "bannerText": "即使应用已关闭，规则触发时也会通知你。",
+    "needsInstall": "在 iPhone 上，请先将此页面添加到主屏幕（分享，然后“添加到主屏幕”），再从主屏幕打开。",
+    "needsInstallSettings": "在 iPhone 上，请先将此页面添加到主屏幕（分享，然后“添加到主屏幕”），再从主屏幕打开以开启通知。",
+    "turnOn": "开启",
+    "turnOnNotifications": "开启通知",
+    "isOn": "通知已开启",
+    "sendTest": "发送测试",
+    "turnOff": "关闭",
+    "denied": "此网站的通知已被阻止。请在浏览器设置中允许后再开启。",
+    "unavailable": "通知暂时不可用。",
+    "unsupported": "此浏览器无法显示通知。"
+  },
+  "connect": {
+    "startFailed": "无法开始登录。",
+    "signInFailed": "无法登录。",
+    "cancelled": "已取消。没有签署任何内容。",
+    "noWallet": "此浏览器中未找到 Solana 钱包。请安装 Phantom、Solflare 或 Backpack，或在钱包自带的浏览器中打开此页面。",
+    "agree": "我同意<link>条款与条件</link>。",
+    "signingIn": "正在登录",
+    "continueEmail": "使用邮箱或 Google 继续",
+    "waitingFor": "正在等待 {name}",
+    "useWallet": "改用钱包",
+    "connectWallet": "连接钱包",
+    "connect": "连接",
+    "chooseWallet": "选择钱包",
+    "chooseHow": "选择登录方式",
+    "emailOrGoogle": "邮箱或 Google",
+    "tooLong": "登录耗时过长。请重试。",
+    "privyStart": "邮箱和 Google 登录无法启动。请检查网络连接，或改为连接钱包。",
+    "notFinished": "登录未完成。请重试。",
+    "walletCreate": "无法创建你的钱包。请重试。",
+    "expired": "登录已过期。请重试。",
+    "passkeyUnavailable": "暂时不可用",
+    "passkeyFailed": "通行密钥未添加。请确认此设备支持通行密钥后重试。",
+    "passkeyNone": "暂无",
+    "passkeyCount": "已添加 {count} 个",
+    "passkeyAdd": "添加通行密钥"
+  },
+  "currency": {
+    "label": "货币",
+    "none": "无",
+    "search": "按名称或代码搜索",
+    "searchLabel": "搜索货币",
+    "noMatch": "没有与“{query}”匹配的货币。"
+  },
+  "update": {
+    "ready": "新版本已就绪。",
+    "action": "更新"
   }
 }

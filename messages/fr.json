@@ -521,7 +521,8 @@
     "price": "Prix",
     "all": "Tout",
     "synced": "Synchronisé {when}",
-    "inTokens": "{amount} en tokens"
+    "inTokens": "{amount} en tokens",
+    "dismiss": "Fermer"
   },
   "wallets": {
     "signIn": "Connexion",
@@ -1535,5 +1536,268 @@
     "signOutTitle": "Se déconnecter de Stryke ?",
     "signOutText": "Vous serez déconnecté de Stryke CoTrader sur cet appareil. Vos portefeuilles, règles et alertes restent sur votre compte : vous pourrez vous reconnecter et reprendre là où vous en étiez.",
     "staySignedIn": "Rester connecté"
+  },
+  "searchIndex": {
+    "overview": {
+      "title": "Aperçu",
+      "text": "Votre portefeuille, vos positions, alertes et CoTraders au même endroit"
+    },
+    "wallets": {
+      "title": "Portefeuilles",
+      "text": "Vos portefeuilles et les règles fixées pour chacun"
+    },
+    "trades": {
+      "title": "Transactions",
+      "text": "Ce que vos portefeuilles détiennent, et leurs transactions terminées"
+    },
+    "paper": {
+      "title": "Démo",
+      "text": "Entraînez-vous à acheter et vendre avec 10 000 $ de démonstration, aux prix réels"
+    },
+    "paper-perps": {
+      "title": "Perps démo",
+      "text": "Entraînez-vous aux longs et aux shorts avec levier sur les vrais marchés de Hyperliquid"
+    },
+    "alerts": {
+      "title": "Alertes",
+      "text": "Tout ce que vos règles vous ont signalé"
+    },
+    "agents": {
+      "title": "Agents",
+      "text": "Créez votre CoTrader, nommez-le et choisissez sa façon de parler"
+    },
+    "calls": {
+      "title": "Bilan des calls",
+      "text": "Ce que sont devenus les tokens annoncés dans un chat Telegram"
+    },
+    "connections": {
+      "title": "Connexions",
+      "text": "Agents et services, clés API et webhooks"
+    },
+    "account": {
+      "title": "Compte",
+      "text": "Votre mode de connexion, votre offre et votre portefeuille"
+    },
+    "settings": {
+      "title": "Paramètres",
+      "text": "Thème, devise, masquage des soldes et notifications"
+    },
+    "theme": {
+      "title": "Thème",
+      "text": "Clair, sombre, ou comme votre appareil"
+    },
+    "contrast": {
+      "title": "Contraste élevé",
+      "text": "Texte, bordures et contours de focus plus marqués"
+    },
+    "motion": {
+      "title": "Réduire les animations",
+      "text": "Désactive les mouvements dans toute l'application"
+    },
+    "currency": {
+      "title": "Devise",
+      "text": "Afficher les montants en dollars, nairas, euros et plus"
+    },
+    "hide": {
+      "title": "Masquer les soldes",
+      "text": "Des points à la place des montants, quand d'autres voient votre écran"
+    },
+    "popups": {
+      "title": "Pop-ups et son",
+      "text": "Les messages dans le coin de l'écran, et le son qui les accompagne"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "text": "Recevoir une alerte sur cet appareil, même quand l'application est fermée"
+    },
+    "add-wallet": {
+      "title": "Ajouter un portefeuille",
+      "text": "Le portefeuille avec lequel vous tradez, ou un autre à suivre"
+    },
+    "upload-chat": {
+      "title": "Importer un chat Telegram",
+      "text": "Évaluer les calls d'un export de chat"
+    },
+    "turn-on": {
+      "title": "Activer les notifications",
+      "text": "Pour qu'une alerte vous parvienne quand l'application est fermée"
+    },
+    "chat": {
+      "title": "Discuter avec votre CoTrader",
+      "text": "Posez vos questions sur vos portefeuilles, positions, transactions et alertes"
+    },
+    "intro": {
+      "title": "Afficher l'introduction",
+      "text": "La courte visite de ce que fait le CoTrader"
+    },
+    "sign-out": {
+      "title": "Se déconnecter",
+      "text": "Terminer cette session"
+    },
+    "stop": {
+      "title": "Alerte stop",
+      "text": "Me prévenir quand un token a baissé d'autant par rapport à ma mise"
+    },
+    "giveback": {
+      "title": "Alerte de gain rendu",
+      "text": "Me prévenir quand un token recule d'autant depuis son meilleur gain"
+    },
+    "target": {
+      "title": "Objectif de gain du jour",
+      "text": "Me prévenir quand le résultat du jour atteint ce montant"
+    },
+    "loss-limit": {
+      "title": "Limite de perte du jour",
+      "text": "Me prévenir quand la perte du jour atteint ce montant"
+    },
+    "trim": {
+      "title": "Plan d'allègement",
+      "text": "Prendre des gains par étapes, aux niveaux que vous choisissez"
+    },
+    "merrymen": {
+      "title": "Merrymen",
+      "text": "Mode auto : un agent trade pour vous dans les limites que vous signez (bientôt)"
+    },
+    "claude": {
+      "title": "Claude",
+      "text": "Interrogez Claude sur vos portefeuilles et alertes (bientôt)"
+    },
+    "grokbot": {
+      "title": "Grokbot",
+      "text": "Un bot Grok qui lit vos positions et vos règles (bientôt)"
+    },
+    "hermes": {
+      "title": "Hermes",
+      "text": "Utiliser un modèle Hermes pour le chat de votre CoTrader, via OpenRouter"
+    },
+    "own-agent": {
+      "title": "Votre propre agent",
+      "text": "Connecter n'importe quel agent via une API (bientôt)"
+    },
+    "api-keys": {
+      "title": "Clés API personnelles",
+      "text": "Laissez vos propres scripts lire vos portefeuilles et alertes (bientôt)"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "text": "Envoyer une alerte vers une URL à vous (bientôt)"
+    },
+    "docs": {
+      "title": "Lire la documentation",
+      "text": "Tout sur Replay et le CoTrader"
+    },
+    "docs-safety": {
+      "title": "Est-ce sûr ?",
+      "text": "Ce que le CoTrader peut et ne peut pas faire, et ce qu'il conserve"
+    },
+    "docs-watching": {
+      "title": "Comment fonctionne le suivi",
+      "text": "Portefeuilles, positions, règles et alertes"
+    },
+    "docs-scorecard": {
+      "title": "Comment fonctionne le bilan des calls",
+      "text": "Ce qu'il advient du chat que vous importez"
+    },
+    "docs-tokens": {
+      "title": "Tokens : recherche et pages",
+      "text": "D'où viennent les données des tokens"
+    },
+    "docs-api": {
+      "title": "API publique",
+      "text": "Les calculs de Replay en JSON"
+    }
+  },
+  "search": {
+    "group": {
+      "cotraders": "CoTraders",
+      "messages": "Messages",
+      "yourTokens": "Vos tokens",
+      "yourWallets": "Vos portefeuilles",
+      "goTo": "Aller à",
+      "do": "Actions",
+      "settings": "Paramètres",
+      "rules": "Règles",
+      "connections": "Connexions",
+      "docs": "Docs",
+      "alerts": "Alertes",
+      "tokens": "Tokens"
+    },
+    "title": "Rechercher",
+    "placeholder": "Rechercher un écran, un réglage, vos tokens ou n'importe quel token",
+    "watched": "Portefeuille suivi, {count, plural, one {# position ouverte} other {# positions ouvertes}}",
+    "youHold": "Vous détenez ce token",
+    "youHoldFree": "Vous détenez ce token, reçu gratuitement",
+    "agentAsleep": "{tone}, en mode veille",
+    "agentDefault": "CoTrader par défaut. {tone}",
+    "agentDefaultAsleep": "CoTrader par défaut. {tone}, en mode veille",
+    "youTo": "Vous à {name}",
+    "from": "De {name}",
+    "openMint": "Ouvrir {mint}",
+    "openPage": "Ouvrir la page de ce token",
+    "marketCap": "{amount} de capitalisation",
+    "liquidity": "{amount} de liquidité",
+    "searchingTokens": "Recherche de tokens",
+    "noTokenSearch": "La recherche de tokens n'est pas disponible pour le moment.",
+    "nothingTry": "Rien ne correspond à « {text} ». Essayez le nom ou le symbole d'un token, ou collez son adresse.",
+    "nothingNoTokens": "Rien ne correspond à « {text} ». La recherche de tokens n'est pas disponible pour le moment.",
+    "toMove": "pour se déplacer",
+    "toOpen": "pour ouvrir",
+    "toClose": "pour fermer"
+  },
+  "notify": {
+    "label": "Notifications",
+    "sent": "Envoyé. Si rien n'apparaît, vérifiez que les notifications de votre ordinateur sont activées pour ce navigateur et que le mode Concentration ou Ne pas déranger est désactivé.",
+    "tooMany": "Trop de tests. Réessayez dans quelques minutes.",
+    "testFailed": "Impossible d'envoyer le test.",
+    "turnOnFailed": "Impossible d'activer les notifications. Réessayez.",
+    "bannerTitle": "Recevoir les alertes sur cet appareil",
+    "bannerText": "Une notification quand l'une de vos règles est atteinte, même quand l'application est fermée.",
+    "needsInstall": "Sur iPhone, ajoutez d'abord cette page à votre écran d'accueil (Partager, puis Sur l'écran d'accueil), puis ouvrez-la depuis là.",
+    "needsInstallSettings": "Sur iPhone, ajoutez d'abord cette page à votre écran d'accueil (Partager, puis Sur l'écran d'accueil), puis ouvrez-la depuis là pour activer les notifications.",
+    "turnOn": "Activer",
+    "turnOnNotifications": "Activer les notifications",
+    "isOn": "Les notifications sont activées",
+    "sendTest": "Envoyer un test",
+    "turnOff": "Désactiver",
+    "denied": "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages de votre navigateur pour les activer.",
+    "unavailable": "Les notifications ne sont pas disponibles pour le moment.",
+    "unsupported": "Ce navigateur ne peut pas afficher de notifications."
+  },
+  "connect": {
+    "startFailed": "Impossible de lancer la connexion.",
+    "signInFailed": "Impossible de vous connecter.",
+    "cancelled": "Annulé. Rien n'a été signé.",
+    "noWallet": "Aucun portefeuille Solana trouvé dans ce navigateur. Installez Phantom, Solflare ou Backpack, ou ouvrez cette page dans le navigateur de votre portefeuille.",
+    "agree": "J'accepte les <link>Conditions générales</link>.",
+    "signingIn": "Connexion en cours",
+    "continueEmail": "Continuer avec un e-mail ou Google",
+    "waitingFor": "En attente de {name}",
+    "useWallet": "Utiliser plutôt un portefeuille",
+    "connectWallet": "Connecter un portefeuille",
+    "connect": "Connecter",
+    "chooseWallet": "Choisir un portefeuille",
+    "chooseHow": "Choisir comment se connecter",
+    "emailOrGoogle": "E-mail ou Google",
+    "tooLong": "La connexion a pris trop de temps. Réessayez.",
+    "privyStart": "La connexion par e-mail et Google n'a pas pu démarrer. Vérifiez votre connexion, ou connectez plutôt un portefeuille.",
+    "notFinished": "La connexion n'a pas abouti. Réessayez.",
+    "walletCreate": "Impossible de créer votre portefeuille. Réessayez.",
+    "expired": "Votre connexion a expiré. Réessayez.",
+    "passkeyUnavailable": "Indisponible pour le moment",
+    "passkeyFailed": "La clé d'accès n'a pas été ajoutée. Vérifiez que cet appareil prend en charge les clés d'accès, puis réessayez.",
+    "passkeyNone": "Aucune pour l'instant",
+    "passkeyCount": "{count, plural, one {# ajoutée} other {# ajoutées}}",
+    "passkeyAdd": "Ajouter une clé d'accès"
+  },
+  "currency": {
+    "label": "Devise",
+    "none": "Aucune",
+    "search": "Rechercher par nom ou code",
+    "searchLabel": "Rechercher une devise",
+    "noMatch": "Aucune devise ne correspond à « {query} »."
+  },
+  "update": {
+    "ready": "Une nouvelle version est prête.",
+    "action": "Mettre à jour"
   }
 }

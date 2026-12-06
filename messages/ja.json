@@ -521,7 +521,8 @@
     "price": "価格",
     "all": "すべて",
     "synced": "同期 {when}",
-    "inTokens": "トークン {amount}"
+    "inTokens": "トークン {amount}",
+    "dismiss": "閉じる"
   },
   "wallets": {
     "signIn": "サインイン",
@@ -1535,5 +1536,268 @@
     "signOutTitle": "Strykeからサインアウトしますか？",
     "signOutText": "このデバイスでStryke CoTraderからサインアウトします。ウォレット、ルール、アラートはアカウントに残るので、再度サインインすれば続きから使えます。",
     "staySignedIn": "サインインしたままにする"
+  },
+  "searchIndex": {
+    "overview": {
+      "title": "概要",
+      "text": "ポートフォリオ、ポジション、アラート、CoTraderをひとつの画面で"
+    },
+    "wallets": {
+      "title": "ウォレット",
+      "text": "ウォレットと、それぞれに設定したルール"
+    },
+    "trades": {
+      "title": "取引",
+      "text": "ウォレットの現在の保有と、完了した取引"
+    },
+    "paper": {
+      "title": "デモ",
+      "text": "10,000ドルのデモ資金で、実際の価格で売買を練習"
+    },
+    "paper-perps": {
+      "title": "デモパーペチュアル",
+      "text": "Hyperliquidの実際の市場で、レバレッジ付きのロングとショートを練習"
+    },
+    "alerts": {
+      "title": "アラート",
+      "text": "ルールが知らせたすべてのこと"
+    },
+    "agents": {
+      "title": "エージェント",
+      "text": "CoTraderを作成し、名前と話し方を決める"
+    },
+    "calls": {
+      "title": "コール成績",
+      "text": "Telegramチャットでコールされたトークンのその後"
+    },
+    "connections": {
+      "title": "連携",
+      "text": "エージェントとサービス、APIキー、Webhook"
+    },
+    "account": {
+      "title": "アカウント",
+      "text": "サインイン方法、プラン、ウォレット"
+    },
+    "settings": {
+      "title": "設定",
+      "text": "テーマ、通貨、残高の非表示、通知"
+    },
+    "theme": {
+      "title": "テーマ",
+      "text": "ライト、ダーク、または端末に合わせる"
+    },
+    "contrast": {
+      "title": "ハイコントラスト",
+      "text": "文字、枠線、フォーカス表示をよりはっきりと"
+    },
+    "motion": {
+      "title": "アニメーションを減らす",
+      "text": "アプリ全体の動きをオフにする"
+    },
+    "currency": {
+      "title": "通貨",
+      "text": "金額をドル、ナイラ、ユーロなどで表示"
+    },
+    "hide": {
+      "title": "残高を隠す",
+      "text": "他の人に画面が見えるとき、金額の代わりに点を表示"
+    },
+    "popups": {
+      "title": "ポップアップと音",
+      "text": "画面の隅に出るメッセージと、その音"
+    },
+    "notifications": {
+      "title": "通知",
+      "text": "アプリを閉じていても、この端末でアラートを受け取る"
+    },
+    "add-wallet": {
+      "title": "ウォレットを追加",
+      "text": "取引に使うウォレット、または追跡したいウォレット"
+    },
+    "upload-chat": {
+      "title": "Telegramチャットをアップロード",
+      "text": "チャットのエクスポートに含まれるコールを採点"
+    },
+    "turn-on": {
+      "title": "通知をオンにする",
+      "text": "アプリを閉じていてもアラートが届くように"
+    },
+    "chat": {
+      "title": "CoTraderとチャット",
+      "text": "ウォレット、ポジション、取引、アラートについて質問"
+    },
+    "intro": {
+      "title": "紹介を表示",
+      "text": "CoTraderができることの短いツアー"
+    },
+    "sign-out": {
+      "title": "サインアウト",
+      "text": "このセッションを終了"
+    },
+    "stop": {
+      "title": "ストップアラート",
+      "text": "トークンが投入額からこれだけ下がったら知らせる"
+    },
+    "giveback": {
+      "title": "利益減少アラート",
+      "text": "トークンが最高益からこれだけ下がったら知らせる"
+    },
+    "target": {
+      "title": "1日の利益目標",
+      "text": "今日の損益がこの額に達したら知らせる"
+    },
+    "loss-limit": {
+      "title": "1日の損失上限",
+      "text": "今日の損失がこの額に達したら知らせる"
+    },
+    "trim": {
+      "title": "利確プラン",
+      "text": "選んだ利益水準で、段階的に利益を確定"
+    },
+    "merrymen": {
+      "title": "Merrymen",
+      "text": "自動モード：署名した範囲内でエージェントが代わりに取引（近日公開）"
+    },
+    "claude": {
+      "title": "Claude",
+      "text": "ウォレットやアラートについてClaudeに質問（近日公開）"
+    },
+    "grokbot": {
+      "title": "Grokbot",
+      "text": "ポジションとルールを読み取るGrokボット（近日公開）"
+    },
+    "hermes": {
+      "title": "Hermes",
+      "text": "OpenRouter経由で、CoTraderのチャットにHermesモデルを使う"
+    },
+    "own-agent": {
+      "title": "自分のエージェント",
+      "text": "APIで任意のエージェント構成を接続（近日公開）"
+    },
+    "api-keys": {
+      "title": "個人用APIキー",
+      "text": "自分のスクリプトでウォレットとアラートを読み取る（近日公開）"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "text": "アラートを自分のURLに送信（近日公開）"
+    },
+    "docs": {
+      "title": "ドキュメントを読む",
+      "text": "ReplayとCoTraderのすべて"
+    },
+    "docs-safety": {
+      "title": "安全ですか？",
+      "text": "CoTraderにできること、できないこと、保存するもの"
+    },
+    "docs-watching": {
+      "title": "ウォッチの仕組み",
+      "text": "ウォレット、ポジション、ルール、アラート"
+    },
+    "docs-scorecard": {
+      "title": "コール成績の仕組み",
+      "text": "アップロードしたチャットの扱い"
+    },
+    "docs-tokens": {
+      "title": "トークン：検索とページ",
+      "text": "トークンのデータの出どころ"
+    },
+    "docs-api": {
+      "title": "公開API",
+      "text": "Replayの計算結果をJSONで"
+    }
+  },
+  "search": {
+    "group": {
+      "cotraders": "CoTraders",
+      "messages": "メッセージ",
+      "yourTokens": "保有トークン",
+      "yourWallets": "自分のウォレット",
+      "goTo": "移動",
+      "do": "操作",
+      "settings": "設定",
+      "rules": "ルール",
+      "connections": "連携",
+      "docs": "ドキュメント",
+      "alerts": "アラート",
+      "tokens": "トークン"
+    },
+    "title": "検索",
+    "placeholder": "画面、設定、保有トークン、任意のトークンを検索",
+    "watched": "ウォッチ中のウォレット、オープンポジション{count}件",
+    "youHold": "保有中",
+    "youHoldFree": "保有中、無料で受け取り",
+    "agentAsleep": "{tone}、スリープ中",
+    "agentDefault": "既定のCoTrader。{tone}",
+    "agentDefaultAsleep": "既定のCoTrader。{tone}、スリープ中",
+    "youTo": "あなたから{name}へ",
+    "from": "{name}から",
+    "openMint": "{mint}を開く",
+    "openPage": "このトークンのページを開く",
+    "marketCap": "時価総額 {amount}",
+    "liquidity": "流動性 {amount}",
+    "searchingTokens": "トークンを検索中",
+    "noTokenSearch": "現在トークン検索は利用できません。",
+    "nothingTry": "「{text}」に一致するものはありません。トークンの名前やティッカーを試すか、アドレスを貼り付けてください。",
+    "nothingNoTokens": "「{text}」に一致するものはありません。現在トークン検索は利用できません。",
+    "toMove": "で移動",
+    "toOpen": "で開く",
+    "toClose": "で閉じる"
+  },
+  "notify": {
+    "label": "通知",
+    "sent": "送信しました。何も表示されない場合は、このブラウザの通知がパソコンでオンになっているか、集中モードやおやすみモードがオフになっているか確認してください。",
+    "tooMany": "テストの回数が多すぎます。数分後にもう一度お試しください。",
+    "testFailed": "テストを送信できませんでした。",
+    "turnOnFailed": "通知をオンにできませんでした。もう一度お試しください。",
+    "bannerTitle": "この端末でアラートを受け取る",
+    "bannerText": "アプリを閉じていても、ルールの条件が満たされると通知が届きます。",
+    "needsInstall": "iPhoneでは、まずこのページをホーム画面に追加し（共有から「ホーム画面に追加」）、そこから開いてください。",
+    "needsInstallSettings": "iPhoneでは、まずこのページをホーム画面に追加し（共有から「ホーム画面に追加」）、そこから開いて通知をオンにしてください。",
+    "turnOn": "オンにする",
+    "turnOnNotifications": "通知をオンにする",
+    "isOn": "通知はオンです",
+    "sendTest": "テストを送信",
+    "turnOff": "オフにする",
+    "denied": "このサイトの通知はブロックされています。オンにするには、ブラウザの設定で許可してください。",
+    "unavailable": "現在、通知は利用できません。",
+    "unsupported": "このブラウザは通知を表示できません。"
+  },
+  "connect": {
+    "startFailed": "サインインを開始できませんでした。",
+    "signInFailed": "サインインできませんでした。",
+    "cancelled": "キャンセルしました。何も署名されていません。",
+    "noWallet": "このブラウザにSolanaウォレットが見つかりません。Phantom、Solflare、Backpackのいずれかをインストールするか、ウォレット内のブラウザでこのページを開いてください。",
+    "agree": "<link>利用規約</link>に同意します。",
+    "signingIn": "サインイン中",
+    "continueEmail": "メールまたはGoogleで続ける",
+    "waitingFor": "{name}を待っています",
+    "useWallet": "代わりにウォレットを使う",
+    "connectWallet": "ウォレットを接続",
+    "connect": "接続",
+    "chooseWallet": "ウォレットを選択",
+    "chooseHow": "サインイン方法を選択",
+    "emailOrGoogle": "メールまたはGoogle",
+    "tooLong": "サインインに時間がかかりすぎました。もう一度お試しください。",
+    "privyStart": "メールとGoogleでのサインインを開始できませんでした。接続を確認するか、代わりにウォレットを接続してください。",
+    "notFinished": "サインインが完了しませんでした。もう一度お試しください。",
+    "walletCreate": "ウォレットを作成できませんでした。もう一度お試しください。",
+    "expired": "サインインの有効期限が切れました。もう一度お試しください。",
+    "passkeyUnavailable": "現在利用できません",
+    "passkeyFailed": "パスキーは追加されませんでした。この端末がパスキーに対応しているか確認して、もう一度お試しください。",
+    "passkeyNone": "まだありません",
+    "passkeyCount": "{count}件追加済み",
+    "passkeyAdd": "パスキーを追加"
+  },
+  "currency": {
+    "label": "通貨",
+    "none": "なし",
+    "search": "名前またはコードで検索",
+    "searchLabel": "通貨を検索",
+    "noMatch": "「{query}」に一致する通貨はありません。"
+  },
+  "update": {
+    "ready": "新しいバージョンがあります。",
+    "action": "更新"
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 const CHECK_MS = 5 * 60_000;
@@ -9,6 +10,7 @@ const CHECK_MS = 5 * 60_000;
  * when the tab comes back into view and every few minutes. It stays quiet in development, where there is no build id.
  */
 export function UpdatePrompt() {
+  const t = useTranslations("update");
   const [stale, setStale] = useState(false);
 
   useEffect(() => {
@@ -37,9 +39,9 @@ export function UpdatePrompt() {
   if (!stale) return null;
   return (
     <div role="status" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-sm [animation:rise_0.4s_ease-out]">
-      <span>A new version is ready.</span>
+      <span>{t("ready")}</span>
       <button type="button" onClick={() => location.reload()} className="cut-btn cut-btn-solid inline-flex h-9 shrink-0 items-center px-4 text-sm font-bold whitespace-nowrap">
-        Update
+        {t("action")}
       </button>
     </div>
   );

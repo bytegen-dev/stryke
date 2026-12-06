@@ -23,12 +23,6 @@ import { pushToast } from "@/lib/toasts.ts";
 import { DEFAULT_PROFILE, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 
-export const TONE_TEXT: Record<Tone, { label: string; text: string }> = {
-  calm: { label: "Calm", text: "Steady, especially when a position is down." },
-  direct: { label: "Direct", text: "Short, with the answer first." },
-  encouraging: { label: "Encouraging", text: "Warm, but never hides a loss." },
-};
-
 interface Loaded {
   agents: Agent[];
   left: number;

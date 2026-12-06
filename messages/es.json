@@ -521,7 +521,8 @@
     "price": "Precio",
     "all": "Todo",
     "synced": "Sincronizado {when}",
-    "inTokens": "{amount} en tokens"
+    "inTokens": "{amount} en tokens",
+    "dismiss": "Descartar"
   },
   "wallets": {
     "signIn": "Iniciar sesión",
@@ -1535,5 +1536,268 @@
     "signOutTitle": "¿Cerrar sesión en Stryke?",
     "signOutText": "Cerrarás sesión en Stryke CoTrader en este dispositivo. Tus billeteras, reglas y alertas se quedan en tu cuenta, así que puedes volver a entrar y continuar donde lo dejaste.",
     "staySignedIn": "Seguir conectado"
+  },
+  "searchIndex": {
+    "overview": {
+      "title": "Resumen",
+      "text": "Tu cartera, posiciones, alertas y CoTraders en un solo lugar"
+    },
+    "wallets": {
+      "title": "Billeteras",
+      "text": "Tus billeteras y las reglas que fijas para cada una"
+    },
+    "trades": {
+      "title": "Operaciones",
+      "text": "Lo que tienen tus billeteras ahora y las operaciones que han cerrado"
+    },
+    "paper": {
+      "title": "Demo",
+      "text": "Practica comprar y vender con 10.000 $ de demostración a precios reales"
+    },
+    "paper-perps": {
+      "title": "Perps demo",
+      "text": "Practica largos y cortos con apalancamiento en los mercados reales de Hyperliquid"
+    },
+    "alerts": {
+      "title": "Alertas",
+      "text": "Todo lo que tus reglas te han avisado"
+    },
+    "agents": {
+      "title": "Agentes",
+      "text": "Crea tu CoTrader, ponle nombre y elige cómo habla"
+    },
+    "calls": {
+      "title": "Resultados de calls",
+      "text": "Cómo resultaron los tokens anunciados en un chat de Telegram"
+    },
+    "connections": {
+      "title": "Conexiones",
+      "text": "Agentes y servicios, claves API y webhooks"
+    },
+    "account": {
+      "title": "Cuenta",
+      "text": "Cómo iniciaste sesión, tu plan y tu billetera"
+    },
+    "settings": {
+      "title": "Ajustes",
+      "text": "Tema, moneda, ocultar saldos y notificaciones"
+    },
+    "theme": {
+      "title": "Tema",
+      "text": "Claro, oscuro o como tu dispositivo"
+    },
+    "contrast": {
+      "title": "Alto contraste",
+      "text": "Texto, bordes y anillos de foco más marcados"
+    },
+    "motion": {
+      "title": "Reducir animaciones",
+      "text": "Desactiva el movimiento en toda la aplicación"
+    },
+    "currency": {
+      "title": "Moneda",
+      "text": "Mostrar importes en dólares, nairas, euros y más"
+    },
+    "hide": {
+      "title": "Ocultar saldos",
+      "text": "Puntos en lugar de importes, para cuando otros ven tu pantalla"
+    },
+    "popups": {
+      "title": "Avisos emergentes y sonido",
+      "text": "Mensajes en la esquina de la pantalla y el sonido que los acompaña"
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "text": "Recibe una alerta en este dispositivo, incluso con la aplicación cerrada"
+    },
+    "add-wallet": {
+      "title": "Añadir una billetera",
+      "text": "La billetera con la que operas o una que quieras seguir"
+    },
+    "upload-chat": {
+      "title": "Subir un chat de Telegram",
+      "text": "Puntuar los calls de una exportación de chat"
+    },
+    "turn-on": {
+      "title": "Activar las notificaciones",
+      "text": "Para que una alerta te llegue con la aplicación cerrada"
+    },
+    "chat": {
+      "title": "Chatear con tu CoTrader",
+      "text": "Pregunta por tus billeteras, posiciones, operaciones y alertas"
+    },
+    "intro": {
+      "title": "Mostrar la introducción",
+      "text": "El breve recorrido por lo que hace el CoTrader"
+    },
+    "sign-out": {
+      "title": "Cerrar sesión",
+      "text": "Terminar esta sesión"
+    },
+    "stop": {
+      "title": "Alerta de stop",
+      "text": "Avísame cuando un token baje esto respecto a lo que puse"
+    },
+    "giveback": {
+      "title": "Alerta de ganancia devuelta",
+      "text": "Avísame cuando un token caiga esto desde su mejor ganancia"
+    },
+    "target": {
+      "title": "Objetivo de ganancia diaria",
+      "text": "Avísame cuando el resultado de hoy llegue a esto"
+    },
+    "loss-limit": {
+      "title": "Límite de pérdida diaria",
+      "text": "Avísame cuando la pérdida de hoy llegue a esto"
+    },
+    "trim": {
+      "title": "Plan de recorte",
+      "text": "Toma ganancias por pasos, en los niveles que elijas"
+    },
+    "merrymen": {
+      "title": "Merrymen",
+      "text": "Modo automático: un agente opera por ti dentro de los límites que firmas (próximamente)"
+    },
+    "claude": {
+      "title": "Claude",
+      "text": "Pregunta a Claude por tus billeteras y alertas (próximamente)"
+    },
+    "grokbot": {
+      "title": "Grokbot",
+      "text": "Un bot de Grok que lee tus posiciones y reglas (próximamente)"
+    },
+    "hermes": {
+      "title": "Hermes",
+      "text": "Usa un modelo Hermes para el chat de tu CoTrader, a través de OpenRouter"
+    },
+    "own-agent": {
+      "title": "Tu propio agente",
+      "text": "Conecta cualquier agente mediante una API (próximamente)"
+    },
+    "api-keys": {
+      "title": "Claves API personales",
+      "text": "Permite que tus scripts lean tus billeteras y alertas (próximamente)"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "text": "Envía una alerta a una URL tuya (próximamente)"
+    },
+    "docs": {
+      "title": "Leer la documentación",
+      "text": "Todo sobre Replay y el CoTrader"
+    },
+    "docs-safety": {
+      "title": "¿Es seguro?",
+      "text": "Lo que el CoTrader puede y no puede hacer, y lo que guarda"
+    },
+    "docs-watching": {
+      "title": "Cómo funciona el seguimiento",
+      "text": "Billeteras, posiciones, reglas y alertas"
+    },
+    "docs-scorecard": {
+      "title": "Cómo funcionan los resultados de calls",
+      "text": "Qué pasa con el chat que subes"
+    },
+    "docs-tokens": {
+      "title": "Tokens: búsqueda y páginas",
+      "text": "De dónde vienen los datos de los tokens"
+    },
+    "docs-api": {
+      "title": "API pública",
+      "text": "Los cálculos de Replay en JSON"
+    }
+  },
+  "search": {
+    "group": {
+      "cotraders": "CoTraders",
+      "messages": "Mensajes",
+      "yourTokens": "Tus tokens",
+      "yourWallets": "Tus billeteras",
+      "goTo": "Ir a",
+      "do": "Acciones",
+      "settings": "Ajustes",
+      "rules": "Reglas",
+      "connections": "Conexiones",
+      "docs": "Docs",
+      "alerts": "Alertas",
+      "tokens": "Tokens"
+    },
+    "title": "Buscar",
+    "placeholder": "Busca pantallas, ajustes, tus tokens o cualquier token",
+    "watched": "Billetera seguida, {count, plural, one {# posición abierta} other {# posiciones abiertas}}",
+    "youHold": "Tienes este token",
+    "youHoldFree": "Tienes este token, recibido gratis",
+    "agentAsleep": "{tone}, en modo reposo",
+    "agentDefault": "CoTrader predeterminado. {tone}",
+    "agentDefaultAsleep": "CoTrader predeterminado. {tone}, en modo reposo",
+    "youTo": "Tú a {name}",
+    "from": "De {name}",
+    "openMint": "Abrir {mint}",
+    "openPage": "Abrir la página de este token",
+    "marketCap": "{amount} de capitalización",
+    "liquidity": "{amount} de liquidez",
+    "searchingTokens": "Buscando tokens",
+    "noTokenSearch": "La búsqueda de tokens no está disponible ahora.",
+    "nothingTry": "Nada coincide con «{text}». Prueba con el nombre o el símbolo de un token, o pega su dirección.",
+    "nothingNoTokens": "Nada coincide con «{text}». La búsqueda de tokens no está disponible ahora.",
+    "toMove": "para moverte",
+    "toOpen": "para abrir",
+    "toClose": "para cerrar"
+  },
+  "notify": {
+    "label": "Notificaciones",
+    "sent": "Enviada. Si no aparece nada, comprueba que las notificaciones de tu ordenador están activadas para este navegador y que Concentración o No molestar está desactivado.",
+    "tooMany": "Demasiadas pruebas. Inténtalo de nuevo en unos minutos.",
+    "testFailed": "No se pudo enviar la prueba.",
+    "turnOnFailed": "No se pudieron activar las notificaciones. Inténtalo de nuevo.",
+    "bannerTitle": "Recibe alertas en este dispositivo",
+    "bannerText": "Una notificación cuando se cumple una de tus reglas, incluso con la aplicación cerrada.",
+    "needsInstall": "En iPhone, añade primero esta página a tu pantalla de inicio (Compartir y luego Añadir a pantalla de inicio) y ábrela desde allí.",
+    "needsInstallSettings": "En iPhone, añade primero esta página a tu pantalla de inicio (Compartir y luego Añadir a pantalla de inicio) y ábrela desde allí para activar las notificaciones.",
+    "turnOn": "Activar",
+    "turnOnNotifications": "Activar las notificaciones",
+    "isOn": "Las notificaciones están activadas",
+    "sendTest": "Enviar una prueba",
+    "turnOff": "Desactivar",
+    "denied": "Las notificaciones están bloqueadas para este sitio. Permítelas en los ajustes de tu navegador para activarlas.",
+    "unavailable": "Las notificaciones no están disponibles ahora.",
+    "unsupported": "Este navegador no puede mostrar notificaciones."
+  },
+  "connect": {
+    "startFailed": "No se pudo iniciar el inicio de sesión.",
+    "signInFailed": "No se pudo iniciar tu sesión.",
+    "cancelled": "Cancelado. No se firmó nada.",
+    "noWallet": "No se encontró ninguna billetera de Solana en este navegador. Instala Phantom, Solflare o Backpack, o abre esta página en el navegador de tu billetera.",
+    "agree": "Acepto los <link>Términos y condiciones</link>.",
+    "signingIn": "Iniciando sesión",
+    "continueEmail": "Continuar con correo o Google",
+    "waitingFor": "Esperando a {name}",
+    "useWallet": "Usar una billetera en su lugar",
+    "connectWallet": "Conectar billetera",
+    "connect": "Conectar",
+    "chooseWallet": "Elige una billetera",
+    "chooseHow": "Elige cómo iniciar sesión",
+    "emailOrGoogle": "Correo o Google",
+    "tooLong": "El inicio de sesión tardó demasiado. Inténtalo de nuevo.",
+    "privyStart": "El inicio de sesión con correo y Google no pudo empezar. Comprueba tu conexión o conecta una billetera en su lugar.",
+    "notFinished": "El inicio de sesión no terminó. Inténtalo de nuevo.",
+    "walletCreate": "No se pudo crear tu billetera. Inténtalo de nuevo.",
+    "expired": "Tu inicio de sesión caducó. Inténtalo de nuevo.",
+    "passkeyUnavailable": "No disponible ahora",
+    "passkeyFailed": "No se añadió la llave de acceso. Comprueba que este dispositivo admite llaves de acceso e inténtalo de nuevo.",
+    "passkeyNone": "Ninguna todavía",
+    "passkeyCount": "{count, plural, one {# añadida} other {# añadidas}}",
+    "passkeyAdd": "Añadir una llave de acceso"
+  },
+  "currency": {
+    "label": "Moneda",
+    "none": "Ninguna",
+    "search": "Buscar por nombre o código",
+    "searchLabel": "Buscar monedas",
+    "noMatch": "Ninguna moneda coincide con «{query}»."
+  },
+  "update": {
+    "ready": "Hay una nueva versión lista.",
+    "action": "Actualizar"
   }
 }

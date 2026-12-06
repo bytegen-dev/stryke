@@ -521,7 +521,8 @@
     "price": "가격",
     "all": "전체",
     "synced": "동기화 {when}",
-    "inTokens": "토큰 {amount}"
+    "inTokens": "토큰 {amount}",
+    "dismiss": "닫기"
   },
   "wallets": {
     "signIn": "로그인",
@@ -1535,5 +1536,268 @@
     "signOutTitle": "Stryke에서 로그아웃할까요?",
     "signOutText": "이 기기에서 Stryke CoTrader 로그아웃됩니다. 지갑, 규칙, 알림은 계정에 남아 있어 다시 로그인하면 이어서 쓸 수 있습니다.",
     "staySignedIn": "로그인 유지"
+  },
+  "searchIndex": {
+    "overview": {
+      "title": "개요",
+      "text": "포트폴리오, 포지션, 알림, CoTrader를 한곳에서"
+    },
+    "wallets": {
+      "title": "지갑",
+      "text": "내 지갑과 지갑마다 정한 규칙"
+    },
+    "trades": {
+      "title": "거래",
+      "text": "지갑이 지금 보유한 것과 끝난 거래"
+    },
+    "paper": {
+      "title": "데모",
+      "text": "데모 자금 $10,000로 실제 가격에 사고파는 연습"
+    },
+    "paper-perps": {
+      "title": "데모 무기한 선물",
+      "text": "Hyperliquid의 실제 시장에서 레버리지 롱과 숏 연습"
+    },
+    "alerts": {
+      "title": "알림",
+      "text": "규칙이 알려 준 모든 것"
+    },
+    "agents": {
+      "title": "에이전트",
+      "text": "CoTrader를 만들고 이름과 말투를 정하기"
+    },
+    "calls": {
+      "title": "콜 성적표",
+      "text": "Telegram 채팅에서 콜한 토큰의 결과"
+    },
+    "connections": {
+      "title": "연결",
+      "text": "에이전트와 서비스, API 키, 웹훅"
+    },
+    "account": {
+      "title": "계정",
+      "text": "로그인 방법, 요금제, 지갑"
+    },
+    "settings": {
+      "title": "설정",
+      "text": "테마, 통화, 잔액 숨기기, 알림"
+    },
+    "theme": {
+      "title": "테마",
+      "text": "밝게, 어둡게 또는 기기 설정 따르기"
+    },
+    "contrast": {
+      "title": "고대비",
+      "text": "더 뚜렷한 글자, 테두리, 포커스 표시"
+    },
+    "motion": {
+      "title": "애니메이션 줄이기",
+      "text": "앱 전체의 움직임 끄기"
+    },
+    "currency": {
+      "title": "통화",
+      "text": "금액을 달러, 나이라, 유로 등으로 표시"
+    },
+    "hide": {
+      "title": "잔액 숨기기",
+      "text": "다른 사람이 화면을 볼 수 있을 때 금액 대신 점으로 표시"
+    },
+    "popups": {
+      "title": "팝업과 소리",
+      "text": "화면 구석에 뜨는 메시지와 함께 나는 소리"
+    },
+    "notifications": {
+      "title": "알림",
+      "text": "앱이 닫혀 있어도 이 기기에서 알림 받기"
+    },
+    "add-wallet": {
+      "title": "지갑 추가",
+      "text": "거래에 쓰는 지갑이나 지켜보고 싶은 지갑"
+    },
+    "upload-chat": {
+      "title": "Telegram 채팅 업로드",
+      "text": "채팅 내보내기 파일의 콜 채점"
+    },
+    "turn-on": {
+      "title": "알림 켜기",
+      "text": "앱이 닫혀 있어도 알림이 오도록"
+    },
+    "chat": {
+      "title": "CoTrader와 대화",
+      "text": "지갑, 포지션, 거래, 알림에 대해 물어보기"
+    },
+    "intro": {
+      "title": "소개 보기",
+      "text": "CoTrader가 하는 일을 짧게 둘러보기"
+    },
+    "sign-out": {
+      "title": "로그아웃",
+      "text": "이 세션 종료"
+    },
+    "stop": {
+      "title": "손절 알림",
+      "text": "토큰이 넣은 금액에서 이만큼 내리면 알림"
+    },
+    "giveback": {
+      "title": "수익 반납 알림",
+      "text": "토큰이 최고 수익에서 이만큼 떨어지면 알림"
+    },
+    "target": {
+      "title": "일일 수익 목표",
+      "text": "오늘 결과가 여기에 이르면 알림"
+    },
+    "loss-limit": {
+      "title": "일일 손실 한도",
+      "text": "오늘 손실이 여기에 이르면 알림"
+    },
+    "trim": {
+      "title": "분할 매도 계획",
+      "text": "정한 수익 구간마다 단계적으로 수익 실현"
+    },
+    "merrymen": {
+      "title": "Merrymen",
+      "text": "자동 모드: 서명한 한도 안에서 에이전트가 대신 거래 (곧 제공)"
+    },
+    "claude": {
+      "title": "Claude",
+      "text": "지갑과 알림에 대해 Claude에게 물어보기 (곧 제공)"
+    },
+    "grokbot": {
+      "title": "Grokbot",
+      "text": "포지션과 규칙을 읽는 Grok 봇 (곧 제공)"
+    },
+    "hermes": {
+      "title": "Hermes",
+      "text": "OpenRouter를 통해 CoTrader 대화에 Hermes 모델 사용"
+    },
+    "own-agent": {
+      "title": "나만의 에이전트",
+      "text": "API로 어떤 에이전트 구성이든 연결 (곧 제공)"
+    },
+    "api-keys": {
+      "title": "개인 API 키",
+      "text": "내 스크립트가 지갑과 알림을 읽도록 허용 (곧 제공)"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "text": "알림을 내 URL로 보내기 (곧 제공)"
+    },
+    "docs": {
+      "title": "문서 읽기",
+      "text": "Replay와 CoTrader의 모든 것"
+    },
+    "docs-safety": {
+      "title": "안전한가요?",
+      "text": "CoTrader가 할 수 있는 일과 없는 일, 보관하는 것"
+    },
+    "docs-watching": {
+      "title": "지켜보기 작동 방식",
+      "text": "지갑, 포지션, 규칙, 알림"
+    },
+    "docs-scorecard": {
+      "title": "콜 성적표 작동 방식",
+      "text": "업로드한 채팅이 어떻게 처리되는지"
+    },
+    "docs-tokens": {
+      "title": "토큰: 검색과 페이지",
+      "text": "토큰 데이터의 출처"
+    },
+    "docs-api": {
+      "title": "공개 API",
+      "text": "Replay의 계산을 JSON으로"
+    }
+  },
+  "search": {
+    "group": {
+      "cotraders": "CoTraders",
+      "messages": "메시지",
+      "yourTokens": "내 토큰",
+      "yourWallets": "내 지갑",
+      "goTo": "이동",
+      "do": "작업",
+      "settings": "설정",
+      "rules": "규칙",
+      "connections": "연결",
+      "docs": "문서",
+      "alerts": "알림",
+      "tokens": "토큰"
+    },
+    "title": "검색",
+    "placeholder": "화면, 설정, 내 토큰 또는 모든 토큰 검색",
+    "watched": "지켜보는 지갑, 열린 포지션 {count}개",
+    "youHold": "보유 중",
+    "youHoldFree": "보유 중, 무료로 받음",
+    "agentAsleep": "{tone}, 절전 모드",
+    "agentDefault": "기본 CoTrader. {tone}",
+    "agentDefaultAsleep": "기본 CoTrader. {tone}, 절전 모드",
+    "youTo": "내가 {name}에게",
+    "from": "{name}의 메시지",
+    "openMint": "{mint} 열기",
+    "openPage": "이 토큰의 페이지 열기",
+    "marketCap": "시가총액 {amount}",
+    "liquidity": "유동성 {amount}",
+    "searchingTokens": "토큰 검색 중",
+    "noTokenSearch": "지금은 토큰 검색을 사용할 수 없습니다.",
+    "nothingTry": "“{text}”와 일치하는 항목이 없습니다. 토큰 이름이나 티커를 입력하거나 주소를 붙여 넣으세요.",
+    "nothingNoTokens": "“{text}”와 일치하는 항목이 없습니다. 지금은 토큰 검색을 사용할 수 없습니다.",
+    "toMove": "이동",
+    "toOpen": "열기",
+    "toClose": "닫기"
+  },
+  "notify": {
+    "label": "알림",
+    "sent": "보냈습니다. 아무것도 나타나지 않으면 컴퓨터에서 이 브라우저의 알림이 켜져 있는지, 집중 모드나 방해 금지 모드가 꺼져 있는지 확인하세요.",
+    "tooMany": "테스트가 너무 많습니다. 몇 분 뒤에 다시 시도하세요.",
+    "testFailed": "테스트를 보내지 못했습니다.",
+    "turnOnFailed": "알림을 켜지 못했습니다. 다시 시도하세요.",
+    "bannerTitle": "이 기기에서 알림 받기",
+    "bannerText": "앱이 닫혀 있어도 규칙이 충족되면 알림이 옵니다.",
+    "needsInstall": "iPhone에서는 먼저 이 페이지를 홈 화면에 추가한 다음(공유, 홈 화면에 추가) 거기서 여세요.",
+    "needsInstallSettings": "iPhone에서는 먼저 이 페이지를 홈 화면에 추가한 다음(공유, 홈 화면에 추가) 거기서 열어 알림을 켜세요.",
+    "turnOn": "켜기",
+    "turnOnNotifications": "알림 켜기",
+    "isOn": "알림이 켜져 있습니다",
+    "sendTest": "테스트 보내기",
+    "turnOff": "끄기",
+    "denied": "이 사이트의 알림이 차단되어 있습니다. 켜려면 브라우저 설정에서 허용하세요.",
+    "unavailable": "지금은 알림을 사용할 수 없습니다.",
+    "unsupported": "이 브라우저는 알림을 표시할 수 없습니다."
+  },
+  "connect": {
+    "startFailed": "로그인을 시작하지 못했습니다.",
+    "signInFailed": "로그인하지 못했습니다.",
+    "cancelled": "취소했습니다. 아무것도 서명되지 않았습니다.",
+    "noWallet": "이 브라우저에서 Solana 지갑을 찾지 못했습니다. Phantom, Solflare 또는 Backpack을 설치하거나 지갑의 자체 브라우저에서 이 페이지를 여세요.",
+    "agree": "<link>이용약관</link>에 동의합니다.",
+    "signingIn": "로그인 중",
+    "continueEmail": "이메일 또는 Google로 계속",
+    "waitingFor": "{name} 기다리는 중",
+    "useWallet": "대신 지갑 사용",
+    "connectWallet": "지갑 연결",
+    "connect": "연결",
+    "chooseWallet": "지갑 선택",
+    "chooseHow": "로그인 방법 선택",
+    "emailOrGoogle": "이메일 또는 Google",
+    "tooLong": "로그인이 너무 오래 걸렸습니다. 다시 시도하세요.",
+    "privyStart": "이메일 및 Google 로그인을 시작하지 못했습니다. 연결을 확인하거나 대신 지갑을 연결하세요.",
+    "notFinished": "로그인이 끝나지 않았습니다. 다시 시도하세요.",
+    "walletCreate": "지갑을 만들지 못했습니다. 다시 시도하세요.",
+    "expired": "로그인이 만료되었습니다. 다시 시도하세요.",
+    "passkeyUnavailable": "지금은 사용할 수 없습니다",
+    "passkeyFailed": "패스키가 추가되지 않았습니다. 이 기기가 패스키를 지원하는지 확인한 뒤 다시 시도하세요.",
+    "passkeyNone": "아직 없음",
+    "passkeyCount": "{count}개 추가됨",
+    "passkeyAdd": "패스키 추가"
+  },
+  "currency": {
+    "label": "통화",
+    "none": "없음",
+    "search": "이름 또는 코드로 검색",
+    "searchLabel": "통화 검색",
+    "noMatch": "“{query}”와 일치하는 통화가 없습니다."
+  },
+  "update": {
+    "ready": "새 버전이 준비되었습니다.",
+    "action": "업데이트"
   }
 }

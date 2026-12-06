@@ -521,7 +521,8 @@
     "price": "Price",
     "all": "All",
     "synced": "Synced {when}",
-    "inTokens": "{amount} in tokens"
+    "inTokens": "{amount} in tokens",
+    "dismiss": "Dismiss"
   },
   "wallets": {
     "signIn": "Sign in",
@@ -1535,5 +1536,268 @@
     "signOutTitle": "Sign out of Stryke?",
     "signOutText": "You will be signed out of Stryke CoTrader on this device. Your wallets, rules and alerts stay on your account, so you can sign back in and pick up where you left off.",
     "staySignedIn": "Stay signed in"
+  },
+  "searchIndex": {
+    "overview": {
+      "title": "Overview",
+      "text": "Your portfolio, positions, alerts and CoTraders in one place"
+    },
+    "wallets": {
+      "title": "Wallets",
+      "text": "Your wallets and the rules you set for each"
+    },
+    "trades": {
+      "title": "Trades",
+      "text": "What your wallets hold now, and the trades they have finished"
+    },
+    "paper": {
+      "title": "Demo",
+      "text": "Practice buying and selling with $10,000 of demo dollars at real prices"
+    },
+    "paper-perps": {
+      "title": "Demo perps",
+      "text": "Practice longs and shorts with leverage on Hyperliquid's real markets"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "text": "Everything your rules have told you"
+    },
+    "agents": {
+      "title": "Agents",
+      "text": "Create your CoTrader, name it and choose how it speaks"
+    },
+    "calls": {
+      "title": "Call scorecard",
+      "text": "How the tokens called in a Telegram chat turned out"
+    },
+    "connections": {
+      "title": "Connections",
+      "text": "Agents and services, API keys and webhooks"
+    },
+    "account": {
+      "title": "Account",
+      "text": "How you signed in, your plan and your wallet"
+    },
+    "settings": {
+      "title": "Settings",
+      "text": "Theme, currency, hide balances and notifications"
+    },
+    "theme": {
+      "title": "Theme",
+      "text": "Light, dark, or follow your device"
+    },
+    "contrast": {
+      "title": "High contrast",
+      "text": "Stronger text, borders and focus rings"
+    },
+    "motion": {
+      "title": "Reduce animations",
+      "text": "Turns off movement across the app"
+    },
+    "currency": {
+      "title": "Currency",
+      "text": "Show amounts in dollars, naira, euro and more"
+    },
+    "hide": {
+      "title": "Hide balances",
+      "text": "Dots instead of amounts, for when others can see your screen"
+    },
+    "popups": {
+      "title": "Pop-ups and sound",
+      "text": "Messages in the corner of the screen, and the sound with them"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "text": "Get an alert on this device, even when the app is closed"
+    },
+    "add-wallet": {
+      "title": "Add a wallet",
+      "text": "The wallet you trade with, or one you wish to track"
+    },
+    "upload-chat": {
+      "title": "Upload a Telegram chat",
+      "text": "Score the calls made in a chat export"
+    },
+    "turn-on": {
+      "title": "Turn on notifications",
+      "text": "So an alert reaches you when the app is closed"
+    },
+    "chat": {
+      "title": "Chat with your CoTrader",
+      "text": "Ask about your wallets, positions, trades and alerts"
+    },
+    "intro": {
+      "title": "Show the intro",
+      "text": "The short tour of what the CoTrader does"
+    },
+    "sign-out": {
+      "title": "Sign out",
+      "text": "End this session"
+    },
+    "stop": {
+      "title": "Stop alert",
+      "text": "Tell me when a token is down this much from what I put in"
+    },
+    "giveback": {
+      "title": "Give-back alert",
+      "text": "Tell me when a token falls this far from its best profit"
+    },
+    "target": {
+      "title": "Daily profit target",
+      "text": "Tell me when today's result reaches this"
+    },
+    "loss-limit": {
+      "title": "Daily loss limit",
+      "text": "Tell me when today's loss reaches this"
+    },
+    "trim": {
+      "title": "Trim plan",
+      "text": "Take profit in steps, at gains you choose"
+    },
+    "merrymen": {
+      "title": "Merrymen",
+      "text": "Auto mode: an agent trades for you inside limits you sign (coming soon)"
+    },
+    "claude": {
+      "title": "Claude",
+      "text": "Ask Claude about your wallets and alerts (coming soon)"
+    },
+    "grokbot": {
+      "title": "Grokbot",
+      "text": "A Grok bot that reads your positions and rules (coming soon)"
+    },
+    "hermes": {
+      "title": "Hermes",
+      "text": "Use a Hermes model for your CoTrader's chat, through OpenRouter"
+    },
+    "own-agent": {
+      "title": "Your own agent",
+      "text": "Connect any agentic setup over an API (coming soon)"
+    },
+    "api-keys": {
+      "title": "Personal API keys",
+      "text": "Let your own scripts read your wallets and alerts (coming soon)"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "text": "Send an alert to a URL of yours (coming soon)"
+    },
+    "docs": {
+      "title": "Read the docs",
+      "text": "Everything about Replay and the CoTrader"
+    },
+    "docs-safety": {
+      "title": "Is this safe?",
+      "text": "What the CoTrader can and cannot do, and what it keeps"
+    },
+    "docs-watching": {
+      "title": "How watching works",
+      "text": "Wallets, positions, rules and alerts"
+    },
+    "docs-scorecard": {
+      "title": "How the call scorecard works",
+      "text": "What happens to the chat you upload"
+    },
+    "docs-tokens": {
+      "title": "Tokens: search and pages",
+      "text": "Where token data comes from"
+    },
+    "docs-api": {
+      "title": "Public API",
+      "text": "Replay's calculations as JSON"
+    }
+  },
+  "search": {
+    "group": {
+      "cotraders": "CoTraders",
+      "messages": "Messages",
+      "yourTokens": "Your tokens",
+      "yourWallets": "Your wallets",
+      "goTo": "Go to",
+      "do": "Do",
+      "settings": "Settings",
+      "rules": "Rules",
+      "connections": "Connections",
+      "docs": "Docs",
+      "alerts": "Alerts",
+      "tokens": "Tokens"
+    },
+    "title": "Search",
+    "placeholder": "Search screens, settings, your tokens, or any token",
+    "watched": "Watched wallet, {count, plural, one {# open position} other {# open positions}}",
+    "youHold": "You hold this",
+    "youHoldFree": "You hold this, received free",
+    "agentAsleep": "{tone}, in sleep mode",
+    "agentDefault": "Default CoTrader. {tone}",
+    "agentDefaultAsleep": "Default CoTrader. {tone}, in sleep mode",
+    "youTo": "You to {name}",
+    "from": "From {name}",
+    "openMint": "Open {mint}",
+    "openPage": "Open this token's page",
+    "marketCap": "{amount} market cap",
+    "liquidity": "{amount} liquidity",
+    "searchingTokens": "Searching tokens",
+    "noTokenSearch": "Token search isn't available right now.",
+    "nothingTry": "Nothing matches “{text}”. Try a token's name or ticker, or paste its address.",
+    "nothingNoTokens": "Nothing matches “{text}”. Token search isn't available right now.",
+    "toMove": "to move",
+    "toOpen": "to open",
+    "toClose": "to close"
+  },
+  "notify": {
+    "label": "Notifications",
+    "sent": "Sent. If nothing appears, check that your computer's notifications are on for this browser and that Focus or Do Not Disturb is off.",
+    "tooMany": "Too many tests. Try again in a few minutes.",
+    "testFailed": "Couldn't send the test.",
+    "turnOnFailed": "Couldn't turn notifications on. Try again.",
+    "bannerTitle": "Get alerts on this device",
+    "bannerText": "A notification when one of your rules is met, even when the app is closed.",
+    "needsInstall": "On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen), then open it from there.",
+    "needsInstallSettings": "On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen), then open it from there to turn notifications on.",
+    "turnOn": "Turn on",
+    "turnOnNotifications": "Turn on notifications",
+    "isOn": "Notifications are on",
+    "sendTest": "Send a test",
+    "turnOff": "Turn off",
+    "denied": "Notifications are blocked for this site. Allow them in your browser's settings to turn them on.",
+    "unavailable": "Notifications aren't available right now.",
+    "unsupported": "This browser can't show notifications."
+  },
+  "connect": {
+    "startFailed": "Couldn't start the sign-in.",
+    "signInFailed": "Couldn't sign you in.",
+    "cancelled": "Cancelled. Nothing was signed.",
+    "noWallet": "No Solana wallet found in this browser. Install Phantom, Solflare or Backpack, or open this page in your wallet's own browser.",
+    "agree": "I agree to the <link>Terms and Conditions</link>.",
+    "signingIn": "Signing in",
+    "continueEmail": "Continue with email or Google",
+    "waitingFor": "Waiting for {name}",
+    "useWallet": "Use a wallet instead",
+    "connectWallet": "Connect wallet",
+    "connect": "Connect",
+    "chooseWallet": "Choose a wallet",
+    "chooseHow": "Choose how to sign in",
+    "emailOrGoogle": "Email or Google",
+    "tooLong": "Sign-in took too long. Try again.",
+    "privyStart": "Email and Google sign-in couldn't start. Check your connection, or connect a wallet instead.",
+    "notFinished": "Sign-in didn't finish. Try again.",
+    "walletCreate": "We couldn't create your wallet. Try again.",
+    "expired": "Your sign-in expired. Try again.",
+    "passkeyUnavailable": "Not available right now",
+    "passkeyFailed": "The passkey wasn't added. Check that this device supports passkeys, then try again.",
+    "passkeyNone": "None yet",
+    "passkeyCount": "{count} added",
+    "passkeyAdd": "Add a passkey"
+  },
+  "currency": {
+    "label": "Currency",
+    "none": "None",
+    "search": "Search by name or code",
+    "searchLabel": "Search currencies",
+    "noMatch": "No currency matches “{query}”."
+  },
+  "update": {
+    "ready": "A new version is ready.",
+    "action": "Update"
   }
 }
