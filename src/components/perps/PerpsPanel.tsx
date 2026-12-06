@@ -70,7 +70,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Perps balance" value={figure(account.balance, "USD").main} hint="Cash for perp trades" />
-        <StatTile icon={Target} label={`Perps ${pnlLabel(pnlView)}`} titleAction={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${((shown / PAPER_PERPS_START) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}`} />
+        <StatTile icon={Target} label={`Perps ${pnlLabel(pnlView)}`} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${((shown / PAPER_PERPS_START) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}`} />
         <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
         <StatTile
           icon={Trophy}
