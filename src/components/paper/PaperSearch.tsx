@@ -17,11 +17,11 @@ import { isEvm, isMint, type TokenHit } from "@/lib/tokens/search.ts";
 import type { TrendingToken } from "@/lib/tokens/trending.ts";
 import { cn } from "@/lib/utils";
 
-/** A window to search for a token to practice on: a name, a ticker or a pasted address. Choosing one opens its paper trading page. */
-export function PaperSearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** A window to search for a token: a name, a ticker or a pasted address. Choosing one opens its demo trading page, or with `live` its token page, where it is bought with a wallet. */
+export function PaperSearchDialog({ open, onClose, live = false }: { open: boolean; onClose: () => void; live?: boolean }) {
   return (
     <Modal open={open} onClose={onClose} title="Search for a token" className="sm:max-w-lg">
-      <SearchBody onPick={onClose} />
+      <SearchBody onPick={onClose} live={live} />
     </Modal>
   );
 }
@@ -97,7 +97,7 @@ function Figures({ items }: { items: (string | null)[] }) {
   );
 }
 
-function SearchBody({ onPick }: { onPick: () => void }) {
+function SearchBody({ onPick, live }: { onPick: () => void; live: boolean }) {
   const router = useRouter();
   const [text, setText] = useState("");
   // Which chain to look on: every one the demo trades, or one.
@@ -148,7 +148,7 @@ function SearchBody({ onPick }: { onPick: () => void }) {
 
   const go = (mint: string, chain: ChainId = "solana") => {
     onPick();
-    router.push(paperTokenHref(mint, undefined, chain));
+    router.push(live ? `/token/${mint}${chain !== "solana" ? `?chain=${chain}` : ""}` : paperTokenHref(mint, undefined, chain));
   };
   const list = hits && hits.q === q && hits.chain === filter ? hits.list : null;
   const row = "flex h-12 items-center gap-3 border border-border px-3 text-left text-sm font-bold transition-colors hover:border-primary/50";
