@@ -632,10 +632,10 @@ export function UnitField({ label, value, onChange, unit, placeholder, disabled 
 /** One rule as a card: what it is and what it does in plain words, an on and off switch, and the number to set. An off rule keeps its number, greyed, so turning it on again brings it back. */
 export function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: { icon: typeof Target; title: string; text: string; on: boolean; onToggle: (on: boolean) => void; children?: React.ReactNode; invalid?: boolean }) {
   return (
-    <div className={cn("flex flex-col gap-4 border p-4 transition-colors duration-300", on ? "border-primary/40 bg-primary/5" : "border-border bg-background/40")}>
+    <div className={cn("flex flex-col gap-3 border p-3 transition-colors duration-300 sm:gap-4 sm:p-4", on ? "border-primary/40 bg-primary/5" : "border-border bg-background/40")}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
-          <div className={cn("grid size-9 shrink-0 place-items-center border transition-colors duration-300", on ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground")}>
+          <div className={cn("hidden size-9 shrink-0 place-items-center border transition-colors duration-300 sm:grid", on ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground")}>
             <Icon className="size-4" strokeWidth={1.75} aria-hidden />
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
@@ -652,7 +652,7 @@ export function RuleCard({ icon: Icon, title, text, on, onToggle, children, inva
 }
 
 export const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="flex flex-col gap-3">
+  <div className="flex flex-col gap-2 sm:gap-3">
     <h3 className="text-xs font-bold text-muted-foreground">{title}</h3>
     {children}
   </div>
@@ -660,7 +660,7 @@ export const Group = ({ title, children }: { title: string; children: React.Reac
 
 export const FieldLine = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex items-center gap-3">
-    <span className="w-20 shrink-0 text-xs text-muted-foreground">{label}</span>
+    <span className="w-16 shrink-0 text-xs text-muted-foreground sm:w-20">{label}</span>
     {children}
   </div>
 );
@@ -756,7 +756,7 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
 
   return (
     <form
-      className="flex flex-col gap-6 pt-5"
+      className="flex flex-col gap-4 pt-2 sm:gap-6 sm:pt-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (!blocked) void save();
@@ -813,7 +813,7 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
             {trims.map((t, i) => (
               <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                 <div className="flex items-center gap-3">
-                  <span className="w-20 shrink-0 text-xs text-muted-foreground">{i === 0 ? "At gain" : "Then at"}</span>
+                  <span className="w-16 shrink-0 sm:w-20 text-xs text-muted-foreground">{i === 0 ? "At gain" : "Then at"}</span>
                   <UnitField label="At gain (%)" value={t.at} onChange={(v) => setTrim(i, { at: v })} unit="%" placeholder="100" disabled={!on.trims} />
                 </div>
                 <div className="flex items-center gap-3">

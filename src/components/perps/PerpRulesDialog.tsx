@@ -43,7 +43,7 @@ function PerpRulesForm({ scope, rules, onSaved }: { scope: PerpScope; rules: Per
   };
   return (
     <form
-      className="flex flex-col gap-6 pt-1"
+      className="flex flex-col gap-4 pt-1 sm:gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         if (blocked) return;

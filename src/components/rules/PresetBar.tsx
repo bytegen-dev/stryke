@@ -48,7 +48,7 @@ export function PresetBar<R>({ kind, storeKey, builtins, clean, current, onApply
     <div className={cn("flex flex-wrap items-center gap-x-5 gap-y-2", className)}>
       <Popover open={menu} onOpenChange={setMenu}>
         <PopoverTrigger asChild>
-          <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label="Choose a preset" className="flex h-10 min-w-44 items-center justify-between gap-2 border border-border bg-secondary px-3 text-sm font-bold transition-colors hover:border-primary/50">
+          <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label="Choose a preset" className="flex h-10 w-full min-w-44 items-center justify-between gap-2 sm:w-auto border border-border bg-secondary px-3 text-sm font-bold transition-colors hover:border-primary/50">
             <span className="truncate">{applied ?? "Choose a preset"}</span>
             <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", menu && "rotate-180")} aria-hidden />
           </button>
