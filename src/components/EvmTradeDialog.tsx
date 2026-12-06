@@ -2,7 +2,7 @@
 
 import { ArrowDownUp, Check, ExternalLink, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatUnits } from "viem";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -108,7 +108,8 @@ export function EvmTradeDialog({ open, onClose, onDone, token, chain: chainId, s
   const showQuote = Boolean(signer && raw !== null && quote && !tooMuch && !quoting);
   const canApprove = Boolean(showQuote && !busy && (!impactHigh || agreed) && chain.evmChainId);
 
-  const approve = useCallback(async () => {
+  // A plain function: the compiler keeps it steady, and it reads the translator, which a hand-written dependency list cannot hold.
+  async function approve() {
     if (!signer || !quote || raw === null || !chain.evmChainId) return;
     setError(null);
     try {
@@ -132,7 +133,7 @@ export function EvmTradeDialog({ open, onClose, onDone, token, chain: chainId, s
     } finally {
       setBusy(null);
     }
-  }, [signer, quote, raw, chain, side, token.mint, slippage, onDone, ts]);
+  }
 
   /** Connects the extension wallet that holds this address, so it can sign here. */
   async function connectExtension() {
