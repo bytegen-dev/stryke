@@ -89,7 +89,13 @@ export function PerpMarketPanel({ market }: { market: string }) {
                 <FlaskConical className="size-3.5" aria-hidden /> Demo
               </span>
             </div>
-            <span className="text-sm text-muted-foreground">Perps on Hyperliquid · <span className="whitespace-nowrap">up to {m.maxLeverage}x</span></span>
+            <span className="text-sm text-muted-foreground">
+              Perps on{" "}
+              <a href={`https://app.hyperliquid.xyz/trade/${encodeURIComponent(m.name).replace(/%3A/g, ":")}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 transition-colors hover:text-foreground">
+                HL
+              </a>{" "}
+              · <span className="whitespace-nowrap">up to {m.maxLeverage}x</span>
+            </span>
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
