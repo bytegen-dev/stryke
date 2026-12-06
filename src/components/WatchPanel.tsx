@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddWalletDialog } from "@/components/AddWalletDialog";
 import { DepositDialog } from "@/components/DepositDialog";
@@ -63,6 +64,8 @@ const offset = () => -new Date().getTimezoneOffset();
  * alerts reach the person as push notifications.
  */
 export function WatchPanel() {
+  const t = useTranslations("wallets");
+  const c = useTranslations("common");
   const me = useMe();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,23 +99,23 @@ export function WatchPanel() {
     try {
       const res = await fetch("/api/watch", { cache: "no-store" });
       if (!res.ok) {
-        setError("Couldn't load your wallets. Check your connection and try again.");
+        setError(t("loadFailed"));
         return;
       }
       const next = (await res.json()) as Data;
       setData(next);
       setNow(Math.floor(Date.now() / 1000));
     } catch {
-      setError("Couldn't load your wallets. Check your connection and try again."); // the next check tries again
+      setError(t("loadFailed")); // the next check tries again
     }
-  }, []);
+  }, [t]);
 
   const check = useCallback(async () => {
     setChecking(true);
     try {
       const res = await fetch("/api/watch/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ utcOffsetMinutes: offset() }), signal: AbortSignal.timeout(CHECK_GIVE_UP_MS) });
       const j = (await res.json().catch(() => null)) as { error?: unknown; results?: { error?: unknown }[] } | null;
-      if (!res.ok) setError(typeof j?.error === "string" ? j.error : "Couldn't sync your wallet.");
+      if (!res.ok) setError(typeof j?.error === "string" ? j.error : t("syncFailed"));
       else setError(j?.results?.find((r) => typeof r.error === "string")?.error as string | undefined ?? null);
       await load();
     } catch (e) {
@@ -121,12 +124,12 @@ export function WatchPanel() {
         setError(null);
         await load();
       } else {
-        setError("Couldn't reach the server. Check your connection.");
+        setError(c("noServer"));
       }
     } finally {
       setChecking(false);
     }
-  }, [load]);
+  }, [load, t, c]);
 
   // When signed in: load what there is and sync once, which also tells the server the person's time zone (for "today"). After that the page only reads what the server
   // has stored, every minute while it is in view, or every few seconds while a wallet is being read for the first time. Syncing is the server's job (the scheduler, and
@@ -183,9 +186,9 @@ export function WatchPanel() {
   if (me === undefined) return <WatchSkeleton />;
   if (me === null) {
     return (
-      <section className="flex max-w-xl flex-col gap-4 border border-border bg-secondary p-5 sm:p-6" aria-label="Sign in">
-        <h2 className="text-lg font-bold">Connect your wallet to start</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">The CoTrader watches a wallet for you. Connect yours first, so your wallets and rules are kept for you.</p>
+      <section className="flex max-w-xl flex-col gap-4 border border-border bg-secondary p-5 sm:p-6" aria-label={t("signIn")}>
+        <h2 className="text-lg font-bold">{t("connectTitle")}</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">{t("connectText")}</p>
         <ConnectButton align="start" />
       </section>
     );
@@ -205,17 +208,20 @@ export function WatchPanel() {
         <div className="cut-card">
           <EmptyState
             icon={Wallet}
-            title={"Which wallet do you trade with, or\u00a0wish\u00a0to\u00a0track?"}
+            title={t("which")}
             action={
               <button type="button" onClick={() => setAdding(true)} className="cut-btn cut-btn-solid mt-1 inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
-                <Plus className="size-4" aria-hidden /> Add a wallet
+                <Plus className="size-4" aria-hidden /> {t("add")}
               </button>
             }
           >
-            The CoTrader follows it and tells you when your rules are met.{" "}
-            <a href={DOC_PAGES.watching} target="_blank" rel="noopener noreferrer" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
-              Read the docs
-            </a>
+            {t.rich("whichText", {
+              link: (x) => (
+                <a href={DOC_PAGES.watching} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                  {x}
+                </a>
+              ),
+            })}
           </EmptyState>
         </div>
       ) : (
@@ -223,13 +229,13 @@ export function WatchPanel() {
           <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
             <div className="flex h-11 min-w-0 basis-full items-center border border-border bg-background/40 transition-colors focus-within:border-primary/60 sm:max-w-80 sm:flex-1 sm:basis-auto">
               <Search className="ml-3 size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <Input value={view.query} onChange={(e) => setViewState({ ...view, query: e.target.value })} placeholder="Search wallets" aria-label="Search your wallets" className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-0" />
+              <Input value={view.query} onChange={(e) => setViewState({ ...view, query: e.target.value })} placeholder={t("searchPlaceholder")} aria-label={t("searchLabel")} className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-0" />
               {view.query && (
-                <button type="button" onClick={() => setViewState({ ...view, query: "" })} aria-label="Clear the search" className="mr-1 grid size-6 shrink-0 place-items-center text-muted-foreground hover:text-foreground">
+                <button type="button" onClick={() => setViewState({ ...view, query: "" })} aria-label={c("clearSearch")} className="mr-1 grid size-6 shrink-0 place-items-center text-muted-foreground hover:text-foreground">
                   <X className="size-4" aria-hidden />
                 </button>
               )}
-              <button type="button" onClick={() => setOptions(true)} aria-label="Sort and filter" title="Sort and filter" className="relative grid h-full w-11 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:text-foreground">
+              <button type="button" onClick={() => setOptions(true)} aria-label={c("sortFilter")} title={c("sortFilter")} className="relative grid h-full w-11 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:text-foreground">
                 <SlidersHorizontal className="size-4" aria-hidden />
                 {activeCount(view) > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground">{activeCount(view)}</span>}
               </button>
@@ -240,7 +246,7 @@ export function WatchPanel() {
                 <TooltipTrigger asChild>
                   <span tabIndex={data.watches.length >= data.max ? 0 : -1} className="inline-flex w-full shrink-0 sm:w-auto">
                     <button type="button" onClick={() => setAdding(true)} disabled={data.watches.length >= data.max} className="cut-btn cut-btn-solid inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 px-5 text-sm font-bold disabled:pointer-events-none disabled:opacity-50 sm:w-auto">
-                      <Plus className="size-4" aria-hidden /> Add a wallet
+                      <Plus className="size-4" aria-hidden /> {t("add")}
                     </button>
                   </span>
                 </TooltipTrigger>
@@ -253,12 +259,14 @@ export function WatchPanel() {
 
       {data !== null && data.watches.length > 0 && shown.length === 0 && (
         <div className="border border-border">
-          <EmptyState icon={Search} title="No wallet matches">
-            {view.query ? "Try another name or address, or " : "Change the filters, or "}
-            <button type="button" onClick={() => setView({ ...DEFAULT_VIEW, hidden: view.hidden })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
-              reset the list
-            </button>
-            .
+          <EmptyState icon={Search} title={t("noMatch")}>
+            {t.rich(view.query ? "noMatchQuery" : "noMatchFilter", {
+              reset: (x) => (
+                <button type="button" onClick={() => setView({ ...DEFAULT_VIEW, hidden: view.hidden })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                  {x}
+                </button>
+              ),
+            })}
           </EmptyState>
         </div>
       )}
@@ -299,10 +307,14 @@ export function WatchPanel() {
 
       {hiddenOut > 0 && (
         <p className="text-sm text-muted-foreground">
-          {hiddenOut} hidden wallet{hiddenOut === 1 ? "" : "s"}. Still watched, and still alerting you.{" "}
-          <button type="button" onClick={() => setView({ ...view, showHidden: true })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
-            Show
-          </button>
+          {t.rich("hiddenWallets", {
+            count: hiddenOut,
+            show: (x) => (
+              <button type="button" onClick={() => setView({ ...view, showHidden: true })} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                {x}
+              </button>
+            ),
+          })}
         </p>
       )}
 
@@ -318,6 +330,9 @@ const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.d
 
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
 export function WatchCard({ watch, others = [], now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved, onGrab, onGrabEnd, onMove, first: isFirst, last: isLast }: { /** The person's wallets, each on its chain, to pick a recipient from when sending (only those on the same chain are offered). */ others?: { wallet: string; label: string; chain: ChainId }[]; /** Starts a drag to rearrange (only while the list is in the person's own order). */ onGrab?: () => void; onGrabEnd?: () => void; /** Moves this wallet up (-1) or down (1). */ onMove?: (by: number) => void; first?: boolean; last?: boolean; watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
+  const nav = useTranslations("nav");
+  const t = useTranslations("wallets");
+  const c = useTranslations("common");
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -373,14 +388,14 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
   }
 
   return (
-    <section aria-label={`Wallet ${walletLabel(watch)}`} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
+    <section aria-label={t("walletLabel", { name: walletLabel(watch) })} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
       <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={watch.wallet} chain={watch.chain} />
       {sending && chain.id === "solana" && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} saved={others.filter((w) => w.chain === "solana" && w.wallet !== watch.wallet)} target={{ ...SOL_TOKEN, wallet: watch.wallet }} pick />}
       {sending && chain.kind === "evm" && <EvmTransferDialog open onClose={() => setSending(false)} from={watch.wallet} chain={watch.chain} held={watch.view.map((p) => p.mint)} saved={others.filter((w) => w.chain === watch.chain && w.wallet.toLowerCase() !== watch.wallet.toLowerCase())} />}
       <div className={cn("flex justify-between gap-x-4 gap-y-4", shut ? "flex-nowrap items-center" : "flex-wrap items-start sm:flex-nowrap")}>
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-initial">
           {onGrab && (
-            <button type="button" aria-label="Drag to rearrange" title="Drag to rearrange" onMouseDown={onGrab} onMouseUp={onGrabEnd} className="-ml-2 hidden h-9 w-5 shrink-0 cursor-grab place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing sm:grid">
+            <button type="button" aria-label={t("drag")} title={t("drag")} onMouseDown={onGrab} onMouseUp={onGrabEnd} className="-ml-2 hidden h-9 w-5 shrink-0 cursor-grab place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing sm:grid">
               <GripVertical className="size-4" aria-hidden />
             </button>
           )}
@@ -395,12 +410,12 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
                     void saveName();
                   }}
                 >
-                  <Input autoFocus aria-label="Wallet name" value={draft} maxLength={MAX_NAME_LENGTH} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setRenaming(false)} placeholder="Name this wallet" className="h-9 w-48 rounded-none" />
+                  <Input autoFocus aria-label={t("nameLabel")} value={draft} maxLength={MAX_NAME_LENGTH} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setRenaming(false)} placeholder={t("nameThis")} className="h-9 w-48 rounded-none" />
                   <button type="submit" className="text-sm font-bold underline underline-offset-4 hover:text-primary">
-                    Save
+                    {c("save")}
                   </button>
                   <button type="button" onClick={() => setRenaming(false)} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-                    Cancel
+                    {c("cancel")}
                   </button>
                 </form>
               ) : (
@@ -422,10 +437,10 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
                   </TooltipProvider>
                   {/* The wallet's icons stay together in one row, however narrow the card: rename, copy the address, the chain (a link to the explorer) and, for a wallet that is only watched, the eye. */}
                   <div className="flex shrink-0 items-center">
-                    <button type="button" onClick={() => { setDraft(watch.name); setRenaming(true); }} aria-label={watch.name ? "Rename this wallet" : "Name this wallet"} title={watch.name ? "Rename" : "Name this wallet"} className="grid size-6 place-items-center text-muted-foreground transition-colors hover:text-primary sm:size-7">
+                    <button type="button" onClick={() => { setDraft(watch.name); setRenaming(true); }} aria-label={watch.name ? t("renameThis") : t("nameThis")} title={watch.name ? t("rename") : t("nameThis")} className="grid size-6 place-items-center text-muted-foreground transition-colors hover:text-primary sm:size-7">
                       <Pencil className="size-3.5 sm:size-4" aria-hidden />
                     </button>
-                <button type="button" onClick={copy} aria-label="Copy the address" className="grid size-6 place-items-center text-muted-foreground transition-colors hover:text-primary sm:size-7">
+                <button type="button" onClick={copy} aria-label={t("copyAddress")} className="grid size-6 place-items-center text-muted-foreground transition-colors hover:text-primary sm:size-7">
                   {copied ? <Check className="size-3.5 text-primary sm:size-4" aria-hidden /> : <Copy className="size-3.5 sm:size-4" aria-hidden />}
                 </button>
               {/* Which chain this wallet is on, since watches on different chains sit side by side. Where the chain has a block explorer, the icon is the link to the wallet there. */}
@@ -433,11 +448,11 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
                 <Tooltip>
                   <TooltipTrigger asChild>
                     {explorer ? (
-                      <a href={explorer} target="_blank" rel="noopener noreferrer" aria-label={`${chain.label}: open this wallet on ${explorerHost}`} className="grid size-7 shrink-0 place-items-center transition-opacity hover:opacity-70 focus-visible:opacity-70">
+                      <a href={explorer} target="_blank" rel="noopener noreferrer" aria-label={t("openOn", { chain: chain.label, host: explorerHost })} className="grid size-7 shrink-0 place-items-center transition-opacity hover:opacity-70 focus-visible:opacity-70">
                         <ChainIcon chain={watch.chain} className="size-3.5 sm:size-4" />
                       </a>
                     ) : (
-                      <span role="img" aria-label={`${chain.label} chain`} className="grid size-7 shrink-0 place-items-center">
+                      <span role="img" aria-label={t("chainLabel", { chain: chain.label })} className="grid size-7 shrink-0 place-items-center">
                         <ChainIcon chain={watch.chain} className="size-3.5 sm:size-4" />
                       </span>
                     )}
@@ -450,11 +465,11 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
                 <TooltipProvider delayDuration={100}>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <span role="img" aria-label="Watching this wallet" tabIndex={0} className="grid size-7 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary">
+                      <span role="img" aria-label={t("watching")} tabIndex={0} className="grid size-7 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary">
                         <Eye className="size-3.5 sm:size-4" aria-hidden />
                       </span>
                     </TooltipTrigger>
-                    <TooltipContent side="top">Watching this wallet. Stryke only reads it and can&apos;t make transactions from it.</TooltipContent>
+                    <TooltipContent side="top">{t("watchingTip")}</TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               )}
@@ -464,7 +479,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
             </div>
             {shut && (
               <p className="text-xs text-muted-foreground sm:hidden">
-                {portfolio === null ? "Not read" : fmt(portfolio, watch.unit)}
+                {portfolio === null ? c("notRead") : fmt(portfolio, watch.unit)}
               </p>
             )}
             <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
@@ -477,7 +492,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
               )}
               <Marquee onHover className="min-w-0 flex-1">
                 <span className={watch.lastError ? "font-medium text-destructive" : undefined}>
-                  {watch.lastError ?? (first ? "Reading this wallet for the first time. This can take up to a minute." : `Synced ${ago(watch.checkedAt!, now)}`)}
+                  {watch.lastError ?? (first ? t("firstRead") : c("synced", { when: ago(watch.checkedAt!, now) }))}
                 </span>
               </Marquee>
             </div>
@@ -487,23 +502,23 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           {shut && (
             <span className="hidden text-sm text-muted-foreground sm:block">
-              {portfolio === null ? "Not read" : fmt(portfolio, watch.unit)}
+              {portfolio === null ? c("notRead") : fmt(portfolio, watch.unit)}
             </span>
           )}
           {/* Only for a wallet the person can use (their Stryke wallet, or the one they connected): a watched wallet is someone else's to receive in. */}
           {connected && (
             <button type="button" onClick={() => setDepositing(true)} className="hidden h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 sm:inline-flex">
-              <QrCode className="size-4 text-primary" aria-hidden /> Deposit
+              <QrCode className="size-4 text-primary" aria-hidden /> {c("deposit")}
             </button>
           )}
           {connected && canSend && (
             <button type="button" onClick={() => setSending(true)} className="hidden h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 xl:inline-flex">
-              <Send className="size-4 text-primary" aria-hidden /> Transfer
+              <Send className="size-4 text-primary" aria-hidden /> {c("transfer")}
             </button>
           )}
           <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger asChild>
-              <button type="button" aria-label="Wallet actions" title="More" className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+              <button type="button" aria-label={t("actions")} title={c("more")} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
                 <MoreHorizontal className="size-4" aria-hidden />
               </button>
             </PopoverTrigger>
@@ -511,49 +526,49 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
               {/* On a phone the header has no room for the button, so the same action is here. */}
               {connected && (
                 <button type="button" onClick={() => { setMenuOpen(false); setDepositing(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary sm:hidden">
-                  <QrCode className="size-4 shrink-0" aria-hidden /> Deposit
+                  <QrCode className="size-4 shrink-0" aria-hidden /> {c("deposit")}
                 </button>
               )}
               {connected && canSend && (
                 <button type="button" onClick={() => { setMenuOpen(false); setSending(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary xl:hidden">
-                  <Send className="size-4 shrink-0" aria-hidden /> Transfer
+                  <Send className="size-4 shrink-0" aria-hidden /> {c("transfer")}
                 </button>
               )}
               <Link href={`/trades?wallet=${watch.id}`} onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
-                <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trades
+                <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> {nav("trades")}
               </Link>
               {onMove && !isFirst && (
                 <button type="button" onClick={() => { setMenuOpen(false); onMove(-1); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
-                  <ArrowUp className="size-4 shrink-0" aria-hidden /> Move up
+                  <ArrowUp className="size-4 shrink-0" aria-hidden /> {t("moveUp")}
                 </button>
               )}
               {onMove && !isLast && (
                 <button type="button" onClick={() => { setMenuOpen(false); onMove(1); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
-                  <ArrowDown className="size-4 shrink-0" aria-hidden /> Move down
+                  <ArrowDown className="size-4 shrink-0" aria-hidden /> {t("moveDown")}
                 </button>
               )}
               {chain.id === "solana" && (
               <a href={recapUrl(watch.wallet)} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
-                <Clapperboard className="size-4 shrink-0" aria-hidden /> Recap
-                <span className="sr-only">(opens Replay in a new tab)</span>
+                <Clapperboard className="size-4 shrink-0" aria-hidden /> {t("recap")}
+                <span className="sr-only">{t("recapSr")}</span>
               </a>
               )}
               <button type="button" onClick={() => { setMenuOpen(false); onCheck(); }} disabled={checking} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary disabled:opacity-60 focus-visible:outline-none focus-visible:bg-secondary">
-                {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4 shrink-0" aria-hidden />} {checking && !first ? "Syncing" : "Sync"}
+                {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4 shrink-0" aria-hidden />} {checking && !first ? c("syncing") : c("sync")}
               </button>
               {onHide && (
                 <button type="button" onClick={() => { setMenuOpen(false); onHide(); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
-                  {hidden ? <Eye className="size-4 shrink-0" aria-hidden /> : <EyeOff className="size-4 shrink-0" aria-hidden />} {hidden ? "Unhide" : "Hide"}
+                  {hidden ? <Eye className="size-4 shrink-0" aria-hidden /> : <EyeOff className="size-4 shrink-0" aria-hidden />} {hidden ? c("unhide") : c("hide")}
                 </button>
               )}
               <div className="my-1 h-px bg-border" role="separator" />
               <button type="button" onClick={() => { setMenuOpen(false); setConfirming(true); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:bg-destructive/10">
-                <Trash2 className="size-4 shrink-0" aria-hidden /> Stop watching
+                <Trash2 className="size-4 shrink-0" aria-hidden /> {t("stopWatching")}
               </button>
             </PopoverContent>
           </Popover>
           {stacked && (
-            <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? "Collapse this wallet" : "Expand this wallet"} title={open ? "Collapse" : "Expand"} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+            <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? t("collapseThis") : t("expandThis")} title={open ? t("collapse") : t("expand")} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
               {open ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
             </button>
           )}
@@ -565,18 +580,18 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
         <div className="-m-1 overflow-hidden p-1">
           <div className="flex flex-col gap-6 pt-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" loading={first || checking} value={portfolio === null ? (first ? DASHES : "Not read") : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? `${fmt(coinsValue, watch.unit)} in tokens` : null].filter(Boolean).join(" · ") || NO_HINT} />
+        <StatTile icon={Wallet} label={t("portfolio")} loading={first || checking} value={portfolio === null ? (first ? DASHES : c("notRead")) : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? c("inTokens", { amount: fmt(coinsValue, watch.unit) }) : null].filter(Boolean).join(" · ") || NO_HINT} />
         <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} controls={<div className="h-5">{!showOpen && <PnlToggle />}</div>} loading={first || checking} hint={first ? NO_HINT : (pnlFigure.sub ?? NO_HINT)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
-        <StatTile icon={Layers} label="Open positions" value={watch.view.length} href={`/trades?wallet=${watch.id}`} />
-        <StatTile icon={ShieldAlert} label="Rules on" value={`${on} of ${RULES_TOTAL}`} />
+        <StatTile icon={Layers} label={t("openPositions")} value={watch.view.length} href={`/trades?wallet=${watch.id}`} />
+        <StatTile icon={ShieldAlert} label={t("rulesOn")} value={t("ofTotal", { on, total: RULES_TOTAL })} />
       </div>
 
       {/* Rules fold out: a custom fold, not a native one, so it opens by animating its height like the rest. */}
       <div className="flex flex-col border border-border">
         <button type="button" onClick={() => setRulesOpen((o) => !o)} aria-expanded={rulesOpen} aria-controls={`rules-${watch.id}`} className="no-press flex h-12 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-secondary">
           <ShieldAlert className="size-4 shrink-0 text-primary" aria-hidden />
-          <span className="text-sm font-bold">Rules</span>
-          <Pill tone={on > 0 ? "good" : "muted"}>{on} of {RULES_TOTAL} on</Pill>
+          <span className="text-sm font-bold">{t("rules")}</span>
+          <Pill tone={on > 0 ? "good" : "muted"}>{t("ofTotalOn", { on, total: RULES_TOTAL })}</Pill>
           <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform duration-300", rulesOpen && "rotate-180")} aria-hidden />
         </button>
         <div id={`rules-${watch.id}`} className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", rulesOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!rulesOpen}>
@@ -591,13 +606,13 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
         </div>
       </div>
 
-      <Modal open={confirming} onClose={() => setConfirming(false)} title="Stop watching this wallet?">
+      <Modal open={confirming} onClose={() => setConfirming(false)} title={t("stopTitle")}>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          <span className="font-bold text-foreground" title={watch.wallet}>{walletLabel(watch)}</span> will no longer be followed. Its positions, your rules for it and the alerts it raised are removed. This cannot be undone, but you can add the wallet again later and set its rules afresh. Nothing in the wallet itself changes.
+          {t.rich("stopText", { name: () => <span className="font-bold text-foreground" title={watch.wallet}>{walletLabel(watch)}</span> })}
         </p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={() => setConfirming(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
-            Keep watching
+            {t("keepWatching")}
           </button>
           <button
             type="button"
@@ -607,7 +622,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
             }}
             className="cut-btn cut-btn-danger inline-flex h-11 items-center px-6 text-sm font-bold"
           >
-            Stop watching
+            {t("stopWatching")}
           </button>
         </div>
       </Modal>
@@ -631,6 +646,8 @@ export function UnitField({ label, value, onChange, unit, placeholder, disabled 
 
 /** One rule as a card: what it is and what it does in plain words, an on and off switch, and the number to set. An off rule keeps its number, greyed, so turning it on again brings it back. */
 export function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: { icon: typeof Target; title: string; text: string; on: boolean; onToggle: (on: boolean) => void; children?: React.ReactNode; invalid?: boolean }) {
+  const tr = useTranslations("rules");
+  const c = useTranslations("common");
   return (
     <div className={cn("flex flex-col gap-3 border p-3 transition-colors duration-300 sm:gap-4 sm:p-4", on ? "border-primary/40 bg-primary/5" : "border-border bg-background/40")}>
       <div className="flex items-start justify-between gap-3">
@@ -643,10 +660,10 @@ export function RuleCard({ icon: Icon, title, text, on, onToggle, children, inva
             <p className="text-xs leading-relaxed text-muted-foreground">{text}</p>
           </div>
         </div>
-        <Toggle on={on} onChange={onToggle} label={`${title} ${on ? "on" : "off"}`} className="mt-1" />
+        <Toggle on={on} onChange={onToggle} label={tr("toggle", { title, state: on ? c("on") : c("off") })} className="mt-1" />
       </div>
       {children && <div className="flex flex-col gap-1.5">{children}</div>}
-      {invalid && <p className="-mt-2 text-xs font-bold text-destructive">Enter a number above 0.</p>}
+      {invalid && <p className="-mt-2 text-xs font-bold text-destructive">{tr("aboveZero")}</p>}
     </div>
   );
 }
@@ -687,6 +704,8 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
  * limits for the day and the deposit alert where the place has no such thing.
  */
 export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit = true }: { rules: Rules; unit: string; save: (rules: Rules) => Promise<void>; daily?: boolean; deposit?: boolean }) {
+  const tr = useTranslations("rules");
+  const c = useTranslations("common");
   const [vals, setVals] = useState({ stop: toText(r.stopAlertPct), giveBack: toText(r.giveBackPct), target: toText(r.dailyTarget), loss: toText(r.dailyMaxLoss) });
   const [on, setOn] = useState({ stop: r.stopAlertPct !== undefined, giveBack: r.giveBackPct !== undefined, target: r.dailyTarget !== undefined, loss: r.dailyMaxLoss !== undefined, trims: Boolean(r.trims && r.trims.length), deposit: r.depositAlerts !== false });
   const [trims, setTrims] = useState<{ at: string; sell: string }[]>(() => (r.trims && r.trims.length ? r.trims.map((t) => ({ at: String(t.atGainPct), sell: String(t.sellPct) })) : []));
@@ -763,36 +782,36 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
       }}
     >
 
-      <Group title="Preset">
+      <Group title={tr("preset")}>
         <PresetBar kind="spot" storeKey={SPOT_PRESETS_KEY} builtins={SPOT_PRESETS} clean={cleanSpot} current={build} onApply={applyPreset} />
       </Group>
 
-      <Group title="Alerts on each token">
+      <Group title={tr("perToken")}>
         <div className="grid gap-3 lg:grid-cols-2">
-          <RuleCard icon={TrendingDown} title="Stop alert" text="Tell me when a token is down this much from what I put in." on={on.stop} onToggle={toggle("stop")} invalid={bad("stop")}>
-            <FieldLine label="Down by">
-              <UnitField label="Stop alert (%)" value={vals.stop} onChange={setVal("stop")} unit="%" placeholder="30" disabled={!on.stop} />
+          <RuleCard icon={TrendingDown} title={tr("stop")} text={tr("stopText")} on={on.stop} onToggle={toggle("stop")} invalid={bad("stop")}>
+            <FieldLine label={tr("downBy")}>
+              <UnitField label={tr("withUnit", { name: tr("stop"), unit: "%" })} value={vals.stop} onChange={setVal("stop")} unit="%" placeholder="30" disabled={!on.stop} />
             </FieldLine>
           </RuleCard>
-          <RuleCard icon={ArrowDownRight} title="Give-back alert" text="Tell me when a token falls this far from its best profit." on={on.giveBack} onToggle={toggle("giveBack")} invalid={bad("giveBack")}>
-            <FieldLine label="Falls by">
-              <UnitField label="Give-back alert (%)" value={vals.giveBack} onChange={setVal("giveBack")} unit="%" placeholder="40" disabled={!on.giveBack} />
+          <RuleCard icon={ArrowDownRight} title={tr("giveBack")} text={tr("giveBackText")} on={on.giveBack} onToggle={toggle("giveBack")} invalid={bad("giveBack")}>
+            <FieldLine label={tr("fallsBy")}>
+              <UnitField label={tr("withUnit", { name: tr("giveBack"), unit: "%" })} value={vals.giveBack} onChange={setVal("giveBack")} unit="%" placeholder="40" disabled={!on.giveBack} />
             </FieldLine>
           </RuleCard>
         </div>
       </Group>
 
       {daily && (
-      <Group title="Limits for the day">
+      <Group title={tr("dayLimits")}>
         <div className="grid gap-3 lg:grid-cols-2">
-          <RuleCard icon={Target} title="Daily profit target" text="Tell me when today's result reaches this." on={on.target} onToggle={toggle("target")} invalid={bad("target")}>
-            <FieldLine label="Reaches">
-              <UnitField label={`Daily profit target (${unit})`} value={vals.target} onChange={setVal("target")} unit={unit} placeholder="2" disabled={!on.target} />
+          <RuleCard icon={Target} title={tr("target")} text={tr("targetText")} on={on.target} onToggle={toggle("target")} invalid={bad("target")}>
+            <FieldLine label={tr("reaches")}>
+              <UnitField label={tr("withUnit", { name: tr("target"), unit })} value={vals.target} onChange={setVal("target")} unit={unit} placeholder="2" disabled={!on.target} />
             </FieldLine>
           </RuleCard>
-          <RuleCard icon={ShieldAlert} title="Daily loss limit" text="Tell me when today's loss reaches this." on={on.loss} onToggle={toggle("loss")} invalid={bad("loss")}>
-            <FieldLine label="Reaches">
-              <UnitField label={`Daily loss limit (${unit})`} value={vals.loss} onChange={setVal("loss")} unit={unit} placeholder="1" disabled={!on.loss} />
+          <RuleCard icon={ShieldAlert} title={tr("loss")} text={tr("lossText")} on={on.loss} onToggle={toggle("loss")} invalid={bad("loss")}>
+            <FieldLine label={tr("reaches")}>
+              <UnitField label={tr("withUnit", { name: tr("loss"), unit })} value={vals.loss} onChange={setVal("loss")} unit={unit} placeholder="1" disabled={!on.loss} />
             </FieldLine>
           </RuleCard>
         </div>
@@ -801,29 +820,29 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
       )}
 
       {deposit && (
-      <Group title="Money coming in">
-        <RuleCard icon={ArrowDownToLine} title="Deposit alert" text="Tell me when SOL or a stablecoin arrives in this wallet." on={on.deposit} onToggle={toggleDeposit} />
+      <Group title={tr("moneyIn")}>
+        <RuleCard icon={ArrowDownToLine} title={tr("depositAlert")} text={tr("depositText")} on={on.deposit} onToggle={toggleDeposit} />
       </Group>
       )}
 
-      <Group title="Taking profit">
-        <RuleCard icon={Scissors} title="Trim plan" text="Take profit in steps. Tell me when a token reaches a gain, and how much of it I planned to sell." on={on.trims} onToggle={toggleTrims} invalid={trimsBad}>
+      <Group title={tr("takingProfit")}>
+        <RuleCard icon={Scissors} title={tr("trim")} text={tr("trimText")} on={on.trims} onToggle={toggleTrims} invalid={trimsBad}>
           <div className={cn("flex flex-col gap-3 transition-opacity", !on.trims && "pointer-events-none opacity-40")}>
-            {trims.length === 0 && <p className="text-xs text-muted-foreground">No levels yet.</p>}
+            {trims.length === 0 && <p className="text-xs text-muted-foreground">{tr("noLevels")}</p>}
             {trims.map((t, i) => (
               // On a phone a level is one row: the gain and the share sold side by side, each with its name above, and the cross at the end.
               <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-x-2 gap-y-2 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-x-4">
                 <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-                  <span className="text-xs text-muted-foreground sm:w-20 sm:shrink-0">{i === 0 ? "At gain" : "Then at"}</span>
-                  <UnitField label="At gain (%)" value={t.at} onChange={(v) => setTrim(i, { at: v })} unit="%" placeholder="100" disabled={!on.trims} className="w-full sm:w-36" />
+                  <span className="text-xs text-muted-foreground sm:w-20 sm:shrink-0">{i === 0 ? tr("atGain") : tr("thenAt")}</span>
+                  <UnitField label={tr("withUnit", { name: tr("atGain"), unit: "%" })} value={t.at} onChange={(v) => setTrim(i, { at: v })} unit="%" placeholder="100" disabled={!on.trims} className="w-full sm:w-36" />
                 </div>
                 <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-                  <span className="text-xs text-muted-foreground">Sell</span>
-                  <UnitField label="Sell (%)" value={t.sell} onChange={(v) => setTrim(i, { sell: v })} unit="%" placeholder="50" disabled={!on.trims} className="w-full sm:w-36" />
+                  <span className="text-xs text-muted-foreground">{tr("sell")}</span>
+                  <UnitField label={tr("withUnit", { name: tr("sell"), unit: "%" })} value={t.sell} onChange={(v) => setTrim(i, { sell: v })} unit="%" placeholder="50" disabled={!on.trims} className="w-full sm:w-36" />
                 </div>
                 <button
                   type="button"
-                  aria-label="Remove this level"
+                  aria-label={tr("removeLevel")}
                   onClick={() => {
                     setTrims((x) => x.filter((_, j) => j !== i));
                     touch();
@@ -843,7 +862,7 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
                 }}
                 className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary"
               >
-                {trims.length === 0 ? "Add a level" : "Add another level"}
+                {trims.length === 0 ? tr("addLevel") : tr("addAnother")}
               </button>
             )}
           </div>
@@ -851,10 +870,10 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
       </Group>
 
       <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
-        <span className={cn("text-sm", saved ? "text-primary" : blocked ? "text-destructive" : "text-muted-foreground")}>{saved ? "Saved" : blocked ? "Fix the numbers marked above" : dirty ? "You have unsaved changes" : "Nothing changed"}</span>
+        <span className={cn("text-sm", saved ? "text-primary" : blocked ? "text-destructive" : "text-muted-foreground")}>{saved ? c("saved") : blocked ? tr("fix") : dirty ? tr("unsaved") : tr("unchanged")}</span>
         <button type="submit" disabled={saving || !dirty || blocked} className="cut-btn cut-btn-solid inline-flex h-10 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
           {saving && <MarkLoader className="size-4" />}
-          Save rules
+          {tr("saveRules")}
         </button>
       </div>
     </form>
