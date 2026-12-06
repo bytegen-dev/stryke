@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { AlertsPanel } from "@/components/AlertsPanel";
 import { PageHeader } from "@/components/shell/PageHeader";
 
-export const metadata: Metadata = { title: "Alerts", description: "Everything the CoTrader has told you: a position opened, a rule met." };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("nav"))("alerts"), description: (await getTranslations("pages"))("alertsIntro") };
+}
 
-export default function AlertsPage() {
+export default async function AlertsPage() {
+  const nav = await getTranslations("nav");
+  const t = await getTranslations("pages");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Alerts">Each time one of your rules is met, or a watched wallet opens a new position, it lands here once.</PageHeader>
+      <PageHeader title={nav("alerts")}>{t("alertsIntro")}</PageHeader>
       <AlertsPanel />
     </div>
   );

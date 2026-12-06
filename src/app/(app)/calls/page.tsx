@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { CallScorecard } from "@/components/CallScorecard";
 import { PageHeader } from "@/components/shell/PageHeader";
 
-export const metadata: Metadata = { title: "Call scorecard", description: "Upload a Telegram chat and see how every token called in it turned out, who calls well, and which exit rule would have worked best." };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("nav"))("calls"), description: (await getTranslations("pages"))("callsIntro") };
+}
 
-export default function CallsPage() {
+export default async function CallsPage() {
+  const nav = await getTranslations("nav");
+  const t = await getTranslations("pages");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Call scorecard">Upload a Telegram chat and see how every token called in it turned out, who calls well, and which exit rule would have worked best.</PageHeader>
+      <PageHeader title={nav("calls")}>{t("callsIntro")}</PageHeader>
       <CallScorecard />
     </div>
   );

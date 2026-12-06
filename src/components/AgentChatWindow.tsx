@@ -3,6 +3,7 @@
 import { ArrowLeft, Ellipsis, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { AGENT_PROFILE_EVENT, ChatThread, type Turn } from "@/components/AgentChat";
 import { AgentDialogs } from "@/components/AgentPanel";
@@ -31,6 +32,7 @@ const BOX = "flex h-[calc(100dvh-17rem)] min-h-[26rem] flex-col border border-bo
 
 /** One CoTrader's chat as a screen of its own, inside the app (the sidebar and header stay). It shows the saved conversation with that CoTrader. */
 export function AgentChatWindow({ id }: { id: string }) {
+  const t = useTranslations("pages");
   const router = useRouter();
   const [state, setState] = useState<{ agents: Agent[]; connection: Connection } | "loading" | "failed">("loading");
   const [version, setVersion] = useState(0);
@@ -102,7 +104,7 @@ export function AgentChatWindow({ id }: { id: string }) {
     return (
       <div className="flex flex-col gap-8">
         <Back />
-        <PageHeader title="Chat">Ask a CoTrader about your wallets, positions, trades and alerts.</PageHeader>
+        <PageHeader title={t("chat")}>{t("chatIntro")}</PageHeader>
         <div className="border border-border bg-secondary">
           <EmptyState icon={MessagesSquare} title={state === "failed" ? "The chat couldn't be opened" : "That CoTrader wasn't found"} action={<Link href="/agents" className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">Go to Agents</Link>}>
             {state === "failed" ? "Refresh to try again." : "It may have been deleted."}
@@ -149,7 +151,7 @@ export function AgentChatWindow({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-8">
       <Back />
-      <PageHeader title={`Chat with ${agent.name}`}>Ask about your wallets, positions, trades and alerts.</PageHeader>
+      <PageHeader title={t("chatWith", { name: agent.name })}>{t("chatWithIntro")}</PageHeader>
       <section aria-label={`Chat with ${agent.name}`} className={BOX}>
         <header className="flex items-center gap-3 border-b border-border px-4 py-3">
           <AgentLogo logo={agent.logo} size={32} />
