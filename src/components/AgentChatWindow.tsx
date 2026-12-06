@@ -33,6 +33,9 @@ const BOX = "flex h-[calc(100dvh-17rem)] min-h-[26rem] flex-col border border-bo
 /** One CoTrader's chat as a screen of its own, inside the app (the sidebar and header stay). It shows the saved conversation with that CoTrader. */
 export function AgentChatWindow({ id }: { id: string }) {
   const t = useTranslations("pages");
+  const tc = useTranslations("chat");
+  const ta = useTranslations("agents");
+  const cm = useTranslations("common");
   const router = useRouter();
   const [state, setState] = useState<{ agents: Agent[]; connection: Connection } | "loading" | "failed">("loading");
   const [version, setVersion] = useState(0);
@@ -78,7 +81,7 @@ export function AgentChatWindow({ id }: { id: string }) {
 
   if (state === "loading") {
     return (
-      <div className="flex flex-col gap-8" role="status" aria-label="Opening the chat">
+      <div className="flex flex-col gap-8" role="status" aria-label={tc("opening")}>
         <Back />
         <div className="flex flex-col gap-2">
           <Skeleton className="h-9 w-64" />
@@ -106,8 +109,8 @@ export function AgentChatWindow({ id }: { id: string }) {
         <Back />
         <PageHeader title={t("chat")}>{t("chatIntro")}</PageHeader>
         <div className="border border-border bg-secondary">
-          <EmptyState icon={MessagesSquare} title={state === "failed" ? "The chat couldn't be opened" : "That CoTrader wasn't found"} action={<Link href="/agents" className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">Go to Agents</Link>}>
-            {state === "failed" ? "Refresh to try again." : "It may have been deleted."}
+          <EmptyState icon={MessagesSquare} title={state === "failed" ? tc("openFailed") : tc("notFound")} action={<Link href="/agents" className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">{tc("goToAgents")}</Link>}>
+            {state === "failed" ? tc("refresh") : tc("maybeDeleted")}
           </EmptyState>
         </div>
       </div>
@@ -126,7 +129,7 @@ export function AgentChatWindow({ id }: { id: string }) {
       if (!res.ok) throw new Error("failed");
       refresh();
     } catch {
-      setError("It couldn't be made the default. Try again.");
+      setError(ta("defaultFailed"));
     }
   }
   async function wake() {
@@ -137,38 +140,38 @@ export function AgentChatWindow({ id }: { id: string }) {
       if (!res.ok) throw new Error("failed");
       refresh();
     } catch {
-      setError("Sleep mode couldn't be turned off. Try again.");
+      setError(tc("wakeFailed"));
     } finally {
       setWaking(false);
     }
   }
   const items: { label: string; run: () => void; show: boolean; danger?: boolean }[] = [
-    { label: "Settings", run: () => router.push("/settings?highlight=cotrader"), show: true },
-    { label: "Edit", run: () => setEditing({ agent }), show: true },
-    { label: "Make default", run: () => void makeDefault(), show: !agent.isDefault && !agent.asleep && state.agents.length > 1 },
-    { label: "Delete", run: () => setDeleting(agent), show: true, danger: true },
+    { label: tc("settings"), run: () => router.push("/settings?highlight=cotrader"), show: true },
+    { label: cm("edit"), run: () => setEditing({ agent }), show: true },
+    { label: ta("makeDefault"), run: () => void makeDefault(), show: !agent.isDefault && !agent.asleep && state.agents.length > 1 },
+    { label: cm("delete"), run: () => setDeleting(agent), show: true, danger: true },
   ];
   return (
     <div className="flex flex-col gap-8">
       <Back />
       <PageHeader title={t("chatWith", { name: agent.name })}>{t("chatWithIntro")}</PageHeader>
-      <section aria-label={`Chat with ${agent.name}`} className={BOX}>
+      <section aria-label={tc("chatWith", { name: agent.name })} className={BOX}>
         <header className="flex items-center gap-3 border-b border-border px-4 py-3">
           <AgentLogo logo={agent.logo} size={32} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-bold">{agent.name}</h2>
-            {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
+            {left !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</p>}
           </div>
           <Popover open={menu} onOpenChange={setMenu}>
             <PopoverTrigger asChild>
-              <button type="button" aria-label={`Options for ${agent.name}`} className="grid size-9 shrink-0 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
+              <button type="button" aria-label={ta("optionsFor", { name: agent.name })} className="grid size-9 shrink-0 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
                 <Ellipsis className="size-5" aria-hidden />
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-60 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
               {others.length > 0 && (
                 <>
-                  <p className="px-3 pb-1 pt-2 text-xs text-muted-foreground">Switch CoTrader</p>
+                  <p className="px-3 pb-1 pt-2 text-xs text-muted-foreground">{tc("switch")}</p>
                   {others.map((a) => (
                     <button key={a.id} type="button" onClick={() => { setMenu(false); router.push(`/chat/${a.id}`); }} className="flex h-11 w-full items-center gap-3 px-3 text-left text-sm transition-colors hover:bg-secondary">
                       <AgentLogo logo={a.logo} size={28} />
@@ -189,8 +192,8 @@ export function AgentChatWindow({ id }: { id: string }) {
         {error && <p role="alert" className="border-b border-destructive/50 bg-destructive/10 px-4 py-2 text-sm font-bold">{error}</p>}
         {agent.asleep ? (
           <div className="flex flex-1 items-center justify-center">
-            <EmptyState icon={MessagesSquare} title={`${agent.name} is in sleep mode`} action={<button type="button" onClick={() => void wake()} disabled={waking} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">{waking && <MarkLoader className="size-4" />} Turn off sleep mode</button>}>
-              It keeps its name, picture and notes, but it doesn&apos;t answer until sleep mode is turned off.
+            <EmptyState icon={MessagesSquare} title={tc("asleepTitle", { name: agent.name })} action={<button type="button" onClick={() => void wake()} disabled={waking} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">{waking && <MarkLoader className="size-4" />} {tc("wake")}</button>}>
+              {tc("asleepText")}
             </EmptyState>
           </div>
         ) : (

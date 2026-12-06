@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AGENT_EVENT, useOpenChats } from "@/components/AgentChat";
-import { TONE_TEXT } from "@/components/AgentPanel";
 import { AgentLogo } from "@/components/AgentLogo";
 import { AlertList } from "@/components/AlertsPanel";
 import { CyclingIcon } from "@/components/kit/CyclingIcon";
@@ -132,6 +131,7 @@ function ScrollAfter({ rows, children }: { rows: number; children: ReactNode }) 
 
 function AgentRows({ agents }: { agents: Agent[] }) {
   const t = useTranslations("overview");
+  const ta = useTranslations("agents");
   const opened = useOpenChats();
   return (
     <ul className="divide-y divide-border/60 px-4">
@@ -147,7 +147,7 @@ function AgentRows({ agents }: { agents: Agent[] }) {
                 {a.isDefault && <Pill tone="good">{t("default")}</Pill>}
                 {a.asleep && <Pill>{t("asleep")}</Pill>}
               </div>
-              <span className="truncate text-xs text-muted-foreground">{TONE_TEXT[a.tone].label}</span>
+              <span className="truncate text-xs text-muted-foreground">{ta(`tone.${a.tone}`)}</span>
             </div>
             <TooltipProvider delayDuration={100}>
               <Tooltip>
