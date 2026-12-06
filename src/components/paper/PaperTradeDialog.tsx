@@ -141,7 +141,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
       alive = false;
       clearInterval(id);
     };
-  }, [open, mint, side, trader, account.tradeCount, chain]);
+  }, [open, mint, side, trader, account.tradeCount, chain, t]);
 
   const held = useMemo(() => {
     const h = account.holdings.find((l) => l.mint === mint && l.chain === chain);

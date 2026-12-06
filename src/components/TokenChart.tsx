@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink, TrendingUp } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { Section } from "@/components/kit/kit";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,6 +14,9 @@ const link = "text-sm font-bold text-primary underline-offset-4 hover:underline"
  * or one on a chain it doesn't cover) shows `fallback` instead, once that is known.
  */
 export function TokenChart({ address, chain, pool, fallback }: { address: string; chain: string; /** The token's busiest pool, which TradingView is asked for when the token's own address finds nothing. */ pool?: string; fallback: ReactNode }) {
+  const tk = useTranslations("token");
+  const cm = useTranslations("common");
+  const pp = useTranslations("perps");
   const [found, setFound] = useState<{ key: string; symbol: string | null } | null>(null);
   const [loaded, setLoaded] = useState(false);
   // The chart follows the app's light or dark theme (read once the page is in the browser).
@@ -42,7 +46,7 @@ export function TokenChart({ address, chain, pool, fallback }: { address: string
   if (symbol === null) return <>{fallback}</>;
   return (
     <Section
-      title="Price"
+      title={cm("price")}
       icon={TrendingUp}
       action={
         symbol ? (
@@ -53,8 +57,8 @@ export function TokenChart({ address, chain, pool, fallback }: { address: string
       }
     >
       <div className="relative h-[28rem] w-full">
-        {(!symbol || !loaded) && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label="Loading the chart" />}
-        {symbol && <iframe key={`${symbol}-${theme}`} src={tradingViewUrl(symbol, theme)} title="Price chart from TradingView" loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />}
+        {(!symbol || !loaded) && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={pp("loadingChart")} />}
+        {symbol && <iframe key={`${symbol}-${theme}`} src={tradingViewUrl(symbol, theme)} title={tk("tvChartTitle")} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />}
       </div>
     </Section>
   );

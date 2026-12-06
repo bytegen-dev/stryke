@@ -4,6 +4,7 @@ import { WrapRow } from "@/components/kit/WrapRow";
 import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, FlaskConical, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { LineChart, DOWN, UP } from "@/components/LineChart";
 import { TokenChart } from "@/components/TokenChart";
@@ -22,7 +23,7 @@ import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { useMe } from "@/components/useMe";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import { shortMint } from "@/lib/format.ts";
 import { paperPerpHref, paperTokenHref } from "@/lib/paper/link.ts";
 import { matchPerpMarket } from "@/lib/perps/match.ts";
@@ -60,6 +61,9 @@ const toneOf = (n: number | null) => (n === null ? "muted" : n >= 0 ? "good" : "
 
 /** DexScreener's own chart for the token's deepest pool, embedded: candles, indicators and every timeframe, the same chart DexScreener shows. */
 function DexChart({ pool, url, network = "solana" }: { pool: string; url: string | null; network?: string }) {
+  const tk = useTranslations("token");
+  const cm = useTranslations("common");
+  const pp = useTranslations("perps");
   const [loaded, setLoaded] = useState(false);
   // The chart follows the app's light or dark theme (read once the page is in the browser).
   const [theme, setTheme] = useState("dark");
@@ -69,17 +73,20 @@ function DexChart({ pool, url, network = "solana" }: { pool: string; url: string
   }, []);
   const src = `https://dexscreener.com/${network}/${encodeURIComponent(pool)}?embed=1&loadChartSettings=0&trades=0&tabs=0&info=0&chartLeftToolbar=0&chartTheme=${theme}&theme=${theme}&chartStyle=1&chartType=usd&interval=15`;
   return (
-    <Section title="Price" icon={TrendingUp} action={url ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline">Open on DexScreener <ExternalLink className="size-3.5" aria-hidden /></a> : undefined}>
+    <Section title={cm("price")} icon={TrendingUp} action={url ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline">{tk("openDex")} <ExternalLink className="size-3.5" aria-hidden /></a> : undefined}>
       <div className="relative h-[28rem] w-full">
-        {!loaded && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label="Loading the chart" />}
-        <iframe key={theme} src={src} title="Price chart from DexScreener" loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
+        {!loaded && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={pp("loadingChart")} />}
+        <iframe key={theme} src={src} title={tk("dexChartTitle")} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
       </div>
     </Section>
   );
 }
 
 /** The chart for a range, with its tabs. `src` is the chart's address without the range (a token's, or a perps market's). */
-export function PriceChart({ src, symbol, empty = "A new token may not have enough trades." }: { src: string; symbol: string; /** What an empty range says after "No price history yet". */ empty?: string }) {
+export function PriceChart({ src, symbol, empty }: { src: string; symbol: string; /** What an empty range says after "No price history yet". */ empty?: string }) {
+  const tk = useTranslations("token");
+  const cm = useTranslations("common");
+  const pp = useTranslations("perps");
   const [range, setRange] = useState<Range>("1D");
   const [chart, setChart] = useState<Load<{ points: ChartPoint[]; change: number | null }>>({ state: "loading" });
 
@@ -99,19 +106,19 @@ export function PriceChart({ src, symbol, empty = "A new token may not have enou
   const change = chart.state === "ok" ? chart.value.change : null;
 
   return (
-    <Section title="Price" icon={TrendingUp} action={change !== null ? <Pill tone={toneOf(change)}>{fmtChange(change)} over {range}</Pill> : undefined}>
+    <Section title={cm("price")} icon={TrendingUp} action={change !== null ? <Pill tone={toneOf(change)}>{tk("changeOver", { change: fmtChange(change), range })}</Pill> : undefined}>
       <div className="flex flex-col gap-3 p-4">
-        <div role="tablist" aria-label="Chart range" className="flex items-center gap-1">
+        <div role="tablist" aria-label={tk("chartRange")} className="flex items-center gap-1">
           {RANGES.map((r) => (
             <button key={r} type="button" role="tab" aria-selected={r === range} onClick={() => pick(r)} className={cn("h-8 px-3 text-xs font-bold transition-colors", r === range ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
               {r}
             </button>
           ))}
         </div>
-        {chart.state === "loading" && <Skeleton className="h-72 w-full" role="status" aria-label="Loading the chart" />}
-        {chart.state === "ok" && points.length < 2 && <p className="grid h-72 place-items-center text-center text-sm text-muted-foreground">No price history for {range} yet. {empty}</p>}
+        {chart.state === "loading" && <Skeleton className="h-72 w-full" role="status" aria-label={pp("loadingChart")} />}
+        {chart.state === "ok" && points.length < 2 && <p className="grid h-72 place-items-center text-center text-sm text-muted-foreground">{tk("noHistory", { range })} {empty ?? tk("emptyNew")}</p>}
         {chart.state === "ok" && points.length >= 2 && (
-          <LineChart series={[{ key: "price", label: symbol || "Price", points, area: true, color: (change ?? 0) >= 0 ? UP : DOWN }]} yFormat={fmtPrice} zeroBaseline={false} withClock={range === "1D" || range === "7D"} height={288} ariaLabel={`${symbol || "Token"} price over ${range}`} />
+          <LineChart series={[{ key: "price", label: symbol || cm("price"), points, area: true, color: (change ?? 0) >= 0 ? UP : DOWN }]} yFormat={fmtPrice} zeroBaseline={false} withClock={range === "1D" || range === "7D"} height={288} ariaLabel={tk("priceAria", { symbol: symbol || tk("tokenWord"), range })} />
         )}
         {(chart.state === "error" || chart.state === "none") && (
           <p role="alert" className="grid h-72 place-items-center text-center text-sm text-muted-foreground">
@@ -128,6 +135,9 @@ export function PriceChart({ src, symbol, empty = "A new token may not have enou
  * token's paper trading page: the same, but with no "Trade on" (nothing real is traded) and a paper position whose Buy and Sell open the paper trade dialog.
  */
 export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: string; paper?: boolean; chain?: ChainId }) {
+  const ago = useAgo();
+  const tk = useTranslations("token");
+  const cm = useTranslations("common");
   const onSolana = chain === "solana";
   const c = chainOf(chain);
   /** The token's details on its chain: Solana's need no chain named. */
@@ -196,13 +206,13 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
     return (
       <div className="flex flex-col gap-6">
         {back}
-        <Section title={info.state === "none" ? "No trading found" : "Couldn't load this token"} icon={Search}>
+        <Section title={info.state === "none" ? tk("noTrading") : tk("cantLoad")} icon={Search}>
           <div className="flex flex-col items-start gap-3 p-4">
-            <p className="text-sm leading-relaxed text-muted-foreground">{info.state === "none" ? "No trading pool was found for this address. The token may be new, may not be trading yet, or the address may not be a token." : info.message}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{info.state === "none" ? tk("noPool") : info.message}</p>
             <p className="break-all text-xs text-muted-foreground">{mint}</p>
             {info.state === "error" && (
               <button type="button" onClick={load} className="cut-btn cut-btn-solid inline-flex h-10 items-center px-5 text-sm font-bold">
-                Try again
+                {cm("tryAgain")}
               </button>
             )}
           </div>
@@ -254,7 +264,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
               <button
                 type="button"
                 onClick={() => void navigator.clipboard?.writeText(mint).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
-                aria-label="Copy the token address"
+                aria-label={tk("copyAddress")}
                 title={mint}
                 className="inline-flex items-center gap-1 text-xs transition-colors hover:text-primary"
               >
@@ -262,8 +272,8 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
               </button>
               {/* The token's chain, as its mark: opens the token on that chain's explorer. */}
               {explorer && (
-                <Hint text={`See it on ${new URL(explorer).hostname.replace(/^www\./, "")}`} oneLine>
-                  <a href={explorer} target="_blank" rel="noopener noreferrer" aria-label={`Open ${t.symbol} on ${c.label}'s explorer`} className="inline-flex items-center opacity-80 transition-opacity hover:opacity-100">
+                <Hint text={tk("seeOn", { host: new URL(explorer).hostname.replace(/^www\./, "") })} oneLine>
+                  <a href={explorer} target="_blank" rel="noopener noreferrer" aria-label={tk("openExplorer", { symbol: t.symbol, chain: c.label })} className="inline-flex items-center opacity-80 transition-opacity hover:opacity-100">
                     <ChainIcon chain={chain} className="size-4" />
                   </a>
                 </Hint>
@@ -292,15 +302,15 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
       <TokenChart address={mint} chain={chain} pool={t.topPool?.address} fallback={t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} network={c.dexScreener ?? "solana"} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null} />
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Layers} label="Market cap" value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? `${fmtCompactUsd(t.fdv)} fully diluted` : undefined} />
-        <StatTile icon={Wallet} label="Liquidity" value={fmtCompactUsd(t.liquidityUsd)} hint={`${t.pools} pool${t.pools === 1 ? "" : "s"}`} />
-        <StatTile icon={TrendingUp} label="24h volume" value={fmtCompactUsd(t.volume24h)} />
-        <StatTile icon={Link2} label="Created" value={t.createdAt ? ago(Math.floor(t.createdAt / 1000), now).replace(" ago", "") : "n/a"} hint={t.createdAt ? "since its first pool" : undefined} />
+        <StatTile icon={Layers} label={tk("marketCap")} value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? tk("fdv", { value: fmtCompactUsd(t.fdv) }) : undefined} />
+        <StatTile icon={Wallet} label={tk("liquidity")} value={fmtCompactUsd(t.liquidityUsd)} hint={tk("pools", { count: t.pools })} />
+        <StatTile icon={TrendingUp} label={tk("vol24")} value={fmtCompactUsd(t.volume24h)} />
+        <StatTile icon={Link2} label={tk("created")} value={t.createdAt ? ago.span(Math.floor(t.createdAt / 1000), now) : tk("na")} hint={t.createdAt ? tk("sinceFirstPool") : undefined} />
       </dl>
 
-      <Section title="Moves" icon={TrendingUp}>
+      <Section title={tk("moves")} icon={TrendingUp}>
         <dl className="grid grid-cols-2 divide-x divide-y divide-border/60 sm:grid-cols-4 sm:divide-y-0">
-          {([["5 minutes", t.change.m5], ["1 hour", t.change.h1], ["6 hours", t.change.h6], ["24 hours", t.change.h24]] as const).map(([label, v]) => (
+          {([[tk("m5"), t.change.m5], [tk("h1"), t.change.h1], [tk("h6"), t.change.h6], [tk("h24"), t.change.h24]] as const).map(([label, v]) => (
             <div key={label} className="flex flex-col gap-1 px-4 py-3.5">
               <dt className="text-xs text-muted-foreground">{label}</dt>
               <dd className={cn("font-heading text-xl font-bold tabular-nums", v === null || v === 0 ? "text-muted-foreground" : v > 0 ? "text-primary" : "text-destructive")}>{fmtChange(v)}</dd>
@@ -314,14 +324,14 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
 
       {me && !paper && (
         <Section
-          title="Your position"
+          title={tk("yourPosition")}
           icon={Wallet}
           action={
             <div className="flex items-center gap-2">
             {solWallets.length > 0 && chosen ? (
               <Popover open={picking} onOpenChange={setPicking}>
                 <PopoverTrigger asChild>
-                  <button type="button" aria-label="Choose a wallet" className="inline-flex h-8 max-w-[14rem] items-center gap-2 border border-border px-2.5 text-sm font-bold transition-colors hover:border-primary/50 aria-expanded:border-primary/50">
+                  <button type="button" aria-label={tk("chooseWallet")} className="inline-flex h-8 max-w-[14rem] items-center gap-2 border border-border px-2.5 text-sm font-bold transition-colors hover:border-primary/50 aria-expanded:border-primary/50">
                     <WalletAvatar address={chosen.wallet} size={18} /> <span className="truncate">{walletLabel(chosen)}</span> <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   </button>
                 </PopoverTrigger>
@@ -341,14 +351,14 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
           }
         >
           <div className="px-4">
-            {heldHere.length > 0 ? <PositionRows positions={heldHere} now={now} /> : <p className="py-4 text-sm text-muted-foreground">{chosen ? `${walletLabel(chosen)} doesn't hold ${t.symbol}.` : `You don't hold ${t.symbol} in a wallet you watch.`}</p>}
+            {heldHere.length > 0 ? <PositionRows positions={heldHere} now={now} /> : <p className="py-4 text-sm text-muted-foreground">{chosen ? tk("walletHoldsNone", { wallet: walletLabel(chosen), symbol: t.symbol }) : tk("youHoldNone", { symbol: t.symbol })}</p>}
           </div>
           {/* Buying and selling are done from the wallet the person connects to sign, and approved there: nothing moves without their signature. */}
           <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
             {/* Practice instead: this token on the demo screen. Nothing opens by itself there; the person chooses Buy or Sell. */}
             {onSolana || isDemoChain(chain) ? (
               <Link href={paperTokenHref(t.mint, undefined, chain)} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-                <FlaskConical className="size-4 text-primary" aria-hidden /> Demo trade
+                <FlaskConical className="size-4 text-primary" aria-hidden /> {tk("demoTrade")}
               </Link>
             ) : (
               <span className="mr-auto inline-flex items-center gap-2 text-xs text-muted-foreground"><ChainIcon chain={chain} className="size-4" /> {c.label}</span>
@@ -356,14 +366,14 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
             {onSolana || c.kyber ? (
               <>
                 <button type="button" onClick={() => setSwap("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
-                  Buy
+                  {cm("buy")}
                 </button>
                 <button type="button" onClick={() => setSwap("sell")} className="inline-flex h-9 items-center border border-destructive bg-destructive/10 px-5 text-sm font-bold text-destructive transition-colors hover:bg-destructive hover:text-white">
-                  Sell
+                  {cm("sell")}
                 </button>
               </>
             ) : (
-              <span className="text-xs text-muted-foreground">Trading isn&apos;t available on {c.label} yet.</span>
+              <span className="text-xs text-muted-foreground">{tk("notOnChain", { chain: c.label })}</span>
             )}
           </div>
         </Section>
@@ -371,27 +381,27 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
 
       <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", !paper && trade.length > 0 && "lg:grid-cols-2")}>
         {!paper && trade.length > 0 && (
-        <Section title="Trade on" icon={ArrowLeftRight} className="h-full min-w-0">
-          <ScrollRow label="Where to trade" hoverScroll className="flex-1 p-4">
+        <Section title={tk("tradeOn")} icon={ArrowLeftRight} className="h-full min-w-0">
+          <ScrollRow label={tk("whereToTrade")} hoverScroll className="flex-1 p-4">
             {trade.map((v) => (
               <a key={v.label} href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border pl-1.5 pr-2.5 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed icon from /public, nothing for the image optimiser to do */}
                 <img src={v.logo} alt="" width={24} height={24} className="size-6 shrink-0 rounded-full border border-border object-cover" />
                 {v.label}
                 <ExternalLink className="size-3.5 opacity-60" aria-hidden />
-                <span className="sr-only">(opens in a new tab)</span>
+                <span className="sr-only">{tk("newTab")}</span>
               </a>
             ))}
           </ScrollRow>
         </Section>
         )}
 
-        <Section title="Links" icon={ExternalLink} className="h-full min-w-0">
-          <ScrollRow label="Links" hoverScroll className="flex-1 p-4">
+        <Section title={tk("links")} icon={ExternalLink} className="h-full min-w-0">
+          <ScrollRow label={tk("links")} hoverScroll className="flex-1 p-4">
             {links.map((l) => (
               <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary hover:text-primary">
                 {l.label} <ExternalLink className="size-3.5 opacity-60" aria-hidden />
-                <span className="sr-only">(opens in a new tab)</span>
+                <span className="sr-only">{tk("newTab")}</span>
               </a>
             ))}
           </ScrollRow>

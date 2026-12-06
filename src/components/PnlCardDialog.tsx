@@ -259,7 +259,7 @@ function CardBody({ card }: { card: PnlCardData }) {
       setBackground({ id: meta.id, file: meta.name, media: loaded });
       setSaved((list) => (list ? [meta, ...list.filter((m) => m.id !== meta.id)] : list));
       void fetch(`/api/pnl/backgrounds/${meta.id}/use`, { method: "POST" }).catch(() => undefined);
-    } catch (e) {
+    } catch {
       setNote(t("bgFailed"));
     }
   };

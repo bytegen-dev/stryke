@@ -160,7 +160,7 @@ export function PaperPanel() {
         setBusy(false);
       }
     },
-    [signer, refresh],
+    [signer, refresh, t],
   );
 
   // Not "connect a wallet" until it is known that there is none to use: on a reload the Stryke wallet is found a moment after the page.

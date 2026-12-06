@@ -116,7 +116,7 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
     } finally {
       setBusy(false);
     }
-  }, [signer, wallet, needed, onGot, check]);
+  }, [signer, wallet, needed, onGot, check, t]);
 
   /** Puts the wallet's address on the clipboard. Returns whether it worked: the address is in the box either way, to select and copy by hand. */
   const copy = useCallback(async () => {
