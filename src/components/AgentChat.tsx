@@ -588,7 +588,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
     cancelAway();
     awayTimer.current = setTimeout(() => {
       const el = rootEl.current;
-      if (!el || el.matches(":hover") || el.contains(document.activeElement) || document.querySelector("[data-radix-popper-content-wrapper]")) return;
+      if (!el || el.matches(":hover") || el.contains(document.activeElement) || document.querySelector("[data-radix-popper-content-wrapper], [role=\"dialog\"][data-state=\"open\"]:not([aria-label^=\"Chat with\"])")) return;
       onCollapse();
     }, 700);
   };
@@ -596,6 +596,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
   const rootEl = useRef<HTMLDivElement | null>(null);
   const [compact, setCompact] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [clearing, setClearing] = useState(false);
   useEffect(() => {
     const el = header.current;
     if (!el) return;
@@ -607,7 +608,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
   }, []);
   const actions: { key: string; label: string; tip: string; Icon: typeof Pin; run: () => void; disabled?: boolean; on?: boolean; fill?: boolean }[] = [
     ...(wide && !docked ? [{ key: "pin", label: pinned ? "Unpin this chat" : "Pin this chat", tip: pinned ? "Unpin: the chat goes back to a dialog over the page" : canPin ? "Pin: keep this chat on the screen while you use the app" : `You can pin up to ${MAX_PINNED} chats. Unpin one first.`, Icon: Pin, run: onPin, disabled: !pinned && !canPin, on: pinned, fill: pinned }] : []),
-    ...(turns.length > 0 ? [{ key: "clear", label: "Clear the conversation", tip: "Clear the conversation", Icon: Eraser, run: onClear }] : []),
+    ...(turns.length > 0 ? [{ key: "clear", label: "Clear the conversation", tip: "Clear the conversation", Icon: Eraser, run: () => setClearing(true) }] : []),
     ...(canDock ? [{ key: "dock", label: docked ? "Undock this chat" : "Dock this chat to the right", tip: docked ? "Undock: the chat goes back to a dialog" : "Dock: keep this chat as a sidebar on the right", Icon: docked ? PanelRightClose : PanelRight, run: onDock, on: docked }] : []),
     ...(docked ? [{ key: "collapse", label: "Fold the chat away", tip: "Fold away: a small tab stays at the edge", Icon: ChevronsRight, run: onCollapse }] : []),
     { key: "expand", label: "Open in a new window", tip: "Open in a new window", Icon: SquareArrowOutUpRight, run: onExpand },
@@ -742,6 +743,26 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           className="absolute -left-1 top-0 z-10 h-full w-2 cursor-col-resize touch-none transition-colors hover:bg-primary/40 active:bg-primary/60"
         />
       )}
+      <Modal open={clearing} onClose={() => setClearing(false)} title="Clear this conversation?">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Everything you and {agent.name} have said in this chat is removed, here and from your saved history. This cannot be undone. Your wallets, rules and alerts are not touched.
+        </p>
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <button type="button" onClick={() => setClearing(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
+            Keep the conversation
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setClearing(false);
+              onClear();
+            }}
+            className="cut-btn cut-btn-danger inline-flex h-11 items-center px-6 text-sm font-bold"
+          >
+            Clear conversation
+          </button>
+        </div>
+      </Modal>
       {wide && !docked && HANDLES.map((h) => <div key={h.edge} aria-hidden onPointerDown={(e) => begin(h.edge, e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("absolute z-10 touch-none", h.className)} />)}
     </div>
   );
