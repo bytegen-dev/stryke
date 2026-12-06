@@ -1,14 +1,14 @@
 "use client";
 
-import { ExternalLink, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { AGENT_EVENT } from "@/components/AgentChat";
+import { BotIcon } from "@/components/kit/BotIcon";
 import { Section } from "@/components/kit/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
 import { tradingViewSymbol, tradingViewUrl } from "@/lib/perps/tradingView.ts";
-
-const link = "text-sm font-bold text-primary underline-offset-4 hover:underline";
 
 /**
  * A perps market's chart: TradingView's, which can be zoomed, dragged and drawn on.
@@ -16,6 +16,7 @@ const link = "text-sm font-bold text-primary underline-offset-4 hover:underline"
 export function PerpChart({ market }: { market: PerpMarket }) {
   const t = useTranslations("perps");
   const c = useTranslations("common");
+  const tk = useTranslations("token");
   const [loaded, setLoaded] = useState(false);
   // The chart follows the app's light or dark theme (read once the page is in the browser).
   const [theme, setTheme] = useState<"light" | "dark">("dark");
@@ -30,9 +31,9 @@ export function PerpChart({ market }: { market: PerpMarket }) {
       title={c("price")}
       icon={TrendingUp}
       action={
-        <a href={`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}`} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 ${link}`}>
-          {c("openTradingView")} <ExternalLink className="size-3.5" aria-hidden />
-        </a>
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { ask: `Look at the ${market.symbol} perps market for me: how the price has moved, what funding and open interest say, how my position is doing if I hold one, and what is worth watching.` } }))} className="bot-hover inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline">
+          <BotIcon className="size-4 shrink-0" /> {tk("askCotrader")}
+        </button>
       }
     >
       <div className="relative h-[28rem] w-full">

@@ -532,8 +532,7 @@
     "pictureFor": "{address}의 그림",
     "loading": "불러오는 중",
     "installApp": "앱 설치",
-    "viewToken": "토큰 보기",
-    "openTradingView": "TradingView에서 열기"
+    "viewToken": "토큰 보기"
   },
   "wallets": {
     "signIn": "로그인",

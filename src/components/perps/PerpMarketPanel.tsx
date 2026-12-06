@@ -3,8 +3,9 @@
 import { cn } from "@/lib/utils";
 import { WrapRow } from "@/components/kit/WrapRow";
 import { paperPerpHref } from "@/lib/paper/link.ts";
-import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp } from "lucide-react";
+import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Pill, Section, StatTile } from "@/components/kit/kit";
@@ -26,6 +27,7 @@ const fmtFunding = (f: number) => `${f >= 0 ? "+" : "-"}${Math.abs(f * 100).toFi
 export function PerpMarketPanel({ market }: { market: string }) {
   const nav = useTranslations("nav");
   const t = useTranslations("perps");
+  const td = useTranslations("demo");
   const c = useTranslations("common");
   const router = useRouter();
   const { account, markets, byName, failed, act, retry, needsWallet } = usePaperPerps();
@@ -124,6 +126,9 @@ export function PerpMarketPanel({ market }: { market: string }) {
         <button type="button" onClick={() => setOrdering(true)} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
           {held ? t(held.side === "long" ? "addToLong" : "addToShort") : t("openPosition")}
         </button>
+        <Link href={`/perps?market=${encodeURIComponent(m.name)}`} className="inline-flex h-11 items-center gap-2 border border-border px-4 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50">
+          <Zap className="size-4 text-primary" aria-hidden /> {td("liveTrading")}
+        </Link>
       </div>
 
       <PerpChart market={m} />
@@ -135,7 +140,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
         <StatTile icon={Gauge} label={t("leverage")} value={t("upToLev", { x: m.maxLeverage })} />
       </dl>
 
-      <PerpTrades account={account} markets={markets} byName={byName} act={act} market={m.name} empty={{ text: t("emptyMarket", { symbol: m.symbol }) }} />
+      <PerpTrades account={account} markets={markets} byName={byName} act={act} market={m.name} empty={{ text: t("emptyMarket", { symbol: m.symbol }), action: <button type="button" onClick={() => setOrdering(true)} className="inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("openPosition")}</button> }} />
 
       <p className="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
         <Coins className="size-3.5 shrink-0" aria-hidden /> {t("demoMarketNote")}

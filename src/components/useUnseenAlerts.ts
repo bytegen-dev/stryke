@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { dismissDemoAlert, markDemoSeen, useDemoFeed } from "@/components/paper/demoFeedStore";
 import { newestAlertId, unseenAlerts } from "@/lib/watch/unseen.ts";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 
@@ -39,6 +40,8 @@ export function useUnseenAlerts(account: string | null): { alerts: StoredAlert[]
   const enabled = account !== null;
   const key = account === null ? null : keyFor(account);
   const pathname = usePathname();
+  const demo = useDemoFeed();
+  const demoCount = demo.alerts.length;
   const [alerts, setAlerts] = useState<StoredAlert[]>([]);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   const [seenUpTo, setSeenUpTo] = useState<number | null>(null);
@@ -140,9 +143,21 @@ export function useUnseenAlerts(account: string | null): { alerts: StoredAlert[]
   // Being on the Alerts screen is looking at them, including the ones that arrive while it is open.
   useEffect(() => {
     if (pathname !== "/alerts") return;
-    const id = setTimeout(markSeen, 0);
+    const id = setTimeout(() => {
+      markSeen();
+      markDemoSeen();
+    }, 0);
     return () => clearTimeout(id);
-  }, [pathname, alerts, markSeen]);
+  }, [pathname, alerts, demoCount, markSeen]);
 
-  return { alerts, unseen: unseenAlerts(alerts, seenUpTo).filter((a) => !dismissed.includes(a.id)), now, markSeen, dismiss };
+  // The demo account's alerts (see demoFeedStore) sit among the real ones, newest first, and have their own place for what was looked at.
+  const demoShown = demo.alerts.filter((a) => !demo.dismissed.includes(a.id));
+  const byNewest = (a: StoredAlert, b: StoredAlert) => b.at - a.at;
+  const unseen = [...unseenAlerts(alerts, seenUpTo).filter((a) => !dismissed.includes(a.id)), ...demoShown.filter((a) => a.at > demo.seenAt)].sort(byNewest);
+  const markAll = () => {
+    markSeen();
+    markDemoSeen();
+  };
+  const dismissAny = (id: number) => (id < 0 ? dismissDemoAlert(id) : dismiss(id));
+  return { alerts: [...alerts, ...demoShown].sort(byNewest), unseen, now, markSeen: markAll, dismiss: dismissAny };
 }

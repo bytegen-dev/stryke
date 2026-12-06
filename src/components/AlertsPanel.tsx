@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoFeed } from "@/components/paper/demoFeedStore";
 import { useFormatter, useTranslations } from "next-intl";
 import { AGENT_EVENT, analysisAsk, useDefaultAgent } from "@/components/AgentChat";
 import { BellRing, X } from "lucide-react";
@@ -146,6 +147,9 @@ export function AlertsPanel() {
   const t = useTranslations("alerts");
   const me = useMe();
   const { data, now, failed } = useWatchData(me !== undefined && me !== null);
+  const demo = useDemoFeed();
+  // The demo account's alerts (kept in this browser) sit among the real ones, newest first.
+  const all = data ? [...data.alerts, ...demo.alerts.filter((a) => !demo.dismissed.includes(a.id))].sort((a, b) => b.at - a.at) : [];
 
   if (me === undefined) return <AlertsSkeleton />;
   if (me === null) return <SignInGate text={t("gate")} />;
@@ -159,10 +163,10 @@ export function AlertsPanel() {
       {data && (
         <Section title={t("all")} icon={BellRing}>
           <AlertList
-            alerts={data.alerts}
+            alerts={all}
             now={now}
             empty={
-              data.watches.length === 0 ? (
+              data.watches.length === 0 && all.length === 0 ? (
 t.rich("emptyNoWallet", { link: (chunks) => <Link href="/wallets?add=1" className="font-bold text-primary underline-offset-4 hover:underline">{chunks}</Link> })
               ) : (
                 t("empty")
