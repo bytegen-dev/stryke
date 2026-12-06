@@ -2,6 +2,7 @@
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowDown, Check, Upload, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X, Zap } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { usePerpsWallet } from "@/lib/perps/wallet.ts";
@@ -179,6 +180,7 @@ const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Whic
  * same. The turns live with whoever holds this, so the panel can keep one conversation for each CoTrader.
  */
 export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
+  const t = useTranslations("chat");
   const [busy, setBusy] = useState(false);
   // The answer as it forms (empty until its first words), and what it is looking at while it looks something up.
   const [live, setLive] = useState("");
@@ -460,7 +462,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         aria-hidden={!away}
         className={cn("absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 border border-primary/60 bg-card px-3 text-xs font-bold text-primary transition-[opacity,translate] duration-200", away ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0")}
       >
-        <ArrowDown className="size-3.5" aria-hidden /> Latest message
+        <ArrowDown className="size-3.5" aria-hidden /> {t("latestMessage")}
       </button>
       </div>
 
@@ -493,14 +495,14 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
                     type="button"
                     onClick={toggleFast}
                     aria-pressed={fast}
-                    aria-label={fast ? "Turn off fast mode" : "Turn on fast mode"}
+                    aria-label={fast ? t("fastOn") : t("fastOff")}
                     className={cn("absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", fast ? "text-primary" : "text-muted-foreground hover:text-foreground")}
                   >
                     <Zap className={cn("size-4", fast && "fill-current")} aria-hidden />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="top" className="z-[120]">
-                  {fast ? "Fast mode is on: shorter answers, sooner. Press to turn it off." : "Fast mode: shorter answers, sooner."}
+                  {fast ? t("fastTipOn") : t("fastTipOff")}
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

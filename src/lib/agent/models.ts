@@ -4,6 +4,8 @@
  */
 
 export interface SuggestedModel {
+  /** The name of its note in the language files (messages/*.json, "model"). The note here is the English one. */
+  key: string;
   id: string;
   name: string;
   /** One plain line on what it is good for. */
@@ -12,12 +14,12 @@ export interface SuggestedModel {
 
 /** OpenRouter's ids. */
 export const SUGGESTED_MODELS: SuggestedModel[] = [
-  { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", note: "Fast and low cost. Good at looking things up." },
-  { id: "anthropic/claude-sonnet-5.5", name: "Claude Sonnet 5.5", note: "Slower and costs more. Better with long, careful answers." },
-  { id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", note: "The most capable of these, and the most expensive." },
-  { id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash", note: "Fast and low cost." },
-  { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", note: "Very low cost." },
-  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron 3 Ultra (free)", note: "Free and shared, so it is sometimes slow or busy." },
+  { key: "haiku", id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", note: "Fast and low cost. Good at looking things up." },
+  { key: "sonnet", id: "anthropic/claude-sonnet-5.5", name: "Claude Sonnet 5.5", note: "Slower and costs more. Better with long, careful answers." },
+  { key: "opus", id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", note: "The most capable of these, and the most expensive." },
+  { key: "gemini", id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash", note: "Fast and low cost." },
+  { key: "deepseek", id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", note: "Very low cost." },
+  { key: "nemotron", id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron 3 Ultra (free)", note: "Free and shared, so it is sometimes slow or busy." },
 ];
 
 export const MAX_MODEL = 80;

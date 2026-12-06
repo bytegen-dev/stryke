@@ -74,7 +74,7 @@ export interface ChatHooks {
 }
 
 /** `userName` is how the person asked to be called ("" when they have not chosen one). */
-export async function chat(complete: Complete, profile: AgentProfile, history: ChatMessage[], ctx: ToolContext, userName = "", hooks: ChatHooks = {}): Promise<ChatResult> {
+export async function chat(complete: Complete, profile: AgentProfile, history: ChatMessage[], ctx: ToolContext, userName = "", hooks: ChatHooks = {}, language = ""): Promise<ChatResult> {
   const messages: Message[] = history.map((m) => ({ role: m.role, content: m.content }));
   const looked: string[] = [];
   const proposals: Proposal[] = [];
@@ -88,7 +88,7 @@ export async function chat(complete: Complete, profile: AgentProfile, history: C
       return true;
     },
   };
-  const system = systemPrompt(profile, userName);
+  const system = systemPrompt(profile, userName, language);
   for (let step = 0; step < MAX_STEPS; step++) {
     const turn = await complete({ system, messages, tools: TOOLS }, hooks.onText);
     if (turn.refused) return { reply: "I can't help with that one. Ask me about your wallets, positions, trades or alerts.", looked, proposals };

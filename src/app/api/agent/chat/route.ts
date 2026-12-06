@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { englishName, localeOfRequest } from "@/i18n/locales.ts";
 import { fetchNews } from "@/lib/news/rss.ts";
 import { fetchHeadlines, newsConfigured } from "@/lib/news/cryptopanic.ts";
 import { fetchCandles } from "@/lib/perps/analysis.ts";
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
             }),
           }
         : {}),
-    }, body?.shareName === true ? who.displayName : "", hooks);
+    }, body?.shareName === true ? who.displayName : "", hooks, englishName(localeOfRequest(request.headers.get("cookie"), request.headers.get("accept-language"))));
     // The exchange is kept, so the conversation is still there after a reload. (A failed one is not: nothing was answered.)
     const said = lastUserTurn(body?.messages);
     if (said) {

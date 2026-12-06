@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Plus, Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cleanModel, isFreeModel, SUGGESTED_MODELS, suggestedModel } from "@/lib/agent/models.ts";
@@ -22,25 +23,28 @@ interface Option {
   added?: boolean;
 }
 
-function options(query: string, connection: Connection): Option[] {
+type T = ReturnType<typeof useTranslations<"model">>;
+
+function options(query: string, connection: Connection, t: T): Option[] {
   const q = query.trim().toLowerCase();
-  const locked = (id: string) => (!connection.own && !isFreeModel(id) ? "Needs your own OpenRouter account" : undefined);
-  const fallback: Option = { id: "", title: "Account default", note: connection.own ? `Uses ${connection.model}` : "Uses the shared free model" };
+  const locked = (id: string) => (!connection.own && !isFreeModel(id) ? t("needsOwn") : undefined);
+  const fallback: Option = { id: "", title: t("accountDefault"), note: connection.own ? t("usesModel", { model: connection.model }) : t("usesShared") };
   const out: Option[] = [];
   if (!q || fallback.title.toLowerCase().includes(q)) out.push(fallback);
-  for (const m of SUGGESTED_MODELS) if (!q || m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)) out.push({ id: m.id, title: m.name, note: m.note, locked: locked(m.id) });
+  for (const m of SUGGESTED_MODELS) if (!q || m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)) out.push({ id: m.id, title: m.name, note: t(m.key as Parameters<T>[0]), locked: locked(m.id) });
   // Anything else the provider knows is typed in.
   const typed = cleanModel(query);
-  if (typed && !suggestedModel(typed)) out.push({ id: typed, title: typed, note: "Use this model id", locked: locked(typed), added: true });
+  if (typed && !suggestedModel(typed)) out.push({ id: typed, title: typed, note: t("useId"), locked: locked(typed), added: true });
   return out;
 }
 
 /** Choosing the model a CoTrader answers with: a searchable list of suggestions, the account's default, and a way to type any other model id. Never the browser's own dropdown. */
 export function ModelPicker({ value, onChange, connection, id }: { value: string; onChange: (model: string) => void; connection: Connection; id?: string }) {
+  const t = useTranslations("model");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const items = useMemo(() => options(query, connection), [query, connection]);
+  const items = useMemo(() => options(query, connection, t), [query, connection, t]);
   const at = Math.min(active, Math.max(0, items.length - 1));
   const chosen = suggestedModel(value);
 
@@ -70,7 +74,7 @@ export function ModelPicker({ value, onChange, connection, id }: { value: string
           className="flex h-11 w-full items-center justify-between gap-2 border border-input bg-transparent px-3 text-sm outline-none transition-colors hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-bold">{value ? (chosen?.name ?? value) : "Account default"}</span>
+            <span className="truncate font-bold">{value ? (chosen?.name ?? value) : t("accountDefault")}</span>
             {value && chosen && <span className="hidden truncate text-muted-foreground sm:inline">{value}</span>}
           </span>
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} aria-hidden />
@@ -98,8 +102,8 @@ export function ModelPicker({ value, onChange, connection, id }: { value: string
                 pick(items[at]);
               }
             }}
-            placeholder="Search, or type a model id"
-            aria-label="Search models"
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchLabel")}
             role="combobox"
             aria-expanded
             aria-controls="model-options"
@@ -109,7 +113,7 @@ export function ModelPicker({ value, onChange, connection, id }: { value: string
           />
         </div>
         <ul id="model-options" role="listbox" className="max-h-72 overflow-y-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {items.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">No model matches. Type a model id as your provider names it, for example anthropic/claude-haiku-5.5.</li>}
+          {items.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">{t("noMatch")}</li>}
           {items.map((o, i) => (
             <li
               key={o.id || "default"}

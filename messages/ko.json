@@ -99,5 +99,31 @@
       "amber": "앰버",
       "ice": "아이스"
     }
+  },
+  "chat": {
+    "latestMessage": "최근 메시지",
+    "fastOn": "빠른 모드 끄기",
+    "fastOff": "빠른 모드 켜기",
+    "fastTipOn": "빠른 모드가 켜져 있습니다. 답변이 더 짧고 더 빨리 옵니다. 누르면 꺼집니다.",
+    "fastTipOff": "빠른 모드: 답변이 더 짧고 더 빨리 옵니다."
+  },
+  "model": {
+    "label": "모델",
+    "accountDefault": "계정 기본값",
+    "usesModel": "{model} 사용",
+    "usesShared": "공유 무료 모델 사용",
+    "needsOwn": "본인의 OpenRouter 계정이 필요합니다",
+    "useId": "이 모델 ID 사용",
+    "searchPlaceholder": "검색하거나 모델 ID 입력",
+    "searchLabel": "모델 검색",
+    "noMatch": "일치하는 모델이 없습니다. 제공업체에서 부르는 이름대로 모델 ID를 입력하세요. 예: anthropic/claude-haiku-5.5",
+    "helperOwn": "이 CoTrader의 답변 비용은 회원님의 OpenRouter 계정에서 나갑니다. 추천 모델을 고르거나 원하는 모델 ID를 입력하세요.",
+    "helperShared": "공유 연결에서는 무료 모델만 사용할 수 있습니다. 다른 모델을 고르려면 OpenRouter 계정을 연결하세요.",
+    "haiku": "빠르고 저렴합니다. 정보를 찾아보는 데 좋습니다.",
+    "sonnet": "더 느리고 비용이 더 듭니다. 길고 신중한 답변에 더 좋습니다.",
+    "opus": "이 중 가장 성능이 뛰어나고 가장 비쌉니다.",
+    "gemini": "빠르고 저렴합니다.",
+    "deepseek": "매우 저렴합니다.",
+    "nemotron": "무료 공유 모델이라 가끔 느리거나 붐빌 수 있습니다."
   }
 }

@@ -35,8 +35,8 @@ export function LanguagePicker({ className }: { className?: string }) {
       <PopoverContent align="start" className="w-[min(16rem,calc(100vw-2rem))] gap-0 rounded-none border border-border bg-popover p-1 ring-0">
         <ul role="listbox" aria-label={t("language")} className="flex flex-col">
           {LOCALES.map((l) => (
-            <li key={l.code} role="option" aria-selected={l.code === locale}>
-              <button type="button" lang={l.code} onClick={() => choose(l.code)} className={cn("flex h-10 w-full items-center gap-2 px-3 text-left text-sm transition-colors hover:bg-muted", l.code === locale && "font-bold text-primary")}>
+            <li key={l.code} role="presentation">
+              <button type="button" role="option" aria-selected={l.code === locale} lang={l.code} onClick={() => choose(l.code)} className={cn("flex h-10 w-full items-center gap-2 px-3 text-left text-sm transition-colors hover:bg-muted", l.code === locale && "font-bold text-primary")}>
                 <span className="min-w-0 flex-1 truncate">{l.name}</span>
                 {l.code === locale && <Check className="size-4 shrink-0" aria-hidden />}
               </button>

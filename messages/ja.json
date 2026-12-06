@@ -99,5 +99,31 @@
       "amber": "アンバー",
       "ice": "アイス"
     }
+  },
+  "chat": {
+    "latestMessage": "最新のメッセージ",
+    "fastOn": "高速モードをオフにする",
+    "fastOff": "高速モードをオンにする",
+    "fastTipOn": "高速モードはオンです。回答は短く、より早く届きます。押すとオフになります。",
+    "fastTipOff": "高速モード：回答は短く、より早く届きます。"
+  },
+  "model": {
+    "label": "モデル",
+    "accountDefault": "アカウントの既定",
+    "usesModel": "{model} を使用",
+    "usesShared": "共有の無料モデルを使用",
+    "needsOwn": "ご自身のOpenRouterアカウントが必要です",
+    "useId": "このモデルIDを使う",
+    "searchPlaceholder": "検索、またはモデルIDを入力",
+    "searchLabel": "モデルを検索",
+    "noMatch": "一致するモデルがありません。プロバイダーでの名前どおりにモデルIDを入力してください。例：anthropic/claude-haiku-5.5",
+    "helperOwn": "このCoTraderの回答にかかる費用は、あなたのOpenRouterアカウントが負担します。候補を選ぶか、任意のモデルIDを入力してください。",
+    "helperShared": "共有接続では無料モデルのみ使えます。ほかのモデルを選ぶには、OpenRouterアカウントを接続してください。",
+    "haiku": "高速で低コスト。調べものに向いています。",
+    "sonnet": "やや遅く、コストも高め。長くて丁寧な回答に向いています。",
+    "opus": "この中で最も高性能で、最も高価です。",
+    "gemini": "高速で低コスト。",
+    "deepseek": "非常に低コスト。",
+    "nemotron": "無料の共有モデルのため、遅かったり混み合ったりすることがあります。"
   }
 }

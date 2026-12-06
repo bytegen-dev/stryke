@@ -99,5 +99,31 @@
       "amber": "Bernstein",
       "ice": "Eis"
     }
+  },
+  "chat": {
+    "latestMessage": "Neueste Nachricht",
+    "fastOn": "Schnellmodus ausschalten",
+    "fastOff": "Schnellmodus einschalten",
+    "fastTipOn": "Schnellmodus ist an: kürzere Antworten, schneller. Zum Ausschalten drücken.",
+    "fastTipOff": "Schnellmodus: kürzere Antworten, schneller."
+  },
+  "model": {
+    "label": "Modell",
+    "accountDefault": "Standard des Kontos",
+    "usesModel": "Nutzt {model}",
+    "usesShared": "Nutzt das gemeinsame kostenlose Modell",
+    "needsOwn": "Braucht dein eigenes OpenRouter-Konto",
+    "useId": "Diese Modell-ID verwenden",
+    "searchPlaceholder": "Suchen oder eine Modell-ID eingeben",
+    "searchLabel": "Modelle suchen",
+    "noMatch": "Kein Modell passt. Gib eine Modell-ID so ein, wie dein Anbieter sie nennt, zum Beispiel anthropic/claude-haiku-5.5.",
+    "helperOwn": "Dein OpenRouter-Konto bezahlt die Antworten dieses CoTraders. Wähle einen Vorschlag oder gib eine beliebige Modell-ID ein.",
+    "helperShared": "Die gemeinsame Verbindung nutzt nur kostenlose Modelle. Verbinde dein OpenRouter-Konto, um ein anderes zu wählen.",
+    "haiku": "Schnell und günstig. Gut beim Nachschlagen.",
+    "sonnet": "Langsamer und teurer. Besser bei langen, sorgfältigen Antworten.",
+    "opus": "Das leistungsstärkste davon und das teuerste.",
+    "gemini": "Schnell und günstig.",
+    "deepseek": "Sehr günstig.",
+    "nemotron": "Kostenlos und geteilt, daher manchmal langsam oder ausgelastet."
   }
 }
