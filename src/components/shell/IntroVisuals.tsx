@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { cn } from "@/lib/utils";
@@ -72,45 +73,48 @@ const Stage = ({ children }: { children: ReactNode }) => <div className="flex h-
 
 /** Step 1: your wallet, read trade by trade, becomes tracked positions. */
 export function WalletVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650, 1100]);
   return (
     <Stage>
-      <Node icon={Wallet} label="The wallet you trade with" visible={p >= 1} />
+      <Node icon={Wallet} label={t("vWallet")} visible={p >= 1} />
       <Connector visible={p >= 2} />
-      <Node icon={Radar} label="Every trade is read" visible={p >= 2} />
+      <Node icon={Radar} label={t("vRead")} visible={p >= 2} />
       <Connector visible={p >= 3} />
-      <Node icon={Eye} label="Each position is tracked" visible={p >= 3} highlighted />
+      <Node icon={Eye} label={t("vTracked")} visible={p >= 3} highlighted />
     </Stage>
   );
 }
 
 /** Step 2: a price move meets your own rule and becomes an alert. */
 export function RulesVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650, 1100]);
   return (
     <Stage>
-      <Node icon={TrendingDown} label="A token falls 30%" visible={p >= 1} />
+      <Node icon={TrendingDown} label={t("vFalls")} visible={p >= 1} />
       <Connector visible={p >= 2} />
-      <Node icon={ShieldAlert} label="Your stop rule is met" visible={p >= 2} />
+      <Node icon={ShieldAlert} label={t("vStop")} visible={p >= 2} />
       <Connector visible={p >= 3} />
-      <Node icon={BellRing} label="You get an alert, and you decide" visible={p >= 3} highlighted />
+      <Node icon={BellRing} label={t("vAlertDecide")} visible={p >= 3} highlighted />
     </Stage>
   );
 }
 
 /** Step 3: one alert reaches you in more than one place. */
 export function AlertsVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650]);
   return (
     <Stage>
       <div className="w-full max-w-[300px]">
         <div className="mx-auto w-full max-w-[210px]">
-          <Node icon={BellRing} label="An alert is raised" visible={p >= 1} highlighted />
+          <Node icon={BellRing} label={t("vRaised")} visible={p >= 1} highlighted />
         </div>
         <Fork visible={p >= 2} />
         <div className="-mt-px grid grid-cols-2 gap-3">
-          <Branch icon={Smartphone} label="A notification on your phone" visible={p >= 2} />
-          <Branch icon={ListChecks} label="Your Alerts screen" visible={p >= 2} />
+          <Branch icon={Smartphone} label={t("vPhone")} visible={p >= 2} />
+          <Branch icon={ListChecks} label={t("vAlertsScreen")} visible={p >= 2} />
         </div>
       </div>
     </Stage>
@@ -119,17 +123,18 @@ export function AlertsVisual() {
 
 /** Demo trading, step 1: one demo account, $10,000 for both kinds of trading. */
 export function PaperMoneyVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650]);
   return (
     <Stage>
       <div className="w-full max-w-[300px]">
         <div className="mx-auto w-full max-w-[210px]">
-          <Node icon={FlaskConical} label="Your demo account" visible={p >= 1} highlighted />
+          <Node icon={FlaskConical} label={t("vDemoAccount")} visible={p >= 1} highlighted />
         </div>
         <Fork visible={p >= 2} />
         <div className="-mt-px grid grid-cols-2 gap-3">
-          <Branch icon={Coins} label="Spot" visible={p >= 2} />
-          <Branch icon={DollarSign} label="Perps" visible={p >= 2} />
+          <Branch icon={Coins} label={t("vSpot")} visible={p >= 2} />
+          <Branch icon={DollarSign} label={t("vPerps")} visible={p >= 2} />
         </div>
       </div>
     </Stage>
@@ -138,45 +143,48 @@ export function PaperMoneyVisual() {
 
 /** Paper trading, step 2: a spot trade, from choosing a token to a tracked position. */
 export function PaperSpotVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650, 1100]);
   return (
     <Stage>
-      <Node icon={Search} label="Pick a token" visible={p >= 1} />
+      <Node icon={Search} label={t("vPick")} visible={p >= 1} />
       <Connector visible={p >= 2} />
-      <Node icon={PenLine} label="Your wallet signs the trade" visible={p >= 2} />
+      <Node icon={PenLine} label={t("vSigns")} visible={p >= 2} />
       <Connector visible={p >= 3} />
-      <Node icon={LineChart} label="It is tracked at the real price" visible={p >= 3} highlighted />
+      <Node icon={LineChart} label={t("vRealPrice")} visible={p >= 3} highlighted />
     </Stage>
   );
 }
 
 /** Paper trading, step 3: leverage turns a small amount into a bigger position. */
 export function PaperLeverageVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650, 1100]);
   return (
     <Stage>
-      <Node icon={Wallet} label="You put in $100" visible={p >= 1} />
+      <Node icon={Wallet} label={t("vPutIn")} visible={p >= 1} />
       <Connector visible={p >= 2} />
-      <Node icon={Gauge} label="At 10x leverage" visible={p >= 2} />
+      <Node icon={Gauge} label={t("vLeverage")} visible={p >= 2} />
       <Connector visible={p >= 3} />
-      <Node icon={Layers} label="You trade a $1,000 position" visible={p >= 3} highlighted />
+      <Node icon={Layers} label={t("vPosition1000")} visible={p >= 3} highlighted />
     </Stage>
   );
 }
 
 /** Paper trading, step 4: a stop and a take profit, each closing part or all of a position. */
 export function PaperExitsVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650]);
   return (
     <Stage>
       <div className="w-full max-w-[300px]">
         <div className="mx-auto w-full max-w-[210px]">
-          <Node icon={Layers} label="Your open position" visible={p >= 1} highlighted />
+          <Node icon={Layers} label={t("vOpenPosition")} visible={p >= 1} highlighted />
         </div>
         <Fork visible={p >= 2} />
         <div className="-mt-px grid grid-cols-2 gap-3">
-          <Branch icon={TrendingDown} label="Price hits your stop: it closes" visible={p >= 2} />
-          <Branch icon={TrendingUp} label="Price hits your take profit: part is sold" visible={p >= 2} />
+          <Branch icon={TrendingDown} label={t("vStopCloses")} visible={p >= 2} />
+          <Branch icon={TrendingUp} label={t("vTakeProfit")} visible={p >= 2} />
         </div>
       </div>
     </Stage>
@@ -186,33 +194,35 @@ export function PaperExitsVisual() {
 /** The welcome: the mark (or the icon of what the intro is about) turns in, then the words follow one after the other. */
 /** Live perps, step 1: USDC goes from the wallet on Arbitrum, through Hyperliquid's bridge, into its own Hyperliquid account. */
 export function PerpsDepositVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650, 1100]);
   return (
     <Stage>
-      <Node icon={Wallet} label="USDC in your wallet, on Arbitrum" visible={p >= 1} />
+      <Node icon={Wallet} label={t("vUsdc")} visible={p >= 1} />
       <Connector visible={p >= 2} />
-      <Node icon={ArrowDownToLine} label="Hyperliquid's bridge" visible={p >= 2} />
+      <Node icon={ArrowDownToLine} label={t("vBridge")} visible={p >= 2} />
       <Connector visible={p >= 3} />
-      <Node icon={HyperliquidIcon} label="Your Hyperliquid account" visible={p >= 3} highlighted />
+      <Node icon={HyperliquidIcon} label={t("vHlAccount")} visible={p >= 3} highlighted />
     </Stage>
   );
 }
 
 /** Live perps, step 2: the wallet approves a trading key once; the key can trade and nothing more. */
 export function PerpsKeyVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650, 1100]);
   return (
     <Stage>
       <div className="w-full max-w-[300px]">
         <div className="mx-auto w-full max-w-[210px]">
-          <Node icon={PenLine} label="Your wallet signs once" visible={p >= 1} />
+          <Node icon={PenLine} label={t("vSignsOnce")} visible={p >= 1} />
           <Connector visible={p >= 2} />
-          <Node icon={KeyRound} label="A trading key for Stryke" visible={p >= 2} highlighted />
+          <Node icon={KeyRound} label={t("vKey")} visible={p >= 2} highlighted />
         </div>
         <Fork visible={p >= 3} />
         <div className="-mt-px grid grid-cols-2 gap-3">
-          <Branch icon={TrendingUp} label="Opens and closes positions" visible={p >= 3} />
-          <Branch icon={Ban} label="Can never withdraw" visible={p >= 3} />
+          <Branch icon={TrendingUp} label={t("vOpensCloses")} visible={p >= 3} />
+          <Branch icon={Ban} label={t("vNoWithdraw")} visible={p >= 3} />
         </div>
       </div>
     </Stage>
@@ -221,14 +231,15 @@ export function PerpsKeyVisual() {
 
 /** Live perps, step 4: a CoTrader suggests, the person decides. */
 export function PerpsCoTraderVisual() {
+  const t = useTranslations("intro");
   const p = usePhase([200, 650, 1100]);
   return (
     <Stage>
-      <Node icon={Bot} label="Your CoTrader suggests a trade" visible={p >= 1} />
+      <Node icon={Bot} label={t("vSuggests")} visible={p >= 1} />
       <Connector visible={p >= 2} />
-      <Node icon={Eye} label="You check it, filled in" visible={p >= 2} />
+      <Node icon={Eye} label={t("vCheck")} visible={p >= 2} />
       <Connector visible={p >= 3} />
-      <Node icon={MousePointerClick} label="Nothing happens until you press the button" visible={p >= 3} highlighted />
+      <Node icon={MousePointerClick} label={t("vNothing")} visible={p >= 3} highlighted />
     </Stage>
   );
 }

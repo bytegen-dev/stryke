@@ -2,6 +2,7 @@
 
 import { Bell } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertList } from "@/components/AlertsPanel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -18,6 +19,8 @@ export const badgeText = (n: number) => (n > 9 ? "9+" : String(n));
  * only the "Mark all as read" button or opening the Alerts page counts as having looked.
  */
 export function AlertsDropdownBody({ alerts, now, onSeen, onClose, onDismiss }: { alerts: StoredAlert[]; now: number; onSeen: () => void; onClose: () => void; /** Puts one alert away with its X. */ onDismiss?: (id: number) => void }) {
+  const t = useTranslations("shell");
+  const nav = useTranslations("nav");
   const unseen = alerts.length;
   const seenAndClose = () => {
     onSeen();
@@ -26,23 +29,23 @@ export function AlertsDropdownBody({ alerts, now, onSeen, onClose, onDismiss }: 
   return (
     <>
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <h2 className="text-sm font-bold">Alerts</h2>
+        <h2 className="text-sm font-bold">{nav("alerts")}</h2>
         <div className="flex items-center gap-3">
           {alerts.length > 0 && (
             <button type="button" onClick={seenAndClose} className="text-xs font-bold text-primary hover:underline">
-              Mark all as read
+              {t("markRead")}
             </button>
           )}
-          <span className="text-xs text-muted-foreground">{unseen > 0 ? `${unseen} new` : "Nothing new"}</span>
+          <span className="text-xs text-muted-foreground">{unseen > 0 ? t("newCount", { count: unseen }) : t("nothingNew")}</span>
         </div>
       </div>
       <div className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {alerts.length > 0 ? <AlertList alerts={alerts.slice(0, SHOWN)} now={now} flat empty="" onNavigate={onClose} onDismiss={onDismiss} /> : <p className="px-4 py-6 text-sm text-muted-foreground">You&apos;re all caught up. New alerts show here as they arrive.</p>}
+        {alerts.length > 0 ? <AlertList alerts={alerts.slice(0, SHOWN)} now={now} flat empty="" onNavigate={onClose} onDismiss={onDismiss} /> : <p className="px-4 py-6 text-sm text-muted-foreground">{t("caughtUp")}</p>}
       </div>
       <div className="border-t border-border p-3">
         {/* Opening the Alerts page counts as having looked, the same as "Mark all as read". */}
         <Link href="/alerts" onClick={seenAndClose} className="cut-btn cut-btn-solid inline-flex h-11 w-full items-center justify-center px-6 text-sm font-bold">
-          Open alerts
+          {t("openAlerts")}
         </Link>
       </div>
     </>

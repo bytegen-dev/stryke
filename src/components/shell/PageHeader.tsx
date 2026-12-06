@@ -1,8 +1,10 @@
+import { useTranslations } from "next-intl";
 import { ScrambleText } from "@/components/kit/ScrambleText";
 import { SpotlightText } from "@/components/SpotlightText";
 
 /** The top of a screen inside the app: its name, and one line saying what it is for. The name scrambles in when the screen opens (a name can also be a node, such as a title that swipes between two words), and the line brightens around the pointer, as Replay's headings and descriptions do. A line that has to wrap is balanced, so the second line is never left with a single word. */
 export function PageHeader({ title, children, action, learnMore, guide }: { title: React.ReactNode; children?: string; /** A "Learn more" link to the docs, after the line. */ learnMore?: string; /** Opens the screen's own guide, from a "How it works" link after the line. */ guide?: () => void; /** A button for the screen's main thing, at the right of the title (below it on a narrow screen). */ action?: React.ReactNode }) {
+  const t = useTranslations("shell");
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
     <div className="flex flex-col gap-2">
@@ -15,12 +17,12 @@ export function PageHeader({ title, children, action, learnMore, guide }: { titl
               <SpotlightText text={line} className="text-sm leading-relaxed text-muted-foreground [text-wrap:balance]" />
               {i === all.length - 1 && learnMore && (
                 <a href={learnMore} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-primary underline underline-offset-4 hover:opacity-80">
-                  Learn more<span className="sr-only"> (opens in a new tab)</span>
+                  {t("learnMore")}<span className="sr-only"> {t("newTabSr")}</span>
                 </a>
               )}
               {i === all.length - 1 && guide && (
                 <button type="button" onClick={guide} className="text-sm font-bold text-primary underline underline-offset-4 hover:opacity-80">
-                  How it works
+                  {t("howItWorks")}
                 </button>
               )}
             </div>
