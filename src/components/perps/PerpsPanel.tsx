@@ -28,6 +28,8 @@ const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline und
  */
 export function PerpsPanel({ searching, setSearching }: { searching: boolean; setSearching: (on: boolean) => void }) {
   const tp = useTranslations("position");
+  const t = useTranslations("perps");
+  const c = useTranslations("common");
   const pnlLabel = usePnlLabel();
   const { account, markets, byName, failed, act, retry, needsWallet, opened } = usePaperPerps();
   const fmt = useMoney();
@@ -46,9 +48,9 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
   if (!account) {
     if (!failed) return <PerpsSkeleton />;
     return (
-      <Section title="Perps" icon={CandlestickChart}>
-        <EmptyState icon={CandlestickChart} title="Your demo perps couldn't be read" action={<button type="button" onClick={retry} className={link}>Try again</button>}>
-          Hyperliquid&apos;s prices may be unavailable for a moment. Check your connection, then try again.
+      <Section title={t("title")} icon={CandlestickChart}>
+        <EmptyState icon={CandlestickChart} title={t("demoUnread")} action={<button type="button" onClick={retry} className={link}>{c("tryAgain")}</button>}>
+          {t("pricesUnread")}
         </EmptyState>
       </Section>
     );
@@ -72,15 +74,15 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Perps balance" value={figure(account.balance, "USD").main} hint="Cash for perp trades" />
-        <StatTile icon={Target} label={tp("perpsPnl", { label: pnlLabel(pnlView) })} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${((shown / PAPER_PERPS_START) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}`} />
-        <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
+        <StatTile icon={Wallet} label={t("perpsBalance")} value={figure(account.balance, "USD").main} hint={t("cashFor")} />
+        <StatTile icon={Target} label={tp("perpsPnl", { label: pnlLabel(pnlView) })} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={t(pnlView === "unrealized" ? "pctOpen" : "pctAll", { pct: ((shown / PAPER_PERPS_START) * 100).toFixed(2) })} />
+        <StatTile icon={Layers} label={t("positions")} value={figure(inPositions, "USD").main} hint={t("openCount", { count: account.positions.length })} />
         <StatTile
           icon={Trophy}
-          label="Win rate"
+          label={t("winRate")}
           value={winRate === null ? "n/a" : `${Math.round(winRate * 100)}%`}
           tone={winRate === null ? undefined : winRate >= 0.5 ? "good" : "bad"}
-          hint={winRate === null ? "No trades finished" : `${wins} of ${total} finished ${total === 1 ? "trade" : "trades"} made money`}
+          hint={winRate === null ? t("noneFinished") : t("winsOf", { wins, total })}
         />
       </div>
 
@@ -89,12 +91,12 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
         markets={markets}
         byName={byName}
         act={act}
-        empty={{ text: "Go long or short on crypto and stocks with demo dollars.", action: markets && <button type="button" onClick={() => setSearching(true)} className={link}>Open a position</button> }}
+        empty={{ text: t("emptyDemo"), action: markets && <button type="button" onClick={() => setSearching(true)} className={link}>{t("openPosition")}</button> }}
       />
 
       <DemoFooter address={account.address ?? ""} opened={opened} tradeCount={account.tradeCount ?? 0n} onChooseWallet={() => setChoosing(true)} onReset={account.positions.length > 0 || account.history.length > 0 ? () => setResetting(true) : undefined} />
 
-      <Modal open={searching && !!markets} onClose={() => setSearching(false)} title="Search for a market or commodity" className="gap-4 sm:max-w-lg">
+      <Modal open={searching && !!markets} onClose={() => setSearching(false)} title={t("searchMarketCommodity")} className="gap-4 sm:max-w-lg">
         <div className="border border-border">
           {markets && (
             <MarketList
@@ -110,14 +112,14 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
         </div>
       </Modal>
       {orderFor && markets && <PerpOrderDialog chartHref={paperPerpHref} key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.balance} act={act} initial={orderFor} positions={account.positions} />}
-      <Modal open={resetting} onClose={() => !busy && setResetting(false)} title="Reset your demo account" className="sm:max-w-md">
+      <Modal open={resetting} onClose={() => !busy && setResetting(false)} title={t("resetTitle")} className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">Clears every perp position and every spot holding without closing or selling them, and sets your balance back to {fmt(PAPER_PERPS_START, "USD")}. This can&apos;t be undone. Your wallet asks you to sign it to confirm.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{t("resetText", { amount: fmt(PAPER_PERPS_START, "USD") })}</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <button type="button" onClick={() => setResetting(false)} disabled={busy} className={link}>Cancel</button>
+            <button type="button" onClick={() => setResetting(false)} disabled={busy} className={link}>{c("cancel")}</button>
             <button type="button" onClick={() => void reset()} disabled={busy} className="inline-flex h-11 items-center gap-2 border border-destructive bg-destructive px-6 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
-              {busy ? <MarkLoader className="size-4" /> : <RotateCcw className="size-4" aria-hidden />} Reset account
+              {busy ? <MarkLoader className="size-4" /> : <RotateCcw className="size-4" aria-hidden />} {t("resetAccount")}
             </button>
           </div>
         </div>

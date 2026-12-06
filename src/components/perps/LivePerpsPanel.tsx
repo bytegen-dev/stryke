@@ -33,6 +33,8 @@ const quiet = "inline-flex h-10 items-center gap-2 border border-border px-3 tex
  * starts from the market search at the top of the screen (`searching`).
  */
 export function LivePerpsPanel({ live, searching, setSearching }: { live: ReturnType<typeof useLivePerps>; searching: boolean; setSearching: (on: boolean) => void }) {
+  const t = useTranslations("perps");
+  const c = useTranslations("common");
   const pnlLabel = usePnlLabel();
   const { account, ready, available, markets, byName, failed, note, clearNote, act, turnOn, withdraw, retry, wallet, wallets, chooseWallet, known } = live;
   const figure = useFigure();
@@ -59,9 +61,9 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   if (!known) return <PerpsSkeleton />;
   if (!wallet) {
     return (
-      <Section title="Perps" icon={HyperliquidIcon}>
-        <EmptyState icon={Wallet} title="Perps trade from an EVM wallet" action={<Link href="/account" className={link}>Make one on Account</Link>}>
-          Your login has no EVM wallet yet. Make one, then deposit USDC to it on Arbitrum.
+      <Section title={t("title")} icon={HyperliquidIcon}>
+        <EmptyState icon={Wallet} title={t("evmNeeded")} action={<Link href="/account" className={link}>{t("makeOnAccount")}</Link>}>
+          {t("noEvm")}
         </EmptyState>
       </Section>
     );
@@ -69,9 +71,9 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   if (!account) {
     if (!failed) return <PerpsSkeleton />;
     return (
-      <Section title="Perps" icon={HyperliquidIcon}>
-        <EmptyState icon={HyperliquidIcon} title="Your Hyperliquid account couldn't be read" action={<button type="button" onClick={retry} className={link}>Try again</button>}>
-          Hyperliquid may be unavailable for a moment. Check your connection, then try again.
+      <Section title={t("title")} icon={HyperliquidIcon}>
+        <EmptyState icon={HyperliquidIcon} title={t("hlUnread")} action={<button type="button" onClick={retry} className={link}>{c("tryAgain")}</button>}>
+          {t("hlUnreadText")}
         </EmptyState>
       </Section>
     );
@@ -99,59 +101,59 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} label="Wallet that trades perps" note="Each wallet has its own Hyperliquid account." className="w-fit min-w-0" />
+        <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} label={t("liveWallet")} note={t("liveWalletNote")} className="w-fit min-w-0" />
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={() => setRuling(true)} aria-label={`Rules, alerts ${alertsOn ? "on" : "off"}`} className={quiet}>
-            <BellRing className={cn("size-4", alertsOn && "text-primary")} aria-hidden /> <span className="hidden sm:inline">Rules</span>
+          <button type="button" onClick={() => setRuling(true)} aria-label={alertsOn ? t("rulesOn") : t("rulesOff")} className={quiet}>
+            <BellRing className={cn("size-4", alertsOn && "text-primary")} aria-hidden /> <span className="hidden sm:inline">{t("rules")}</span>
           </button>
-          <button type="button" onClick={() => setDepositing(true)} aria-label="Deposit" className={quiet}>
-            <ArrowDownToLine className="size-4" aria-hidden /> <span className="hidden sm:inline">Deposit</span>
+          <button type="button" onClick={() => setDepositing(true)} aria-label={c("deposit")} className={quiet}>
+            <ArrowDownToLine className="size-4" aria-hidden /> <span className="hidden sm:inline">{c("deposit")}</span>
           </button>
-          <button type="button" onClick={() => setWithdrawing(true)} disabled={!(account.withdrawable > 1)} aria-label="Withdraw" className={quiet}>
-            <ArrowUpFromLine className="size-4" aria-hidden /> <span className="hidden sm:inline">Withdraw</span>
+          <button type="button" onClick={() => setWithdrawing(true)} disabled={!(account.withdrawable > 1)} aria-label={c("withdraw")} className={quiet}>
+            <ArrowUpFromLine className="size-4" aria-hidden /> <span className="hidden sm:inline">{c("withdraw")}</span>
           </button>
         </div>
       </div>
 
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Portfolio" value={figure(account.accountValue, "USD").main} hint={`${figure(account.withdrawable, "USD").main} available`} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${other > 0.005 ? "+" : ""}${figure(other, "USD").main} realized`} />
-        <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
+        <StatTile icon={Wallet} label={t("portfolio")} value={figure(account.accountValue, "USD").main} hint={t("available", { amount: figure(account.withdrawable, "USD").main })} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={t("realizedHint", { amount: `${other > 0.005 ? "+" : ""}${figure(other, "USD").main}` })} />
+        <StatTile icon={Layers} label={t("positions")} value={figure(inPositions, "USD").main} hint={t("openCount", { count: account.positions.length })} />
         <StatTile
           icon={Trophy}
-          label="Win rate"
+          label={t("winRate")}
           value={winRate === null ? "n/a" : `${Math.round(winRate * 100)}%`}
           tone={winRate === null ? undefined : winRate >= 0.5 ? "good" : "bad"}
-          hint={winRate === null ? "No trades finished" : `${wins} of ${total} finished ${total === 1 ? "trade" : "trades"} made money`}
+          hint={winRate === null ? t("noneFinished") : t("winsOf", { wins, total })}
         />
       </div>
 
       {!ready && (
-        <Section title="Get set up" icon={KeyRound}>
+        <Section title={t("setUp")} icon={KeyRound}>
           {!available ? (
-            <p className="px-4 py-4 text-sm text-muted-foreground">Trading isn&apos;t available right now. You can still see your account here.</p>
+            <p className="px-4 py-4 text-sm text-muted-foreground">{t("tradingOff")}</p>
           ) : (
             <ol className="flex flex-col">
-              <Step n={1} done={funded} icon={Landmark} title="Deposit USDC" action={!funded && <button type="button" onClick={() => setDepositing(true)} className={link}>Deposit</button>}>
-                {funded ? "Your Hyperliquid account has money in it." : "Send USDC on Arbitrum from this wallet to Hyperliquid. It arrives in about a minute."}
+              <Step n={1} done={funded} icon={Landmark} title={t("depositUsdc")} action={!funded && <button type="button" onClick={() => setDepositing(true)} className={link}>{c("deposit")}</button>}>
+                {funded ? t("funded") : t("fundHow")}
               </Step>
               <Step
                 n={2}
                 done={false}
                 icon={KeyRound}
-                title="Turn on trading"
+                title={t("turnOn")}
                 action={
                   <button type="button" onClick={() => void start()} disabled={!funded || turning} className="cut-btn cut-btn-solid inline-flex h-10 shrink-0 items-center gap-2 px-5 text-sm font-bold disabled:opacity-50">
-                    {turning && <MarkLoader className="size-4" />} {turning ? "Waiting for your wallet" : "Turn on trading"}
+                    {turning && <MarkLoader className="size-4" />} {turning ? t("waitingWallet") : t("turnOn")}
                   </button>
                 }
               >
-                Your wallet signs once to let Stryke place orders for it. It can open and close positions, never withdraw.
+                {t("turnOnText")}
               </Step>
             </ol>
           )}
           <p className="px-4 pb-4 text-sm text-muted-foreground">
-            Want to practice first? <Link href="/demo?tab=perps" className="font-bold whitespace-nowrap text-primary underline underline-offset-4 hover:text-primary/80">Try perps in the demo</Link>
+            {t.rich("practice", { link: (chunks) => <Link href="/demo?tab=perps" className="font-bold whitespace-nowrap text-primary underline underline-offset-4 hover:text-primary/80">{chunks}</Link> })}
           </p>
           {error && <p role="alert" className="mx-4 mb-4 border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
         </Section>
@@ -160,7 +162,7 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
       {note && (
         <p role="status" className="flex flex-wrap items-center justify-between gap-3 border border-border bg-secondary px-4 py-3 text-sm">
           {note}
-          <button type="button" onClick={clearNote} className={link}>Dismiss</button>
+          <button type="button" onClick={clearNote} className={link}>{t("dismiss")}</button>
         </p>
       )}
 
@@ -171,14 +173,14 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
         act={act}
         linkMarkets={false}
         empty={{
-          text: ready ? "Go long or short on crypto with leverage." : "Positions you open show here.",
-          action: ready && markets && <button type="button" onClick={() => setSearching(true)} className={link}>Open a position</button>,
+          text: ready ? t("emptyReady") : t("emptyNotReady"),
+          action: ready && markets && <button type="button" onClick={() => setSearching(true)} className={link}>{t("openPosition")}</button>,
         }}
       />
 
-      <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">Real money, on Hyperliquid. Each position has its own margin: it is the most that position can lose.</p>
+      <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">{t("realMoney")}</p>
 
-      <Modal open={searching && ready && !!markets} onClose={() => setSearching(false)} title="Search for a market" className="gap-4 sm:max-w-lg">
+      <Modal open={searching && ready && !!markets} onClose={() => setSearching(false)} title={t("searchMarket")} className="gap-4 sm:max-w-lg">
         <div className="border border-border">
           {markets && (
             <MarketList
@@ -202,13 +204,14 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
 
 /** One step of getting set up: its number (a tick once done), what it is, one sentence, and what to do. */
 function Step({ n, done, icon: Icon, title, action, children }: { n: number; done: boolean; icon: typeof Wallet; title: string; action?: React.ReactNode; children: React.ReactNode }) {
+  const t = useTranslations("perps");
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border/60 px-4 py-4 last:border-b-0">
       <span className={cn("grid size-9 shrink-0 place-items-center border text-sm font-bold tabular-nums", done ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground")} aria-hidden>
         {done ? <Icon className="size-4" /> : n}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <strong className="text-sm">{done ? `${title}: done` : title}</strong>
+        <strong className="text-sm">{done ? t("stepDone", { title }) : title}</strong>
         <span className="text-sm text-muted-foreground text-pretty">{children}</span>
       </span>
       {/* On a phone the action has its own line under the words, lined up with them, so neither is squeezed. */}
