@@ -160,7 +160,8 @@ interface Mine {
   isDefault: boolean;
   asleep?: boolean;
 }
-const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts", get_token: "market data", get_paper_account: "demo account" };
+const LOOKED: Record<string, string> = { list_wallets: "your wallets", get_positions: "your positions", get_trades: "your trades", get_alerts: "your alerts", get_token: "market data", get_paper_account: "your demo account", get_paper_perps: "your demo perps", get_perps: "your live perps", get_perp_market: "perps market data" };
+const lookedAt = (names: string[]) => [...new Set(names.map((l) => LOOKED[l] ?? "the app's data"))].join(", ");
 const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
 
 /**
@@ -195,9 +196,15 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   // Whether the conversation is at its end: new words keep it in view then, and leave the person alone when they have scrolled up to read.
   const atEnd = useRef(true);
 
+  // While the page glides to the end after a press on "Latest message", the scroll events it causes must not bring the button back.
+  const gliding = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toEnd = (smooth = false) => {
     atEnd.current = true;
     setAway(false);
+    if (smooth) {
+      if (gliding.current) clearTimeout(gliding.current);
+      gliding.current = setTimeout(() => (gliding.current = null), 900);
+    }
     end.current?.scrollIntoView({ block: "end", behavior: smooth ? "smooth" : "auto" });
   };
   const follow = () => {
@@ -325,6 +332,13 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         onScroll={(e) => {
           const el = e.currentTarget;
           const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+          if (gliding.current) {
+            if (gap < AT_END) {
+              clearTimeout(gliding.current);
+              gliding.current = null;
+            }
+            return;
+          }
           atEnd.current = gap < AT_END;
           setAway(gap > SHOW_LATEST);
         }}
@@ -376,8 +390,8 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
                   {/* One line, whatever the width: when it does not fit it scrolls sideways (a mouse resting near an edge scrolls it), and only the edge with more to see is faded. */}
                   <ScrollRow hoverScroll label="About this message" className="w-fit max-w-full cursor-default gap-3">
                   {t.looked && t.looked.length > 0 && (
-                    <Tip text={`Looked at your ${[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}`}>
-                      <button type="button" aria-label={`Looked at your ${[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}`} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
+                    <Tip text={`Looked at ${lookedAt(t.looked)}`}>
+                      <button type="button" aria-label={`Looked at ${lookedAt(t.looked)}`} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
                         <Info className="size-3.5" aria-hidden />
                       </button>
                     </Tip>
@@ -406,7 +420,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         )}
         {busy && !live && (
           <p className="flex items-center gap-2 self-start text-xs text-muted-foreground" role="status">
-            <MarkLoader className="size-4" /> {looking.length > 0 ? `${name} is looking at your ${[...new Set(looking.map((l) => LOOKED[l] ?? "markets"))].join(", ")}` : `${name} is thinking`}
+            <MarkLoader className="size-4" /> {looking.length > 0 ? `${name} is looking at ${lookedAt(looking)}` : `${name} is thinking`}
           </p>
         )}
         <div ref={end} />

@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AGENT_PROFILE_EVENT, ChatThread, type Turn } from "@/components/AgentChat";
 import { AgentDialogs } from "@/components/AgentPanel";
+import type { Connection } from "@/components/ModelPicker";
+import { DEFAULT_MODEL } from "@/lib/agent/provider.ts";
 import { AgentLogo } from "@/components/AgentLogo";
 import { EmptyState } from "@/components/kit/kit";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -30,7 +32,7 @@ const BOX = "flex h-[calc(100dvh-17rem)] min-h-[26rem] flex-col border border-bo
 /** One CoTrader's chat as a screen of its own, inside the app (the sidebar and header stay). It shows the saved conversation with that CoTrader. */
 export function AgentChatWindow({ id }: { id: string }) {
   const router = useRouter();
-  const [state, setState] = useState<{ agents: Agent[] } | "loading" | "failed">("loading");
+  const [state, setState] = useState<{ agents: Agent[]; connection: Connection } | "loading" | "failed">("loading");
   const [version, setVersion] = useState(0);
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState<{ agent: Agent | null } | null>(null);
@@ -58,13 +60,13 @@ export function AgentChatWindow({ id }: { id: string }) {
     fetch("/api/agent", { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw new Error("failed");
-        const j = (await r.json()) as { agents: Agent[]; left: number; provider: unknown };
-        return { agents: j.agents, left: j.provider ? null : j.left };
+        const j = (await r.json()) as { agents: Agent[]; left: number; provider: { model: string } | null };
+        return { agents: j.agents, left: j.provider ? null : j.left, connection: { own: j.provider !== null, model: j.provider?.model ?? DEFAULT_MODEL } };
       })
       .then((next) => {
         if (!alive) return;
         setLeft(next.left);
-        setState({ agents: next.agents });
+        setState({ agents: next.agents, connection: next.connection });
       })
       .catch(() => alive && setState("failed"));
     return () => {
@@ -193,7 +195,7 @@ export function AgentChatWindow({ id }: { id: string }) {
           <ChatThread agentId={agent.id} name={agent.name} turns={turns} onTurns={setTurns} text={text} onText={setText} left={left} onLeft={setLeft} onSetup={() => router.push("/agents?setup=chat")} />
         )}
       </section>
-      <AgentDialogs agents={state.agents} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={() => { setEditing(null); refresh(); }} onDeleted={() => { window.dispatchEvent(new Event(AGENT_PROFILE_EVENT)); router.push("/agents"); }} onError={setError} />
+      <AgentDialogs agents={state.agents} connection={state.connection} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={() => { setEditing(null); refresh(); }} onDeleted={() => { window.dispatchEvent(new Event(AGENT_PROFILE_EVENT)); router.push("/agents"); }} onError={setError} />
     </div>
   );
 }

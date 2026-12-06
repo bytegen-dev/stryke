@@ -90,7 +90,7 @@ export function fromWire(body: unknown): ModelTurn {
   const calls: ToolCall[] = (choice.message.tool_calls ?? []).flatMap((c, i) => (c.function?.name ? [{ id: c.id || `call_${i}`, name: c.function.name, input: parseJson(c.function.arguments) }] : []));
   if (calls.length > 0) return { text: content, calls };
   const inline = readInlineCalls(content);
-  return { text: inline.text, calls: inline.calls };
+  return { text: inline.text, calls: inline.calls, ...(choice.finish_reason === "length" && inline.calls.length === 0 ? { truncated: true } : {}) };
 }
 
 /**
@@ -190,8 +190,11 @@ export function openAiCompatible(config: ProviderConfig, fetcher: typeof fetch =
         headers: { "content-type": "application/json", authorization: `Bearer ${config.apiKey}` },
         body: JSON.stringify({
           model: config.model,
-          max_tokens: 1024,
+          // Room for the answer after a model that thinks first has used some: with too little, a long answer stops in the middle of a word.
+          max_tokens: 2048,
           temperature: 0.4,
+          // On OpenRouter a thinking model is asked to think briefly: lookups and plain answers do not need more, and every second spent thinking is a second of waiting.
+          ...(new URL(config.baseUrl).hostname.endsWith("openrouter.ai") ? { reasoning: { effort: "low" } } : {}),
           ...(onText ? { stream: true } : {}),
           messages: toWire(request.system, request.messages),
           tools: request.tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema } })),

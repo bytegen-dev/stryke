@@ -6,6 +6,7 @@ import { tokenDetails, tokenNames, tokenProject } from "@/lib/agent/names.ts";
 import { chatFailure } from "@/lib/agent/errors.ts";
 import { configEnv } from "@/lib/server/appSettings.ts";
 import { openAiCompatible, ProviderError, providerFromEnv, type ProviderConfig } from "@/lib/agent/provider.ts";
+import { modelFor } from "@/lib/agent/models.ts";
 import { open, secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
 import { accountFor } from "@/lib/server/auth.ts";
@@ -54,6 +55,9 @@ export async function POST(request: Request) {
   }
   // With nothing behind the chat, the way out is to connect an account of their own, when this server can keep one.
   if (!provider) return NextResponse.json({ error: "Your CoTrader can't chat right now.", ...(secretFromEnv() ? { setup: "connect" } : {}) }, { status: 503, headers: NO_STORE });
+
+  // The model this CoTrader was set to, when it was set to one: on their own account any model, on the shared one only a free one.
+  provider = { ...provider, model: modelFor(me.model, provider.model, own !== null) };
 
   const day = dayOf(Math.floor(Date.now() / 1000));
   const taken = own ? null : await agent.take(account.id, day, DAILY_MESSAGES);

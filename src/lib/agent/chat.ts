@@ -33,6 +33,8 @@ export interface ModelTurn {
   calls: ToolCall[];
   /** The provider declined to answer. */
   refused?: boolean;
+  /** The answer ran out of room and stops part way. */
+  truncated?: boolean;
 }
 
 /** `onText`, when given, is called with the words of the answer as they arrive (a provider that cannot stream just never calls it). */
@@ -47,6 +49,15 @@ export interface ChatResult {
   looked: string[];
   /** Paper trades (spot or perps) it suggested, for the page to show with a button to review each. Nothing has been placed. */
   proposals: Proposal[];
+}
+
+/** An answer that ran out of room, cut back to its last whole sentence (or line), with a line saying so, so it never ends in the middle of a word. */
+export function cutShort(text: string): string {
+  const t = text.trimEnd();
+  const ends = [...t.matchAll(/[.!?)](?=\s|$)|\n/g)];
+  const last = ends.length ? ends[ends.length - 1].index! + 1 : -1;
+  const kept = last > 0 ? t.slice(0, last).trimEnd() : t;
+  return `${kept}\n\nThat answer was cut short. Ask me to continue.`;
 }
 
 /** The most lookups run for one round of a reply; a model that asks for more gets told to ask again for the rest. */
@@ -81,7 +92,7 @@ export async function chat(complete: Complete, profile: AgentProfile, history: C
   for (let step = 0; step < MAX_STEPS; step++) {
     const turn = await complete({ system, messages, tools: TOOLS }, hooks.onText);
     if (turn.refused) return { reply: "I can't help with that one. Ask me about your wallets, positions, trades or alerts.", looked, proposals };
-    if (turn.calls.length === 0) return { reply: turn.text.trim() || "I have nothing to add to that.", looked, proposals };
+    if (turn.calls.length === 0) return { reply: turn.truncated && turn.text.trim() ? cutShort(turn.text) : turn.text.trim() || "I have nothing to add to that.", looked, proposals };
     messages.push({ role: "assistant", content: turn.text, calls: turn.calls });
     hooks.onReset?.();
     hooks.onTools?.(turn.calls.map((c) => c.name));

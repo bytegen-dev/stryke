@@ -245,7 +245,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
           chain: w.chain,
           unit: w.unit,
           native_balance: round(p.nativeBalance),
-          stable_balance: round(p.stableBalance, 2),
+          stable_balance_usd: round(p.stableBalance, 2),
           open_positions: p.view.length,
           profit_and_loss: { last_24h: round(p.pnl["24h"]), last_7d: round(p.pnl["7d"]), last_30d: round(p.pnl["30d"]) },
           result_today: round(p.resultToday),

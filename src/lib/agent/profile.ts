@@ -1,3 +1,5 @@
+import { cleanModel } from "./models.ts";
+
 /**
  * The CoTrader as the person has set it up: what it is called, how it speaks, and a note about how they like to be spoken to, and its picture. This is the only thing the person
  * decides about it. What it may do is not up to the profile: it reads and explains, and never trades.
@@ -15,6 +17,8 @@ export interface AgentProfile {
   logo: string;
   /** Sleep mode: kept as it is, but it does not answer until sleep mode is turned off. */
   asleep: boolean;
+  /** The model it answers with, as its provider names it. Empty: whatever the account's chat connection uses. */
+  model: string;
 }
 
 /** Whether a name is already one of the CoTraders' (ignoring case and spacing), other than the one being saved. */
@@ -30,7 +34,7 @@ export function nextName(agents: { id: string; name: string }[]): string {
   for (let n = 2; ; n++) if (!nameTaken(agents, `${base} ${n}`)) return `${base} ${n}`;
 }
 
-export const DEFAULT_PROFILE: AgentProfile = { name: "CoTrader", tone: "calm", personality: "", logo: "", asleep: false };
+export const DEFAULT_PROFILE: AgentProfile = { name: "CoTrader", tone: "calm", personality: "", logo: "", asleep: false, model: "" };
 
 export const MAX_NAME = 24;
 export const MAX_PERSONALITY = 600;
@@ -60,7 +64,7 @@ export function cleanProfile(input: unknown): AgentProfile {
   const tone = TONES.find((t) => t === r.tone) ?? DEFAULT_PROFILE.tone;
   const personality = typeof r.personality === "string" ? clean(r.personality).slice(0, MAX_PERSONALITY).trim() : "";
   const logo = typeof r.logo === "string" && r.logo.length <= MAX_LOGO && (LOGO.test(r.logo) || SEED.test(r.logo)) ? r.logo : "";
-  return { name: name || DEFAULT_PROFILE.name, tone, personality, logo, asleep: r.asleep === true };
+  return { name: name || DEFAULT_PROFILE.name, tone, personality, logo, asleep: r.asleep === true, model: cleanModel(r.model) };
 }
 
 const TONE_LINE: Record<Tone, string> = {

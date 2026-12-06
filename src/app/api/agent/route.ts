@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   );
 }
 
-/** Makes a CoTrader. `POST { "name": "...", "tone": "calm", "personality": "...", "logo": "seed:..." }`. What is not valid is replaced by the default; the new CoTrader comes back (201). 409 when the account has the most it may. */
+/** Makes a CoTrader. `POST { "name": "...", "tone": "calm", "personality": "...", "logo": "seed:...", "model": "..." }` (`model` is optional: empty means the account's own chat connection decides). What is not valid is replaced by the default; the new CoTrader comes back (201). 409 when the account has the most it may. */
 export async function POST(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
