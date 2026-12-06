@@ -98,7 +98,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
             </span>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-start gap-1 lg:items-end">
           <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(m.markPx)}</span>
           <Pill tone={change === null ? "muted" : change >= 0 ? "good" : "bad"}>{fmtChange(change)} today</Pill>
         </div>
