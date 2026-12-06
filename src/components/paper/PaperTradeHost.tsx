@@ -77,5 +77,5 @@ function sellCard(before: PaperAccountView, p: PaperProposal, r: { tokens: numbe
   const raw = r.tokens * 10 ** decimals >= Number(held) * 0.999999 ? held : BigInt(Math.round(r.tokens * 10 ** decimals));
   const cost = soldCost([h], p.mint, raw);
   if (!cost || !(cost.costUsd > 0)) return null;
-  return { symbol: p.symbol, name: p.name, mint: p.mint, logo: null, kind: "closed", paper: true, pct: ((r.usd - cost.costUsd) / cost.costUsd) * 100, put: hide ? null : cost.costUsd, worth: hide ? null : r.usd, unit: "USD", openedAt: cost.openedAt, closedAt: Math.floor(Date.now() / 1000) };
+  return { symbol: p.symbol, name: p.name, mint: p.mint, logo: null, kind: "closed", paper: true, pct: ((r.usd - cost.costUsd) / cost.costUsd) * 100, put: hide ? null : cost.costUsd, worth: hide ? null : r.usd, unit: "USD", openedAt: cost.openedAt, closedAt: Math.floor(Date.now() / 1000), doodle: "solana" };
 }

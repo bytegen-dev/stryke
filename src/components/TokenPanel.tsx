@@ -200,7 +200,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
   const same = (a: string) => (onSolana ? a === mint : a.toLowerCase() === mint.toLowerCase());
   const solWallets = (data?.watches ?? []).filter((w) => w.chain === chain);
   const chosen = solWallets.find((w) => w.id === walletId) ?? solWallets.find((w) => w.view.some((p) => same(p.mint))) ?? solWallets[0] ?? null;
-  const heldHere = (chosen?.view ?? []).filter((p) => same(p.mint)).map((p) => ({ ...p, unit: chosen!.unit }));
+  const heldHere = (chosen?.view ?? []).filter((p) => same(p.mint)).map((p) => ({ ...p, unit: chosen!.unit, chain: chosen!.chain }));
   // On an EVM chain the wallet that trades is the one chosen there, else the person's first Privy EVM wallet: an EVM address is the same on every EVM chain.
   const evmTrader = chosen?.wallet ?? evmWallets[0];
   const shareCard = heldHere[0] ? positionCard(heldHere[0], { symbol: t.symbol, name: t.name, logo: t.logo ?? brief?.logo }, { paper: false, hide: settings.hideBalances }) : null;
@@ -246,7 +246,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
             </div>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-start gap-1 sm:items-end">
           <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(t.priceUsd)}</span>
           <Pill tone={toneOf(t.change.h24)}>{fmtChange(t.change.h24)} today</Pill>
         </div>

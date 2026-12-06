@@ -16,7 +16,8 @@ import type { Unit } from "@/lib/cotrader/rules.ts";
 import { showMoney } from "@/lib/displayMoney.ts";
 import { loadBackground, MAX_BACKGROUND_SECONDS, type LoadedBackground } from "@/lib/pnlBackground.ts";
 import { BACKGROUND_TYPES, MAX_BACKGROUND_BYTES, type BackgroundMeta } from "@/lib/pnl/limits.ts";
-import { CARD_H, CARD_W, DOODLE_LOOP_S, prepareCard, type PnlCardData } from "@/lib/pnlCard.ts";
+import { CARD_H, CARD_W, DOODLE_LOOP_S, doodleOf, prepareCard, type PnlCardData } from "@/lib/pnlCard.ts";
+import { chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { ACCENTS } from "@/lib/settings.ts";
 import { shortMint } from "@/lib/format.ts";
 import { cn } from "@/lib/utils";
@@ -445,9 +446,9 @@ function CardBody({ card }: { card: PnlCardData }) {
               <span className="text-sm">Token picture</span>
               <Toggle on={!hideLogo} onChange={(on) => choose({ hideLogo: !on })} label="Show the token's picture" />
             </div>
-            {(card.doodle ?? (card.unit === "SOL" ? "solana" : null)) && (
+            {doodleOf(card) && (
               <div className="flex items-center justify-between gap-3 px-4 py-2">
-                <span className="text-sm">{card.doodle === "hyperliquid" ? "Hyperliquid doodles" : "Solana doodles"}</span>
+                <span className="text-sm">{doodleOf(card) === "hyperliquid" ? "Hyperliquid" : chainOf(doodleOf(card) as ChainId).label} doodles</span>
                 <Toggle on={!hideDoodles} onChange={(on) => choose({ hideDoodles: !on })} label="Show the doodles on the right" />
               </div>
             )}

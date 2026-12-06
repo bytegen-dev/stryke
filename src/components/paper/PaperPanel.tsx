@@ -196,13 +196,13 @@ export function PaperPanel() {
   /** The card for an open position, or null when it has no cost or no price to measure a gain by. */
   const cardFor = (mint: string): PnlCardData | null => {
     const pos = positions.find((x) => x.mint === mint);
-    return pos ? positionCard(pos, briefs[mint], { paper: true, hide: settings.hideBalances, doodle: chainOf.get(mint) === "solana" ? "solana" : undefined }) : null;
+    return pos ? positionCard(pos, briefs[mint], { paper: true, hide: settings.hideBalances, doodle: chainOf.get(mint) }) : null;
   };
   /** The card for a finished trade in the history. */
   const cardForTrade = (t: ClosedPaperTrade, rowBrief?: TokenBrief): PnlCardData | null => {
     if (t.pct === null || !Number.isFinite(t.pct)) return null;
     const brief = rowBrief ?? briefs[t.mint];
-    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : usd(t.invested), worth: settings.hideBalances ? null : usd(t.received), unit: "USD", openedAt: t.openedAt, closedAt: t.closedAt, ...(t.chain === "solana" ? { doodle: "solana" as const } : {}) };
+    return { symbol: brief?.symbol || t.mint.slice(0, 4), name: brief?.name || "", mint: t.mint, logo: brief?.logo ?? null, kind: "closed", paper: true, pct: t.pct, put: settings.hideBalances ? null : usd(t.invested), worth: settings.hideBalances ? null : usd(t.received), unit: "USD", openedAt: t.openedAt, closedAt: t.closedAt, doodle: t.chain };
   };
 
   const rowMenu = (x: { mint: string }) => {
