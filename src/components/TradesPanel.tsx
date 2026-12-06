@@ -543,7 +543,7 @@ type ClosedActionProps = {
 /** The P&L card for a finished trade, or null when nothing was invested (the tokens arrived free). */
 function closedCard(c: ClosedRow, brief: TokenBrief | undefined, hide: boolean): PnlCardData | null {
   if (c.pct === null || !Number.isFinite(c.pct)) return null;
-  return { symbol: brief?.symbol || c.mint.slice(0, 4), name: brief?.name || "", mint: c.mint, logo: brief?.logo ?? null, kind: "closed", paper: false, pct: c.pct, put: hide ? null : c.invested, worth: hide ? null : c.received, unit: c.unit, openedAt: c.openedAt, closedAt: c.closedAt };
+  return { symbol: brief?.symbol || c.mint.slice(0, 4), name: brief?.name || "", mint: c.mint, logo: brief?.logo ?? null, kind: "closed", paper: false, pct: c.pct, put: hide ? null : c.invested, worth: hide ? null : c.received, unit: c.unit, openedAt: c.openedAt, closedAt: c.closedAt, doodle: c.chain };
 }
 
 /** The three dots on a finished trade: trade the token again, share its P&L card, or hide it from the list. */
