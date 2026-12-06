@@ -24,8 +24,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ mint: strin
   const limit = await hitRateLimit(`token-info:${hashSecret(callerIp(request)).slice(0, 16)}`, 90, 60);
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: { "retry-after": String(limit.resetSeconds) } });
   try {
-    const d = await cachedJson<{ pairs?: DexPair[] | null }>(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, 20_000);
-    const info = buildTokenInfo(d.pairs, mint, chain.dexScreener);
+    // The same DexScreener lookup as the batch route (and so the trending lists and demo positions), cached as briefly, so a token has one price wherever it is shown.
+    const d = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/${chain.dexScreener}/${mint}`, 5_000);
+    const info = buildTokenInfo(Array.isArray(d) ? d : d.pairs, mint, chain.dexScreener);
     if (!info) return NextResponse.json({ error: "No trading pool was found for this token." }, { status: 404 });
     return NextResponse.json({ info }, { headers: { "cache-control": "no-store" } });
   } catch {
