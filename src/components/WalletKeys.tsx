@@ -69,6 +69,22 @@ export function WalletKeys() {
     signers.current = signerFor;
   });
 
+  // "/account?highlight=wallets" (from the Add a wallet dialog) scrolls to this box and lights it for a few seconds.
+  const [lit, setLit] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("highlight") !== "wallets") return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const start = setTimeout(() => {
+      document.getElementById("stryke-wallets")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      setLit(true);
+    }, 250);
+    const stop = setTimeout(() => setLit(false), 3600);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(stop);
+    };
+  }, []);
+
   const readNames = () =>
     fetch("/api/watch", { cache: "no-store" })
       .then((r) => r.json())
@@ -228,8 +244,10 @@ export function WalletKeys() {
 
   return (
     <Section
-      title="Privy wallets"
+      id="stryke-wallets"
+      title="Stryke wallets"
       icon={KeyRound}
+      className={cn("transition-[box-shadow,border-color] duration-700", lit && "border-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_35%,transparent)]")}
       action={
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => { setError(null); setImporting(true); }} className="inline-flex h-9 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
