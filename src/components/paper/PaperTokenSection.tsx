@@ -26,7 +26,7 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
   const p = usePaperAccount();
   const { settings } = useSettings();
   const [card, setCard] = useState<PnlCardData | null>(null);
-  const tokenBriefs = useTokenBriefs([token.mint], chain, 30_000);
+  const tokenBriefs = useTokenBriefs([token.mint], chain, 10_000);
   const [dialog, setDialog] = useState<"buy" | "sell" | null>(null);
   const [sol, setSol] = useState<"buy" | "sell" | null>(null);
   const [auto, setAuto] = useState<"buy" | "sell" | null>(() => (typeof window === "undefined" ? null : readTrade(window.location.search)));
