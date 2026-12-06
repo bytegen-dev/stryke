@@ -2,6 +2,7 @@
 
 import { Flame, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChainFilter, type ChainChoice } from "@/components/kit/ChainFilter";
 import { ChainIcon } from "@/components/kit/ChainIcon";
@@ -20,8 +21,9 @@ import { cn } from "@/lib/utils";
 
 /** A window to search for a token: a name, a ticker or a pasted address. Choosing one opens its demo trading page, or with `live` its token page, where it is bought with a wallet. */
 export function PaperSearchDialog({ open, onClose, live = false }: { open: boolean; onClose: () => void; live?: boolean }) {
+  const t = useTranslations("demo");
   return (
-    <Modal open={open} onClose={onClose} title="Search for a token" className="sm:max-w-lg">
+    <Modal open={open} onClose={onClose} title={t("searchToken")} className="sm:max-w-lg">
       <SearchBody onPick={onClose} live={live} />
     </Modal>
   );
@@ -41,6 +43,7 @@ function fadeEdges(el: HTMLElement) {
  * and it goes back to the start when the pointer leaves. It stays still for someone who asked for less motion.
  */
 function Figures({ items }: { items: (string | null)[] }) {
+  const t = useTranslations("demo");
   const box = useRef<HTMLDivElement>(null);
   const shown = items.filter((x): x is string => Boolean(x));
   const count = shown.length;
@@ -92,13 +95,14 @@ function Figures({ items }: { items: (string | null)[] }) {
   }, [count]);
   if (count === 0) return null;
   return (
-    <div ref={box} aria-label="Price and market cap" className="flex w-28 shrink-0 items-center overflow-hidden whitespace-nowrap text-xs font-normal tabular-nums text-muted-foreground sm:w-36">
+    <div ref={box} aria-label={t("priceAndCap")} className="flex w-28 shrink-0 items-center overflow-hidden whitespace-nowrap text-xs font-normal tabular-nums text-muted-foreground sm:w-36">
       {shown.map((x) => <span key={x} className="shrink-0 pr-3">{x}</span>)}
     </div>
   );
 }
 
 function SearchBody({ onPick, live }: { onPick: () => void; live: boolean }) {
+  const t = useTranslations("demo");
   const router = useRouter();
   const [text, setText] = useState("");
   // Which chain to look on: every one the demo trades, or one.
@@ -171,8 +175,8 @@ function SearchBody({ onPick, live }: { onPick: () => void; live: boolean }) {
             if (pasted) go(q);
             else if (list && list.length > 0) go(list[0].mint, list[0].chain);
           }}
-          placeholder="Name, ticker or address"
-          aria-label="Search for a token"
+          placeholder={t("searchTokenPh")}
+          aria-label={t("searchToken")}
           autoComplete="off"
           spellCheck={false}
           className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
@@ -183,7 +187,7 @@ function SearchBody({ onPick, live }: { onPick: () => void; live: boolean }) {
       <div className="flex min-h-40 flex-col gap-2">
         {q.length < 2 ? (
           hot === null ? (
-            <div className="flex flex-col gap-2" role="status" aria-label="Reading hot tokens">
+            <div className="flex flex-col gap-2" role="status" aria-label={t("readingHot")}>
               <Skeleton className="h-4 w-12" />
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
@@ -191,7 +195,7 @@ function SearchBody({ onPick, live }: { onPick: () => void; live: boolean }) {
             </div>
           ) : hot.length > 0 ? (
             <>
-              <h3 className="flex items-center gap-2 text-xs text-muted-foreground"><Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> Hot</h3>
+              <h3 className="flex items-center gap-2 text-xs text-muted-foreground"><Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> {t("hot")}</h3>
               {hot.map((t) => (
                 <button key={t.mint} type="button" onClick={() => go(t.mint, hotChain)} className={row}>
                   <TokenLogo from={[t.logo, briefs[t.mint]]} mint={t.mint} size={28} /> {t.symbol} <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">{briefs[t.mint]?.name}</span>
@@ -206,7 +210,7 @@ function SearchBody({ onPick, live }: { onPick: () => void; live: boolean }) {
             <TokenLogo from={[]} mint={q} size={28} /> Open {shortMint(q)}
           </button>
         ) : list === null ? (
-          <div className="flex flex-col gap-2" role="status" aria-label="Searching">
+          <div className="flex flex-col gap-2" role="status" aria-label={t("searching")}>
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
@@ -215,11 +219,11 @@ function SearchBody({ onPick, live }: { onPick: () => void; live: boolean }) {
           list.map((h) => (
             <button key={`${h.chain}:${h.mint}`} type="button" onClick={() => go(h.mint, h.chain)} className={row}>
               <TokenLogo from={[h.logo, briefs[h.mint]]} mint={h.mint} size={28} /> {h.symbol} <ChainIcon chain={h.chain} className="size-3.5" /> <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">{h.name} · {shortMint(h.mint)}</span>
-              <Figures items={[h.priceUsd ? fmtPrice(h.priceUsd) : null, h.marketCap ? `MC ${fmtCompactUsd(h.marketCap)}` : null, `Liq ${fmtCompactUsd(h.liquidityUsd)}`, `Vol ${fmtCompactUsd(h.volume24h)}`]} />
+              <Figures items={[h.priceUsd ? fmtPrice(h.priceUsd) : null, h.marketCap ? t("mc", { value: fmtCompactUsd(h.marketCap) }) : null, t("liq", { value: fmtCompactUsd(h.liquidityUsd) }), t("vol", { value: fmtCompactUsd(h.volume24h) })]} />
             </button>
           ))
         ) : (
-          <p className="text-sm text-muted-foreground">{filter === "all" ? "No token found. Check the name, or paste its address." : `No token found on ${CHAINS[filter].label}. Check the name, paste its address, or try all chains.`}</p>
+          <p className="text-sm text-muted-foreground">{filter === "all" ? t("noToken") : t("noTokenOn", { chain: CHAINS[filter].label })}</p>
         )}
       </div>
     </div>

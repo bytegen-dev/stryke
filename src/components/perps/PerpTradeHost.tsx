@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { paperPerpHref } from "@/lib/paper/link.ts";
 import { Modal } from "@/components/kit/Modal";
@@ -64,6 +65,7 @@ interface Source {
 
 function Review({ proposal: p, agentId, onClose, source }: ReviewProps & { source: Source }) {
   const { account, markets, byName, failed, ready, act, lastAfterOrder, home } = source;
+  const t = useTranslations("perps");
   const { settings } = useSettings();
   const router = useRouter();
 
@@ -82,19 +84,19 @@ function Review({ proposal: p, agentId, onClose, source }: ReviewProps & { sourc
     const closed = a.action === "close" ? lastAfterOrder()?.history.find((h) => h.market === p.market && h.reason === "close" && h.closedAt >= before) : undefined;
     const card = closed ? perpCard(closed, closed.pnl, closed.closedAt, settings.hideBalances) : null;
     const text = perpDoneMessage(p, closed ? { pnl: closed.pnl, margin: closed.marginIn } : null);
-    window.dispatchEvent(new CustomEvent(PAPER_TRADE_DONE_EVENT, { detail: { agentId, text, title: p.action === "close" ? "Position closed" : "Position opened", card } }));
+    window.dispatchEvent(new CustomEvent(PAPER_TRADE_DONE_EVENT, { detail: { agentId, text, title: p.action === "close" ? t("positionClosed") : t("positionOpened"), card } }));
     return null;
   };
 
   if (!account || !markets) return null;
-  if (!ready) return <Gone text="Trading isn't turned on for your wallet yet. Deposit USDC and press Turn on trading on the Perps screen first." onClose={onClose} />;
+  if (!ready) return <Gone text={t("notOn")} onClose={onClose} />;
   const market = byName.get(p.market);
   if (p.action === "close") {
     const held = account.positions.find((x) => x.market === p.market);
-    if (!held) return <Gone text={`There's no open ${p.symbol} position to close any more.`} onClose={onClose} />;
+    if (!held) return <Gone text={t("nothingToClose", { symbol: p.symbol })} onClose={onClose} />;
     return <PerpCloseDialog position={held} onClose={onClose} act={placing} startShare={p.fraction ?? 1} />;
   }
-  if (!market) return <Gone text={`${p.symbol} can't be traded right now. Try again later.`} onClose={onClose} />;
+  if (!market) return <Gone text={t("cantTrade", { symbol: p.symbol })} onClose={onClose} />;
   return (
     <PerpOrderDialog
       chartHref={paperPerpHref}
@@ -111,12 +113,14 @@ function Review({ proposal: p, agentId, onClose, source }: ReviewProps & { sourc
 }
 
 function Gone({ text, onClose }: { text: string; onClose: () => void }) {
+  const t = useTranslations("perps");
+  const c = useTranslations("common");
   return (
-    <Modal open onClose={onClose} title="Nothing to review" className="sm:max-w-md">
+    <Modal open onClose={onClose} title={t("nothingToReview")} className="sm:max-w-md">
       <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
       <div className="flex justify-end pt-1">
         <button type="button" onClick={onClose} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
-          Close
+          {c("close")}
         </button>
       </div>
     </Modal>

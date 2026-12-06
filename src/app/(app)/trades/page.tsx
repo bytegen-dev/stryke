@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { TradesPanel } from "@/components/TradesPanel";
 
-export const metadata: Metadata = { title: "Trades", description: "What your wallets hold now, and the trades they have finished." };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("nav"))("trades"), description: (await getTranslations("pages"))("tradesIntro") };
+}
 
-export default function TradesPage() {
+export default async function TradesPage() {
+  const nav = await getTranslations("nav");
+  const t = await getTranslations("pages");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Trades">What your wallets hold now, and the trades they have finished.</PageHeader>
+      <PageHeader title={nav("trades")}>{t("tradesIntro")}</PageHeader>
       <TradesPanel />
     </div>
   );

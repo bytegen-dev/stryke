@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /** A small blocky picture made from an address, so each wallet or coin is recognisable at a glance. The same address always gives the same picture. */
@@ -17,6 +18,7 @@ export function WalletAvatar({ address, size = 40, className }: { address: strin
   const n = bits(address);
   const hue = 150 + (n[0] % 60); // mint to blue-teal, the app's own range
   const on = `hsl(${hue} 62% 58%)`;
+  const cm = useTranslations("common");
   const rects: React.ReactNode[] = [];
   for (let y = 0; y < 5; y++) {
     for (let x = 0; x < 5; x++) {
@@ -25,7 +27,7 @@ export function WalletAvatar({ address, size = 40, className }: { address: strin
     }
   }
   return (
-    <svg viewBox="-0.5 -0.5 6 6" width={size} height={size} role="img" aria-label={`Picture for ${address}`} className={cn("shrink-0 border border-border bg-background", className)} fill={on} shapeRendering="crispEdges">
+    <svg viewBox="-0.5 -0.5 6 6" width={size} height={size} role="img" aria-label={cm("pictureFor", { address })} className={cn("shrink-0 border border-border bg-background", className)} fill={on} shapeRendering="crispEdges">
       {rects}
     </svg>
   );

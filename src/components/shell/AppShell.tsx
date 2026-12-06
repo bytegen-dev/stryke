@@ -72,6 +72,7 @@ const AUTO_COLLAPSE_BELOW = 1024;
 
 /** The sidebar's foot: who is signed in, linking to the account screen. In micro mode it is just the avatar. */
 function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void; micro: boolean; /** Called in micro mode when the avatar is hovered, so the shared tooltip can show the name and plan. */ onEnter?: (e: React.MouseEvent<HTMLElement>, label: string) => void }) {
+  const ts = useTranslations("shell");
   const me = useMe();
   if (!me) return <div className={micro ? "h-10" : "h-14"} aria-hidden />;
   const display = me.account.displayName || shortMint(me.account.wallet);
@@ -80,7 +81,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
       href="/account"
       onClick={onNavigate}
       title={me.account.wallet}
-      onMouseEnter={micro && onEnter ? (e) => onEnter(e, `${display} · ${me.account.plan} plan`) : undefined}
+      onMouseEnter={micro && onEnter ? (e) => onEnter(e, `${display} · ${ts("planLabel", { plan: me.account.plan })}`) : undefined}
       className={cn("bg-background/40 transition-colors hover:border-primary/50", micro ? "grid size-9 place-items-center" : "pulse-once flex items-center gap-3 border border-border px-3 py-2.5")}
     >
       {!micro && <span aria-hidden className="pulse-layer" />}
@@ -89,7 +90,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
       {!micro && (
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-bold">{display}</span>
-          <span className="text-xs capitalize text-muted-foreground">{me.account.plan} plan</span>
+          <span className="text-xs capitalize text-muted-foreground">{ts("planLabel", { plan: me.account.plan })}</span>
         </span>
       )}
       {micro && <span className="sr-only">{display} (account)</span>}
@@ -98,9 +99,17 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
   return link;
 }
 
+/** A link's name in the person's language: only "Docs" is a word, the others are brands. */
+function useLinkName() {
+  const ts = useTranslations("shell");
+  return (label: string) => (label === "Docs" ? ts("docs") : label);
+}
+
 function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, micro, onExpand, onCollapse, onClose }: { /** Closes the menu: set where the sidebar is a menu over the page (a phone), which puts an X in its header. */ onClose?: () => void; onNavigate: () => void; onHelp: () => void; onSearch: () => void; /** How many alerts have not been looked at: shown on the Alerts link. */ unseen?: number; /** When set, hovering the Alerts link opens the alerts dropdown. Only the desktop sidebar passes this. */ hoverAlerts?: { alerts: StoredAlert[]; now: number; onSeen: () => void; onDismiss: (id: number) => void }; /** True when the sidebar is in its icon-only micro form. */ micro: boolean; /** Expand the sidebar back to its full width (micro mode only). */ onExpand: () => void; /** Collapse the sidebar to its micro form (expanded mode only). When omitted (the drawer and overlay panels), the X button closes it instead, so the two controls do not collide. */ onCollapse?: () => void }) {
   const pathname = usePathname();
   const t = useTranslations("nav");
+  const ts = useTranslations("shell");
+  const linkName = useLinkName();
   const [soonOpen, setSoonOpen] = useState(false);
   // Whether the sidebar has just been collapsed by the person (not loaded collapsed): then the expand button slides down from the
   // logo row, where the collapse button was, to its place under the logo. Worked out while rendering, from the previous mode.
@@ -222,7 +231,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     return (
       <div className="flex min-h-full flex-col items-center gap-2 px-2 py-4" onMouseLeave={leaveRail}>
         <div className="flex w-full flex-col items-center gap-2">
-          <Link href="/dashboard" onClick={onNavigate} aria-label="Stryke CoTrader overview" className="bolt-hover grid size-9 place-items-center">
+          <Link href="/dashboard" onClick={onNavigate} aria-label={ts("home")} className="bolt-hover grid size-9 place-items-center">
             <BrandMark size={28} priority className="size-7 object-contain" />
           </Link>
           <button type="button" onClick={onExpand} aria-label={t("expand")} onMouseEnter={(e) => enterItem(e, t("expand"))} className={cn("grid size-9 place-items-center rounded-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground", expandArrives && "expand-arrive")}>
@@ -234,7 +243,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
           <Search className="ico ico-search size-4" aria-hidden />
         </button>
 
-        <nav aria-label="App" className="relative flex w-full flex-col items-center gap-1">
+        <nav aria-label={ts("app")} className="relative flex w-full flex-col items-center gap-1">
           {PAGES.map(({ href, id, Icon, motion }) => {
           const label = t(id);
             const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/"));
@@ -261,11 +270,11 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
 
         <div className="mt-auto flex w-full flex-col items-center gap-1">
           {LINKS.map(({ href, label, Icon, motion }) => (
-            <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} onMouseEnter={(e) => enterItem(e, `${label} (opens in a new tab)`)} className="nav-link grid size-9 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+            <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={ts("newTab", { label: linkName(label) })} onMouseEnter={(e) => enterItem(e, ts("newTab", { label: linkName(label) }))} className="nav-link grid size-9 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <Icon className={cn("ico size-4", motion)} />
             </a>
           ))}
-          <button type="button" onClick={onHelp} aria-label="What's here" onMouseEnter={(e) => enterItem(e, "What's here")} className="nav-link grid size-9 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+          <button type="button" onClick={onHelp} aria-label={ts("whatsHere")} onMouseEnter={(e) => enterItem(e, ts("whatsHere"))} className="nav-link grid size-9 place-items-center text-muted-foreground transition-colors hover:text-foreground">
             <CircleHelp className="size-4" aria-hidden />
           </button>
           <div className="mt-3 flex w-full justify-center">
@@ -336,12 +345,12 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-0 pt-[calc(env(safe-area-inset-top)+1rem)]">
       <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-full h-8 bg-gradient-to-b from-card to-transparent transition-opacity duration-200", edge.top ? "opacity-0" : "opacity-100")} />
       <div className="flex items-center justify-between">
-        <Link href="/dashboard" onClick={onNavigate} className="bolt-hover flex items-center gap-3 px-1" aria-label="Stryke CoTrader overview">
+        <Link href="/dashboard" onClick={onNavigate} className="bolt-hover flex items-center gap-3 px-1" aria-label={ts("home")}>
           <BrandMark size={36} priority className="size-8 shrink-0" />
           <Wordmark className="h-6" />
         </Link>
         {onClose && (
-          <button type="button" onClick={onClose} aria-label="Close menu" className="grid size-9 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+          <button type="button" onClick={onClose} aria-label={ts("closeMenu")} className="grid size-9 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
             <X className="size-5" aria-hidden />
           </button>
         )}
@@ -353,7 +362,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       </div>
 
       <button type="button" onClick={() => { onNavigate(); onSearch(); }} className="nav-link flex h-10 w-full items-center gap-2 border border-border bg-background/40 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-        <Search className="ico ico-search size-4 shrink-0" aria-hidden /> <span className="truncate">Search…</span>
+        <Search className="ico ico-search size-4 shrink-0" aria-hidden /> <span className="truncate">{ts("searchDots")}</span>
         {modifier && (
           <span className="ml-auto flex items-center gap-1" aria-hidden>
             <Kbd>/</Kbd>
@@ -364,7 +373,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       </div>
 
       <div className="flex flex-1 flex-col gap-6 px-4 py-3">
-      <nav aria-label="App" className="flex flex-col gap-1">
+      <nav aria-label={ts("app")} className="flex flex-col gap-1">
         {PAGES.map(({ href, id, Icon, motion }) => {
           const label = t(id);
           // A CoTrader's chat belongs to Agents, so that link stays lit there.
@@ -417,12 +426,12 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       <div className="mt-auto flex flex-col gap-3">
         {LINKS.map(({ href, label, Icon, motion }) => (
           <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="nav-link flex h-9 min-w-0 items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
-            <Icon className={cn("ico size-4 shrink-0", motion)} /> <span className="truncate">{label}</span> <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-60" aria-hidden />
-            <span className="sr-only">(opens in a new tab)</span>
+            <Icon className={cn("ico size-4 shrink-0", motion)} /> <span className="truncate">{linkName(label)}</span> <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-60" aria-hidden />
+            <span className="sr-only">{ts("newTabSr")}</span>
           </a>
         ))}
         <button type="button" onClick={onHelp} className="flex h-9 min-w-0 items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
-          <CircleHelp className="size-4 shrink-0" aria-hidden /> <span className="truncate">What&rsquo;s here</span>
+          <CircleHelp className="size-4 shrink-0" aria-hidden /> <span className="truncate">{ts("whatsHere")}</span>
         </button>
       </div>
       </div>
@@ -441,6 +450,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
 const WIDE_SCREENS = ["/dashboard", "/trades", "/perps", "/demo", "/token", "/wallets", "/alerts", "/calls"];
 
 export function AppShell({ children, hasSession = true }: { children: React.ReactNode; hasSession?: boolean }) {
+  const t = useTranslations("nav");
+  const ts = useTranslations("shell");
   // Screens full of tables, charts and tiles use a wide screen; forms and settings keep a reading width.
   const path = usePathname();
   const wide = WIDE_SCREENS.some((p) => path.startsWith(p));
@@ -623,7 +634,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           onPointerDown={startDrag}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize sidebar"
+          aria-label={ts("resize")}
           aria-valuenow={width}
           aria-valuemin={COLLAPSE_AT}
           aria-valuemax={MAX_W}
@@ -634,20 +645,20 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       {/* A chat docked on the right takes its width out of the page (AgentChat sets --chat-dock). */}
       <div className="flex min-w-0 flex-1 flex-col md:pr-[var(--chat-dock,0px)] md:transition-[padding-right] md:duration-300 md:[html[data-dock-drag]_&]:transition-none md:ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none">
         <header className="header-bar sticky top-0 z-40 flex items-center gap-3 border-b border-border px-[max(1rem,env(safe-area-inset-left))] pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] md:hidden">
-          <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="-ml-2 grid size-10 place-items-center">
+          <button type="button" onClick={() => setDrawer(true)} aria-label={ts("openMenu")} className="-ml-2 grid size-10 place-items-center">
             <PanelLeft className="size-5" aria-hidden />
           </button>
-          <Link href="/dashboard" aria-label="Stryke CoTrader overview" className="bolt-hover flex items-center gap-3">
+          <Link href="/dashboard" aria-label={ts("home")} className="bolt-hover flex items-center gap-3">
             <BrandMark size={28} className="size-7 object-contain" />
             <Wordmark className="h-5" />
           </Link>
           <div className="-mr-2 ml-auto flex items-center">
-            <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label="Search" className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+            <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label={t("search")} className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <Search className="size-5" aria-hidden />
             </button>
             {/* Only the docs on a phone: GitHub and X are in the menu. */}
             {LINKS.filter((l) => l.label === "Docs").map(({ href, label, Icon }) => (
-              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={ts("newTab", { label: ts("docs") })} className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
                 <Icon className="size-5" />
               </a>
             ))}
@@ -662,7 +673,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       {/* The drawer is always there and slides in and out (and the dimming fades), so it moves instead of appearing. While shut it cannot be reached by keyboard or screen reader. */}
       <div className={cn("fixed inset-0 z-50 md:hidden", drawer ? "pointer-events-auto" : "pointer-events-none")} inert={!drawer} aria-hidden={!drawer}>
         {/* The dimmed backdrop is not pressed in like a button: it fills the screen, and shrinking it shows the page's edges behind it. */}
-        <button ref={drawerBackdrop} type="button" aria-label="Close menu" onClick={closeDrawer} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", drawer ? "opacity-100" : "opacity-0")} />
+        <button ref={drawerBackdrop} type="button" aria-label={ts("closeMenu")} onClick={closeDrawer} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", drawer ? "opacity-100" : "opacity-0")} />
         <div ref={drawerPanel} className={cn("relative h-full w-72 max-w-[85vw] touch-pan-y overflow-y-auto overscroll-contain border-r border-border bg-card [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", drawer ? "translate-x-0" : "-translate-x-full")}>
           <SidebarBody onNavigate={closeDrawer} onClose={closeDrawer} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} micro={false} onExpand={expandSidebar} />
         </div>
@@ -672,7 +683,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           over the page — the same panel as the mobile drawer, but reached from the rail's expand button.
           Gated on `cramped && overlay` so widening the window past the threshold hides it at once. */}
       <div className={cn("fixed inset-0 z-50 hidden md:block", cramped && overlay ? "pointer-events-auto" : "pointer-events-none")} inert={!(cramped && overlay)} aria-hidden={!(cramped && overlay)}>
-        <button ref={overlayBackdrop} type="button" aria-label="Close menu" onClick={closeOverlay} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", cramped && overlay ? "opacity-100" : "opacity-0")} />
+        <button ref={overlayBackdrop} type="button" aria-label={ts("closeMenu")} onClick={closeOverlay} className={cn("no-press absolute inset-0 touch-none bg-black/70 transition-opacity duration-300", cramped && overlay ? "opacity-100" : "opacity-0")} />
         <div ref={overlayPanel} className={cn("relative h-full w-72 max-w-[85vw] touch-pan-y overflow-y-auto overscroll-contain border-r border-border bg-card [scrollbar-width:none] transition-transform [&::-webkit-scrollbar]:hidden duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", cramped && overlay ? "translate-x-0" : "-translate-x-full")}>
           <SidebarBody onNavigate={closeOverlay} onClose={closeOverlay} onHelp={openWelcome} onSearch={() => { setSearchQuery(""); setSearchOpen(true); }} unseen={feed.unseen.length} micro={false} onExpand={expandSidebar} />
         </div>

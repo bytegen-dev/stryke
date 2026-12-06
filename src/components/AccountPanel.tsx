@@ -3,6 +3,7 @@
 import { DepositDialog } from "@/components/DepositDialog";
 import { useDepositWallets } from "@/components/useDepositWallets";
 import { Check, Copy, LogOut, Pencil, QrCode, Shuffle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { ConnectButton, SESSION_EVENT } from "@/components/ConnectButton";
 import { Pill } from "@/components/kit/kit";
@@ -22,10 +23,14 @@ import { privyEnabled, SIGNOUT_EVENT } from "@/lib/privy/client.ts";
 import { LoginEmail } from "@/components/LoginEmail";
 import { WalletKeys } from "@/components/WalletKeys";
 
-const LOGIN_NAMES: Record<string, string> = { email: "Email", google: "Google", twitter: "X", passkey: "Passkey" };
+/** How a login is named. Email and passkey are words, so they come from the messages; the others are names. */
+const LOGIN_NAMES: Record<string, string> = { google: "Google", twitter: "X" };
 
 /** The fields of how the person is known: a picture (their wallet's, a generated one, or their own) and the name the CoTraders call them by. */
 function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet: string; displayName: string; avatar: string; onDone: () => void; onCancel: () => void }) {
+  const t = useTranslations("account");
+  const ta = useTranslations("agents");
+  const c = useTranslations("common");
   const [name, setName] = useState(displayName);
   const [picture, setPicture] = useState(avatar);
   const [busy, setBusy] = useState(false);
@@ -40,7 +45,7 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
     setError(null);
     const url = await shrink(f);
     if (url) setPicture(url);
-    else setError("That picture couldn't be used. Choose a PNG, JPEG or WebP image.");
+    else setError(ta("pictureBad"));
   }
 
   async function save() {
@@ -48,12 +53,12 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
     setError(null);
     try {
       const res = await fetch("/api/account", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ displayName: name, avatar: picture }) });
-      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "That didn't save. Try again.");
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? t("saveFailed"));
       if (shareName !== settings.shareName) set({ shareName });
       window.dispatchEvent(new Event(SESSION_EVENT));
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That didn't save. Try again.");
+      setError(e instanceof Error ? e.message : t("saveFailed"));
       setBusy(false);
     }
   }
@@ -69,30 +74,30 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
       <div className="flex items-end gap-4">
         <UserAvatar wallet={wallet} avatar={picture} size={56} />
         <label className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="text-sm font-bold">Display name</span>
+          <span className="text-sm font-bold">{t("displayName")}</span>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} required className="h-11 rounded-none px-3 text-sm" />
         </label>
       </div>
       <div className="-mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
         <button type="button" onClick={() => setPicture(newSeed())} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
-          <Shuffle className="size-3.5" aria-hidden /> New picture
+          <Shuffle className="size-3.5" aria-hidden /> {ta("newPicture")}
         </button>
         <button type="button" onClick={() => file.current?.click()} className="text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-          Upload your own
+          {ta("upload")}
         </button>
-        <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Picture file" />
+        <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label={ta("pictureFile")} />
       </div>
       <label className="flex items-start gap-2.5 text-sm leading-relaxed">
         <input type="checkbox" checked={shareName} onChange={(e) => setShareName(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-primary" />
-        <span>Tell CoTraders my name</span>
+        <span>{t("tellName")}</span>
       </label>
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
       <div className="flex flex-wrap items-center justify-end gap-3">
         <button type="button" onClick={onCancel} disabled={busy} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
-          Cancel
+          {c("cancel")}
         </button>
         <button type="submit" disabled={busy || !name.trim()} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
-          {busy && <MarkLoader className="size-4" />} Save
+          {busy && <MarkLoader className="size-4" />} {c("save")}
         </button>
       </div>
     </form>
@@ -101,6 +106,8 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
 
 /** The account screen: who is signed in and how, and the way to sign out. */
 export function AccountPanel() {
+  const t = useTranslations("account");
+  const c = useTranslations("common");
   const me = useMe();
   const [leaving, setLeaving] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -123,9 +130,9 @@ export function AccountPanel() {
   if (me === undefined) return <AccountSkeleton />;
   if (me === null) {
     return (
-      <section className="flex max-w-xl flex-col gap-4 border border-border bg-secondary p-5 sm:p-6" aria-label="Sign in">
-        <h2 className="text-lg font-bold">Connect to continue</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">Sign in to see your account.</p>
+      <section className="flex max-w-xl flex-col gap-4 border border-border bg-secondary p-5 sm:p-6" aria-label={t("signIn")}>
+        <h2 className="text-lg font-bold">{t("connectContinue")}</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">{t("signInToSee")}</p>
         <ConnectButton align="start" />
       </section>
     );
@@ -133,16 +140,16 @@ export function AccountPanel() {
 
   const { id, wallet, plan, login, displayName, avatar } = me.account;
   const rows: [string, React.ReactNode][] = [
-    ["Signed in with", login ? <span key="via" className="break-all">{LOGIN_NAMES[login] ?? "Email or Google"}{privyEnabled() && <LoginEmail />}</span> : "A wallet extension"],
-    ...(login && privyEnabled() ? ([["Passkey", <PasskeyRow key="passkey" />]] as [string, React.ReactNode][]) : []),
-    ["Plan", <Pill key="plan" tone="good" className="capitalize">{plan}</Pill>],
-    ["Wallet", <CopyValue key="w" value={wallet} label="Copy the address" />],
-    ["UID", <CopyValue key="uid" value={id} label="Copy your UID" />],
+    [t("signedInWith"), login ? <span key="via" className="break-all">{login === "email" ? t("loginEmail") : login === "passkey" ? t("loginPasskey") : (LOGIN_NAMES[login] ?? t("emailOrGoogle"))}{privyEnabled() && <LoginEmail />}</span> : t("walletExt")],
+    ...(login && privyEnabled() ? ([[t("loginPasskey"), <PasskeyRow key="passkey" />]] as [string, React.ReactNode][]) : []),
+    [t("plan"), <Pill key="plan" tone="good" className="capitalize">{plan}</Pill>],
+    [t("wallet"), <CopyValue key="w" value={wallet} label={t("copyAddress")} />],
+    ["UID", <CopyValue key="uid" value={id} label={t("copyUid")} />],
   ];
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <section aria-label="Your account" className="cut-card pulse-hover relative [--fill:var(--secondary)]! flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.tex-layer)]:relative">
+      <section aria-label={t("yourAccount")} className="cut-card pulse-hover relative [--fill:var(--secondary)]! flex flex-col gap-6 p-5 sm:p-6 [&>*:not(.tex-layer)]:relative">
         {/* The card is filled like the other cards on the screen (bg-secondary), not with the darker card colour, so it matches them on every theme. */}
         {/* Replay's figure-card texture (faint dots fading from the top right corner), with a pool of light on the dots that follows the mouse. */}
         <CardDots />
@@ -153,14 +160,14 @@ export function AccountPanel() {
               <h2 className="font-heading text-2xl font-bold tracking-tight">{displayName || shortMint(wallet)}</h2>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span>Your account</span>
+              <span>{t("yourAccount")}</span>
               <span className="inline-flex items-center gap-4 whitespace-nowrap">
               <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
-                <Pencil className="size-3.5" aria-hidden /> Edit profile
+                <Pencil className="size-3.5" aria-hidden /> {t("editProfile")}
               </button>
               {login && (
                 <button type="button" onClick={() => setDepositing(true)} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
-                  <QrCode className="size-3.5" aria-hidden /> Deposit
+                  <QrCode className="size-3.5" aria-hidden /> {c("deposit")}
                 </button>
               )}
               </span>
@@ -185,30 +192,27 @@ export function AccountPanel() {
         </dl>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <button type="button" onClick={() => setConfirming(true)} disabled={leaving} className="cut-btn cut-btn-danger inline-flex h-11 w-fit items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
-            <LogOut className="size-4" aria-hidden /> Sign out
+            <LogOut className="size-4" aria-hidden /> {t("signOut")}
           </button>
           {login && privyEnabled() && (
             <p className="ml-auto text-xs text-muted-foreground">
-              Secured by{" "}
-              <a href="https://www.privy.io" target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4 hover:text-primary">
-                Privy
-              </a>
+              {t.rich("securedBy", { link: (chunks) => <a href="https://www.privy.io" target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4 hover:text-primary">{chunks}</a> })}
             </p>
           )}
         </div>
       </section>
       {login && privyEnabled() && <WalletKeys />}
       {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={wallet} />}
-      <Modal open={editing} onClose={() => setEditing(false)} title="Edit your profile" className="sm:max-w-md">
+      <Modal open={editing} onClose={() => setEditing(false)} title={t("editTitle")} className="sm:max-w-md">
         {editing && <ProfileForm wallet={wallet} displayName={displayName} avatar={avatar} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />}
       </Modal>
-      <Modal open={confirming} onClose={() => setConfirming(false)} title="Sign out of Stryke?">
+      <Modal open={confirming} onClose={() => setConfirming(false)} title={t("signOutTitle")}>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          You will be signed out of Stryke CoTrader on this device. Your wallets, rules and alerts stay on your account, so you can sign back in and pick up where you left off.
+          {t("signOutText")}
         </p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={() => setConfirming(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
-            Stay signed in
+            {t("staySignedIn")}
           </button>
           <button
             type="button"
@@ -218,7 +222,7 @@ export function AccountPanel() {
             }}
             className="cut-btn cut-btn-danger inline-flex h-11 items-center gap-2 px-6 text-sm font-bold"
           >
-            <LogOut className="size-4" aria-hidden /> Sign out
+            <LogOut className="size-4" aria-hidden /> {t("signOut")}
           </button>
         </div>
       </Modal>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useMoney } from "@/components/SettingsProvider";
 import { Input } from "@/components/ui/input";
@@ -30,10 +31,11 @@ export interface ExitBasis {
   liqPx: number | null;
 }
 
-const MODES: { id: ExitMode; label: string; name: string }[] = [
-  { id: "price", label: "Price", name: "price" },
-  { id: "pct", label: "%", name: "percent" },
-  { id: "usd", label: "$", name: "dollars" },
+/** The three ways to write a level. `label` is what the small switch shows (a sign needs no translating; the word for a price has its own message), `name` the message that says it in full. */
+const MODES: { id: ExitMode; label: string | null; name: "modeNamePrice" | "modeNamePct" | "modeNameUsd" }[] = [
+  { id: "price", label: null, name: "modeNamePrice" },
+  { id: "pct", label: "%", name: "modeNamePct" },
+  { id: "usd", label: "$", name: "modeNameUsd" },
 ];
 const dir = (side: Side) => (side === "long" ? 1 : -1);
 const num = (s: string): number | null => {
@@ -107,7 +109,9 @@ export function useExits(b: ExitBasis | null, start?: { stopPx: number | null; t
 const chip = (on: boolean) => cn("h-8 border px-2.5 text-xs font-bold transition-colors", on ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground");
 
 /** The stop and take-profit fields, from `useExits(...).fields`. */
-export function ExitFields({ b, modes, values, read, share, setShare, setMode, setValue, empty = "Optional" }: ReturnType<typeof useExits>["fields"] & { /** What an empty field says it means. */ empty?: string }) {
+export function ExitFields({ b, modes, values, read, share, setShare, setMode, setValue, empty }: ReturnType<typeof useExits>["fields"] & { /** What an empty field says it means. */ empty?: string }) {
+  const t = useTranslations("perps");
+  const c = useTranslations("common");
   const fmt = useMoney();
   const signed = (kind: Kind, mode: ExitMode, px: number) => {
     if (!b) return "";
@@ -120,41 +124,41 @@ export function ExitFields({ b, modes, values, read, share, setShare, setMode, s
     const mode = modes[kind];
     if (r.bad) {
       if (!b) return "";
-      if (kind === "take") return mode === "price" ? `Enter a price ${b.side === "long" ? "above" : "below"} ${fmtPrice(b.entryPx)}.` : "Enter a gain above 0.";
-      if (b.liqPx === null) return mode === "price" ? `Enter a price ${b.side === "long" ? "below" : "above"} ${fmtPrice(b.entryPx)}.` : "Enter a loss above 0.";
+      if (kind === "take") return mode === "price" ? t(b.side === "long" ? "enterAbove" : "enterBelow", { px: fmtPrice(b.entryPx) }) : t("gainAbove0");
+      if (b.liqPx === null) return mode === "price" ? t(b.side === "long" ? "enterBelow" : "enterAbove", { px: fmtPrice(b.entryPx) }) : t("lossAbove0");
       const most = figureFor("stop", mode, b.liqPx, b);
       return mode === "price"
-        ? `Keep it between ${fmtPrice(b.liqPx)} and ${fmtPrice(b.entryPx)}, or liquidation comes first.`
-        : `Keep it under ${mode === "pct" ? `${Math.floor(most)}%` : fmt(Math.floor(most), "USD")}, or liquidation comes first.`;
+        ? t("keepBetween", { from: fmtPrice(b.liqPx), to: fmtPrice(b.entryPx) })
+        : t("keepUnder", { most: mode === "pct" ? `${Math.floor(most)}%` : fmt(Math.floor(most), "USD") });
     }
-    if (r.px === null) return empty;
+    if (r.px === null) return empty ?? t("optional");
     const others = MODES.filter((m) => m.id !== mode && m.id !== "price").map((m) => signed(kind, m.id, r.px!));
-    return mode === "price" ? others.join(" · ") : `${kind === "stop" ? "Stops" : "Takes profit"} at ${fmtPrice(r.px)} · ${others.join(" · ")}`;
+    return mode === "price" ? others.join(" · ") : `${t(kind === "stop" ? "stopsAt" : "takesAt", { px: fmtPrice(r.px) })} · ${others.join(" · ")}`;
   };
 
   const field = (kind: Kind) => {
-    const title = kind === "stop" ? "Stop loss" : "Take profit";
+    const title = kind === "stop" ? t("stopLoss") : t("takeProfit");
     const mode = modes[kind];
     return (
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-bold">{title}</span>
           {/* Whether the level is typed as a price, a percent of the amount, or dollars. */}
-          <div role="radiogroup" aria-label={`${title} in`} className="flex border border-border">
+          <div role="radiogroup" aria-label={kind === "stop" ? t("stopIn") : t("takeIn")} className="flex border border-border">
             {MODES.map((m) => (
-              <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} aria-label={m.name} onClick={() => setMode(kind, m.id)} className={cn("h-7 min-w-8 px-2 text-xs font-bold transition-colors", mode === m.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-                {m.label}
+              <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} aria-label={t(m.name)} onClick={() => setMode(kind, m.id)} className={cn("h-7 min-w-8 px-2 text-xs font-bold transition-colors", mode === m.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                {m.label ?? t("modePrice")}
               </button>
             ))}
           </div>
         </div>
-        <UnitInput value={values[kind]} onChange={(v) => setValue(kind, v)} unit={mode === "pct" ? "%" : "USD"} label={`${title}, ${MODES.find((m) => m.id === mode)!.name}`} placeholder="None" />
+        <UnitInput value={values[kind]} onChange={(v) => setValue(kind, v)} unit={mode === "pct" ? "%" : "USD"} label={t("fieldLabel", { title, mode: t(MODES.find((m) => m.id === mode)!.name) })} placeholder={t("noneField")} />
         {kind === "take" && read.take.px !== null && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="mr-1">Close</span>
+            <span className="mr-1">{t("closeShare")}</span>
             {[0.25, 0.5, 0.75, 1].map((s) => (
               <button key={s} type="button" aria-pressed={share === s} onClick={() => setShare(s)} className={chip(share === s)}>
-                {s === 1 ? "All" : `${s * 100}%`}
+                {s === 1 ? c("all") : `${s * 100}%`}
               </button>
             ))}
           </div>

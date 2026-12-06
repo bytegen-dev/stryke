@@ -2,6 +2,7 @@
 
 import { ArrowLeftRight, CandlestickChart, History, Layers, LogOut, MoreHorizontal, Target } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { EmptyState, Pill, Section } from "@/components/kit/kit";
 import { Marquee } from "@/components/kit/Marquee";
@@ -12,16 +13,16 @@ import { PerpCloseDialog, PerpExitsDialog } from "@/components/perps/PerpPositio
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { useMoney, useSettings } from "@/components/SettingsProvider";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import { paperPerpHref } from "@/lib/paper/link.ts";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
 import type { AccountView, ClosedPerp, PositionView } from "@/lib/perps/paper.ts";
-import { heldFor, type PnlCardData } from "@/lib/pnlCard.ts";
+import { type PnlCardData } from "@/lib/pnlCard.ts";
 import type { PerpAction } from "@/lib/perps/signed.ts";
 import { fmtPrice } from "@/lib/tokens/format.ts";
 import { cn } from "@/lib/utils";
 
-const REASON: Record<ClosedPerp["reason"], string> = { close: "Closed", stop: "Stop", trim: "Take-profit", liquidated: "Liquidated" };
+const REASON = { close: "reasonClose", stop: "reasonStop", trim: "reasonTrim", liquidated: "reasonLiquidated" } as const satisfies Record<ClosedPerp["reason"], string>;
 
 
 /** A gain or loss in money, with its sign, in mint or red. */
@@ -38,7 +39,10 @@ function PctPill({ pct }: { pct: number | null }) {
 }
 
 /** Long or short, with the leverage when it is known (a live trade's history has none). */
-const SidePill = ({ side, leverage }: { side: "long" | "short"; leverage: number }) => <Pill tone={side === "long" ? "good" : "bad"}>{`${side === "long" ? "Long" : "Short"}${leverage > 0 ? ` ${leverage}x` : ""}`}</Pill>;
+function SidePill({ side, leverage }: { side: "long" | "short"; leverage: number }) {
+  const t = useTranslations("perps");
+  return <Pill tone={side === "long" ? "good" : "bad"}>{leverage > 0 ? t("sideLev", { side: t(side), leverage }) : t(side)}</Pill>;
+}
 
 const rowClass = "marquee-group grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 border-b border-border/60 py-3.5 last:border-b-0 sm:gap-x-10";
 
@@ -47,6 +51,8 @@ const rowClass = "marquee-group grid grid-cols-[1fr_auto_auto] items-center gap-
  * and the ticker is not a link (the page is already the market's); otherwise the ticker opens the market's page. `empty` is what to do when there are no positions.
  */
 export function PerpTrades({ account, markets, byName, act, market, empty, linkMarkets = true }: { account: AccountView; markets: PerpMarket[] | null; byName: Map<string, PerpMarket>; act: (a: PerpAction) => Promise<string | null>; market?: string; empty: { text: string; action?: ReactNode }; /** Whether a ticker opens its paper market page (not on live perps). */ linkMarkets?: boolean }) {
+  const t = useTranslations("perps");
+  const ago = useAgo();
   const fmt = useMoney();
   const { settings } = useSettings();
   const [view, setView] = useState<"positions" | "history">("positions");
@@ -85,19 +91,19 @@ export function PerpTrades({ account, markets, byName, act, market, empty, linkM
     return (
       <Popover open={menu === p.id} onOpenChange={(o) => setMenu(o ? p.id : null)}>
         <PopoverTrigger asChild>
-          <button type="button" aria-label={`Actions for ${p.symbol}`} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+          <button type="button" aria-label={t("actionsFor", { symbol: p.symbol })} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
             <MoreHorizontal className="size-4" aria-hidden />
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-56 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
           <button type="button" disabled={!open(p)} onClick={() => { const m = open(p); setMenu(null); if (m) setOrderFor(m); }} className={item}>
-            <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade
+            <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> {t("trade")}
           </button>
           <button type="button" disabled={!open(p)} onClick={() => { setMenu(null); setClosing(p); }} className={item}>
-            <LogOut className="size-4 shrink-0" aria-hidden /> Close
+            <LogOut className="size-4 shrink-0" aria-hidden /> {t("closeShare")}
           </button>
           <button type="button" onClick={() => { setMenu(null); setEditing(p); }} className={item}>
-            <Target className="size-4 shrink-0" aria-hidden /> SL &amp; TP
+            <Target className="size-4 shrink-0" aria-hidden /> {t("slTp")}
           </button>
         </PopoverContent>
       </Popover>
@@ -106,7 +112,7 @@ export function PerpTrades({ account, markets, byName, act, market, empty, linkM
 
   const positionsList =
     positions.length === 0 ? (
-      <EmptyState icon={CandlestickChart} title="No open positions" action={empty.action}>
+      <EmptyState icon={CandlestickChart} title={t("noOpen")} action={empty.action}>
         {empty.text}
       </EmptyState>
     ) : (
@@ -118,9 +124,9 @@ export function PerpTrades({ account, markets, byName, act, market, empty, linkM
               <SidePill side={p.side} leverage={p.leverage} />
             </span>
             <div className="flex flex-col items-end gap-1 sm:row-span-2">
-              {p.unrealizedPnl === null ? <span className="text-muted-foreground">n/a</span> : <Signed amount={p.unrealizedPnl} />}
+              {p.unrealizedPnl === null ? <span className="text-muted-foreground">{t("na")}</span> : <Signed amount={p.unrealizedPnl} />}
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                Margin {fmt(p.marginIn, "USD")} <PctPill pct={p.roePct} />
+                {t("marginAmt", { amount: fmt(p.marginIn, "USD") })} <PctPill pct={p.roePct} />
               </span>
             </div>
             <span className="flex items-center gap-2 sm:row-span-2">
@@ -129,10 +135,10 @@ export function PerpTrades({ account, markets, byName, act, market, empty, linkM
             </span>
             {/* The details on one line, under the name: the whole width of the row on a phone, beside the result on wider screens. Pointing at the row slides it along. */}
             <Marquee onHover className="col-span-3 min-w-0 text-xs leading-relaxed text-muted-foreground sm:col-span-1">
-              {fmtSize(p.size)} {p.symbol} · Entry {fmtPrice(p.entryPx)} · Now {fmtPrice(p.markPx)} · <span className="text-destructive">Liq {p.liquidationPx === null ? "none" : fmtPrice(p.liquidationPx)}</span>
-              {p.stopPx !== null && ` · SL ${fmtPrice(p.stopPx)}`}
-              {p.trims.map((t) => ` · TP ${fmtPrice(t.px)} (${Math.round(t.fraction * 100)}%)`).join("")}
-              {p.openedAt > 0 && ` · opened ${ago(p.openedAt, now)}`}
+              {fmtSize(p.size)} {p.symbol} · {t("entryAt", { px: fmtPrice(p.entryPx) })} · {t("nowAt", { px: fmtPrice(p.markPx) })} · <span className="text-destructive">{p.liquidationPx === null ? t("liqNone") : t("liqAt", { px: fmtPrice(p.liquidationPx) })}</span>
+              {p.stopPx !== null && ` · ${t("slAt", { px: fmtPrice(p.stopPx) })}`}
+              {p.trims.map((x) => ` · ${t("tpAt", { px: fmtPrice(x.px), pct: Math.round(x.fraction * 100) })}`).join("")}
+              {p.openedAt > 0 && ` · ${t("openedAgo", { ago: ago(p.openedAt, now) })}`}
             </Marquee>
           </li>
         ))}
@@ -141,31 +147,31 @@ export function PerpTrades({ account, markets, byName, act, market, empty, linkM
 
   const historyList =
     history.length === 0 ? (
-      <EmptyState icon={History} title="No finished trades yet">Closed positions show here.</EmptyState>
+      <EmptyState icon={History} title={t("noFinished")}>{t("closedShow")}</EmptyState>
     ) : (
       <ul className="px-4">
-        {history.map((t) => (
-          <li key={t.id} className={rowClass}>
+        {history.map((h) => (
+          <li key={h.id} className={rowClass}>
             <span className="flex min-w-0 flex-wrap items-center gap-2">
-              {ticker(t)}
-              <SidePill side={t.side} leverage={t.leverage} />
-              <Pill tone={t.reason === "liquidated" ? "bad" : "muted"}>{REASON[t.reason]}</Pill>
+              {ticker(h)}
+              <SidePill side={h.side} leverage={h.leverage} />
+              <Pill tone={h.reason === "liquidated" ? "bad" : "muted"}>{t(REASON[h.reason])}</Pill>
             </span>
             <div className="flex flex-col items-end gap-1 sm:row-span-2">
-              <Signed amount={t.pnl} />
+              <Signed amount={h.pnl} />
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                {t.marginIn > 0 ? (
+                {h.marginIn > 0 ? (
                   <>
-                    Margin {fmt(t.marginIn, "USD")} <PctPill pct={(t.pnl / t.marginIn) * 100} />
+                    {t("marginAmt", { amount: fmt(h.marginIn, "USD") })} <PctPill pct={(h.pnl / h.marginIn) * 100} />
                   </>
                 ) : (
-                  `After ${fmt(t.fees, "USD")} in fees`
+                  t("afterFees", { amount: fmt(h.fees, "USD") })
                 )}
               </span>
             </div>
-            <ShareButton className="sm:row-span-2" disabled={!(t.marginIn > 0)} onClick={() => setCard(perpCard(t, t.pnl, t.closedAt, settings.hideBalances))} />
+            <ShareButton className="sm:row-span-2" disabled={!(h.marginIn > 0)} onClick={() => setCard(perpCard(h, h.pnl, h.closedAt, settings.hideBalances))} />
             <Marquee onHover className="col-span-3 min-w-0 text-xs leading-relaxed text-muted-foreground sm:col-span-1">
-              {fmtSize(t.size)} {t.symbol} · {fmtPrice(t.entryPx)} to {fmtPrice(t.exitPx)}{t.openedAt > 0 && ` · held ${heldFor(t.openedAt, t.closedAt, now)}`} · closed {ago(t.closedAt, now)}
+              {fmtSize(h.size)} {h.symbol} · {t("fromTo", { from: fmtPrice(h.entryPx), to: fmtPrice(h.exitPx) })}{h.openedAt > 0 && ` · ${t("heldSpan", { span: ago.span(h.openedAt, h.closedAt) })}`} · {t("closedAgo", { ago: ago(h.closedAt, now) })}
             </Marquee>
           </li>
         ))}
@@ -175,14 +181,14 @@ export function PerpTrades({ account, markets, byName, act, market, empty, linkM
   return (
     <>
       <Section
-        title="Trades"
+        title={t("trades")}
         icon={ArrowLeftRight}
         action={
-          <div role="tablist" aria-label="Positions or history" className="flex items-center border border-border">
+          <div role="tablist" aria-label={t("positionsOrHistory")} className="flex items-center border border-border">
             {(["positions", "history"] as const).map((v) => (
               <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("inline-flex h-9 items-center gap-2 px-3 text-sm font-bold transition-colors", view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
                 {v === "positions" ? <Layers className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
-                {v === "positions" ? "Positions" : "History"}
+                {v === "positions" ? t("positions") : t("history")}
               </button>
             ))}
           </div>

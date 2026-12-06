@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormatter, useTranslations } from "next-intl";
 import { AGENT_EVENT, analysisAsk, useDefaultAgent } from "@/components/AgentChat";
 import { BellRing, X } from "lucide-react";
 import Link from "next/link";
@@ -11,7 +12,7 @@ import { AlertsSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
 import { useWatchData } from "@/components/useWatchData";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import { ALERT_KINDS } from "@/lib/alertKinds.ts";
 import { shortMint } from "@/lib/format.ts";
 import type { StoredAlert } from "@/lib/watch/types.ts";
@@ -24,16 +25,18 @@ const TONE_BOX = {
   muted: "border-border bg-background/60 text-muted-foreground",
 } as const;
 
-function dayLabel(at: number, now: number): string {
+function dayLabel(at: number, now: number, t: (k: "today" | "yesterday") => string, date: (d: Date) => string): string {
   const startOf = (t: number) => new Date(t * 1000).setHours(0, 0, 0, 0);
   const days = Math.round((startOf(now) - startOf(at)) / 86_400_000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  return new Date(at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (days <= 0) return t("today");
+  if (days === 1) return t("yesterday");
+  return date(new Date(at * 1000));
 }
 
 function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; now: number; symbol?: string; onNavigate?: () => void; onDismiss?: (id: number) => void }) {
+  const ago = useAgo();
   const agent = useDefaultAgent();
+  const t = useTranslations("alerts");
   const kind = ALERT_KINDS[a.kind] ?? ALERT_KINDS.opened;
   const tone = a.severity === "alert" && kind.tone === "muted" ? "bad" : kind.tone;
   // Old alerts store the coin's shortened address in the title. When we know its ticker, swap it in so the row reads "BONK is down 30%" instead of "7xK2…aB3d is down 30%".
@@ -65,7 +68,7 @@ function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; n
                 );
               })() : title}
             </span>
-            <Pill tone={tone}>{kind.label}</Pill>
+            <Pill tone={tone}>{t(`kinds.${a.kind in ALERT_KINDS ? a.kind : "opened"}`)}</Pill>
           </div>
           <span className={cn("shrink-0 text-xs text-muted-foreground", onDismiss && "transition-transform duration-200 ease-out group-focus-within/row:-translate-x-5 group-hover/row:-translate-x-5 motion-reduce:transition-none [@media(hover:none)]:-translate-x-5")}>{ago(a.at, now)}</span>
         </div>
@@ -73,7 +76,7 @@ function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; n
         {/* A new position can be put to the default CoTrader: it opens the chat and analyses the token. */}
         {a.kind === "opened" && a.mint && agent && (
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: agent.id, ask: analysisAsk(symbol || shortMint(a.mint!), a.mint!) } }))} className="w-fit text-sm font-bold text-primary underline-offset-4 hover:underline">
-            Ask {agent.name}
+            {t("ask", { name: agent.name })}
           </button>
         )}
       </div>
@@ -81,7 +84,7 @@ function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; n
       {onDismiss && (
         <button
           type="button"
-          aria-label="Dismiss"
+          aria-label={t("dismiss")}
           onClick={() => onDismiss(a.id)}
           className="absolute top-3.5 right-3 grid size-5 -translate-x-2 place-items-center text-muted-foreground opacity-0 transition-[opacity,translate,color]! duration-200! ease-out! hover:text-foreground focus-visible:translate-x-0 focus-visible:opacity-100 group-hover/row:translate-x-0 group-hover/row:opacity-100 motion-reduce:transition-none! [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100"
         >
@@ -96,10 +99,12 @@ function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; n
 export function AlertList({ alerts, now, empty, flat = false, onNavigate, onDismiss }: { alerts: StoredAlert[]; now: number; empty: React.ReactNode; flat?: boolean; onNavigate?: () => void; /** Gives each row an X that puts it away (the new-alerts list only). */ onDismiss?: (id: number) => void }) {
   const mints = alerts.map((a) => a.mint).filter((m): m is string => !!m);
   const briefs = useTokenBriefs(mints);
+  const t = useTranslations("alerts");
+  const format = useFormatter();
   const symbolOf = (mint?: string) => (mint ? briefs[mint]?.symbol : undefined);
   if (alerts.length === 0) {
     return (
-      <EmptyState icon={BellRing} title="No alerts yet">
+      <EmptyState icon={BellRing} title={t("none")}>
         {empty}
       </EmptyState>
     );
@@ -115,7 +120,7 @@ export function AlertList({ alerts, now, empty, flat = false, onNavigate, onDism
   }
   const groups: { label: string; items: StoredAlert[] }[] = [];
   for (const a of alerts) {
-    const label = dayLabel(a.at, now);
+    const label = dayLabel(a.at, now, t, (d) => format.dateTime(d, { month: "short", day: "numeric" }));
     const last = groups[groups.length - 1];
     if (last && last.label === label) last.items.push(a);
     else groups.push({ label, items: [a] });
@@ -138,30 +143,29 @@ export function AlertList({ alerts, now, empty, flat = false, onNavigate, onDism
 
 /** The Alerts screen: how to be told when the app is closed, then everything the rules have raised. */
 export function AlertsPanel() {
+  const t = useTranslations("alerts");
   const me = useMe();
   const { data, now, failed } = useWatchData(me !== undefined && me !== null);
 
   if (me === undefined) return <AlertsSkeleton />;
-  if (me === null) return <SignInGate text="Connect first, so alerts are kept for you and can reach you." />;
+  if (me === null) return <SignInGate text={t("gate")} />;
 
   return (
     <div className="flex flex-col gap-6">
       <NotifyBanner />
 
       {!data && !failed && <AlertsSkeleton />}
-      {failed && !data && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">Couldn&rsquo;t load your alerts. Check your connection and reopen this screen.</p>}
+      {failed && !data && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{t("failed")}</p>}
       {data && (
-        <Section title="All alerts" icon={BellRing}>
+        <Section title={t("all")} icon={BellRing}>
           <AlertList
             alerts={data.alerts}
             now={now}
             empty={
               data.watches.length === 0 ? (
-                <>
-                  <Link href="/wallets?add=1" className="font-bold text-primary underline-offset-4 hover:underline">Add a wallet</Link> and set your rules. Alerts show here when one is met.
-                </>
+t.rich("emptyNoWallet", { link: (chunks) => <Link href="/wallets?add=1" className="font-bold text-primary underline-offset-4 hover:underline">{chunks}</Link> })
               ) : (
-                "When one of your rules is met, or a watched wallet opens a new position, it shows here."
+                t("empty")
               )
             }
           />
@@ -169,7 +173,7 @@ export function AlertsPanel() {
       )}
 
       <Link href="/settings?highlight=notifications" className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-        <Settings className="size-4" aria-hidden /> Manage notifications in Settings
+        <Settings className="size-4" aria-hidden /> {t("manage")}
       </Link>
     </div>
   );

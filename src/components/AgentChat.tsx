@@ -171,9 +171,8 @@ const onFastChange = (cb: () => void) => {
     window.removeEventListener("storage", cb);
   };
 };
-const LOOKED: Record<string, string> = { list_wallets: "your wallets", get_positions: "your positions", get_trades: "your trades", get_alerts: "your alerts", get_token: "market data", get_paper_account: "your demo account", get_paper_perps: "your demo perps", get_perps: "your live perps", get_perp_market: "perps market data", analyze_market: "the price history", get_news: "the news" };
-const lookedAt = (names: string[]) => [...new Set(names.map((l) => LOOKED[l] ?? "the app's data"))].join(", ");
-const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
+/** What a CoTrader can look at to answer; each has its name in the messages under `chat.looked`. */
+const LOOKED = new Set(["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "get_paper_perps", "get_perps", "get_perp_market", "analyze_market", "get_news"]);
 
 /**
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
@@ -181,6 +180,19 @@ const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Whic
  */
 export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
   const t = useTranslations("chat");
+  // The same texts under a second name: inside the list of messages `t` is the message being drawn.
+  const tc = t;
+  const cm = useTranslations("common");
+  const lookedAt = (names: string[]) => [...new Set(names.map((l) => tc(LOOKED.has(l) ? `looked.${l}` : "looked.other")))].join(", ");
+  const asks = [tc("ask1"), tc("ask2"), tc("ask3")];
+  const msgAgo = (at: number, now: number) => {
+    const s = Math.max(0, Math.floor((now - at) / 1000));
+    if (s < 30) return tc("justNow");
+    if (s < 60) return tc("secs30");
+    if (s < 3600) return tc("minsAgo", { count: Math.floor(s / 60) });
+    if (s < 6 * 3600) return tc("hoursAgo", { count: Math.floor(s / 3600) });
+    return messageAgo(at, now);
+  };
   const [busy, setBusy] = useState(false);
   // The answer as it forms (empty until its first words), and what it is looking at while it looks something up.
   const [live, setLive] = useState("");
@@ -336,9 +348,9 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, ...(j.proposals?.length ? { proposals: j.proposals } : {}), at: streamed ? clock() - 2_000 : clock() }]);
         onReply?.(j.reply);
       }
-      else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" || j.setup === "model" ? j.setup : undefined }]);
+      else onTurns([...next, { role: "assistant", content: j.error ?? tc("unreachable"), failed: true, setup: j.setup === "connect" || j.setup === "reconnect" || j.setup === "model" ? j.setup : undefined }]);
     } catch {
-      onTurns([...next, { role: "assistant", content: "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
+      onTurns([...next, { role: "assistant", content: tc("unreachable"), failed: true }]);
     } finally {
       liveSeen.current = false;
       setLive("");
@@ -375,9 +387,9 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
       >
         {turns.length === 0 ? (
           <div className="flex flex-col gap-3">
-            <p className="text-sm leading-relaxed text-muted-foreground">Ask about your wallets, positions, trades or alerts. {name} looks at what the app has read and answers in plain words.</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{tc("intro", { name })}</p>
             <div className="flex flex-col items-start gap-2">
-              {ASKS.map((a) => (
+              {asks.map((a) => (
                 <button key={a} type="button" onClick={() => void send(a)} className="border border-border bg-secondary px-3 py-2 text-left text-sm transition-colors hover:border-primary/50">
                   {a}
                 </button>
@@ -395,46 +407,46 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
               {t.offer && !t.offer.answered && i === turns.length - 1 && !busy && (
                 <div className="flex items-center gap-2 px-1">
                   <button type="button" onClick={() => answerOffer(i, true)} className="inline-flex h-8 items-center border border-primary bg-primary px-4 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
-                    Yes
+                    {tc("yes")}
                   </button>
                   <button type="button" onClick={() => answerOffer(i, false)} className="inline-flex h-8 items-center border border-border px-4 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-                    No
+                    {tc("no")}
                   </button>
                 </div>
               )}
               {t.proposals?.map((p) => <ProposalCard key={JSON.stringify(p)} proposal={p} agentId={agentId} />)}
               {t.card && (
                 <button type="button" onClick={() => setSharing(t.card ?? null)} className="inline-flex h-8 w-fit items-center gap-1.5 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-                  <Upload className="size-3.5" aria-hidden /> Share P&amp;L card
+                  <Upload className="size-3.5" aria-hidden /> {tc("shareCard")}
                 </button>
               )}
               {t.setup && onSetup && (
                 <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
-                  {t.setup === "connect" ? "Connect OpenRouter" : t.setup === "model" ? "Choose another model" : "Reconnect your account"}
+                  {t.setup === "connect" ? tc("setupConnect") : t.setup === "model" ? tc("setupModel") : tc("setupReconnect")}
                 </button>
               )}
               {/* Under each message, a row that shows while the message is pointed at (or has focus; on a touch screen, which has no pointing, always): what it looked at to answer, and the way to reply to it or copy it. The row keeps its place when it is not shown, so nothing moves. */}
               {!t.failed && (
                 <div className={cn("flex px-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/msg:opacity-100 [@media(hover:none)]:opacity-100", t.role === "user" && "justify-end")}>
                   {/* One line, whatever the width: when it does not fit it scrolls sideways (a mouse resting near an edge scrolls it), and only the edge with more to see is faded. */}
-                  <ScrollRow hoverScroll label="About this message" className="w-fit max-w-full cursor-default gap-3">
+                  <ScrollRow hoverScroll label={tc("aboutMessage")} className="w-fit max-w-full cursor-default gap-3">
                   {t.looked && t.looked.length > 0 && (
-                    <Tip text={`Looked at ${lookedAt(t.looked)}`}>
-                      <button type="button" aria-label={`Looked at ${lookedAt(t.looked)}`} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
+                    <Tip text={tc("lookedAt", { what: lookedAt(t.looked) })}>
+                      <button type="button" aria-label={tc("lookedAt", { what: lookedAt(t.looked) })} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
                         <Info className="size-3.5" aria-hidden />
                       </button>
                     </Tip>
                   )}
                   {t.at !== undefined && t.at > 0 && (
                     <Tip text={messageFull(t.at)}>
-                      <span tabIndex={0} className="whitespace-nowrap text-xs text-muted-foreground">{messageAgo(t.at, tick)}</span>
+                      <span tabIndex={0} className="whitespace-nowrap text-xs text-muted-foreground">{msgAgo(t.at, tick)}</span>
                     </Tip>
                   )}
-                    <button type="button" onClick={() => startReply(t)} aria-label={`Reply to this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
-                      <Reply className="size-3.5" aria-hidden /> Reply
+                    <button type="button" onClick={() => startReply(t)} aria-label={t.role === "assistant" ? tc("replyAnswer") : tc("replyMessage")} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                      <Reply className="size-3.5" aria-hidden /> {tc("reply")}
                     </button>
-                    <button type="button" onClick={() => void copy(i, t)} aria-label={`Copy this ${t.role === "assistant" ? "answer" : "message"}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
-                      {copied === i ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied === i ? "Copied" : "Copy"}
+                    <button type="button" onClick={() => void copy(i, t)} aria-label={t.role === "assistant" ? tc("copyAnswer") : tc("copyMessage")} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                      {copied === i ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied === i ? cm("copied") : cm("copy")}
                     </button>
                   </ScrollRow>
                 </div>
@@ -449,7 +461,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         )}
         {busy && !live && (
           <p className="flex items-center gap-2 self-start text-xs text-muted-foreground" role="status">
-            <MarkLoader className="size-4" /> {looking.length > 0 ? `${name} is looking at ${lookedAt(looking)}` : `${name} is thinking`}
+            <MarkLoader className="size-4" /> {looking.length > 0 ? tc("lookingAt", { name, what: lookedAt(looking) }) : tc("thinking", { name })}
           </p>
         )}
         <div ref={end} />
@@ -476,10 +488,10 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         {replyTo && (
           <div className="mb-2 flex items-start gap-2 border-l-2 border-primary/60 bg-secondary px-3 py-2 text-xs">
             <div className="min-w-0 flex-1">
-              <p className="font-bold">Replying to {replyTo.from === "assistant" ? `${name}'s answer` : "your message"}</p>
+              <p className="font-bold">{replyTo.from === "assistant" ? tc("replyingToAnswer", { name }) : tc("replyingToYours")}</p>
               <p className="line-clamp-2 text-muted-foreground">{replyTo.text}</p>
             </div>
-            <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel the reply" className="grid size-6 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+            <button type="button" onClick={() => setReplyTo(null)} aria-label={tc("cancelReply")} className="grid size-6 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <X className="size-4" aria-hidden />
             </button>
           </div>
@@ -487,7 +499,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         {/* The box and the button meet with no gap, as in Replay's forms. */}
         <div className="flex">
           <div className="cut-bl relative h-11 min-w-0 flex-1">
-            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder="Ask a question" aria-label="Your message" maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent pr-11 pl-3 text-sm shadow-none focus-visible:ring-0" />
+            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder={tc("placeholder")} aria-label={tc("yourMessage")} maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent pr-11 pl-3 text-sm shadow-none focus-visible:ring-0" />
             <TooltipProvider delayDuration={100}>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -508,7 +520,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
             </TooltipProvider>
           </div>
           <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-tr cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
-            Send
+            {tc("send")}
           </Button>
         </div>
       </form>
@@ -653,6 +665,8 @@ function Tip({ text, children }: { text: string; children: React.ReactNode }) {
  * be used while it is open. Its place and size come from, and go back to, the one that holds the windows.
  */
 function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, collapsed, onCollapse, autoCollapse, dockWidth, onDockWidth, canDock, onDock, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, ask, onAsked, onClear, onExpand }: WindowProps) {
+  const tc = useTranslations("chat");
+  const cm = useTranslations("common");
   const [switching, setSwitching] = useState(false);
   // A drag or a resize in progress: what was taken hold of, where the pointer was, and the window then. The new size and place are worked out from these, not from the last one.
   const gesture = useRef<{ kind: "move" | Edge; px: number; py: number; start: Rect; last: Rect } | null>(null);
@@ -717,11 +731,11 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
     return () => ro.disconnect();
   }, []);
   const actions: { key: string; label: string; tip: string; Icon: typeof Pin; run: () => void; disabled?: boolean; on?: boolean; fill?: boolean }[] = [
-    ...(wide && !docked ? [{ key: "pin", label: pinned ? "Unpin this chat" : "Pin this chat", tip: pinned ? "Unpin: the chat goes back to a dialog over the page" : canPin ? "Pin: keep this chat on the screen while you use the app" : `You can pin up to ${MAX_PINNED} chats. Unpin one first.`, Icon: Pin, run: onPin, disabled: !pinned && !canPin, on: pinned, fill: pinned }] : []),
-    ...(turns.length > 0 ? [{ key: "clear", label: "Clear the conversation", tip: "Clear the conversation", Icon: Eraser, run: () => setClearing(true) }] : []),
-    ...(canDock ? [{ key: "dock", label: docked ? "Undock this chat" : "Dock this chat to the right", tip: docked ? "Undock: the chat goes back to a dialog" : "Dock: keep this chat as a sidebar on the right", Icon: docked ? PanelRightClose : PanelRight, run: onDock, on: docked }] : []),
-    ...(docked ? [{ key: "collapse", label: "Fold the chat away", tip: "Fold away: a small tab stays at the edge", Icon: ChevronsRight, run: onCollapse }] : []),
-    { key: "expand", label: "Open in a new window", tip: "Open in a new window", Icon: SquareArrowOutUpRight, run: onExpand },
+    ...(wide && !docked ? [{ key: "pin", label: pinned ? tc("unpin") : tc("pin"), tip: pinned ? tc("unpinTip") : canPin ? tc("pinTip") : tc("pinFull", { max: MAX_PINNED }), Icon: Pin, run: onPin, disabled: !pinned && !canPin, on: pinned, fill: pinned }] : []),
+    ...(turns.length > 0 ? [{ key: "clear", label: tc("clear"), tip: tc("clear"), Icon: Eraser, run: () => setClearing(true) }] : []),
+    ...(canDock ? [{ key: "dock", label: docked ? tc("undock") : tc("dock"), tip: docked ? tc("undockTip") : tc("dockTip"), Icon: docked ? PanelRightClose : PanelRight, run: onDock, on: docked }] : []),
+    ...(docked ? [{ key: "collapse", label: tc("fold"), tip: tc("foldTip"), Icon: ChevronsRight, run: onCollapse }] : []),
+    { key: "expand", label: tc("newWindow"), tip: tc("newWindow"), Icon: SquareArrowOutUpRight, run: onExpand },
   ];
   return (
     <div
@@ -731,7 +745,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
       }}
       role="dialog"
       aria-modal={modal || undefined}
-      aria-label={`Chat with ${agent.name}`}
+      aria-label={tc("chatWith", { name: agent.name })}
       onPointerDownCapture={onRaise}
       inert={docked && collapsed ? true : undefined}
       onPointerEnter={cancelAway}
@@ -747,7 +761,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
     >
       {wide && !docked && (
         <div className="flex h-5 shrink-0 items-center justify-center">
-          <div role="presentation" aria-label="Drag to move the chat" onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className="grid h-5 w-12 cursor-grab touch-none place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing">
+          <div role="presentation" aria-label={tc("dragToMove")} onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className="grid h-5 w-12 cursor-grab touch-none place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing">
             <GripHorizontal className="size-4" aria-hidden />
           </div>
         </div>
@@ -757,14 +771,14 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           // With several CoTraders the name in the header is the way to change which one is talking (not in a pinned window: that one is its CoTrader's).
           <Popover open={switching} onOpenChange={setSwitching}>
             <PopoverTrigger asChild>
-              <button type="button" aria-label={`Talking to ${agent.name}. Change CoTrader`} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+              <button type="button" aria-label={tc("talkingTo", { name: agent.name })} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                 <AgentLogo logo={agent.logo} size={32} />
                 <div className="min-w-0 flex-1">
                   <h2 className="flex items-center gap-1 text-sm font-bold">
                     <span className="truncate">{agent.name}</span>
                     <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", switching && "rotate-180")} aria-hidden />
                   </h2>
-                  {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
+                  {left !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</p>}
                 </div>
               </button>
             </PopoverTrigger>
@@ -783,7 +797,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
             <AgentLogo logo={agent.logo} size={32} />
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-sm font-bold">{agent.name}</h2>
-              {left !== null && <p className="truncate text-xs text-muted-foreground">{`${left} message${left === 1 ? "" : "s"} left today`}</p>}
+              {left !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</p>}
             </div>
           </>
         )}
@@ -791,7 +805,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           actions.length > 0 && (
             <Popover open={menu} onOpenChange={setMenu}>
               <PopoverTrigger asChild>
-                <button type="button" aria-label="More" title="More" className={iconButton}>
+                <button type="button" aria-label={cm("more")} title={cm("more")} className={iconButton}>
                   <MoreHorizontal className="size-4" aria-hidden />
                 </button>
               </PopoverTrigger>
@@ -813,8 +827,8 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
             </Tip>
           ))
         )}
-        <Tip text="Close">
-          <button type="button" onClick={onClose} aria-label="Close the chat" className={cn(iconButton, "text-destructive hover:bg-destructive/10 hover:text-destructive")}>
+        <Tip text={cm("close")}>
+          <button type="button" onClick={onClose} aria-label={tc("closeChat")} className={cn(iconButton, "text-destructive hover:bg-destructive/10 hover:text-destructive")}>
             <X className="size-4" aria-hidden />
           </button>
         </Tip>
@@ -853,13 +867,13 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           className="absolute -left-1 top-0 z-10 h-full w-2 cursor-col-resize touch-none transition-colors hover:bg-primary/40 active:bg-primary/60"
         />
       )}
-      <Modal open={clearing} onClose={() => setClearing(false)} title="Clear this conversation?">
+      <Modal open={clearing} onClose={() => setClearing(false)} title={tc("clearTitle")}>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Everything you and {agent.name} have said in this chat is removed, here and from your saved history. This cannot be undone. Your wallets, rules and alerts are not touched.
+          {tc("clearText", { name: agent.name })}
         </p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={() => setClearing(false)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
-            Keep the conversation
+            {tc("keepConversation")}
           </button>
           <button
             type="button"
@@ -869,7 +883,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
             }}
             className="cut-btn cut-btn-danger inline-flex h-11 items-center px-6 text-sm font-bold"
           >
-            Clear conversation
+            {tc("clearConfirm")}
           </button>
         </div>
       </Modal>
@@ -898,6 +912,7 @@ export function AgentChat() {
   const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const tc = useTranslations("chat");
   const { settings, set } = useSettings();
   const pinByDefault = settings.pinByDefault;
   const [left, setLeft] = useState<number | null>(null);
@@ -1095,7 +1110,7 @@ export function AgentChat() {
   useEffect(() => () => setChatLog(NO_LOG), []);
 
   /** An answer that comes while its chat is not on the screen is announced, and tapping the message brings the chat back. */
-  const announce = (a: Mine, reply: string, title = `${a.name} replied`) => {
+  const announce = (a: Mine, reply: string, title = tc("replied", { name: a.name })) => {
     if (visible.current.has(a.id) || !settings.popups) return;
     pushToast({
       id: `reply:${a.id}:${clock()}`,
@@ -1130,9 +1145,9 @@ export function AgentChat() {
         /* the same alert could be offered again after a reload */
       }
       const who = me?.account.displayName?.trim();
-      const text = `${who ? `Hi ${who}, new` : "New"} position detected: ${d.label}. Do you want an analysis on this token?`;
+      const text = who ? tc("offerNamed", { who, label: d.label }) : tc("offer", { label: d.label });
       setTalks((all) => ({ ...all, [def.id]: [...(all[def.id] ?? NONE), { role: "assistant", content: text, at: clock(), offer: { mint: d.mint, label: d.label } }] }));
-      announce(def, text, `${def.name} has a question`);
+      announce(def, text, tc("hasQuestion", { name: def.name }));
     };
   });
   // A paper trade the CoTrader suggested has been made: it says so in the chat (the one that suggested it), and tells the person if the chat is not on the screen.
@@ -1145,7 +1160,7 @@ export function AgentChat() {
       const text = said ?? (done ? tradeDoneMessage(done) : "");
       if (!who || !text) return;
       setTalks((all) => ({ ...all, [who.id]: [...(all[who.id] ?? NONE), { role: "assistant", content: text, at: clock(), ...(card ? { card } : {}) }] }));
-      announce(who, text, title ?? `${done?.side === "buy" ? "Buy" : "Sell"} successful`);
+      announce(who, text, title ?? (done?.side === "buy" ? tc("buyDone") : tc("sellDone")));
     };
   });
   useEffect(() => {
@@ -1318,7 +1333,7 @@ export function AgentChat() {
 
   // On a token's page the button asks about that token: its text says so, and pressing it sends the question.
   const tokenMint = /^\/(?:paper\/)?token\/([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(pathname)?.[1] ?? null;
-  const fabText = tokenMint ? `Ask ${name}?` : `Chat with ${name}`;
+  const fabText = tokenMint ? tc("askName", { name }) : tc("chatWith", { name });
 
   // The button's width is whole pixels (the words are measured and rounded up, and every margin is in pixels), so the picture's edges fall on pixel rows and columns and its
   // 1px border is drawn at full strength. A fraction of a pixel anywhere puts it between two columns of pixels, and it looks dull.
@@ -1403,7 +1418,7 @@ export function AgentChat() {
           // The page opens first, in a new tab; only once it has, the chat here goes. If the browser refuses, the chat stays and says why.
           const opened = window.open(`/chat/${id}`, `replay-chat-${id}`);
           if (!opened) {
-            pushToast({ id: `chat-window-blocked:${clock()}`, title: "The chat didn't open in a new tab", body: "Your browser blocked it. Allow pop-ups for this site and try again.", tone: "bad", kind: "info", silent: true });
+            pushToast({ id: `chat-window-blocked:${clock()}`, title: tc("blockedTitle"), body: tc("blockedBody"), tone: "bad", kind: "info", silent: true });
             return;
           }
           setTimeout(() => closeChat(id), 400);
@@ -1427,11 +1442,11 @@ export function AgentChat() {
           {/* Shows on hover or focus, at the top right: hides the button, and the toast says where it comes back. */}
           <button
             type="button"
-            aria-label="Hide the floating action button"
-            title="Hide the floating action button"
+            aria-label={tc("hideButton")}
+            title={tc("hideButton")}
             onClick={() => {
               set({ chatButton: false });
-              pushToast({ id: `chat-button-hidden:${clock()}`, title: "Floating action button hidden", body: "You can show it again under CoTrader in Settings.", tone: "good", kind: "info", href: "/settings", silent: true });
+              pushToast({ id: `chat-button-hidden:${clock()}`, title: tc("hiddenTitle"), body: tc("hiddenBody"), tone: "good", kind: "info", href: "/settings", silent: true });
             }}
             className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center border border-border bg-card text-muted-foreground opacity-0 transition-[opacity,color,background-color,border-color] hover:border-destructive hover:bg-destructive hover:text-white focus-visible:opacity-100 group-hover/chat:opacity-100"
           >
@@ -1467,25 +1482,25 @@ export function AgentChat() {
         <TooltipProvider delayDuration={100}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" onClick={() => setDockCollapsed(false)} aria-label="Open the chat sidebar" className="fixed right-0 top-1/2 z-[58] grid h-14 w-6 -translate-y-1/2 place-items-center border border-r-0 border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+              <button type="button" onClick={() => setDockCollapsed(false)} aria-label={tc("openSidebar")} className="fixed right-0 top-1/2 z-[58] grid h-14 w-6 -translate-y-1/2 place-items-center border border-r-0 border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
                 <ChevronLeft className="size-4" aria-hidden />
               </button>
             </TooltipTrigger>
             <TooltipContent side="left" className="z-[120]">
-              CoTrader chat
+              {tc("sidebarTip")}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
       )}
 
-      <Modal open={asking !== null} onClose={() => setAsking(null)} title="Close the chat?">
-        <p className="text-sm leading-relaxed text-muted-foreground">You have a message you haven&apos;t sent. It stays in the box, so it will be there when you open the chat again.</p>
+      <Modal open={asking !== null} onClose={() => setAsking(null)} title={tc("closeTitle")}>
+        <p className="text-sm leading-relaxed text-muted-foreground">{tc("closeText")}</p>
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" onClick={() => setAsking(null)} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
-            Keep typing
+            {tc("keepTyping")}
           </button>
           <button type="button" onClick={() => asking !== null && closeChat(asking)} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
-            Close the chat
+            {tc("closeChat")}
           </button>
         </div>
       </Modal>

@@ -3,6 +3,7 @@
 import { ArrowDownRight, BellRing, BookOpen, Coins, Eye, EyeOff, KeyRound, LayoutDashboard, type LucideIcon, Palette, Plug, Scissors, ScanSearch, Search, Settings, ShieldAlert, Target, UserRound, Wallet, Webhook, CircleHelp, TrendingDown, ArrowLeftRight, FlaskConical, Bot, MessagesSquare } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AGENT_EVENT, useChatLog } from "@/components/AgentChat";
 import { ChainIcon } from "@/components/kit/ChainIcon";
@@ -11,7 +12,6 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWatchData } from "@/components/useWatchData";
-import { TONE_TEXT } from "@/components/AgentPanel";
 import type { Agent } from "@/lib/agent/profile.ts";
 import { parseMarkdown, plainText } from "@/lib/agent/markdown.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -45,12 +45,17 @@ interface Row {
 const ORDER = ["CoTraders", "Messages", "Your tokens", "Your wallets", "Go to", "Do", "Settings", "Rules", "Connections", "Docs", "Alerts", "Tokens"];
 /** With nothing typed, only these are shown: the rest would be a wall. */
 const BROWSE: Group[] = ["Go to", "Do", "Docs"];
+/** Each group's name in the messages (the English names above stay as the keys the rows are sorted by). */
+const GROUP_KEY: Record<string, string> = { CoTraders: "cotraders", Messages: "messages", "Your tokens": "yourTokens", "Your wallets": "yourWallets", "Go to": "goTo", Do: "do", Settings: "settings", Rules: "rules", Connections: "connections", Docs: "docs", Alerts: "alerts", Tokens: "tokens" };
 
 /**
  * The search window, opened with Cmd+K (Ctrl+K) or the Search button, in the way of the docs' search: a box at the top, the results under it, arrow keys and Enter to
  * choose, Escape to close. It finds any screen, setting, action, rule or doc, your own wallets, tokens and alerts, and any Solana token by name or address.
  */
 export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: boolean; onOpenChange: (open: boolean) => void; /** What the box starts with each time it opens (a link to /search?q=bonk). */ initialQuery?: string }) {
+  const t = useTranslations("search");
+  const ti = useTranslations("searchIndex");
+  const ta = useTranslations("agents");
   const router = useRouter();
   const { data } = useWatchData(open);
   const input = useRef<HTMLInputElement>(null);
@@ -104,31 +109,34 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
   const briefs = useDemoBriefs(useMemo(() => tokens?.hits ?? [], [tokens]));
 
   const rows = useMemo<Row[]>(() => {
-    const app: Row[] = (text ? ENTRIES : ENTRIES.filter((e) => BROWSE.includes(e.group))).map((e: Entry) => ({ key: e.id, group: e.group, title: e.title, text: e.text, keywords: e.keywords, icon: e.icon, href: e.href, external: e.external, action: e.action }));
+    const app: Row[] = (text ? ENTRIES : ENTRIES.filter((e) => BROWSE.includes(e.group))).map((e: Entry) => ({ key: e.id, group: e.group, title: ti(`${e.id}.title`), text: ti(`${e.id}.text`), keywords: `${e.keywords ?? ""} ${e.title} ${e.text}`, icon: e.icon, href: e.href, external: e.external, action: e.action }));
     const mine: Row[] = [];
     if (text) {
       for (const w of data?.watches ?? []) {
-        mine.push({ key: `w:${w.wallet}`, group: "Your wallets", title: w.name || shortMint(w.wallet), text: `${w.name ? `${shortMint(w.wallet)} · ` : ""}Watched wallet, ${w.view.length} open position${w.view.length === 1 ? "" : "s"}`, keywords: `${w.wallet} ${w.name}`, icon: "wallet", href: "/wallets" });
-        for (const p of w.view) mine.push({ key: `c:${p.mint}`, group: "Your tokens", title: shortMint(p.mint), text: p.free ? "You hold this, received free" : "You hold this", keywords: p.mint, icon: "coins", href: `/token/${p.mint}` });
+        mine.push({ key: `w:${w.wallet}`, group: "Your wallets", title: w.name || shortMint(w.wallet), text: `${w.name ? `${shortMint(w.wallet)} · ` : ""}${t("watched", { count: w.view.length })}`, keywords: `${w.wallet} ${w.name}`, icon: "wallet", href: "/wallets" });
+        for (const p of w.view) mine.push({ key: `c:${p.mint}`, group: "Your tokens", title: shortMint(p.mint), text: p.free ? t("youHoldFree") : t("youHold"), keywords: p.mint, icon: "coins", href: `/token/${p.mint}` });
       }
-      for (const a of agents) mine.push({ key: `g:${a.id}`, group: "CoTraders", title: a.name, text: `${a.isDefault ? "Default CoTrader. " : ""}${TONE_TEXT[a.tone].label}${a.asleep ? ", in sleep mode" : ""}`, keywords: a.personality, icon: "bot", action: "agent", agentId: a.id });
+      for (const a of agents) {
+        const tone = ta(`tone.${a.tone}`);
+        mine.push({ key: `g:${a.id}`, group: "CoTraders", title: a.name, text: a.isDefault ? (a.asleep ? t("agentDefaultAsleep", { tone }) : t("agentDefault", { tone })) : a.asleep ? t("agentAsleep", { tone }) : tone, keywords: a.personality, icon: "bot", action: "agent", agentId: a.id });
+      }
       for (const c of log) {
-        c.turns.forEach((t, i) => {
-          if (t.failed || !t.content.trim()) return;
-          const line = (t.role === "assistant" ? plainText(parseMarkdown(t.content)) : t.content).replace(/\s+/g, " ").trim();
-          mine.push({ key: `m:${c.agentId}:${i}`, group: "Messages", title: line.length > 90 ? `${line.slice(0, 90)}…` : line, text: `${t.role === "user" ? "You to" : "From"} ${c.name}`, keywords: line, icon: "chat", action: "agent", agentId: c.agentId });
+        c.turns.forEach((turn, i) => {
+          if (turn.failed || !turn.content.trim()) return;
+          const line = (turn.role === "assistant" ? plainText(parseMarkdown(turn.content)) : turn.content).replace(/\s+/g, " ").trim();
+          mine.push({ key: `m:${c.agentId}:${i}`, group: "Messages", title: line.length > 90 ? `${line.slice(0, 90)}…` : line, text: turn.role === "user" ? t("youTo", { name: c.name }) : t("from", { name: c.name }), keywords: line, icon: "chat", action: "agent", agentId: c.agentId });
         });
       }
       for (const a of data?.alerts ?? []) mine.push({ key: `a:${a.id}`, group: "Alerts", title: a.title, text: a.body, icon: "alerts", href: "/alerts" });
     }
     const matched = [...searchEntries(text, [...mine, ...app])];
     // A pasted address opens that token straight away, whether or not a search finds it.
-    const direct: Row[] = isMint(text) && !isEvm(text) ? [{ key: `open:${text}`, group: "Tokens", title: `Open ${shortMint(text)}`, text: "Open this token's page", icon: "coins", href: `/token/${text}` }] : [];
+    const direct: Row[] = isMint(text) && !isEvm(text) ? [{ key: `open:${text}`, group: "Tokens", title: t("openMint", { mint: shortMint(text) }), text: t("openPage"), icon: "coins", href: `/token/${text}` }] : [];
     const fromServer: Row[] = tokens && tokens.q === text ? tokens.hits.map((h) => ({ key: `t:${h.chain}:${h.mint}`, group: "Tokens", title: h.name, text: `${h.symbol} · ${shortMint(h.mint)}`, href: h.chain === "solana" ? `/token/${h.mint}` : `/token/${h.mint}?chain=${h.chain}`, token: h })) : [];
     const seen = new Set<string>();
     const all = [...direct, ...fromServer, ...matched].filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true)));
     return ORDER.flatMap((g) => all.filter((r) => r.group === g));
-  }, [text, data, tokens, agents, log]);
+  }, [text, data, tokens, agents, log, t, ti, ta]);
 
   const at = Math.min(active, Math.max(0, rows.length - 1));
   const searching = text.length >= 2 && (!tokens || tokens.q !== text);
@@ -163,7 +171,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
           aria-describedby={undefined}
           className="cut-dialog fixed top-[calc(8dvh+env(safe-area-inset-top))] left-1/2 z-[81] flex max-h-[min(36rem,calc(100dvh-1rem-env(safe-area-inset-top)))] w-[min(40rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col border border-border bg-card p-0 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-150"
         >
-          <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">{t("title")}</DialogPrimitive.Title>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden [clip-path:polygon(0_0,calc(100%-var(--cut))_0,100%_var(--cut),100%_100%,var(--cut)_100%,0_calc(100%-var(--cut)))]">
             <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
               <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -183,8 +191,8 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
                     choose(rows[at]);
                   }
                 }}
-                placeholder="Search screens, settings, your tokens, or any token"
-                aria-label="Search"
+                placeholder={t("placeholder")}
+                aria-label={t("title")}
                 role="combobox"
                 aria-expanded
                 aria-controls="search-results"
@@ -198,8 +206,8 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
 
             <div id="search-results" role="listbox" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {groups.map(({ g, items }) => (
-                <section key={g} aria-label={g} className="flex flex-col">
-                  <h2 className="mb-1 px-2 text-xs font-bold text-muted-foreground">{g}</h2>
+                <section key={g} aria-label={t(`group.${GROUP_KEY[g]}`)} className="flex flex-col">
+                  <h2 className="mb-1 px-2 text-xs font-bold text-muted-foreground">{t(`group.${GROUP_KEY[g]}`)}</h2>
                   <ul className="flex flex-col">
                     {items.map((r) => {
                       const i = rows.indexOf(r);
@@ -226,10 +234,10 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
                             {r.token ? (
                               <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
                                 <span className="text-sm font-bold tabular-nums">{fmtPrice(r.token.priceUsd)}</span>
-                                <span className="text-xs text-muted-foreground">{r.token.marketCap ? `${fmtCompactUsd(r.token.marketCap)} market cap` : `${fmtCompactUsd(r.token.liquidityUsd)} liquidity`}</span>
+                                <span className="text-xs text-muted-foreground">{r.token.marketCap ? t("marketCap", { amount: fmtCompactUsd(r.token.marketCap) }) : t("liquidity", { amount: fmtCompactUsd(r.token.liquidityUsd) })}</span>
                               </div>
                             ) : r.external ? (
-                              <Pill>Docs</Pill>
+                              <Pill>{t("group.docs")}</Pill>
                             ) : null}
                           </button>
                         </li>
@@ -240,7 +248,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
               ))}
               {searching && rows.filter((r) => r.group === "Tokens").length === 0 && (
                 <div role="status" aria-busy="true" className="flex flex-col gap-1 px-2.5">
-                  <span className="sr-only">Searching tokens</span>
+                  <span className="sr-only">{t("searchingTokens")}</span>
                   <Skeleton className="mb-1 h-3 w-14" />
                   {[0, 1].map((i) => (
                     <div key={i} className="flex items-center gap-3 py-2">
@@ -256,16 +264,16 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
               )}
               {!searching && text && rows.length === 0 && (
                 <p className="px-2 py-6 text-center text-sm leading-relaxed text-muted-foreground">
-                  Nothing matches &ldquo;{text}&rdquo;.{tokens?.failed ? " Token search isn't available right now." : " Try a token's name or ticker, or paste its address."}
+                  {tokens?.failed ? t("nothingNoTokens", { text }) : t("nothingTry", { text })}
                 </p>
               )}
-              {tokens?.failed && tokens.q === text && rows.length > 0 && <p className="px-2 text-xs text-muted-foreground">Token search isn&rsquo;t available right now.</p>}
+              {tokens?.failed && tokens.q === text && rows.length > 0 && <p className="px-2 text-xs text-muted-foreground">{t("noTokenSearch")}</p>}
             </div>
 
             <div className="hidden shrink-0 items-center gap-4 border-t border-border bg-secondary/60 px-4 py-2 text-xs text-muted-foreground sm:flex">
-              <span className="flex items-center gap-1.5"><Kbd>↑</Kbd><Kbd>↓</Kbd> to move</span>
-              <span className="flex items-center gap-1.5"><Kbd>↵</Kbd> to open</span>
-              <span className="flex items-center gap-1.5"><Kbd>Esc</Kbd> to close</span>
+              <span className="flex items-center gap-1.5"><Kbd>↑</Kbd><Kbd>↓</Kbd> {t("toMove")}</span>
+              <span className="flex items-center gap-1.5"><Kbd>↵</Kbd> {t("toOpen")}</span>
+              <span className="flex items-center gap-1.5"><Kbd>Esc</Kbd> {t("toClose")}</span>
             </div>
           </div>
         </DialogPrimitive.Content>

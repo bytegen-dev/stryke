@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, ExternalLink, Wallet } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { formatUnits } from "viem";
 import { Modal } from "@/components/kit/Modal";
@@ -28,6 +29,9 @@ interface Asset {
  */
 export function EvmTransferDialog({ open, onClose, from, chain: chainId, held, saved }: { open: boolean; onClose: () => void; from: string; chain: ChainId; held: string[]; saved: { wallet: string; label: string }[] }) {
   const chain = chainOf(chainId);
+  const t = useTranslations("send");
+  const ts = useTranslations("swap");
+  const cm = useTranslations("common");
   const { evmSignerFor, adoptEvm } = useSigningWallet();
   const signer = useMemo(() => evmSignerFor(from), [from, evmSignerFor]);
   const briefs = useTokenBriefs(held, chainId);
@@ -51,12 +55,12 @@ export function EvmTransferDialog({ open, onClose, from, chain: chainId, held, s
     const id = setTimeout(() => alive && setHave(null), 0);
     void (asset.token ? tokenBalanceOf(chain.id, asset.token, from).then((t) => ({ balance: t.balance, decimals: t.decimals, raw: t.raw })) : nativeBalance(chain, from).then((b) => ({ balance: b, decimals: 18, raw: null })))
       .then((h) => alive && setHave(h))
-      .catch(() => alive && setError("The balance couldn't be read. Try again in a moment."));
+      .catch(() => alive && setError(ts("balanceFailed")));
     return () => {
       alive = false;
       clearTimeout(id);
     };
-  }, [open, asset.token, chain, from]);
+  }, [open, asset.token, chain, from, ts]);
 
   const raw = have ? toUnits(amount, have.decimals) : null;
   const validTo = chain.isAddress(to.trim()) && to.trim().toLowerCase() !== from.toLowerCase();
@@ -71,7 +75,7 @@ export function EvmTransferDialog({ open, onClose, from, chain: chainId, held, s
       setDone(await signer.sendTransaction(transferTx(chain.evmChainId, asset.token, to.trim(), raw)));
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
-      setError(e instanceof EvmCancelled || /reject|declin|denied|cancel|closed/i.test(m) ? "You declined it in your wallet, so nothing was sent." : m && m.length < 160 ? m : "The transfer couldn't be sent. Nothing was sent unless your wallet says so.");
+      setError(e instanceof EvmCancelled || /reject|declin|denied|cancel|closed/i.test(m) ? ts("declined") : m && m.length < 160 ? m : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -84,22 +88,22 @@ export function EvmTransferDialog({ open, onClose, from, chain: chainId, held, s
       const match = accounts.find((a) => a.toLowerCase() === from.toLowerCase());
       if (match) return adoptEvm(injectedSigner(w.provider, match));
     }
-    setError(`No wallet in this browser has ${shortMint(from)} open. Open that account in your wallet, then try again.`);
+    setError(ts("noAccountOpen", { address: shortMint(from) }));
   }
 
   const doneUrl = done ? txUrl(chain, done) : null;
   return (
-    <Modal open={open} onClose={onClose} title={done ? "Transfer sent" : `Send on ${chain.label}`} className="sm:max-w-md">
+    <Modal open={open} onClose={onClose} title={done ? t("sent") : t("titleOn", { chain: chain.label })} className="sm:max-w-md">
       {done ? (
         <div className="flex flex-col gap-4">
-          <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it and sent it to the network.</p>
+          <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> {ts("approved")}</p>
           {doneUrl && (
             <a href={doneUrl} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-4">
-              See it on {new URL(doneUrl).hostname.replace(/^www\./, "")} <ExternalLink className="size-4" aria-hidden />
+              {ts("seeOn", { site: new URL(doneUrl).hostname.replace(/^www\./, "") })} <ExternalLink className="size-4" aria-hidden />
             </a>
           )}
           <div className="flex justify-end">
-            <button type="button" onClick={onClose} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">Done</button>
+            <button type="button" onClick={onClose} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">{cm("done")}</button>
           </div>
         </div>
       ) : (
@@ -107,12 +111,12 @@ export function EvmTransferDialog({ open, onClose, from, chain: chainId, held, s
           <p className="text-sm leading-relaxed text-muted-foreground">From {shortMint(from)}, on {chain.label} only. Check the address: what is sent to a wrong one can&apos;t be brought back.</p>
           {!signer && (
             <button type="button" onClick={() => void connect()} className="flex h-10 w-fit items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-              <Wallet className="size-4" aria-hidden /> Connect your wallet
+              <Wallet className="size-4" aria-hidden /> {ts("connectWallet")}
             </button>
           )}
 
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-bold">What to send</span>
+            <span className="text-sm font-bold">{t("whatToSend")}</span>
             <Popover open={menu} onOpenChange={setMenu}>
               <PopoverTrigger asChild>
                 <button type="button" aria-haspopup="listbox" aria-expanded={menu} className="flex h-10 w-full items-center justify-between gap-2 border border-input px-3 text-sm font-bold transition-colors hover:border-primary">
@@ -121,7 +125,7 @@ export function EvmTransferDialog({ open, onClose, from, chain: chainId, held, s
                 </button>
               </PopoverTrigger>
               <PopoverContent align="start" className="max-h-72 w-[var(--radix-popover-trigger-width)] gap-0 overflow-y-auto rounded-none border border-border bg-popover p-1 shadow-none ring-0">
-                <div role="listbox" aria-label="What to send">
+                <div role="listbox" aria-label={t("whatToSend")}>
                   {assets.map((a) => (
                     <button key={a.token ?? "native"} type="button" role="option" aria-selected={a.token === asset.token} onClick={() => { setAsset(a); setAmount(""); setMenu(false); }} className={cn("flex h-10 w-full items-center justify-between gap-2 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary", a.token === asset.token && "bg-secondary")}>
                       <span className="truncate">{a.symbol}</span>
@@ -135,22 +139,22 @@ export function EvmTransferDialog({ open, onClose, from, chain: chainId, held, s
 
           <label className="flex flex-col gap-2">
             <span className="flex items-baseline justify-between gap-3 text-sm font-bold">
-              Amount
-              <span className="text-xs font-normal text-muted-foreground">{have === null ? "Reading your balance" : `You have ${fmtAmount(have.balance)} ${asset.symbol}`}</span>
+              {cm("amount")}
+              <span className="text-xs font-normal text-muted-foreground">{have === null ? ts("readingBalance") : ts("youHave", { amount: `${fmtAmount(have.balance)} ${asset.symbol}` })}</span>
             </span>
             <div className="flex h-11">
-              <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-label="Amount" className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
+              <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-label={cm("amount")} className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
               <button type="button" disabled={!have} onClick={() => have && setAmount(have.raw !== null ? formatUnits(have.raw, have.decimals) : String(Math.max(0, Math.floor((have.balance - (chain.id === "ethereum" ? 0.003 : 0.0005)) * 1e6) / 1e6)))} className="border border-l-0 border-input px-3 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50">
-                Max
+                {cm("max")}
               </button>
             </div>
-            {tooMuch && <span role="alert" className="text-xs font-bold text-destructive">That is more than the wallet holds.</span>}
+            {tooMuch && <span role="alert" className="text-xs font-bold text-destructive">{ts("tooMuch")}</span>}
           </label>
 
           <label className="flex flex-col gap-2">
-            <span className="text-sm font-bold">To</span>
-            <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder={`${chain.label} address (0x…)`} aria-label="Recipient address" className="h-11 rounded-none px-3 text-sm" />
-            {to.trim() && !validTo && <span role="alert" className="text-xs font-bold text-destructive">{to.trim().toLowerCase() === from.toLowerCase() ? "That is the wallet it would be sent from." : `That doesn't look like a ${chain.label} address.`}</span>}
+            <span className="text-sm font-bold">{t("to")}</span>
+            <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder={t("addressPlaceholder", { chain: chain.label })} aria-label={t("recipient")} className="h-11 rounded-none px-3 text-sm" />
+            {to.trim() && !validTo && <span role="alert" className="text-xs font-bold text-destructive">{to.trim().toLowerCase() === from.toLowerCase() ? t("sameWallet") : t("notChainAddress", { chain: chain.label })}</span>}
           </label>
           {saved.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -164,9 +168,9 @@ export function EvmTransferDialog({ open, onClose, from, chain: chainId, held, s
 
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-            <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">Cancel</button>
+            <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">{cm("cancel")}</button>
             <button type="button" onClick={() => void send()} disabled={!canSend} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
-              {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Send"}
+              {busy && <MarkLoader className="size-4" />} {busy ? ts("waitingWallet") : t("send")}
             </button>
           </div>
         </div>

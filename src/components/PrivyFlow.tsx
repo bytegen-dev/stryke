@@ -2,6 +2,7 @@
 
 import { useLogin, usePrivy } from "@privy-io/react-auth";
 import { useCreateWallet, useSignMessage, useWallets } from "@privy-io/react-auth/solana";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SESSION_EVENT } from "@/components/ConnectButton";
 import { PRIVY_START_EVENT, PRIVY_STATUS_EVENT, SIGNOUT_EVENT, type PrivyStatus } from "@/lib/privy/client.ts";
@@ -28,6 +29,7 @@ async function json<T>(res: Response, fallback: string): Promise<T> {
  * Mounted inside PrivyProvider, and only when Privy is set up (see Providers).
  */
 export function PrivyFlow() {
+  const t = useTranslations("connect");
   const { ready, authenticated, user, getAccessToken, logout } = usePrivy();
   const { wallets, ready: walletsReady } = useWallets();
   const { createWallet } = useCreateWallet();
@@ -60,7 +62,7 @@ export function PrivyFlow() {
     [stopTimers],
   );
 
-  const { login } = useLogin({ onError: () => fail("Sign-in didn't finish. Try again.") });
+  const { login } = useLogin({ onError: () => fail(t("notFinished")) });
 
   // The person asks to sign in (the menu), or asks to sign out (the account page).
   useEffect(() => {
@@ -71,13 +73,13 @@ export function PrivyFlow() {
       creating.current = false;
       sessionStorage.setItem(PENDING_KEY, "1");
       say({ busy: true });
-      timers.current.push(setTimeout(() => fail("Sign-in took too long. Try again."), TOTAL_SECONDS * 1000));
+      timers.current.push(setTimeout(() => fail(t("tooLong")), TOTAL_SECONDS * 1000));
       if (latest.current.authenticated) setTick((t) => t + 1);
       else if (latest.current.ready) login();
       else {
         // Privy has not finished starting: ask again the moment it has, and give up if it never does.
         loginWhenReady.current = true;
-        timers.current.push(setTimeout(() => { if (!latest.current.ready) fail("Email and Google sign-in couldn't start. Check your connection, or connect a wallet instead."); }, START_SECONDS * 1000));
+        timers.current.push(setTimeout(() => { if (!latest.current.ready) fail(t("privyStart")); }, START_SECONDS * 1000));
       }
     };
     const onSignOut = () => {
@@ -95,7 +97,7 @@ export function PrivyFlow() {
       window.removeEventListener(PRIVY_START_EVENT, onStart);
       window.removeEventListener(SIGNOUT_EVENT, onSignOut);
     };
-  }, [login, fail, stopTimers]);
+  }, [login, fail, stopTimers, t]);
 
   // The person asked before Privy was ready: ask Privy to sign them in now.
   useEffect(() => {
@@ -115,7 +117,7 @@ export function PrivyFlow() {
       if (owned.length === 0 && !creating.current) {
         creating.current = true;
         say({ busy: true });
-        createWallet().then(() => setTick((t) => t + 1), () => fail("We couldn't create your wallet. Try again."));
+        createWallet().then(() => setTick((t) => t + 1), () => fail(t("walletCreate")));
       }
       return;
     }
@@ -124,23 +126,23 @@ export function PrivyFlow() {
     void (async () => {
       try {
         const token = await getAccessToken();
-        if (!token) throw new Error("Your sign-in expired. Try again.");
-        const { message } = await json<{ message: string }>(await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: embedded.address }) }), "Couldn't start the sign-in.");
+        if (!token) throw new Error(t("expired"));
+        const { message } = await json<{ message: string }>(await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: embedded.address }) }), t("startFailed"));
         const { signature } = await signMessage({ wallet: embedded, message: new TextEncoder().encode(message), options: { uiOptions: { showWalletUIs: false } } });
         const provider = user.google ? "google" : user.email ? "email" : user.twitter ? "twitter" : user.linkedAccounts.some((a) => a.type === "passkey") ? "passkey" : "wallet";
-        await json(await fetch("/api/auth/privy", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ message, signature: toBase64(signature), provider }) }), "Couldn't sign you in.");
+        await json(await fetch("/api/auth/privy", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ message, signature: toBase64(signature), provider }) }), t("signInFailed"));
         stopTimers();
         wanted.current = false;
         sessionStorage.removeItem(PENDING_KEY);
         say({ busy: false });
         window.dispatchEvent(new Event(SESSION_EVENT));
       } catch (e) {
-        fail(e instanceof Error ? e.message : "Couldn't sign you in.");
+        fail(e instanceof Error ? e.message : t("signInFailed"));
       } finally {
         running.current = false;
       }
     })();
-  }, [ready, authenticated, user, walletsReady, wallets, createWallet, getAccessToken, signMessage, tick, fail, stopTimers]);
+  }, [ready, authenticated, user, walletsReady, wallets, createWallet, getAccessToken, signMessage, tick, fail, stopTimers, t]);
 
   return null;
 }

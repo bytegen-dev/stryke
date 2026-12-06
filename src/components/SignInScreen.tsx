@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { BrandMark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
@@ -6,6 +7,7 @@ import { DOCS, DOC_PAGES, REPO_URL } from "@/lib/links.ts";
 
 /** What a visitor sees until they sign in: one centred panel with the name, one sentence, and the ways in. */
 export function SignInScreen() {
+  const t = useTranslations("signin");
   return (
     <main className="relative flex min-h-dvh w-full flex-1 flex-col px-4 sm:px-6">
       <div
@@ -25,11 +27,10 @@ export function SignInScreen() {
           </div>
           <div className="flex flex-col gap-2 text-center">
             <h1 className="font-heading text-3xl font-medium tracking-tight">
-              Sign in to Stryke
+              {t("title")}
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Manage your wallets and CoTraders, follow each signal, and act by
-              your own rules.
+              {t("text")}
             </p>
           </div>
           <div className="flex justify-center">
@@ -46,11 +47,11 @@ export function SignInScreen() {
               rel="noopener noreferrer"
               className="font-bold underline underline-offset-4 hover:text-primary"
             >
-              Is this safe? Read the docs
+              {t("safe")}
             </a>
             <span aria-hidden>·</span>
             <span>
-              Secured by{" "}
+              {t("securedBy")}{" "}
               <a
                 href="https://www.privy.io"
                 target="_blank"
@@ -73,7 +74,7 @@ export function SignInScreen() {
             © {new Date().getFullYear()} Stryke
           </p>
           <nav
-            aria-label="External links"
+            aria-label={t("externalLinks")}
             className="flex items-center gap-2 sm:gap-4"
           >
             <a
@@ -81,17 +82,17 @@ export function SignInScreen() {
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
-              aria-label="Docs (opens in a new tab)"
+              aria-label={t("newTab", { name: t("docs") })}
             >
               <BookOpen className="size-4" aria-hidden />{" "}
-              <span className="hidden md:flex">Docs</span>
+              <span className="hidden md:flex">{t("docs")}</span>
             </a>
             <a
               href={REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
-              aria-label="GitHub (opens in a new tab)"
+              aria-label={t("newTab", { name: "GitHub" })}
             >
               <GithubIcon className="size-4" />{" "}
               <span className="hidden md:flex">GitHub</span>
@@ -101,7 +102,7 @@ export function SignInScreen() {
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
-              aria-label="X (opens in a new tab)"
+              aria-label={t("newTab", { name: "X" })}
             >
               <XIcon className="size-4" />{" "}
               <span className="hidden md:flex">X/Twitter</span>

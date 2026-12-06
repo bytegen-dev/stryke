@@ -8,7 +8,8 @@ import { SUGGESTED_MODELS } from "../src/lib/agent/models.ts";
 type Tree = { [k: string]: string | Tree };
 const load = (code: string): Tree => JSON.parse(readFileSync(new URL(`../messages/${code}.json`, import.meta.url), "utf8"));
 const flat = (t: Tree, prefix = ""): Record<string, string> => Object.assign({}, ...Object.entries(t).map(([k, v]) => (typeof v === "string" ? { [`${prefix}${k}`]: v } : flat(v, `${prefix}${k}.`))));
-const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
+// The names a text is given: `{name}`, and `{count, plural, …}` too, since a language with no plural forms writes that one as plain `{count}`. Each name counts once.
+const placeholders = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\s*[,}]/g)].map((m) => m[1]))].sort().join(",");
 
 test("every language has exactly the texts English has, with the same placeholders", () => {
   const en = flat(load("en"));

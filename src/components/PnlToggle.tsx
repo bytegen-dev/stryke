@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { PNL_RANGES, type PnlRange } from "@/lib/watch/pnl.ts";
 import { cn } from "@/lib/utils";
@@ -47,9 +48,10 @@ export function usePnlRange(): [PnlRange, (r: PnlRange) => void] {
 
 /** 24h, 7d and 30d as one small segmented control in the corner of the P&L tile: one outer border, thin dividers, the chosen one filled. */
 export function PnlToggle() {
+  const t = useTranslations("position");
   const [range, setRange] = usePnlRange();
   return (
-    <div role="group" aria-label="Profit and loss over" className="flex items-stretch divide-x divide-border border border-border">
+    <div role="group" aria-label={t("pnlOver")} className="flex items-stretch divide-x divide-border border border-border">
       {PNL_RANGES.map((r) => (
         <button
           key={r.id}

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PaperScreen } from "@/components/paper/PaperScreen";
 import { PaperSkeleton } from "@/components/skeletons";
 
-export const metadata: Metadata = { title: "Demo", description: "Practice spot and perps trading with $10,000 of demo dollars at real prices." };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("nav"))("demo"), description: (await getTranslations("pages"))("demoIntro").replace("\n", " ") };
+}
 
 export default function PaperPage() {
   return (

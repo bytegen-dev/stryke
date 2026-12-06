@@ -3,6 +3,7 @@
 import { useCreateWallet as useCreateEvmWallet, useExportWallet as useExportEvmWallet, usePrivy } from "@privy-io/react-auth";
 import { useCreateWallet, useExportWallet, useImportWallet } from "@privy-io/react-auth/solana";
 import { Download, KeyRound, Plus, ShieldCheck, Upload } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Pill, Section } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -33,6 +34,8 @@ const closed = (e: unknown) => e instanceof Error && /exit|closed|cancel/i.test(
  * imported wallet signs like the Stryke wallet and is watched straight away, once it has signed the watch message. Mounted only inside PrivyProvider, for a Privy login.
  */
 export function WalletKeys() {
+  const t = useTranslations("walletKeys");
+  const c = useTranslations("common");
   const { replayAddress, otherSigners, signerFor } = useSigningWallet();
   const { exportWallet } = useExportWallet();
   const { importWallet } = useImportWallet();
@@ -114,7 +117,7 @@ export function WalletKeys() {
     if (id) {
       setNames((n) => ({ ...n, [address]: name }));
       const res = await fetch("/api/watch/rename", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, name }) }).catch(() => null);
-      if (!res?.ok) setNotice("That name didn't save. Try again.");
+      if (!res?.ok) setNotice(t("nameFailed"));
       void readNames();
     } else {
       const next = { ...localNames, [address]: name };
@@ -145,7 +148,7 @@ export function WalletKeys() {
     try {
       await (backup.evm ? exportEvmWallet : exportWallet)({ address: backup.address });
     } catch (e) {
-      if (!closed(e)) setError("Privy couldn't open your key. Try again in a moment.");
+      if (!closed(e)) setError(t("privyFailed"));
     } finally {
       setRevealing(false);
     }
@@ -161,7 +164,7 @@ export function WalletKeys() {
       address = isEvm ? (await createEvmWallet(evm.length ? { createAdditional: true } : undefined)).address : (await createWallet({ createAdditional: true })).wallet.address;
     } catch (e) {
       setBusy(false);
-      if (!closed(e)) setError("The wallet couldn't be created. Try again in a moment.");
+      if (!closed(e)) setError(t("createFailed"));
       return;
     }
     markKeyUnsaved(address);
@@ -181,7 +184,7 @@ export function WalletKeys() {
     try {
       await (evm ? exportEvmWallet : exportWallet)({ address });
     } catch (e) {
-      if (!closed(e)) setNotice("Privy couldn't open your key. Try again in a moment.");
+      if (!closed(e)) setNotice(t("privyFailed"));
     }
   }
 
@@ -198,7 +201,7 @@ export function WalletKeys() {
       setBusy(false);
       if (closed(e)) return;
       const already = e instanceof Error && /already/i.test(e.message);
-      setError(already ? "That wallet is already on your account." : "That key couldn't be imported. Check it is a Solana private key, then try again.");
+      setError(already ? t("already") : t("importFailed"));
       return;
     }
     rememberOwnWallet(address);
@@ -206,7 +209,7 @@ export function WalletKeys() {
     void readNames();
     setBusy(false);
     setImporting(false);
-    setNotice(watched ? "Wallet imported. It is on your Wallets screen and can sign trades." : "Wallet imported, but it isn't watched yet. Add it from the Wallets screen.");
+    setNotice(watched ? t("importedWatched") : t("importedNotWatched"));
   }
 
   /** Watches a new EVM wallet on Ethereum by its address, under the name it was given. Replay only reads it, so nothing is signed. */
@@ -245,22 +248,22 @@ export function WalletKeys() {
   return (
     <Section
       id="stryke-wallets"
-      title="Stryke wallets"
+      title={t("title")}
       icon={KeyRound}
       className={cn("transition-[box-shadow,border-color] duration-700", lit && "border-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_35%,transparent)]")}
       action={
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => { setError(null); setImporting(true); }} className="inline-flex h-9 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">
-            Import
+            {t("import")}
           </button>
           <button type="button" onClick={() => { setError(null); setCreating(true); }} className="cut-btn inline-flex h-9 items-center gap-2 px-4 text-sm font-bold">
-            <Plus className="size-4" aria-hidden /> New wallet
+            <Plus className="size-4" aria-hidden /> {t("newWallet")}
           </button>
         </div>
       }
     >
       <ul className="flex flex-col divide-y divide-border/60">
-        {wallets.length === 0 && <li className="p-4 text-sm text-muted-foreground">Your wallet is being set up. It appears here in a moment.</li>}
+        {wallets.length === 0 && <li className="p-4 text-sm text-muted-foreground">{t("settingUp")}</li>}
         {wallets.map((w) => (
           <li key={w.address} className="flex items-center justify-between gap-4 px-4 py-3">
             <div className="flex min-w-0 items-center gap-3">
@@ -272,7 +275,7 @@ export function WalletKeys() {
                       autoFocus
                       value={renaming.draft}
                       maxLength={MAX_NAME_LENGTH}
-                      aria-label="Wallet name"
+                      aria-label={t("name")}
                       onChange={(e) => setRenaming({ address: w.address, draft: e.target.value })}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") void saveName(w.address, renaming.draft);
@@ -282,12 +285,12 @@ export function WalletKeys() {
                       className="h-7 w-44 min-w-0 border border-primary bg-background px-2 text-sm font-bold outline-none"
                     />
                   ) : (
-                    <button type="button" onClick={() => setRenaming({ address: w.address, draft: w.name })} aria-label={`Rename ${w.name}`} className="truncate text-left underline-offset-4 hover:underline">
+                    <button type="button" onClick={() => setRenaming({ address: w.address, draft: w.name })} aria-label={t("rename", { name: w.name })} className="truncate text-left underline-offset-4 hover:underline">
                       {w.name}
                     </button>
                   )}
-                  {w.imported && <Pill tone="muted">Imported</Pill>}
-                  {w.unsaved && <Pill tone="warn">Key not saved</Pill>}
+                  {w.imported && <Pill tone="muted">{t("imported")}</Pill>}
+                  {w.unsaved && <Pill tone="warn">{t("unsaved")}</Pill>}
                 </span>
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
                   {shortMint(w.address)}
@@ -297,23 +300,23 @@ export function WalletKeys() {
             </div>
             {w.unsaved ? (
               <button type="button" onClick={() => openBackup(w.address, w.evm)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
-                <ShieldCheck className="size-4" aria-hidden /> Save key
+                <ShieldCheck className="size-4" aria-hidden /> {t("saveKey")}
               </button>
             ) : (
               <button type="button" onClick={() => void exportKey(w.address, w.evm)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
-                <Upload className="size-4" aria-hidden /> Export key
+                <Upload className="size-4" aria-hidden /> {t("exportKey")}
               </button>
             )}
           </li>
         ))}
       </ul>
       <p className="border-t border-border/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-        {notice ?? "Export shows a wallet's private key in Privy's own window, so you can use the wallet in Phantom, Solflare or MetaMask. Anyone with the key controls the wallet: keep it to yourself."}
+        {notice ?? t("exportNote")}
       </p>
 
-      <Modal open={creating} onClose={() => !busy && setCreating(false)} title="Create a new wallet" className="sm:max-w-md">
+      <Modal open={creating} onClose={() => !busy && setCreating(false)} title={t("createTitle")} className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Kind of wallet">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("kind")}>
             {(["solana", "evm"] as const).map((k) => (
               <button key={k} type="button" role="radio" aria-checked={kind === k} disabled={busy} onClick={() => setKind(k)} className={cn("inline-flex h-10 items-center justify-center gap-2 border text-sm font-bold transition-colors", kind === k ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
                 <ChainIcon chain={k === "solana" ? "solana" : "ethereum"} className="size-4" /> {k === "solana" ? "Solana" : "EVM"}
@@ -325,18 +328,18 @@ export function WalletKeys() {
               ? "A new Solana wallet on your account, kept by Privy like your Stryke wallet. It is added to your Wallets screen and can sign trades."
               : "A new EVM wallet on your account, kept by Privy. One address works on Ethereum, Base, BNB Chain and Arbitrum. It is added to your Wallets screen on Ethereum."}
           </p>
-          <p className="text-sm leading-relaxed text-muted-foreground">Store its private key somewhere safe and never share it. Anyone who sees the key can take everything in the wallet.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{t("storeSafe")}</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <button type="button" onClick={() => setCreating(false)} disabled={busy} className={link}>Cancel</button>
+            <button type="button" onClick={() => setCreating(false)} disabled={busy} className={link}>{c("cancel")}</button>
             <button type="button" onClick={() => void create()} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
-              {busy ? <MarkLoader className="size-4" /> : <Plus className="size-4" aria-hidden />} Create wallet
+              {busy ? <MarkLoader className="size-4" /> : <Plus className="size-4" aria-hidden />} {t("create")}
             </button>
           </div>
         </div>
       </Modal>
 
-      <Modal open={backup !== null} onClose={() => !revealing && setBackup(null)} title="Save your private key" className="sm:max-w-md">
+      <Modal open={backup !== null} onClose={() => !revealing && setBackup(null)} title={t("backupTitle")} className="sm:max-w-md">
         <div className="flex flex-col gap-4">
           {backup && (
             <div className="flex items-center gap-3 border border-border bg-secondary px-3 py-2.5">
@@ -345,17 +348,17 @@ export function WalletKeys() {
               <span className="text-xs text-muted-foreground">{shortMint(backup.address)}</span>
             </div>
           )}
-          <p className="text-sm leading-relaxed text-muted-foreground">The private key is the only way to use this wallet outside Stryke, or to reach its funds if you lose your login. Copy it into a password manager or write it down, and never share it.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{t("backupText")}</p>
           <button type="button" onClick={() => void showKey()} className="cut-btn inline-flex h-11 w-fit items-center gap-2 px-5 text-sm font-bold">
-            <KeyRound className="size-4" aria-hidden /> {shown ? "Show it again" : "Show private key"}
+            <KeyRound className="size-4" aria-hidden /> {shown ? t("showAgain") : t("showKey")}
           </button>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <label className={`flex items-start gap-2.5 text-sm leading-relaxed ${shown ? "" : "opacity-50"}`}>
             <input type="checkbox" checked={confirmed} disabled={!shown} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-primary" />
-            <span>I saved the private key somewhere safe.</span>
+            <span>{t("iSaved")}</span>
           </label>
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <button type="button" onClick={() => setBackup(null)} className={link}>Later</button>
+            <button type="button" onClick={() => setBackup(null)} className={link}>{t("later")}</button>
             <button
               type="button"
               disabled={!confirmed}
@@ -365,13 +368,13 @@ export function WalletKeys() {
               }}
               className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60"
             >
-              <ShieldCheck className="size-4" aria-hidden /> Done
+              <ShieldCheck className="size-4" aria-hidden /> {c("done")}
             </button>
           </div>
         </div>
       </Modal>
 
-      <Modal open={importing} onClose={() => !busy && setImporting(false)} title="Import a wallet" className="sm:max-w-md">
+      <Modal open={importing} onClose={() => !busy && setImporting(false)} title={t("importTitle")} className="sm:max-w-md">
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
@@ -379,16 +382,16 @@ export function WalletKeys() {
             void submit();
           }}
         >
-          <p className="text-sm leading-relaxed text-muted-foreground">Paste the private key of a Solana wallet you already have, as Phantom or Solflare exports it. Privy encrypts it before it leaves your browser; Stryke never keeps it.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{t("importText")}</p>
           <label className="flex flex-col gap-2">
-            <span className="text-sm font-bold">Private key</span>
+            <span className="text-sm font-bold">{t("privateKey")}</span>
             <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off" disabled={busy} className="h-11 rounded-none px-3 text-sm" />
           </label>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <button type="button" onClick={() => setImporting(false)} disabled={busy} className={link}>Cancel</button>
+            <button type="button" onClick={() => setImporting(false)} disabled={busy} className={link}>{c("cancel")}</button>
             <button type="submit" disabled={busy || !key.trim()} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
-              {busy ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} Import wallet
+              {busy ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} {t("importWallet")}
             </button>
           </div>
         </form>
@@ -405,6 +408,7 @@ const EVM_CHAINS: ChainId[] = ["ethereum", "base", "bnb", "arbitrum", "robinhood
  * tab; a chain with no public explorer yet is shown but is not a link.
  */
 function ChainLinks({ address, evm }: { address: string; evm: boolean }) {
+  const t = useTranslations("walletKeys");
   const links: { key: string; label: string; url: string | null; icon: React.ReactNode }[] = (evm ? EVM_CHAINS : (["solana"] as ChainId[])).map((id) => ({
     key: id,
     label: chainOf(id).label,
@@ -416,13 +420,13 @@ function ChainLinks({ address, evm }: { address: string; evm: boolean }) {
     <span className="flex items-center gap-1.5">
       {links.map((l) =>
         l.url ? (
-          <Hint key={l.key} text={`View on ${l.label}`} className="no-underline">
-            <a href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`View on ${l.label}`} className="inline-flex opacity-80 transition-opacity hover:opacity-100">
+          <Hint key={l.key} text={t("viewOn", { name: l.label })} className="no-underline">
+            <a href={l.url} target="_blank" rel="noopener noreferrer" aria-label={t("viewOn", { name: l.label })} className="inline-flex opacity-80 transition-opacity hover:opacity-100">
               {l.icon}
             </a>
           </Hint>
         ) : (
-          <Hint key={l.key} text={`${l.label} has no public explorer yet`} className="no-underline">
+          <Hint key={l.key} text={t("noExplorer", { name: l.label })} className="no-underline">
             <span className="inline-flex opacity-50">{l.icon}</span>
           </Hint>
         ),

@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -57,6 +58,9 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
   /** Asks the screen to read the wallet's balance again. */
   onGot: () => void;
 }) {
+  const t = useTranslations("demo");
+  const pp = useTranslations("perps");
+  const c = useTranslations("common");
   const wallet = signer.address;
   const [read, setRead] = useState<{ wallet: string; state: State; sol: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -102,17 +106,17 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
     try {
       const { message } = await json<{ message: string }>(await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: wallet, purpose: "claim" }) }), "Couldn't start. Try again.");
       const signature = await signer.signMessage(new TextEncoder().encode(message));
-      await json(await fetch("/api/paper/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, signature: toBase64(signature) }) }), "The test SOL couldn't be sent. Try again.");
+      await json(await fetch("/api/paper/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, signature: toBase64(signature) }) }), t("solFailed"));
       await waitForSol(wallet, needed);
       onGot();
     } catch (e) {
-      setError(paperError(e, "The test SOL couldn't be sent. Try again."));
+      setError(paperError(e, t("solFailed")));
       // Whatever went wrong, things may have changed (the wallet claimed, or the vault ran out): look again.
       void check();
     } finally {
       setBusy(false);
     }
-  }, [signer, wallet, needed, onGot, check]);
+  }, [signer, wallet, needed, onGot, check, t]);
 
   /** Puts the wallet's address on the clipboard. Returns whether it worked: the address is in the box either way, to select and copy by hand. */
   const copy = useCallback(async () => {
@@ -134,17 +138,17 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
   }, [copy]);
 
   const why =
-    state === "claimed" ? `This wallet already had its ${sol} test SOL.`
-    : state === "empty" ? "The test SOL Stryke gives out is all taken for now."
-    : state === "limit" ? "Today's test SOL is all given out. Try again tomorrow."
-    : state === "other" ? "Stryke gives test SOL to Stryke wallets only."
+    state === "claimed" ? t("solClaimed", { sol })
+    : state === "empty" ? t("solEmpty")
+    : state === "limit" ? t("solLimit")
+    : state === "other" ? t("solOther")
     : "";
 
   return (
-    <Modal open={open} onClose={onClose} title={enough ? "You have test SOL" : "Get test SOL"} className="sm:max-w-md">
+    <Modal open={open} onClose={onClose} title={enough ? t("solHave") : t("solGet")} className="sm:max-w-md">
       {enough ? (
         <div className="flex flex-col gap-5">
-          <p className="flex items-start gap-2 text-sm leading-relaxed"><Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /> This wallet now has enough test SOL for network fees.</p>
+          <p className="flex items-start gap-2 text-sm leading-relaxed"><Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /> {t("solEnough")}</p>
           <div className="flex justify-end">
             <button type="button" onClick={onContinue} className={solid}>{continueLabel}</button>
           </div>
@@ -152,13 +156,13 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
       ) : (
         <div className="flex flex-col gap-5">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {opening ? `Opening your demo account takes about ${needed} test SOL.` : "This wallet is nearly out of test SOL for network fees."}{" "}
+            {opening ? t("solOpening", { needed }) : t("solNearlyOut")}{" "}
             {canClaim
-              ? `Stryke gives you ${sol} for free, once per wallet: you sign a message to ask for it.`
+              ? t("solFree", { sol })
               : state === null
                 ? ""
-                : `${why || "Stryke can't give out test SOL right now."} The public faucet has some, but it asks you to sign in with GitHub.`}{" "}
-            Test SOL only works on the test network.
+                : `${why || t("solCantGive")} ${t("solFaucetHas")}`}{" "}
+            {t("solTestOnly")}
           </p>
           {error && (
             <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">
@@ -184,20 +188,20 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
 
           {state === null ? (
             <div className="flex justify-end">
-              <div className="h-11 w-44 animate-pulse bg-muted" role="status" aria-label="Checking" />
+              <div className="h-11 w-44 animate-pulse bg-muted" role="status" aria-label={t("checking")} />
             </div>
           ) : canClaim ? (
             // The way for nearly everyone: one button. The public faucet is not offered while this works.
             <div className="flex justify-end">
               <button type="button" onClick={() => void claim()} disabled={busy} className={solid}>
-                {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : `Get ${sol} test SOL`}
+                {busy && <MarkLoader className="size-4" />} {busy ? pp("waitingWallet") : t("solGetAmount", { sol })}
               </button>
             </div>
           ) : (
             // Only when Replay cannot give it: the wallet's address to paste into the public faucet, and its limit.
             <>
               <div className="flex flex-col gap-2">
-                <span id="test-sol-address-label" className="text-sm font-bold">Your wallet address</span>
+                <span id="test-sol-address-label" className="text-sm font-bold">{t("yourAddress")}</span>
                 {/* The box and the button meet with no gap, as in Replay's forms: the box has its bottom-left corner cut, the button its top-right. */}
                 <div className="flex">
                   <div className="cut-bl h-11 min-w-0 flex-1">
@@ -206,16 +210,16 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
                   </div>
                   <Button type="button" onClick={() => void copy()} className="cut-tr cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
                     {copied ? <Check className="size-4" aria-hidden /> : null}
-                    {copied ? "Copied" : "Copy"}
+                    {copied ? c("copied") : c("copy")}
                   </Button>
                 </div>
               </div>
               <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-                <p className="whitespace-nowrap">Public faucet: 2 requests every 8 hours.</p>
-                {faucet && <p>Paste your address there and choose Devnet.</p>}
+                <p className="whitespace-nowrap">{t("faucetLimit")}</p>
+                {faucet && <p>{t("pasteThere")}</p>}
               </div>
               <div className="flex justify-end">
-                <button type="button" onClick={() => void openFaucet()} className={solid}>Open the public faucet</button>
+                <button type="button" onClick={() => void openFaucet()} className={solid}>{t("openFaucet")}</button>
               </div>
             </>
           )}
