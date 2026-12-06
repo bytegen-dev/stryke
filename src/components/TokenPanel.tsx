@@ -156,7 +156,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
     let alive = true;
     void getJson<{ info: TokenInfo }>(infoUrl).then((r) => alive && setInfo(r.state === "ok" ? { state: "ok", value: r.value.info } : r));
     // The price moves, so the details are read again every half minute while the page is in view.
-    const timer = setInterval(() => document.visibilityState === "visible" && void getJson<{ info: TokenInfo }>(infoUrl).then((r) => alive && r.state === "ok" && setInfo({ state: "ok", value: r.value.info })), 30_000);
+    const timer = setInterval(() => document.visibilityState === "visible" && void getJson<{ info: TokenInfo }>(infoUrl).then((r) => alive && r.state === "ok" && setInfo({ state: "ok", value: r.value.info })), 10_000);
     return () => {
       alive = false;
       clearInterval(timer);

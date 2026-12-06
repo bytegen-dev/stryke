@@ -6,7 +6,7 @@ import type { ChainId } from "@/lib/chain/chains.ts";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 
 /** How often the prices of what a demo account holds are read again, so its gains and losses follow the market. */
-const REFRESH_MS = 30_000;
+const REFRESH_MS = 10_000;
 
 const of = (tokens: { mint: string; chain: ChainId }[], chain: ChainId) => [...new Set(tokens.filter((t) => t.chain === chain).map((t) => t.mint))];
 

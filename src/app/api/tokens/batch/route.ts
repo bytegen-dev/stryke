@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   const limit = await hitRateLimit(`token-batch:${hashSecret(callerIp(request)).slice(0, 16)}`, 60, 60);
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: { "retry-after": String(limit.resetSeconds) } });
   try {
-    const pairs = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/${chain.dexScreener}/${mints.join(",")}`, 20_000);
+    const pairs = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/${chain.dexScreener}/${mints.join(",")}`, 5_000);
     const tokens = buildBriefs(Array.isArray(pairs) ? pairs : pairs.pairs, mints, chain.dexScreener);
     if (asked !== "solana") return NextResponse.json({ tokens }, { headers: { "cache-control": "no-store" } });
     // A token with no pool is unknown to DexScreener, and one it knows may have no picture: the token's own metadata (Helius) gives the name, ticker and picture of the first
