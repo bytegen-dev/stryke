@@ -27,23 +27,24 @@ import type { StoredAlert } from "@/lib/watch/types.ts";
 import { cn } from "@/lib/utils";
 import { PerpAlertsHost } from "@/components/perps/PerpAlertsHost";
 import { DemoAlertsHost } from "@/components/paper/DemoAlertsHost";
+import { useTranslations } from "next-intl";
 import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
 import { PerpTradeHost } from "@/components/perps/PerpTradeHost";
 import { SyncOnOpen } from "@/components/SyncOnOpen";
 
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
-const PAGES: { href: string; label: string; Icon: IconComponent; motion: string }[] = [
-  { href: "/dashboard", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
-  { href: "/agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
-  { href: "/wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
-  { href: "/trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
-  { href: "/perps", label: "Perps", Icon: HyperliquidIcon, motion: "ico-bob" },
-  { href: "/demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
-  { href: "/alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
-  { href: "/calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
-  { href: "/connections", label: "Connections", Icon: Plug, motion: "ico-plug" },
-  { href: "/account", label: "Account", Icon: UserRound, motion: "ico-bob" },
-  { href: "/settings", label: "Settings", Icon: Settings, motion: "ico-spin" },
+const PAGES: { href: string; id: string; label: string; Icon: IconComponent; motion: string }[] = [
+  { href: "/dashboard", id: "overview", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
+  { href: "/agents", id: "agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
+  { href: "/wallets", id: "wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
+  { href: "/trades", id: "trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
+  { href: "/perps", id: "perps", label: "Perps", Icon: HyperliquidIcon, motion: "ico-bob" },
+  { href: "/demo", id: "demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
+  { href: "/alerts", id: "alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
+  { href: "/calls", id: "calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
+  { href: "/connections", id: "connections", label: "Connections", Icon: Plug, motion: "ico-plug" },
+  { href: "/account", id: "account", label: "Account", Icon: UserRound, motion: "ico-bob" },
+  { href: "/settings", id: "settings", label: "Settings", Icon: Settings, motion: "ico-spin" },
 ];
 
 /** Where the docs and the team are, all outside the app, so they open in a new tab: Replay's documentation (guides and the public API), and bytegen's GitHub and X. */
@@ -53,11 +54,11 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
   { href: "https://x.com/bytegen_dev", label: "X", motion: "ico-pop", Icon: XIcon },
 ];
 
-const SOON: { label: string; Icon: (props: { className?: string }) => React.ReactNode }[] = [
-  { label: "Telegram", Icon: Send },
-  { label: "Auto mode", Icon: Bot },
-  { label: "Rooms", Icon: DoorOpen },
-  { label: "Prediction markets", Icon: Percent },
+const SOON: { id: string; label: string; Icon: (props: { className?: string }) => React.ReactNode }[] = [
+  { id: "telegram", label: "Telegram", Icon: Send },
+  { id: "autoMode", label: "Auto mode", Icon: Bot },
+  { id: "rooms", label: "Rooms", Icon: DoorOpen },
+  { id: "predictionMarkets", label: "Prediction markets", Icon: Percent },
 ];
 
 /** Sidebar widths (px). Below COLLAPSE_AT the sidebar switches to its icon-only micro form, so the labels are never crammed. */
@@ -99,6 +100,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
 
 function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, micro, onExpand, onCollapse, onClose }: { /** Closes the menu: set where the sidebar is a menu over the page (a phone), which puts an X in its header. */ onClose?: () => void; onNavigate: () => void; onHelp: () => void; onSearch: () => void; /** How many alerts have not been looked at: shown on the Alerts link. */ unseen?: number; /** When set, hovering the Alerts link opens the alerts dropdown. Only the desktop sidebar passes this. */ hoverAlerts?: { alerts: StoredAlert[]; now: number; onSeen: () => void; onDismiss: (id: number) => void }; /** True when the sidebar is in its icon-only micro form. */ micro: boolean; /** Expand the sidebar back to its full width (micro mode only). */ onExpand: () => void; /** Collapse the sidebar to its micro form (expanded mode only). When omitted (the drawer and overlay panels), the X button closes it instead, so the two controls do not collide. */ onCollapse?: () => void }) {
   const pathname = usePathname();
+  const t = useTranslations("nav");
   const [soonOpen, setSoonOpen] = useState(false);
   // Whether the sidebar has just been collapsed by the person (not loaded collapsed): then the expand button slides down from the
   // logo row, where the collapse button was, to its place under the logo. Worked out while rendering, from the previous mode.
@@ -185,7 +187,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     const r = e.currentTarget.getBoundingClientRect();
     // Shifted up a hair: most icons' visual centre sits slightly above their box centre.
     setHovered({ kind: "label", label, top: r.top + r.height / 2 - 2, left: r.right, center: true });
-  }, [cancelAlertsLeave, cancelAlertsSwitch]);
+  }, [cancelAlertsLeave, cancelAlertsSwitch, t]);
 
   const enterAlerts = useCallback((e: React.MouseEvent<HTMLElement>) => {
     cancelAlertsLeave();
@@ -193,7 +195,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     const r = e.currentTarget.getBoundingClientRect();
     // The label and the dropdown share the same top (the bell's top edge), so morphing between them
     // only changes the width — it looks like the same tooltip growing, not a new dialog popping in.
-    setHovered({ kind: "label", label: "Alerts", top: r.top, left: r.right, center: false });
+    setHovered({ kind: "label", label: t("alerts"), top: r.top, left: r.right, center: false });
     alertsSwitch.current = setTimeout(() => {
       // The size of the label box as it is now: the dropdown grows out of it.
       labelBox.current = tipRef.current?.getBoundingClientRect() ?? null;
@@ -223,17 +225,18 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
           <Link href="/dashboard" onClick={onNavigate} aria-label="Stryke CoTrader overview" className="bolt-hover grid size-9 place-items-center">
             <BrandMark size={28} priority className="size-7 object-contain" />
           </Link>
-          <button type="button" onClick={onExpand} aria-label="Expand sidebar" onMouseEnter={(e) => enterItem(e, "Expand sidebar")} className={cn("grid size-9 place-items-center rounded-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground", expandArrives && "expand-arrive")}>
+          <button type="button" onClick={onExpand} aria-label={t("expand")} onMouseEnter={(e) => enterItem(e, t("expand"))} className={cn("grid size-9 place-items-center rounded-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground", expandArrives && "expand-arrive")}>
             <PanelLeftOpen className="size-4" aria-hidden />
           </button>
         </div>
 
-        <button type="button" onClick={() => { onNavigate(); onSearch(); }} aria-label="Search" onMouseEnter={(e) => enterItem(e, "Search")} className="nav-link mt-1 grid size-9 place-items-center text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+        <button type="button" onClick={() => { onNavigate(); onSearch(); }} aria-label={t("search")} onMouseEnter={(e) => enterItem(e, t("search"))} className="nav-link mt-1 grid size-9 place-items-center text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
           <Search className="ico ico-search size-4" aria-hidden />
         </button>
 
         <nav aria-label="App" className="relative flex w-full flex-col items-center gap-1">
-          {PAGES.map(({ href, label, Icon, motion }) => {
+          {PAGES.map(({ href, id, Icon, motion }) => {
+          const label = t(id);
             const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/"));
             return (
               <Link
@@ -343,7 +346,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
           </button>
         )}
         {onCollapse && (
-          <button type="button" onClick={onCollapse} aria-label="Collapse sidebar" className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+          <button type="button" onClick={onCollapse} aria-label={t("collapse")} className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
             <PanelLeftClose className="size-4" aria-hidden />
           </button>
         )}
@@ -362,7 +365,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
 
       <div className="flex flex-1 flex-col gap-6 px-4 py-3">
       <nav aria-label="App" className="flex flex-col gap-1">
-        {PAGES.map(({ href, label, Icon, motion }) => {
+        {PAGES.map(({ href, id, Icon, motion }) => {
+          const label = t(id);
           // A CoTrader's chat belongs to Agents, so that link stays lit there.
           const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/"));
           const link = (
@@ -395,15 +399,15 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
 
       <div className="flex flex-col">
         <button type="button" onClick={() => setSoonOpen((o) => !o)} aria-expanded={soonOpen} aria-controls="coming-soon" className="flex h-9 items-center gap-2 px-3 text-xs text-muted-foreground transition-colors hover:text-foreground">
-          Coming soon <span className="border border-border px-1.5 text-[10px] tabular-nums">{SOON.length}</span>
+          {t("comingSoon")} <span className="border border-border px-1.5 text-[10px] tabular-nums">{SOON.length}</span>
           <ChevronDown className={cn("ml-auto size-4 transition-transform duration-300", soonOpen && "rotate-180")} aria-hidden />
         </button>
         {/* It opens and closes by animating its height, so it moves instead of jumping. */}
         <div id="coming-soon" className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", soonOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!soonOpen}>
           <div className="overflow-hidden">
-            {SOON.map(({ label, Icon }) => (
-              <span key={label} className="flex h-9 items-center gap-3 px-3 text-sm text-muted-foreground/60">
-                <Icon className="size-4 shrink-0" aria-hidden /> <span className="truncate">{label}</span>
+            {SOON.map(({ id, Icon }) => (
+              <span key={id} className="flex h-9 items-center gap-3 px-3 text-sm text-muted-foreground/60">
+                <Icon className="size-4 shrink-0" aria-hidden /> <span className="truncate">{t(id)}</span>
               </span>
             ))}
           </div>

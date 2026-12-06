@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { Chakra_Petch, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { SettingsProvider } from "@/components/SettingsProvider";
@@ -42,9 +44,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#03090b" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="en" suppressHydrationWarning className={`h-full font-sans ${display.variable} ${data.variable}`}>
+    <html lang={locale} suppressHydrationWarning className={`h-full font-sans ${display.variable} ${data.variable}`}>
       <head>
         {/* Sets the saved theme before the first paint, so there is no flash of dark on a light device.
             A raw <script> is used intentionally: next/script's beforeInteractive strategy placed it in a
@@ -53,15 +56,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
-        <SettingsProvider>
-          <SigningWalletProvider>
-            <Providers>
-              <div className="relative z-10 flex min-h-dvh w-full flex-1 flex-col">{children}</div>
-            </Providers>
-          </SigningWalletProvider>
-        </SettingsProvider>
-        <PwaRegister />
-        <UpdatePrompt />
+        <NextIntlClientProvider>
+          <SettingsProvider>
+            <SigningWalletProvider>
+              <Providers>
+                <div className="relative z-10 flex min-h-dvh w-full flex-1 flex-col">{children}</div>
+              </Providers>
+            </SigningWalletProvider>
+          </SettingsProvider>
+          <PwaRegister />
+          <UpdatePrompt />
+        </NextIntlClientProvider>
       </body>
     </html>
   );
