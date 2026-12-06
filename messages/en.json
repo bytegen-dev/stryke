@@ -1438,7 +1438,6 @@
     "importPreset": "Import preset"
   },
   "token": {
-    "openDex": "Open on DexScreener",
     "dexChartTitle": "Price chart from DexScreener",
     "tvChartTitle": "Price chart from TradingView",
     "emptyNew": "A new token may not have enough trades.",
@@ -1477,7 +1476,8 @@
     "links": "Links",
     "newTab": "(opens in a new tab)",
     "viewInPerps": "View in perps",
-    "changeToday": "{change} today"
+    "changeToday": "{change} today",
+    "askCotrader": "Ask CoTrader™"
   },
   "calls": {
     "noAddresses": "No token addresses were found in that chat. Calls are found by the token’s address, so a chat that only names tickers will not show up.",

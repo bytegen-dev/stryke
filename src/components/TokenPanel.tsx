@@ -1,12 +1,14 @@
 "use client";
 
 import { HyperliquidIcon } from "@/components/BrandIcons";
+import { AGENT_EVENT, analysisAsk } from "@/components/AgentChat";
+import { BotIcon } from "@/components/kit/BotIcon";
 import { WrapRow } from "@/components/kit/WrapRow";
 import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, FlaskConical, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { LineChart, DOWN, UP } from "@/components/LineChart";
 import { TokenChart } from "@/components/TokenChart";
 import { ScrollRow } from "@/components/kit/ScrollRow";
@@ -61,7 +63,7 @@ async function getJson<T>(url: string): Promise<Load<T>> {
 const toneOf = (n: number | null) => (n === null ? "muted" : n >= 0 ? "good" : "bad");
 
 /** DexScreener's own chart for the token's deepest pool, embedded: candles, indicators and every timeframe, the same chart DexScreener shows. */
-function DexChart({ pool, url, network = "solana" }: { pool: string; url: string | null; network?: string }) {
+function DexChart({ pool, network = "solana", action }: { pool: string; network?: string; /** Shown at the right of the header. */ action?: ReactNode }) {
   const tk = useTranslations("token");
   const cm = useTranslations("common");
   const pp = useTranslations("perps");
@@ -74,7 +76,7 @@ function DexChart({ pool, url, network = "solana" }: { pool: string; url: string
   }, []);
   const src = `https://dexscreener.com/${network}/${encodeURIComponent(pool)}?embed=1&loadChartSettings=0&trades=0&tabs=0&info=0&chartLeftToolbar=0&chartTheme=${theme}&theme=${theme}&chartStyle=1&chartType=usd&interval=15`;
   return (
-    <Section title={cm("price")} icon={TrendingUp} action={url ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline">{tk("openDex")} <ExternalLink className="size-3.5" aria-hidden /></a> : undefined}>
+    <Section title={cm("price")} icon={TrendingUp} action={action}>
       <div className="relative h-[28rem] w-full">
         {!loaded && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={pp("loadingChart")} />}
         <iframe key={theme} src={src} title={tk("dexChartTitle")} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
@@ -241,6 +243,11 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
   const shareCard = heldHere[0] ? positionCard(heldHere[0], { symbol: t.symbol, name: t.name, logo: t.logo ?? brief?.logo }, { paper: false, hide: settings.hideBalances }) : null;
   const trade = onSolana ? venues(mint, t.topPool?.address) : evmVenues(chain, mint);
   const explorer = tokenUrl(c, mint);
+  const ask = (
+    <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { ask: analysisAsk(t.symbol, mint) } }))} className="bot-hover inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline">
+      <BotIcon className="size-4 shrink-0" /> {tk("askCotrader")}
+    </button>
+  );
   const links = [...t.links, ...(t.topPool?.url ? [{ label: "DexScreener", url: t.topPool.url }] : [])];
 
   return (
@@ -280,6 +287,14 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
                   </a>
                 </Hint>
               )}
+              {/* Where it trades with leverage: Hyperliquid's mark and the most leverage it allows, linking to its perps market. */}
+              {perp && (
+                <Hint text={tk("viewInPerps")} oneLine>
+                  <Link href={paper ? paperPerpHref(perp.name) : `/perps?market=${encodeURIComponent(perp.name)}`} aria-label={tk("viewInPerps")} className="group inline-flex items-center gap-1 text-xs font-bold tabular-nums transition-colors hover:text-primary">
+                    <HyperliquidIcon className="size-4 shrink-0 motion-safe:group-hover:animate-pulse motion-safe:group-focus-visible:animate-pulse" /> {perp.maxLeverage}x
+                  </Link>
+                </Hint>
+              )}
             </div>
           </div>
         </div>
@@ -296,7 +311,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
       {!paper && swap && onSolana && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
       {!paper && swap && !onSolana && <EvmTradeDialog key={`${swap}-${evmTrader ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: evmTrader }} chain={chain} startSide={swap} nativeUsd={nativeUsd(c.native.symbol)} />}
 
-      <TokenChart address={mint} chain={chain} pool={t.topPool?.address} extra={perp ? <Link href={paper ? paperPerpHref(perp.name) : `/perps?market=${encodeURIComponent(perp.name)}`} className="group inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline"><HyperliquidIcon className="size-4 shrink-0 motion-safe:group-hover:animate-pulse motion-safe:group-focus-visible:animate-pulse" />{tk("viewInPerps")}</Link> : undefined} fallback={t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} network={c.dexScreener ?? "solana"} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null} />
+      <TokenChart address={mint} chain={chain} pool={t.topPool?.address} extra={ask} fallback={t.topPool ? <DexChart pool={t.topPool.address} network={c.dexScreener ?? "solana"} action={ask} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null} />
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Layers} label={tk("marketCap")} value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? tk("fdv", { value: fmtCompactUsd(t.fdv) }) : undefined} />

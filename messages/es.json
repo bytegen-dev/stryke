@@ -1438,7 +1438,6 @@
     "importPreset": "Importar preajuste"
   },
   "token": {
-    "openDex": "Abrir en DexScreener",
     "dexChartTitle": "Gráfico de precios de DexScreener",
     "tvChartTitle": "Gráfico de precios de TradingView",
     "emptyNew": "Puede que un token nuevo no tenga suficientes operaciones.",
@@ -1477,7 +1476,8 @@
     "links": "Enlaces",
     "newTab": "(se abre en una pestaña nueva)",
     "viewInPerps": "Ver en perps",
-    "changeToday": "{change} hoy"
+    "changeToday": "{change} hoy",
+    "askCotrader": "Preguntar a CoTrader™"
   },
   "calls": {
     "noAddresses": "No se encontraron direcciones de tokens en ese chat. Los calls se detectan por la dirección del token, así que un chat que solo nombra tickers no aparecerá.",

@@ -1438,7 +1438,6 @@
     "importPreset": "Voreinstellung importieren"
   },
   "token": {
-    "openDex": "Auf DexScreener öffnen",
     "dexChartTitle": "Kurschart von DexScreener",
     "tvChartTitle": "Kurschart von TradingView",
     "emptyNew": "Ein neuer Token hat vielleicht noch nicht genug Trades.",
@@ -1477,7 +1476,8 @@
     "links": "Links",
     "newTab": "(öffnet in neuem Tab)",
     "viewInPerps": "In Perps ansehen",
-    "changeToday": "{change} heute"
+    "changeToday": "{change} heute",
+    "askCotrader": "CoTrader™ fragen"
   },
   "calls": {
     "noAddresses": "In diesem Chat wurden keine Token-Adressen gefunden. Calls werden über die Adresse des Tokens gefunden, ein Chat, der nur Ticker nennt, taucht also nicht auf.",

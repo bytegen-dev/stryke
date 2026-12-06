@@ -1438,7 +1438,6 @@
     "importPreset": "Importer le préréglage"
   },
   "token": {
-    "openDex": "Ouvrir sur DexScreener",
     "dexChartTitle": "Graphique des prix de DexScreener",
     "tvChartTitle": "Graphique des prix de TradingView",
     "emptyNew": "Un nouveau token n’a peut-être pas assez de transactions.",
@@ -1477,7 +1476,8 @@
     "links": "Liens",
     "newTab": "(s’ouvre dans un nouvel onglet)",
     "viewInPerps": "Voir dans les perps",
-    "changeToday": "{change} aujourd'hui"
+    "changeToday": "{change} aujourd'hui",
+    "askCotrader": "Demander à CoTrader™"
   },
   "calls": {
     "noAddresses": "Aucune adresse de token n’a été trouvée dans cette discussion. Les calls sont repérés par l’adresse du token : une discussion qui ne cite que des tickers n’apparaîtra pas.",

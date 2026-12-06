@@ -2728,6 +2728,17 @@ html {
   transform-origin: center;
   animation: bot-blink 4.5s ease-in-out infinite;
 }
+/* A bot icon that is still until the button around it is pointed at (or focused), then floats and blinks quickly. Put .bot-hover on the button. */
+.bot-hover .bot-idle,
+.bot-hover .bot-eye {
+  animation: none;
+}
+.bot-hover:is(:hover, :focus-visible) .bot-idle {
+  animation: bot-float 0.9s ease-in-out infinite;
+}
+.bot-hover:is(:hover, :focus-visible) .bot-eye {
+  animation: bot-blink 1.4s ease-in-out infinite;
+}
 @keyframes bot-float {
   0%,
   100% {
