@@ -907,7 +907,7 @@
     "chooseMedia": "Choose a picture, a GIF or a short video.",
     "tooBig": "That file is too big to use. Choose a smaller one.",
     "fileFailed": "That file couldn’t be opened.",
-    "over4mb": "It is over 4 MB, so it is used now but not saved.",
+    "over4mb": "It is over 1.5 MB, so it is used now but not saved.",
     "typeNotSaved": "That type can be used now but not saved.",
     "notSaved": "It is used now but couldn’t be saved.",
     "pictureFailed": "The picture couldn’t be made. Try again.",
@@ -962,7 +962,7 @@
     "deleteNamed": "Delete {name}",
     "using": "Using {file} (not saved)",
     "importMedia": "Import a picture, GIF or video",
-    "limits": "A video or GIF up to {seconds} seconds. Up to 4 MB is saved."
+    "limits": "A video or GIF up to {seconds} seconds. Up to 1.5 MB is saved."
   },
   "agents": {
     "tone": {

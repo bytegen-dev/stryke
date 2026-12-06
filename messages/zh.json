@@ -907,7 +907,7 @@
     "chooseMedia": "请选择图片、GIF 或短视频。",
     "tooBig": "文件太大，无法使用。请选择较小的文件。",
     "fileFailed": "无法打开该文件。",
-    "over4mb": "超过 4 MB，因此本次可用但不会保存。",
+    "over4mb": "超过 1.5 MB，因此本次可用但不会保存。",
     "typeNotSaved": "该类型本次可用但无法保存。",
     "notSaved": "本次可用，但未能保存。",
     "pictureFailed": "无法生成图片。请重试。",
@@ -962,7 +962,7 @@
     "deleteNamed": "删除 {name}",
     "using": "正在使用 {file}（未保存）",
     "importMedia": "导入图片、GIF 或视频",
-    "limits": "视频或 GIF 最长 {seconds} 秒。最多保存 4 MB。"
+    "limits": "视频或 GIF 最长 {seconds} 秒。最多保存 1.5 MB。"
   },
   "agents": {
     "tone": {

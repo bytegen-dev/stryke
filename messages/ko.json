@@ -907,7 +907,7 @@
     "chooseMedia": "그림, GIF 또는 짧은 동영상을 선택하세요.",
     "tooBig": "파일이 너무 큽니다. 더 작은 것을 선택하세요.",
     "fileFailed": "그 파일을 열지 못했습니다.",
-    "over4mb": "4MB를 넘어 지금은 쓰지만 저장되지 않습니다.",
+    "over4mb": "1.5MB를 넘어 지금은 쓰지만 저장되지 않습니다.",
     "typeNotSaved": "이 형식은 지금 쓸 수 있지만 저장되지 않습니다.",
     "notSaved": "지금은 쓰지만 저장하지 못했습니다.",
     "pictureFailed": "그림을 만들지 못했습니다. 다시 시도하세요.",
@@ -962,7 +962,7 @@
     "deleteNamed": "{name} 삭제",
     "using": "{file} 사용 중(저장 안 됨)",
     "importMedia": "그림, GIF 또는 동영상 가져오기",
-    "limits": "동영상이나 GIF는 {seconds}초까지. 4MB까지 저장됩니다."
+    "limits": "동영상이나 GIF는 {seconds}초까지. 1.5MB까지 저장됩니다."
   },
   "agents": {
     "tone": {

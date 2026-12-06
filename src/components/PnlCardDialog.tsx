@@ -15,8 +15,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { showMoney } from "@/lib/displayMoney.ts";
-import { loadBackground, MAX_BACKGROUND_SECONDS, type LoadedBackground } from "@/lib/pnlBackground.ts";
-import { BACKGROUND_TYPES, MAX_BACKGROUND_BYTES, type BackgroundMeta } from "@/lib/pnl/limits.ts";
+import { loadBackground, MAX_BACKGROUND_SECONDS, shrinkPicture, type LoadedBackground } from "@/lib/pnlBackground.ts";
+import { BACKGROUND_TYPES, MAX_BACKGROUND_BYTES, MAX_BACKGROUNDS, type BackgroundMeta } from "@/lib/pnl/limits.ts";
 import { CARD_H, CARD_W, DOODLE_LOOP_S, doodleOf, prepareCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { ACCENTS } from "@/lib/settings.ts";
@@ -61,7 +61,7 @@ const Group = ({ title }: { title: string }) => <h3 className="px-4 pt-4 pb-1 te
 
 /** Whether the card leaves "Paper trade" off, kept in this browser. */
 const OPTIONS_KEY = "replay:pnl-card";
-/** The largest file that can be tried as a background (it only has to open in the browser: keeping one is limited to 4 MB). */
+/** The largest file that can be tried as a background (it only has to open in the browser: keeping one is limited to 1.5 MB). */
 const MAX_FILE_BYTES = 60 * 1024 * 1024;
 
 interface Options {
@@ -285,19 +285,21 @@ function CardBody({ card }: { card: PnlCardData }) {
     } catch (e) {
       return setNote(e instanceof Error ? e.message : t("fileFailed"));
     }
-    if (f.size > MAX_BACKGROUND_BYTES || !BACKGROUND_TYPES.includes(f.type)) {
+    // A still picture is cut down to the card's size before it is kept (a phone photo is several megabytes, the card is 1200 by 700); a GIF or a video is kept as it is.
+    const keep = (await shrinkPicture(f)) ?? f;
+    if (keep.size > MAX_BACKGROUND_BYTES || !BACKGROUND_TYPES.includes(keep.type)) {
       setBackground({ id: null, file: f.name, media: loaded });
-      return setNote(f.size > MAX_BACKGROUND_BYTES ? t("over4mb") : t("typeNotSaved"));
+      return setNote(keep.size > MAX_BACKGROUND_BYTES ? t("over4mb") : t("typeNotSaved"));
     }
     try {
-      const res = await fetch("/api/pnl/backgrounds", { method: "POST", headers: { "content-type": f.type, "x-file-name": encodeURIComponent(f.name) }, body: f });
+      const res = await fetch("/api/pnl/backgrounds", { method: "POST", headers: { "content-type": keep.type, "x-file-name": encodeURIComponent(f.name) }, body: keep });
       const j = (await res.json().catch(() => null)) as { background?: BackgroundMeta; error?: string } | null;
       if (!res.ok || !j?.background) {
         setBackground({ id: null, file: f.name, media: loaded });
         return setNote(j?.error ?? t("notSaved"));
       }
       setBackground({ id: j.background.id, file: f.name, media: loaded });
-      setSaved((list) => [j.background!, ...(list ?? []).filter((m) => m.id !== j.background!.id)].slice(0, 6));
+      setSaved((list) => [j.background!, ...(list ?? []).filter((m) => m.id !== j.background!.id)].slice(0, MAX_BACKGROUNDS));
     } catch {
       setBackground({ id: null, file: f.name, media: loaded });
       setNote(t("notSaved"));

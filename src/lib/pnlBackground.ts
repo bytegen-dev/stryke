@@ -1,4 +1,4 @@
-import type { CardBackground } from "./pnlCard.ts";
+import { CARD_H, CARD_W, type CardBackground } from "./pnlCard.ts";
 
 /** The longest moving background the card takes, in seconds. */
 export const MAX_BACKGROUND_SECONDS = 20;
@@ -152,5 +152,28 @@ export async function loadBackground(file: File): Promise<LoadedBackground> {
   } catch (e) {
     URL.revokeObjectURL(url);
     throw e instanceof Error ? e : new Error("That file couldn't be opened.");
+  }
+}
+
+/**
+ * A still picture (PNG, JPEG or WebP) shrunk to what the card can show, as a WebP file, so what is kept is a fraction of a phone photo. A picture already no larger than the
+ * card, a GIF, a video and anything that cannot be redrawn are returned as null: the file is kept as it is. Null too when the result would not be smaller.
+ */
+export async function shrinkPicture(file: File): Promise<File | null> {
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return null;
+  try {
+    const bitmap = await createImageBitmap(file);
+    // The card shows the picture filling it, so it need not be larger than the card is in each direction.
+    const scale = Math.min(1, Math.max(CARD_W / bitmap.width, CARD_H / bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.85));
+    if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return null;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+  } catch {
+    return null;
   }
 }
