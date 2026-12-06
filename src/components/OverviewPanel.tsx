@@ -442,7 +442,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
           </AnimatedHeight>
         </Section>
 
-        <div className="flex flex-col gap-6 lg:gap-0 lg:border-l lg:border-border">
+        <div className="order-first flex flex-col gap-6 lg:order-none lg:gap-0 lg:border-l lg:border-border">
           <AgentsAndAlerts className="lg:border-0" agents={agents} alerts={data.alerts} now={now} />
           {hasWallets && <NearRulesSection className="lg:border-0 lg:border-t" items={near} hasRules={hasRules} />}
         </div>
