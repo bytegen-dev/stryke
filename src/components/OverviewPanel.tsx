@@ -345,6 +345,8 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const unrealizedPerps = typeof perps === "object" && perps ? (toUnit(perps.unrealized, "USD") ?? 0) : 0;
   const total = open ? unrealizedSpot + unrealizedPerps : pnl + (perpsPnl ?? 0);
   const pnlFigure = figure(total, unit);
+  /** When the wallets were last read, for the Spot tile. */
+  const syncedNote = lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`;
   const sign = (n: number, u: Unit) => `${n > 0 ? "+" : ""}${figure(n, u).main}`;
   const pnlSplit = open ? (typeof perps === "object" && perps && perps.unrealized !== 0 ? `Spot ${sign(unrealizedSpot, unit)} · Perps ${sign(perps.unrealized, "USD")}` : null) : perpsPnlUsd !== 0 ? `Spot ${sign(pnl, unit)} · Perps ${sign(perpsPnlUsd, "USD")}` : null;
   const coins = positions.filter((p) => counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
@@ -362,9 +364,9 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Spot" href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? "No price yet" : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Wallet} label="Spot" href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? "No price yet" : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`, syncedNote].filter(Boolean).join(" · ")} />
         <PerpsTile summary={perps} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <PnlSwitch /> : undefined} controls={hasWallets ? <div className="h-5">{!open && <PnlToggle />}</div> : undefined} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit ?? (pnlAvailable ? pnlFigure.sub : null), lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`].filter(Boolean).join(" · ")} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <PnlSwitch /> : undefined} controls={hasWallets ? <div className="h-5">{!open && <PnlToggle />}</div> : undefined} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit ?? (pnlAvailable ? pnlFigure.sub : null)].filter(Boolean).join(" · ")} />
         <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
       </dl>
 
