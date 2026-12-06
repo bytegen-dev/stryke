@@ -620,9 +620,9 @@ const toNumber = (s: string) => (s.trim() === "" ? undefined : Number(s));
 const valid = (v: string) => v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) > 0;
 
 /** A number box with its unit joined to the end of it, no gap between them. */
-export function UnitField({ label, value, onChange, unit, placeholder, disabled = false }: { label: string; value: string; onChange: (v: string) => void; unit: string; placeholder: string; disabled?: boolean }) {
+export function UnitField({ label, value, onChange, unit, placeholder, disabled = false, className }: { label: string; value: string; onChange: (v: string) => void; unit: string; placeholder: string; disabled?: boolean; className?: string }) {
   return (
-    <div className={cn("flex h-10 w-36 shrink-0 transition-opacity", disabled && "pointer-events-none opacity-40")}>
+    <div className={cn("flex h-10 w-36 shrink-0 transition-opacity", disabled && "pointer-events-none opacity-40", className)}>
       <Input inputMode="decimal" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} className="h-full min-w-0 flex-1 rounded-none text-right tabular-nums" />
       <span className="grid min-w-12 place-items-center border border-l-0 border-input bg-background/60 px-2 text-xs font-bold text-muted-foreground">{unit}</span>
     </div>
@@ -632,10 +632,10 @@ export function UnitField({ label, value, onChange, unit, placeholder, disabled 
 /** One rule as a card: what it is and what it does in plain words, an on and off switch, and the number to set. An off rule keeps its number, greyed, so turning it on again brings it back. */
 export function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: { icon: typeof Target; title: string; text: string; on: boolean; onToggle: (on: boolean) => void; children?: React.ReactNode; invalid?: boolean }) {
   return (
-    <div className={cn("flex flex-col gap-4 border p-4 transition-colors duration-300", on ? "border-primary/40 bg-primary/5" : "border-border bg-background/40")}>
+    <div className={cn("flex flex-col gap-3 border p-3 transition-colors duration-300 sm:gap-4 sm:p-4", on ? "border-primary/40 bg-primary/5" : "border-border bg-background/40")}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
-          <div className={cn("grid size-9 shrink-0 place-items-center border transition-colors duration-300", on ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground")}>
+          <div className={cn("hidden size-9 shrink-0 place-items-center border transition-colors duration-300 sm:grid", on ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground")}>
             <Icon className="size-4" strokeWidth={1.75} aria-hidden />
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
@@ -652,7 +652,7 @@ export function RuleCard({ icon: Icon, title, text, on, onToggle, children, inva
 }
 
 export const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="flex flex-col gap-3">
+  <div className="flex flex-col gap-2 sm:gap-3">
     <h3 className="text-xs font-bold text-muted-foreground">{title}</h3>
     {children}
   </div>
@@ -660,7 +660,7 @@ export const Group = ({ title, children }: { title: string; children: React.Reac
 
 export const FieldLine = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex items-center gap-3">
-    <span className="w-20 shrink-0 text-xs text-muted-foreground">{label}</span>
+    <span className="w-16 shrink-0 text-xs text-muted-foreground sm:w-20">{label}</span>
     {children}
   </div>
 );
@@ -756,7 +756,7 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
 
   return (
     <form
-      className="flex flex-col gap-6 pt-5"
+      className="flex flex-col gap-4 pt-2 sm:gap-6 sm:pt-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (!blocked) void save();
@@ -811,14 +811,15 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
           <div className={cn("flex flex-col gap-3 transition-opacity", !on.trims && "pointer-events-none opacity-40")}>
             {trims.length === 0 && <p className="text-xs text-muted-foreground">No levels yet.</p>}
             {trims.map((t, i) => (
-              <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                <div className="flex items-center gap-3">
-                  <span className="w-20 shrink-0 text-xs text-muted-foreground">{i === 0 ? "At gain" : "Then at"}</span>
-                  <UnitField label="At gain (%)" value={t.at} onChange={(v) => setTrim(i, { at: v })} unit="%" placeholder="100" disabled={!on.trims} />
+              // On a phone a level is one row: the gain and the share sold side by side, each with its name above, and the cross at the end.
+              <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-x-2 gap-y-2 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-x-4">
+                <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="text-xs text-muted-foreground sm:w-20 sm:shrink-0">{i === 0 ? "At gain" : "Then at"}</span>
+                  <UnitField label="At gain (%)" value={t.at} onChange={(v) => setTrim(i, { at: v })} unit="%" placeholder="100" disabled={!on.trims} className="w-full sm:w-36" />
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="w-20 shrink-0 text-xs text-muted-foreground sm:w-auto">Sell</span>
-                  <UnitField label="Sell (%)" value={t.sell} onChange={(v) => setTrim(i, { sell: v })} unit="%" placeholder="50" disabled={!on.trims} />
+                <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="text-xs text-muted-foreground">Sell</span>
+                  <UnitField label="Sell (%)" value={t.sell} onChange={(v) => setTrim(i, { sell: v })} unit="%" placeholder="50" disabled={!on.trims} className="w-full sm:w-36" />
                 </div>
                 <button
                   type="button"
@@ -827,7 +828,7 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
                     setTrims((x) => x.filter((_, j) => j !== i));
                     touch();
                   }}
-                  className="ml-auto grid size-8 place-items-center text-muted-foreground transition-colors hover:text-destructive"
+                  className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-destructive sm:ml-auto sm:size-8"
                 >
                   <X className="size-4" aria-hidden />
                 </button>
