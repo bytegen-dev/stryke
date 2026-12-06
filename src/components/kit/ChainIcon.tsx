@@ -5,9 +5,9 @@ import {
   NetworkBase,
   NetworkBinanceSmartChain,
   NetworkArbitrumOne,
-  NetworkHyperEvm,
   NetworkRobinhood,
 } from "@web3icons/react";
+import { ElysiumMark } from "./ElysiumMark.tsx";
 import type { ChainId } from "@/lib/chain/chains.ts";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,7 @@ const ICONS: Record<ChainId, Icon> = {
   bnb: NetworkBinanceSmartChain,
   arbitrum: NetworkArbitrumOne,
   robinhood: NetworkRobinhood,
-  elysium: NetworkHyperEvm,
+  elysium: ElysiumMark,
 };
 
 export function ChainIcon({ chain, className }: { chain: ChainId; className?: string }) {

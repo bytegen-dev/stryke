@@ -110,7 +110,7 @@
   --hatch: rgba(143, 125, 255, 0.12);
   --cta-glow: rgba(61, 255, 189, 0.6);
   --cta-ring: rgba(61, 255, 189, 0.2);
-  --selection: rgba(143, 125, 255, 0.32);
+  --selection: color-mix(in srgb, var(--primary) 30%, transparent);
   --game-wall: #040506;
   color-scheme: dark;
 }

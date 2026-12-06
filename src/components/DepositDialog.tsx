@@ -3,7 +3,8 @@
 import QRCode from "qrcode";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import { type ComponentType, useMemo, useState } from "react";
-import { NetworkArbitrumOne, NetworkBase, NetworkBinanceSmartChain, NetworkEthereum, NetworkHyperEvm, NetworkRobinhood, NetworkSolana } from "@web3icons/react";
+import { ElysiumMark } from "@/components/kit/ElysiumMark";
+import { NetworkArbitrumOne, NetworkBase, NetworkBinanceSmartChain, NetworkEthereum, NetworkRobinhood, NetworkSolana } from "@web3icons/react";
 import { Modal } from "@/components/kit/Modal";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -34,10 +35,10 @@ function qrCells(text: string): { size: number; path: string } | null {
 export type Mark = ComponentType<{ variant?: "mono" | "branded" | "background"; size?: number | string; className?: string }>;
 /** The marks drawn behind a wallet: Solana's for a Solana wallet; for an EVM wallet, each EVM chain its address receives on, and Hyperliquid. */
 const SOLANA_MARKS: Mark[] = [NetworkSolana];
-const EVM_MARKS: Mark[] = [NetworkEthereum, NetworkBase, NetworkBinanceSmartChain, NetworkArbitrumOne, NetworkRobinhood, NetworkHyperEvm];
+const EVM_MARKS: Mark[] = [NetworkEthereum, NetworkBase, NetworkBinanceSmartChain, NetworkArbitrumOne, NetworkRobinhood, ElysiumMark];
 const isEvm = (address: string) => isAddressFor("ethereum", address);
 /** The mark of one chain, for a deposit limited to it. */
-const CHAIN_MARK: Record<ChainId, Mark> = { solana: NetworkSolana, ethereum: NetworkEthereum, base: NetworkBase, bnb: NetworkBinanceSmartChain, arbitrum: NetworkArbitrumOne, robinhood: NetworkRobinhood, elysium: NetworkHyperEvm };
+const CHAIN_MARK: Record<ChainId, Mark> = { solana: NetworkSolana, ethereum: NetworkEthereum, base: NetworkBase, bnb: NetworkBinanceSmartChain, arbitrum: NetworkArbitrumOne, robinhood: NetworkRobinhood, elysium: ElysiumMark };
 
 /** The marks on the dialog's background: size in pixels, how long one trip across and one trip down take (seconds, different for each, so each takes its own path), and where in that trip it starts (a share of the trip). */
 const DOODLES = [
