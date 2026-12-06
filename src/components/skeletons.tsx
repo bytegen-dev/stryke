@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -6,12 +7,15 @@ import { cn } from "@/lib/utils";
  * They are shaped like the real components (StatTile, Section, PositionRows, the wallet card). Nothing here says "Loading": the page just fills in.
  */
 
-const Status = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div role="status" aria-busy="true" className={className}>
-    <span className="sr-only">Loading</span>
-    {children}
-  </div>
-);
+function Status({ children, className }: { children: React.ReactNode; className?: string }) {
+  const cm = useTranslations("common");
+  return (
+    <div role="status" aria-busy="true" className={className}>
+      <span className="sr-only">{cm("loading")}</span>
+      {children}
+    </div>
+  );
+}
 
 /** One StatTile: a label with its icon, the number, and a small line under it. */
 export function TileSkeleton() {

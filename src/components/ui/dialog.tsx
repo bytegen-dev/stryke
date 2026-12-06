@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl";
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { XIcon } from "lucide-react"
@@ -41,6 +42,7 @@ function useEasedHeight() {
 }
 
 function DialogContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const cm = useTranslations("common");
   const inner = useEasedHeight()
   return (
     <DialogPrimitive.Portal>
@@ -61,7 +63,7 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
         <div className="-m-5 flex min-h-0 flex-col gap-[inherit] overflow-x-hidden overflow-y-auto overscroll-contain p-5 transition-[height] duration-200 ease-out motion-reduce:transition-none sm:-m-6 sm:p-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div ref={inner} className="flex shrink-0 flex-col gap-[inherit]">{children}</div>
         </div>
-        <DialogPrimitive.Close className="absolute top-4 right-4 p-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label="Close">
+        <DialogPrimitive.Close className="absolute top-4 right-4 p-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label={cm("close")}>
           <XIcon className="size-4" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>

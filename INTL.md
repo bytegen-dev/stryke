@@ -13,17 +13,32 @@ How the app is translated, how to add a text or a language, and what is and is n
 
 ## What is translated
 
-The sidebar, the Settings screen, the CoTrader chat's own controls (Latest message, fast mode) and the model field of the CoTrader form with its picker. **Everything else is still English.** A person who picks Japanese gets a Japanese sidebar and Settings, and English on the other screens. That is a first pass, not a finished translation.
+Every screen of the app, its dialogs, forms, empty states, tooltips and screen-reader labels: sign-in, Overview, Agents and the CoTrader chat, Wallets and rules, Trades, Perps, Demo, Alerts, Call scorecard, Connections, Account, Settings, the token page, the search window (with its built-in entries, `searchIndex`), the intro, notifications, and the shared pieces (currency picker, toasts, the update prompt, skeleton labels).
 
-Not translated, and not yet planned: alert and rule texts, the Demo, Perps, Wallets and Trades screens, dialogs and toasts, error messages from the server, the note added to a cut-short CoTrader answer, and page titles and metadata.
+Still English, because the text is made on the server or in `src/lib` rather than drawn through a component:
+
+- Alert titles and bodies, and what a rule said when it fired (stored as text when the alert is made).
+- Error messages sent by the API, and a few fallbacks used when the server sends none (`getJson` in `TokenPanel`, `solBalance` in `TransferDialog`, `PrivySigner`, `paperError`).
+- The confirmations built in `lib` (`perpDoneMessage`, `tradeDoneMessage`) and the question sent to the CoTrader by "Analyse" (`analysisAsk`).
+- The share-card image, currency names in the currency picker, the note added to a cut-short CoTrader answer, and page titles and metadata.
+- The Admin screen, which only the operator sees.
+- Search keywords: the English keywords of a built-in search entry still match in every language, beside its translated title and line.
+
+Names are not translated: Stryke, CoTrader, Replay, Hyperliquid, Solana, wallet and model names, tickers.
 
 ## Adding or changing a text
 
-1. Add the key to `messages/en.json`, in the namespace of the screen (`nav`, `settings`, `chat`, `model`, or a new one). Sentence case, plain words, no exclamation marks (`UI-RULES.md` applies to every language).
+1. Add the key to `messages/en.json`, in the namespace of the screen (`nav`, `settings`, `chat`, `perps`, `demo`, `token`, or a new one; words used everywhere, such as Save and Cancel, are in `common`). Sentence case, plain words, no exclamation marks (`UI-RULES.md` applies to every language).
 2. Add the same key to **all six other files**. `pnpm test` fails if any language is missing a key, has an empty text, or changes a `{placeholder}`.
 3. Use it: `const t = useTranslations("namespace")` in a client component, `getTranslations` in a server one, then `t("key")` or `t("key", { name })`.
 4. Keep the sentence whole. Never build a sentence from translated pieces (word order differs), and never put a number or name into a text by joining strings: use a `{placeholder}`.
 5. Keep text that holds a sentence and a link or button ("Show", "Try again") in one message with the link inside, or keep the pair on one line with `whitespace-nowrap`, as `UI-RULES.md` says.
+
+6. A count uses an ICU plural in English, German, French and Spanish (`{count, plural, one {# wallet} other {# wallets}}`) and a plain `{count}` in Japanese, Korean and Chinese. Every branch must hold more than one bare word in braces: write `one {# person}`, never `one {person}`, or the test reads the word as a placeholder.
+7. One translator per namespace, named so nothing is shadowed: `t` for the screen's own namespace, `cm` (or `c`) for `common`, and a short name for a borrowed one (`tc` chat, `ta` agents, `pp` perps, `td` demo, `tk` token). Where `t` is already a loop variable, rename one of them.
+8. A translator used inside `useEffect`, `useCallback` or `useMemo` goes in its list of dependencies.
+9. "5 minutes ago" and "for 2 hours" come from `useAgo()` (`components/useAgo.ts`): `ago(seconds, now)` and `ago.span(from, to)`.
+10. A text chosen by a value (a tone, an alert kind, a search entry) is looked up by that value: `t(`tone.${tone}`)`. Keep every such key in every language file.
 
 Money goes through `useMoney()` as always; dates and numbers that are not money should use `useFormatter()` from next-intl, not a fixed `en-US` format, so they follow the language.
 

@@ -522,7 +522,12 @@
     "all": "전체",
     "synced": "동기화 {when}",
     "inTokens": "토큰 {amount}",
-    "dismiss": "닫기"
+    "dismiss": "닫기",
+    "allChains": "모든 체인",
+    "chainLabel": "체인: {name}",
+    "noGainYet": "아직 수익 없음",
+    "pictureFor": "{address}의 그림",
+    "loading": "불러오는 중"
   },
   "wallets": {
     "signIn": "로그인",

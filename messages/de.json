@@ -522,7 +522,12 @@
     "all": "Alle",
     "synced": "Synchronisiert {when}",
     "inTokens": "{amount} in Token",
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "allChains": "Alle Chains",
+    "chainLabel": "Chain: {name}",
+    "noGainYet": "Noch kein Gewinn",
+    "pictureFor": "Bild für {address}",
+    "loading": "Wird geladen"
   },
   "wallets": {
     "signIn": "Anmelden",

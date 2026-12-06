@@ -522,7 +522,12 @@
     "all": "全部",
     "synced": "已同步 {when}",
     "inTokens": "代币 {amount}",
-    "dismiss": "关闭"
+    "dismiss": "关闭",
+    "allChains": "所有链",
+    "chainLabel": "链：{name}",
+    "noGainYet": "暂无收益",
+    "pictureFor": "{address} 的图像",
+    "loading": "加载中"
   },
   "wallets": {
     "signIn": "登录",
