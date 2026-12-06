@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { ScrambleText } from "@/components/kit/ScrambleText";
 import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { useTrendingPrices } from "@/components/useTrendingPrices";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 import type { TrendingToken } from "@/lib/tokens/trending.ts";
 import { cn } from "@/lib/utils";
@@ -63,6 +63,8 @@ function Backdrop({ spark, up, active, id }: { spark: number[]; up: boolean; act
   );
 }
 
+const EMPTY: TrendingToken[] = [];
+
 /**
  * The fourth tile on the paper trading screen: tokens trending on Solana, one at a time, each with its name, price over market cap, its prices behind it, and a button to trade
  * it. It moves to the next every ten seconds (and not while the pointer or focus is on it), the old one sliding out as the next slides in and its chart uncovering from the left.
@@ -70,7 +72,7 @@ function Backdrop({ spark, up, active, id }: { spark: number[]; up: boolean; act
  * of the person.
  */
 export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => void }) {
-  const [tokens, setTokens] = useState<TrendingToken[] | null>(null);
+  const [fetched, setTokens] = useState<TrendingToken[] | null>(null);
   const [failed, setFailed] = useState(false);
   /** The token on show, and the one it replaced (kept for a moment so it can fade back under the new one). */
   const [view, setView] = useState({ index: 0, prev: -1 });
@@ -78,7 +80,9 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
   const go = (i: number) => setView((v) => (v.index === i ? v : { index: i, prev: v.index }));
   const [paused, setPaused] = useState(false);
   const gradient = useId();
-  const briefs = useTokenBriefs(useMemo(() => (tokens ?? []).map((t) => t.mint), [tokens]));
+  // The same price, market cap and change as the token's own page, read again every few seconds.
+  const { tokens: priced, briefs } = useTrendingPrices(fetched ?? EMPTY, "solana");
+  const tokens = fetched ? priced : null;
 
   useEffect(() => {
     let alive = true;
