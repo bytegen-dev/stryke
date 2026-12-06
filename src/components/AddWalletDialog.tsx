@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, ExternalLink, Eye, Info, Plus, Wallet } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Hint } from "@/components/Hint";
 import { Modal } from "@/components/kit/Modal";
@@ -263,6 +264,9 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
               Is this safe? Read the docs <ExternalLink className="size-3" aria-hidden />
               <span className="sr-only">(opens in a new tab)</span>
             </a>
+            <Link href="/account?highlight=wallets" onClick={onClose} className="mx-auto whitespace-nowrap text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-primary">
+              Manage your Stryke wallets
+            </Link>
 
             {choosing && (
               <div role="group" aria-label="Choose a wallet" className="flex flex-col gap-1 border border-border bg-popover p-2">
