@@ -34,7 +34,7 @@ export interface PrivyLoginDeps {
   now: number;
 }
 
-export type PrivyLoginResult = { ok: true; account: Account } | { ok: false; status: 400 | 401 | 409; error: string };
+export type PrivyLoginResult = { ok: true; account: Account; /** This login was linked to its account just now: its first sign-in. */ created: boolean } | { ok: false; status: 400 | 401 | 409; error: string };
 
 const PROVIDERS = new Set<IdentityProvider>(["email", "google", "twitter", "passkey"]);
 export const providerOf = (v: unknown): IdentityProvider => {
@@ -57,5 +57,5 @@ export async function completePrivyLogin(input: PrivyLoginInput, deps: PrivyLogi
   // 4. The DID decides the account.
   const resolved = await deps.accounts.resolveOrClaimDid(checked.address, { did: verdict.identity.did, provider: providerOf(input.provider) });
   if (!resolved.ok) return { ok: false, status: 409, error: "That wallet already belongs to another login." };
-  return { ok: true, account: resolved.account };
+  return { ok: true, account: resolved.account, created: resolved.created };
 }
