@@ -37,20 +37,27 @@ export async function GET(request: Request) {
   const address = (params.get("address") ?? "").trim();
   const chain = params.get("chain") ?? "solana";
   if (!isChainId(chain) || !(chain === "solana" ? isMint(address) : isEvm(address))) return NextResponse.json({ error: "That isn't a token address." }, { status: 400, headers: NO_STORE });
-  const id = `${chain}:${address.toLowerCase()}`;
+  // The token's busiest pool, when the page knows it: TradingView lists many tokens only by their pool, so it is asked for that when the token's own address finds nothing.
+  const poolParam = (params.get("pool") ?? "").trim();
+  const pool = /^(0x)?[0-9a-fA-F]{40,64}$|^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(poolParam) ? poolParam : "";
+  const id = `${chain}:${address.toLowerCase()}:${pool.toLowerCase()}`;
   const hit = kept.get(id);
   if (hit && Date.now() - hit.at < KEEP_MS) return NextResponse.json({ symbol: hit.symbol }, { headers: NO_STORE });
   const limit = await hitRateLimit(`token-tv:${hashSecret(callerIp(request)).slice(0, 16)}`, 60, 60);
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.resetSeconds) } });
   try {
-    const res = await fetch(`https://symbol-search.tradingview.com/symbol_search/v3/?text=${encodeURIComponent(address)}&hl=1&lang=en&domain=production`, {
-      headers: { origin: "https://www.tradingview.com", referer: "https://www.tradingview.com/" },
-      signal: AbortSignal.timeout(8_000),
-      cache: "no-store",
-    });
-    if (!res.ok) return NextResponse.json({ error: "TradingView is unavailable right now." }, { status: 502, headers: NO_STORE });
-    const j = (await res.json().catch(() => null)) as { symbols?: TvResult[] } | null;
-    const symbol = pickSymbol(j?.symbols ?? []);
+    let symbol: string | null = null;
+    for (const text of pool ? [address, pool] : [address]) {
+      const res = await fetch(`https://symbol-search.tradingview.com/symbol_search/v3/?text=${encodeURIComponent(text)}&hl=1&lang=en&domain=production`, {
+        headers: { origin: "https://www.tradingview.com", referer: "https://www.tradingview.com/" },
+        signal: AbortSignal.timeout(8_000),
+        cache: "no-store",
+      });
+      if (!res.ok) return NextResponse.json({ error: "TradingView is unavailable right now." }, { status: 502, headers: NO_STORE });
+      const j = (await res.json().catch(() => null)) as { symbols?: TvResult[] } | null;
+      symbol = pickSymbol(j?.symbols ?? []);
+      if (symbol) break;
+    }
     if (kept.size > 500) kept.clear();
     kept.set(id, { at: Date.now(), symbol });
     return NextResponse.json({ symbol }, { headers: NO_STORE });

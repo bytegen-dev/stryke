@@ -255,7 +255,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
       {!paper && swap && onSolana && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
       {!paper && swap && !onSolana && <EvmTradeDialog key={`${swap}-${evmTrader ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: evmTrader }} chain={chain} startSide={swap} nativeUsd={nativeUsd(c.native.symbol)} />}
 
-      <TokenChart address={mint} chain={chain} fallback={t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} network={c.dexScreener ?? "solana"} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null} />
+      <TokenChart address={mint} chain={chain} pool={t.topPool?.address} fallback={t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} network={c.dexScreener ?? "solana"} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null} />
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Layers} label="Market cap" value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? `${fmtCompactUsd(t.fdv)} fully diluted` : undefined} />
