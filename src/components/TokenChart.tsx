@@ -12,12 +12,12 @@ const link = "text-sm font-bold text-primary underline-offset-4 hover:underline"
  * A token's chart from TradingView, which can be zoomed, dragged and drawn on. TradingView is asked for the token by its address; a token it does not list (a new one,
  * or one on a chain it doesn't cover) shows `fallback` instead, once that is known.
  */
-export function TokenChart({ address, chain, fallback }: { address: string; chain: string; fallback: ReactNode }) {
+export function TokenChart({ address, chain, pool, fallback }: { address: string; chain: string; /** The token's busiest pool, which TradingView is asked for when the token's own address finds nothing. */ pool?: string; fallback: ReactNode }) {
   const [found, setFound] = useState<{ key: string; symbol: string | null } | null>(null);
   const [loaded, setLoaded] = useState(false);
   // The chart follows the app's light or dark theme (read once the page is in the browser).
   const [theme, setTheme] = useState<"light" | "dark">("dark");
-  const key = `${chain}:${address}`;
+  const key = `${chain}:${address}:${pool ?? ""}`;
   useEffect(() => {
     const id = setTimeout(() => setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark"), 0);
     return () => clearTimeout(id);
@@ -26,7 +26,7 @@ export function TokenChart({ address, chain, fallback }: { address: string; chai
     let alive = true;
     void (async () => {
       try {
-        const res = await fetch(`/api/tokens/tv?address=${encodeURIComponent(address)}&chain=${chain}`);
+        const res = await fetch(`/api/tokens/tv?address=${encodeURIComponent(address)}&chain=${chain}${pool ? `&pool=${encodeURIComponent(pool)}` : ""}`);
         const j = (await res.json().catch(() => null)) as { symbol?: string | null } | null;
         if (alive) setFound({ key, symbol: res.ok ? (j?.symbol ?? null) : null });
       } catch {
@@ -36,7 +36,7 @@ export function TokenChart({ address, chain, fallback }: { address: string; chai
     return () => {
       alive = false;
     };
-  }, [address, chain, key]);
+  }, [address, chain, pool, key]);
 
   const symbol = found?.key === key ? found.symbol : undefined;
   if (symbol === null) return <>{fallback}</>;
