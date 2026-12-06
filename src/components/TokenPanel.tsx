@@ -1,5 +1,6 @@
 "use client";
 
+import { WrapRow } from "@/components/kit/WrapRow";
 import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, FlaskConical, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -212,7 +213,9 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
     <div className="flex flex-col gap-6">
       {back}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <WrapRow
+        main={
+          <>
         <div className="flex min-w-0 items-center gap-4">
           <TokenLogo from={[t.logo, brief]} mint={t.mint} size={56} />
           <div className="flex min-w-0 flex-col gap-1">
@@ -246,11 +249,15 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
             </div>
           </div>
         </div>
-        <div className="flex flex-col items-start gap-1 lg:items-end">
+          </>
+        }
+        aside={(wrapped) => (
+          <div className={cn("flex flex-col gap-1", wrapped ? "items-start" : "items-end")}>
           <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(t.priceUsd)}</span>
           <Pill tone={toneOf(t.change.h24)}>{fmtChange(t.change.h24)} today</Pill>
-        </div>
-      </div>
+          </div>
+        )}
+      />
 
       {!paper && swap && onSolana && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
       {!paper && swap && !onSolana && <EvmTradeDialog key={`${swap}-${evmTrader ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: evmTrader }} chain={chain} startSide={swap} nativeUsd={nativeUsd(c.native.symbol)} />}
