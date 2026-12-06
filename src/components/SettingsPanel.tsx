@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { playChime } from "@/lib/sound.ts";
 import { pushToast } from "@/lib/toasts.ts";
+import { PerpRulesDialog } from "@/components/perps/PerpRulesDialog";
+import { setPerpAlerts, usePerpAlerts } from "@/components/perps/perpAlertsStore";
 import { DemoRulesDialog } from "@/components/paper/DemoAlertsBanner";
 import { setDemoAlerts, useDemoAlerts } from "@/components/paper/demoAlertsStore";
 import { InstallButton } from "@/components/InstallButton";
@@ -32,7 +34,9 @@ const inkOn = (hex: string | undefined) => {
 export function SettingsPanel() {
   const { settings, set, reset, rates } = useSettings();
   const demo = useDemoAlerts();
-  const [rules, setRules] = useState(false);
+  const demoPerps = usePerpAlerts("demo");
+  const livePerps = usePerpAlerts("live");
+  const [rules, setRules] = useState<"spot" | "demo" | "live" | null>(null);
   const fmt = useMoney();
   // "/settings?highlight=notifications" (from the Alerts screen) or "highlight=cotrader" (from a chat's menu) scrolls to that box and lights it for a few seconds.
   const [lit, setLit] = useState<string | null>(null);
@@ -140,17 +144,35 @@ export function SettingsPanel() {
         </SettingRow>
       </Section>
 
-      <DemoRulesDialog open={rules} onClose={() => setRules(false)} />
+      <DemoRulesDialog open={rules === "spot"} onClose={() => setRules(null)} />
+      <PerpRulesDialog scope="demo" open={rules === "demo"} onClose={() => setRules(null)} />
+      <PerpRulesDialog scope="live" open={rules === "live"} onClose={() => setRules(null)} />
       <Section title="Alerts in the app" icon={BellRing}>
         <SettingRow title="Pop-ups" text="A message in the top right corner when an alert arrives while you are in the app.">
           <Toggle on={settings.popups} onChange={(popups) => set({ popups })} label="Pop-ups" />
         </SettingRow>
-        <SettingRow title="Demo account alerts" text="Get told when a demo position meets a rule, while the app is open. Off until you turn it on.">
+        <SettingRow title="Demo spot alerts" text="Get told when a demo position meets a rule, while the app is open. Off until you turn it on.">
           <div className="flex items-center gap-4">
-            <button type="button" onClick={() => setRules(true)} className="whitespace-nowrap text-sm font-bold underline underline-offset-4 hover:text-primary">
+            <button type="button" onClick={() => setRules("spot")} className="whitespace-nowrap text-sm font-bold underline underline-offset-4 hover:text-primary">
               Edit the rules
             </button>
-            <Toggle on={demo.on} onChange={(on) => setDemoAlerts({ on })} label="Demo account alerts" />
+            <Toggle on={demo.on} onChange={(on) => setDemoAlerts({ on })} label="Demo spot alerts" />
+          </div>
+        </SettingRow>
+        <SettingRow title="Demo perps alerts" text="Get told when a demo perp loses or gains a set share of its margin, or nears liquidation. Off until you turn it on.">
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={() => setRules("demo")} className="whitespace-nowrap text-sm font-bold underline underline-offset-4 hover:text-primary">
+              Edit the rules
+            </button>
+            <Toggle on={demoPerps.on} onChange={(on) => setPerpAlerts("demo", { on })} label="Demo perps alerts" />
+          </div>
+        </SettingRow>
+        <SettingRow title="Live perps alerts" text="The same for your real Hyperliquid positions. Off until you turn it on.">
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={() => setRules("live")} className="whitespace-nowrap text-sm font-bold underline underline-offset-4 hover:text-primary">
+              Edit the rules
+            </button>
+            <Toggle on={livePerps.on} onChange={(on) => setPerpAlerts("live", { on })} label="Live perps alerts" />
           </div>
         </SettingRow>
         <SettingRow title="Sound" dim={!settings.popups} text="A short sound with each pop-up. Rising for good news, falling for bad.">

@@ -620,7 +620,7 @@ const toNumber = (s: string) => (s.trim() === "" ? undefined : Number(s));
 const valid = (v: string) => v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) > 0;
 
 /** A number box with its unit joined to the end of it, no gap between them. */
-function UnitField({ label, value, onChange, unit, placeholder, disabled = false }: { label: string; value: string; onChange: (v: string) => void; unit: string; placeholder: string; disabled?: boolean }) {
+export function UnitField({ label, value, onChange, unit, placeholder, disabled = false }: { label: string; value: string; onChange: (v: string) => void; unit: string; placeholder: string; disabled?: boolean }) {
   return (
     <div className={cn("flex h-10 w-36 shrink-0 transition-opacity", disabled && "pointer-events-none opacity-40")}>
       <Input inputMode="decimal" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} className="h-full min-w-0 flex-1 rounded-none text-right tabular-nums" />
@@ -630,7 +630,7 @@ function UnitField({ label, value, onChange, unit, placeholder, disabled = false
 }
 
 /** One rule as a card: what it is and what it does in plain words, an on and off switch, and the number to set. An off rule keeps its number, greyed, so turning it on again brings it back. */
-function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: { icon: typeof Target; title: string; text: string; on: boolean; onToggle: (on: boolean) => void; children?: React.ReactNode; invalid?: boolean }) {
+export function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: { icon: typeof Target; title: string; text: string; on: boolean; onToggle: (on: boolean) => void; children?: React.ReactNode; invalid?: boolean }) {
   return (
     <div className={cn("flex flex-col gap-4 border p-4 transition-colors duration-300", on ? "border-primary/40 bg-primary/5" : "border-border bg-background/40")}>
       <div className="flex items-start justify-between gap-3">
@@ -651,14 +651,14 @@ function RuleCard({ icon: Icon, title, text, on, onToggle, children, invalid }: 
   );
 }
 
-const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
+export const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="flex flex-col gap-3">
     <h3 className="text-xs font-bold text-muted-foreground">{title}</h3>
     {children}
   </div>
 );
 
-const FieldLine = ({ label, children }: { label: string; children: React.ReactNode }) => (
+export const FieldLine = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex items-center gap-3">
     <span className="w-20 shrink-0 text-xs text-muted-foreground">{label}</span>
     {children}

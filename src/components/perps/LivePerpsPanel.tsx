@@ -1,7 +1,7 @@
 "use client";
 
 import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
-import { ArrowDownToLine, ArrowUpFromLine, KeyRound, Landmark, Layers, Target, Trophy, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, BellRing, KeyRound, Landmark, Layers, Target, Trophy, Wallet } from "lucide-react";
 import Link from "next/link";
 import { HyperliquidIcon } from "@/components/BrandIcons";
 import { useState } from "react";
@@ -10,6 +10,8 @@ import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { LiveDepositDialog, LiveWithdrawDialog } from "@/components/perps/LiveFundsDialogs";
 import { MarketList } from "@/components/perps/MarketPicker";
+import { PerpRulesDialog } from "@/components/perps/PerpRulesDialog";
+import { usePerpAlerts } from "@/components/perps/perpAlertsStore";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpsWalletPicker } from "@/components/perps/PerpsWalletPicker";
 import { PerpTrades } from "@/components/perps/PerpTrades";
@@ -36,6 +38,8 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
   const [depositing, setDepositing] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [ruling, setRuling] = useState(false);
+  const alertsOn = usePerpAlerts("live").on;
   const [turning, setTurning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +88,9 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
       <div className="flex items-center justify-between gap-3">
         <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} label="Wallet that trades perps" note="Each wallet has its own Hyperliquid account." className="w-fit min-w-0" />
         <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={() => setRuling(true)} aria-label={`Rules, alerts ${alertsOn ? "on" : "off"}`} className={quiet}>
+            <BellRing className={cn("size-4", alertsOn && "text-primary")} aria-hidden /> <span className="hidden sm:inline">Rules</span>
+          </button>
           <button type="button" onClick={() => setDepositing(true)} aria-label="Deposit" className={quiet}>
             <ArrowDownToLine className="size-4" aria-hidden /> <span className="hidden sm:inline">Deposit</span>
           </button>
@@ -173,6 +180,7 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
         </div>
       </Modal>
       {orderFor && markets && <PerpOrderDialog key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.withdrawable} act={act} initial={orderFor} positions={account.positions} />}
+      <PerpRulesDialog scope="live" open={ruling} onClose={() => setRuling(false)} />
       {depositing && <LiveDepositDialog open onClose={() => setDepositing(false)} wallet={wallet} label={label} />}
       {withdrawing && <LiveWithdrawDialog open onClose={() => setWithdrawing(false)} available={account.withdrawable} label={label} withdraw={withdraw} />}
     </div>

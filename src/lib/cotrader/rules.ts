@@ -55,7 +55,7 @@ export interface DayState {
   fired: string[];
 }
 
-export type AlertKind = "opened" | "stop" | "trim" | "give-back" | "daily-target" | "daily-loss" | "deposit";
+export type AlertKind = "opened" | "stop" | "trim" | "give-back" | "daily-target" | "daily-loss" | "deposit" | "liquidation";
 
 export interface Alert {
   /** Unique for what the alert is about, so storing the same alert twice can be refused: "<mint>:stop", "<mint>:trim:100", "day:2026-11-25:target". */
