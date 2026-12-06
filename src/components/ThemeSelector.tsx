@@ -1,6 +1,7 @@
 "use client";
 
 import { Monitor, Moon, MoonStar, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { flushSync } from "react-dom";
 import { useSettings } from "@/components/SettingsProvider";
 import { applySettings, resolveTheme, type ThemePref } from "@/lib/settings.ts";
@@ -8,14 +9,15 @@ import { wipeTheme } from "@/lib/themeWipe.ts";
 import { cn } from "@/lib/utils";
 
 const OPTIONS: { value: ThemePref; label: string; Icon: typeof Sun }[] = [
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "system", label: "System", Icon: Monitor },
-  { value: "dark", label: "Dark", Icon: Moon },
-  { value: "black", label: "Black", Icon: MoonStar },
+  { value: "light", label: "light", Icon: Sun },
+  { value: "system", label: "system", Icon: Monitor },
+  { value: "dark", label: "dark", Icon: Moon },
+  { value: "black", label: "black", Icon: MoonStar },
 ];
 
 /** Light, System, Dark or Black as one segmented control with a highlight that slides to the chosen option. */
 export function ThemeSelector({ compact = false, className }: { compact?: boolean; className?: string }) {
+  const t = useTranslations("settings.themes");
   const { settings, set } = useSettings();
   const index = OPTIONS.findIndex((o) => o.value === settings.theme);
 
@@ -34,7 +36,7 @@ export function ThemeSelector({ compact = false, className }: { compact?: boolea
   }
 
   return (
-    <div role="radiogroup" aria-label="Theme" className={cn("relative grid grid-cols-4 border border-border", className)}>
+    <div role="radiogroup" aria-label={t("label")} className={cn("relative grid grid-cols-4 border border-border", className)}>
       {/* The sliding highlight sits under the four buttons and moves a full quarter per step. */}
       <span
         aria-hidden
@@ -49,12 +51,12 @@ export function ThemeSelector({ compact = false, className }: { compact?: boolea
             type="button"
             role="radio"
             aria-checked={on}
-            aria-label={label}
+            aria-label={t(label)}
             onClick={(e) => pick(value, e.currentTarget)}
             className={cn("relative z-10 flex items-center justify-center gap-2 text-sm transition-colors duration-300", compact ? "h-8 px-3" : "h-10 px-3", on ? "font-bold text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
           >
             <Icon className="size-4 shrink-0" aria-hidden />
-            {!compact && <span className="hidden sm:inline">{label}</span>}
+            {!compact && <span className="hidden sm:inline">{t(label)}</span>}
           </button>
         );
       })}

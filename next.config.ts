@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 // After a move to a new domain: every host in OLD_SITE_HOSTS (comma separated, no scheme, for example "old.example.com") sends each path to the same path on NEXT_PUBLIC_SITE_URL.
 // Read at build time, so a change needs a new deploy.
@@ -43,4 +44,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default withNextIntl(nextConfig);

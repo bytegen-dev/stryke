@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SettingsPanel } from "@/components/SettingsPanel";
 
-export const metadata: Metadata = { title: "Settings" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("nav"))("settings") };
+}
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const t = await getTranslations("settings");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Settings">How the app looks and how amounts are shown. These are saved in this browser.</PageHeader>
+      <PageHeader title={(await getTranslations("nav"))("settings")}>{t("intro")}</PageHeader>
       <SettingsPanel />
     </div>
   );
