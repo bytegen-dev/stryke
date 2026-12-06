@@ -6,6 +6,8 @@ Read `UI-RULES.md` before touching any screen, component or copy, and follow it 
 
 @UI-RULES.md
 
+Visible text goes through next-intl: read `INTL.md` before adding or changing any text a person sees, and add it to every language file.
+
 ## Pushing
 
 Nothing goes straight to `main`: work on a branch, run `pnpm check` (lint, typecheck, tests, build), push the branch and open a pull request. The pre-push hook (`.husky/pre-push`) refuses pushes to `main` and runs `pnpm check`. The pull request template lists what has to be true before it can be merged.

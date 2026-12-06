@@ -1,6 +1,7 @@
 "use client";
 
 import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT, CONNECTION_EVENT, useOpenChats } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
@@ -242,6 +243,7 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
 
 /** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
 function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { agents: Agent[]; connection: Connection; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
+  const t = useTranslations("model");
   const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep, model: agent.model } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -326,10 +328,10 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="agent-model" className="text-sm font-bold">Model</label>
+        <label htmlFor="agent-model" className="text-sm font-bold">{t("label")}</label>
         <ModelPicker id="agent-model" value={draft.model} onChange={(model) => setDraft({ ...draft, model })} connection={connection} />
         <span className="text-pretty text-xs leading-relaxed text-muted-foreground">
-          {connection.own ? "Your OpenRouter account pays for this CoTrader's answers. Pick a suggestion or type any model id." : "The shared connection runs free models only. Connect your OpenRouter account to choose any other."}
+          {connection.own ? t("helperOwn") : t("helperShared")}
         </span>
       </div>
 

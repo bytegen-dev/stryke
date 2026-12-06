@@ -187,7 +187,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     const r = e.currentTarget.getBoundingClientRect();
     // Shifted up a hair: most icons' visual centre sits slightly above their box centre.
     setHovered({ kind: "label", label, top: r.top + r.height / 2 - 2, left: r.right, center: true });
-  }, [cancelAlertsLeave, cancelAlertsSwitch, t]);
+  }, [cancelAlertsLeave, cancelAlertsSwitch]);
 
   const enterAlerts = useCallback((e: React.MouseEvent<HTMLElement>) => {
     cancelAlertsLeave();
@@ -201,7 +201,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       labelBox.current = tipRef.current?.getBoundingClientRect() ?? null;
       setHovered({ kind: "alerts", top: r.top, left: r.right });
     }, ALERTS_SWITCH_DELAY);
-  }, [cancelAlertsLeave, cancelAlertsSwitch]);
+  }, [cancelAlertsLeave, cancelAlertsSwitch, t]);
 
   // Leaving the rail closes label tooltips immediately, but gives the alerts tooltip a 120ms grace so the
   // pointer can move from the bell icon into the dropdown without it snapping shut.

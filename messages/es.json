@@ -99,5 +99,31 @@
       "amber": "Ámbar",
       "ice": "Hielo"
     }
+  },
+  "chat": {
+    "latestMessage": "Último mensaje",
+    "fastOn": "Desactivar el modo rápido",
+    "fastOff": "Activar el modo rápido",
+    "fastTipOn": "El modo rápido está activado: respuestas más cortas, antes. Pulsa para desactivarlo.",
+    "fastTipOff": "Modo rápido: respuestas más cortas, antes."
+  },
+  "model": {
+    "label": "Modelo",
+    "accountDefault": "Predeterminado de la cuenta",
+    "usesModel": "Usa {model}",
+    "usesShared": "Usa el modelo gratuito compartido",
+    "needsOwn": "Necesita tu propia cuenta de OpenRouter",
+    "useId": "Usar este id de modelo",
+    "searchPlaceholder": "Busca o escribe un id de modelo",
+    "searchLabel": "Buscar modelos",
+    "noMatch": "Ningún modelo coincide. Escribe un id de modelo como lo nombra tu proveedor, por ejemplo anthropic/claude-haiku-5.5.",
+    "helperOwn": "Tu cuenta de OpenRouter paga las respuestas de este CoTrader. Elige una sugerencia o escribe cualquier id de modelo.",
+    "helperShared": "La conexión compartida solo usa modelos gratuitos. Conecta tu cuenta de OpenRouter para elegir otro.",
+    "haiku": "Rápido y de bajo costo. Bueno para consultar datos.",
+    "sonnet": "Más lento y más caro. Mejor con respuestas largas y cuidadas.",
+    "opus": "El más capaz de estos, y el más caro.",
+    "gemini": "Rápido y de bajo costo.",
+    "deepseek": "Muy bajo costo.",
+    "nemotron": "Gratuito y compartido, así que a veces es lento o está ocupado."
   }
 }

@@ -99,5 +99,31 @@
       "amber": "琥珀",
       "ice": "冰白"
     }
+  },
+  "chat": {
+    "latestMessage": "最新消息",
+    "fastOn": "关闭快速模式",
+    "fastOff": "开启快速模式",
+    "fastTipOn": "快速模式已开启：回答更短，响应更快。点击可关闭。",
+    "fastTipOff": "快速模式：回答更短，响应更快。"
+  },
+  "model": {
+    "label": "模型",
+    "accountDefault": "账户默认",
+    "usesModel": "使用 {model}",
+    "usesShared": "使用共享的免费模型",
+    "needsOwn": "需要你自己的 OpenRouter 账户",
+    "useId": "使用此模型 ID",
+    "searchPlaceholder": "搜索，或输入模型 ID",
+    "searchLabel": "搜索模型",
+    "noMatch": "没有匹配的模型。请按服务商的叫法输入模型 ID，例如 anthropic/claude-haiku-5.5。",
+    "helperOwn": "这个 CoTrader 的回答费用由你的 OpenRouter 账户承担。可选择推荐项，或输入任意模型 ID。",
+    "helperShared": "共享连接只能使用免费模型。连接你的 OpenRouter 账户后可选择其他模型。",
+    "haiku": "快速且低成本，适合查找信息。",
+    "sonnet": "更慢、成本更高，更适合长而细致的回答。",
+    "opus": "其中能力最强，也最贵。",
+    "gemini": "快速且低成本。",
+    "deepseek": "成本很低。",
+    "nemotron": "免费共享，因此有时会较慢或繁忙。"
   }
 }

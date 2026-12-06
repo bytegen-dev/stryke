@@ -99,5 +99,31 @@
       "amber": "Amber",
       "ice": "Ice"
     }
+  },
+  "chat": {
+    "latestMessage": "Latest message",
+    "fastOn": "Turn off fast mode",
+    "fastOff": "Turn on fast mode",
+    "fastTipOn": "Fast mode is on: shorter answers, sooner. Press to turn it off.",
+    "fastTipOff": "Fast mode: shorter answers, sooner."
+  },
+  "model": {
+    "label": "Model",
+    "accountDefault": "Account default",
+    "usesModel": "Uses {model}",
+    "usesShared": "Uses the shared free model",
+    "needsOwn": "Needs your own OpenRouter account",
+    "useId": "Use this model id",
+    "searchPlaceholder": "Search, or type a model id",
+    "searchLabel": "Search models",
+    "noMatch": "No model matches. Type a model id as your provider names it, for example anthropic/claude-haiku-5.5.",
+    "helperOwn": "Your OpenRouter account pays for this CoTrader's answers. Pick a suggestion or type any model id.",
+    "helperShared": "The shared connection runs free models only. Connect your OpenRouter account to choose any other.",
+    "haiku": "Fast and low cost. Good at looking things up.",
+    "sonnet": "Slower and costs more. Better with long, careful answers.",
+    "opus": "The most capable of these, and the most expensive.",
+    "gemini": "Fast and low cost.",
+    "deepseek": "Very low cost.",
+    "nemotron": "Free and shared, so it is sometimes slow or busy."
   }
 }
