@@ -24,7 +24,9 @@ import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
 import { ago } from "@/lib/ago.ts";
 import { shortMint } from "@/lib/format.ts";
-import { paperTokenHref } from "@/lib/paper/link.ts";
+import { paperPerpHref, paperTokenHref } from "@/lib/paper/link.ts";
+import { matchPerpMarket } from "@/lib/perps/match.ts";
+import type { PerpMarket } from "@/lib/perps/markets.ts";
 import { isDemoChain } from "@/lib/paper/book.ts";
 import { PaperTokenSection } from "@/components/paper/PaperTokenSection";
 import { walletLabel } from "@/lib/watch/name.ts";
@@ -140,13 +142,25 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
   const [walletId, setWalletId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   // The token's own metadata (and its other picture addresses) back up the picture the market data has, or fills it in when that has none.
-  const brief = useTokenBriefs([mint])[mint];
+  const brief = useTokenBriefs([mint], chain)[mint];
   const nativeUsd = useNativeUsd();
   const { evmWallets } = useSigningWallet();
   const { settings } = useSettings();
   const [card, setCard] = useState<PnlCardData | null>(null);
   const { data, now } = useWatchData(Boolean(me));
   const [tries, setTries] = useState(0);
+  // Hyperliquid's perps markets, read once, to tell whether this token has one.
+  const [perps, setPerps] = useState<PerpMarket[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/perps/markets")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { markets?: PerpMarket[] } | null) => alive && setPerps(j?.markets ?? null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const load = useCallback(() => {
     setInfo({ state: "loading" });
@@ -197,6 +211,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
     );
 
   const t = info.value;
+  const perp = matchPerpMarket(perps, t.symbol, t.priceUsd);
   // The wallets the person watches on this token's chain: the one chosen, else the first that holds this token, else the first.
   const same = (a: string) => (onSolana ? a === mint : a.toLowerCase() === mint.toLowerCase());
   const solWallets = (data?.watches ?? []).filter((w) => w.chain === chain);
@@ -262,6 +277,11 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
           <div className={cn("flex flex-col gap-1", wrapped ? "items-start" : "items-end")}>
           <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(t.priceUsd)}</span>
           <Pill tone={toneOf(t.change.h24)}>{fmtChange(t.change.h24)} today</Pill>
+          {perp && (
+            <Link href={paper ? paperPerpHref(perp.name) : `/perps?market=${encodeURIComponent(perp.name)}`} className="mt-1 inline-flex h-8 items-center gap-1.5 whitespace-nowrap border border-border px-3 text-xs font-bold transition-colors hover:border-primary/50 hover:text-primary">
+              <TrendingUp className="size-3.5" aria-hidden /> View in perps
+            </Link>
+          )}
           </div>
         )}
       />

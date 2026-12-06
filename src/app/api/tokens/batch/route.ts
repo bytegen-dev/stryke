@@ -8,6 +8,7 @@ import { BATCH_MAX, buildBriefs } from "@/lib/tokens/batch.ts";
 import { briefsFromAssets, fetchAssets, fetchMetadataJson } from "@/lib/tokens/metadata.ts";
 import type { DexPair } from "@/lib/tokens/info.ts";
 import { isMint } from "@/lib/tokens/search.ts";
+import { parseGeckoLogos } from "@/lib/tokens/geckoLogos.ts";
 
 /**
  * The name, ticker, picture, price and market cap of up to 30 tokens at once, for the tables. Solana unless `chain` names another.
@@ -29,6 +30,17 @@ export async function GET(request: Request) {
   try {
     const pairs = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/${chain.dexScreener}/${mints.join(",")}`, 5_000);
     const tokens = buildBriefs(Array.isArray(pairs) ? pairs : pairs.pairs, mints, chain.dexScreener);
+    // A token DexScreener has no picture for may have one at GeckoTerminal, on any chain it indexes. Best effort: its failing leaves the picture out, nothing more.
+    const bare0 = mints.filter((m) => tokens[m] && !tokens[m].logo);
+    if (chain.gecko && bare0.length > 0) {
+      try {
+        const g = parseGeckoLogos(await cachedJson<unknown>(`https://api.geckoterminal.com/api/v2/networks/${chain.gecko}/tokens/multi/${bare0.join(",")}`, 600_000));
+        for (const m of bare0) {
+          const url = g.get(m.toLowerCase());
+          if (url) tokens[m].logo = url;
+        }
+      } catch {}
+    }
     if (asked !== "solana") return NextResponse.json({ tokens }, { headers: { "cache-control": "no-store" } });
     // A token with no pool is unknown to DexScreener, and one it knows may have no picture: the token's own metadata (Helius) gives the name, ticker and picture of the first
     // and the picture of the second. If that has no picture either, the metadata file it points to is read, for a few tokens at a time.

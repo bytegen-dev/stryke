@@ -9,6 +9,7 @@ import { Modal } from "@/components/kit/Modal";
 import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { CHAINS, type ChainId } from "@/lib/chain/chains.ts";
 import { shortMint } from "@/lib/format.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
@@ -111,7 +112,10 @@ function SearchBody({ onPick, live }: { onPick: () => void; live: boolean }) {
   const [hotRead, setHot] = useState<{ chain: ChainId; list: TrendingToken[] } | null>(null);
   // Null while the chain's list is being read (including just after the filter changed).
   const hot = hotRead && hotRead.chain === hotChain ? hotRead.list : null;
-  const briefs = useTokenBriefs(useMemo(() => (hot ?? []).map((t) => t.mint), [hot]), hotChain);
+  const hotBriefs = useTokenBriefs(useMemo(() => (hot ?? []).map((t) => t.mint), [hot]), hotChain);
+  // The found tokens' pictures too, each asked for on its own chain.
+  const foundBriefs = useDemoBriefs(useMemo(() => (hits?.list ?? []).map((h) => ({ mint: h.mint, chain: h.chain })), [hits]));
+  const briefs = useMemo(() => ({ ...hotBriefs, ...foundBriefs }), [hotBriefs, foundBriefs]);
   useEffect(() => {
     let alive = true;
     void (async () => {

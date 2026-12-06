@@ -4,7 +4,7 @@ import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { ArrowDownToLine, ArrowUpFromLine, BellRing, KeyRound, Landmark, Layers, Target, Trophy, Wallet } from "lucide-react";
 import Link from "next/link";
 import { HyperliquidIcon } from "@/components/BrandIcons";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -36,6 +36,17 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   const figure = useFigure();
   const [pnlView] = usePnlView();
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
+  // "/perps?market=ETH" (from a token's page) opens the order for that market once, when the markets are in.
+  const linked = useRef(false);
+  useEffect(() => {
+    if (linked.current || !ready || !markets) return;
+    linked.current = true;
+    const name = new URLSearchParams(window.location.search).get("market");
+    if (!name) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const found = markets.find((x) => x.name === name);
+    if (found) setTimeout(() => setOrderFor(found), 0);
+  }, [ready, markets]);
   const [depositing, setDepositing] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [ruling, setRuling] = useState(false);
