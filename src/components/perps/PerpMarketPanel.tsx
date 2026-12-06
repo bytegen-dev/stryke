@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { WrapRow } from "@/components/kit/WrapRow";
 import { paperPerpHref } from "@/lib/paper/link.ts";
 import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -79,7 +81,9 @@ export function PerpMarketPanel({ market }: { market: string }) {
     <div className="flex flex-col gap-6">
       {back}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <WrapRow
+        main={
+          <>
         <div className="flex min-w-0 items-center gap-4">
           <MarketIcon market={m.name} symbol={m.symbol} size={56} />
           <div className="flex min-w-0 flex-col gap-1">
@@ -98,11 +102,15 @@ export function PerpMarketPanel({ market }: { market: string }) {
             </span>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
+          </>
+        }
+        aside={(wrapped) => (
+          <div className={cn("flex flex-col gap-1", wrapped ? "items-start" : "items-end")}>
           <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(m.markPx)}</span>
           <Pill tone={change === null ? "muted" : change >= 0 ? "good" : "bad"}>{fmtChange(change)} today</Pill>
-        </div>
-      </div>
+          </div>
+        )}
+      />
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => setOrdering(true)} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
