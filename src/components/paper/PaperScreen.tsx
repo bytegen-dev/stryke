@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Tabs } from "@/components/kit/Tabs";
+import { DemoAlertsBanner } from "@/components/paper/DemoAlertsBanner";
 import { PaperGuide } from "@/components/paper/PaperGuide";
 import { PaperPanel } from "@/components/paper/PaperPanel";
 import { PaperSearchButton } from "@/components/paper/PaperSearchButton";
@@ -32,6 +33,7 @@ export function PaperScreen() {
         Practice spot and perps trading with $10,000 in demo dollars, at real market prices.
       </PageHeader>
       <div className="flex flex-col gap-6">
+        <DemoAlertsBanner />
         <Tabs<Tab> label="Spot or perps" value={tab} onChange={choose} tabs={[{ id: "spot", label: "Spot" }, { id: "perps", label: "Perps" }]} />
         {tab === "spot" ? (
           <PaperSearchButton className="w-full sm:max-w-md" />

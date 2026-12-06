@@ -668,7 +668,23 @@ const STARTS = { stop: "30", giveBack: "40", target: "2", loss: "1" };
 
 /** Your rules. They are yours: the CoTrader tells you when one is met, once, and never sells for you. Each has a switch; saved with the button, and only valid numbers are kept by the server. */
 export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () => void }) {
-  const r = watch.rules;
+  return (
+    <RulesEditor
+      rules={watch.rules}
+      unit={watch.unit}
+      save={async (rules) => {
+        await fetch("/api/watch/rules", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: watch.id, rules }) });
+        onSaved();
+      }}
+    />
+  );
+}
+
+/**
+ * The rules as a form, for any place that keeps rules: a watched wallet (saved on the server) or the demo account (saved in this browser). `daily` and `deposit` leave out the
+ * limits for the day and the deposit alert where the place has no such thing.
+ */
+export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit = true }: { rules: Rules; unit: string; save: (rules: Rules) => Promise<void>; daily?: boolean; deposit?: boolean }) {
   const [vals, setVals] = useState({ stop: toText(r.stopAlertPct), giveBack: toText(r.giveBackPct), target: toText(r.dailyTarget), loss: toText(r.dailyMaxLoss) });
   const [on, setOn] = useState({ stop: r.stopAlertPct !== undefined, giveBack: r.giveBackPct !== undefined, target: r.dailyTarget !== undefined, loss: r.dailyMaxLoss !== undefined, trims: Boolean(r.trims && r.trims.length), deposit: r.depositAlerts !== false });
   const [trims, setTrims] = useState<{ at: string; sell: string }[]>(() => (r.trims && r.trims.length ? r.trims.map((t) => ({ at: String(t.atGainPct), sell: String(t.sellPct) })) : []));
@@ -718,10 +734,9 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
       trims: on.trims ? trims.filter((t) => valid(t.at) && valid(t.sell)).map((t) => ({ atGainPct: Number(t.at), sellPct: Number(t.sell) })) : [],
     };
     try {
-      await fetch("/api/watch/rules", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: watch.id, rules }) });
+      await store(rules);
       setSaved(true);
       setDirty(false);
-      onSaved();
     } finally {
       setSaving(false);
     }
@@ -751,24 +766,29 @@ export function RulesForm({ watch, onSaved }: { watch: PublicWatch; onSaved: () 
         </div>
       </Group>
 
+      {daily && (
       <Group title="Limits for the day">
         <div className="grid gap-3 lg:grid-cols-2">
           <RuleCard icon={Target} title="Daily profit target" text="Tell me when today's result reaches this." on={on.target} onToggle={toggle("target")} invalid={bad("target")}>
             <FieldLine label="Reaches">
-              <UnitField label={`Daily profit target (${watch.unit})`} value={vals.target} onChange={setVal("target")} unit={watch.unit} placeholder="2" disabled={!on.target} />
+              <UnitField label={`Daily profit target (${unit})`} value={vals.target} onChange={setVal("target")} unit={unit} placeholder="2" disabled={!on.target} />
             </FieldLine>
           </RuleCard>
           <RuleCard icon={ShieldAlert} title="Daily loss limit" text="Tell me when today's loss reaches this." on={on.loss} onToggle={toggle("loss")} invalid={bad("loss")}>
             <FieldLine label="Reaches">
-              <UnitField label={`Daily loss limit (${watch.unit})`} value={vals.loss} onChange={setVal("loss")} unit={watch.unit} placeholder="1" disabled={!on.loss} />
+              <UnitField label={`Daily loss limit (${unit})`} value={vals.loss} onChange={setVal("loss")} unit={unit} placeholder="1" disabled={!on.loss} />
             </FieldLine>
           </RuleCard>
         </div>
       </Group>
 
+      )}
+
+      {deposit && (
       <Group title="Money coming in">
         <RuleCard icon={ArrowDownToLine} title="Deposit alert" text="Tell me when SOL or a stablecoin arrives in this wallet." on={on.deposit} onToggle={toggleDeposit} />
       </Group>
+      )}
 
       <Group title="Taking profit">
         <RuleCard icon={Scissors} title="Trim plan" text="Take profit in steps. Tell me when a token reaches a gain, and how much of it I planned to sell." on={on.trims} onToggle={toggleTrims} invalid={trimsBad}>

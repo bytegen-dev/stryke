@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { playChime } from "@/lib/sound.ts";
 import { pushToast } from "@/lib/toasts.ts";
+import { DemoRulesDialog } from "@/components/paper/DemoAlertsBanner";
+import { setDemoAlerts, useDemoAlerts } from "@/components/paper/demoAlertsStore";
 import { InstallButton } from "@/components/InstallButton";
 import { Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Slider } from "@/components/kit/Slider";
@@ -29,6 +31,8 @@ const inkOn = (hex: string | undefined) => {
 /** The Settings screen. Everything here is saved in this browser and applies at once. */
 export function SettingsPanel() {
   const { settings, set, reset, rates } = useSettings();
+  const demo = useDemoAlerts();
+  const [rules, setRules] = useState(false);
   const fmt = useMoney();
   // "/settings?highlight=notifications" (from the Alerts screen) or "highlight=cotrader" (from a chat's menu) scrolls to that box and lights it for a few seconds.
   const [lit, setLit] = useState<string | null>(null);
@@ -136,9 +140,18 @@ export function SettingsPanel() {
         </SettingRow>
       </Section>
 
+      <DemoRulesDialog open={rules} onClose={() => setRules(false)} />
       <Section title="Alerts in the app" icon={BellRing}>
         <SettingRow title="Pop-ups" text="A message in the top right corner when an alert arrives while you are in the app.">
           <Toggle on={settings.popups} onChange={(popups) => set({ popups })} label="Pop-ups" />
+        </SettingRow>
+        <SettingRow title="Demo account alerts" text="Get told when a demo position meets a rule, while the app is open. Off until you turn it on.">
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={() => setRules(true)} className="whitespace-nowrap text-sm font-bold underline underline-offset-4 hover:text-primary">
+              Edit the rules
+            </button>
+            <Toggle on={demo.on} onChange={(on) => setDemoAlerts({ on })} label="Demo account alerts" />
+          </div>
         </SettingRow>
         <SettingRow title="Sound" dim={!settings.popups} text="A short sound with each pop-up. Rising for good news, falling for bad.">
           <Toggle on={settings.sound} onChange={(sound) => set({ sound })} label="Sound" disabled={!settings.popups} />
