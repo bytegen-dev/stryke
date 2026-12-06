@@ -41,7 +41,7 @@ export function PositionRows<P extends PositionView & { unit: Unit }>({
             key={p.mint}
             className={cn("grid items-center gap-x-4 gap-y-2 border-b border-border/60 py-3.5 last:border-b-0", actions ? "grid-cols-[auto_1fr_auto_auto]" : "grid-cols-[auto_1fr_auto]")}
           >
-            <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={p.mint} size={36} />
+            <TokenLogo from={[brief]} mint={p.mint} size={36} />
             <div className="flex min-w-0 flex-col gap-0.5">
               <Link
                 href={hrefFor(p.mint)}

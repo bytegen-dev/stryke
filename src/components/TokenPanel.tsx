@@ -214,7 +214,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <TokenLogo logo={t.logo ?? brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={56} />
+          <TokenLogo from={[t.logo, brief]} mint={t.mint} size={56} />
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{t.name}</h1>

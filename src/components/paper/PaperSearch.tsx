@@ -190,7 +190,7 @@ function SearchBody({ onPick }: { onPick: () => void }) {
               <h3 className="flex items-center gap-2 text-xs text-muted-foreground"><Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> Hot</h3>
               {hot.map((t) => (
                 <button key={t.mint} type="button" onClick={() => go(t.mint, hotChain)} className={row}>
-                  <TokenLogo logo={briefs[t.mint]?.logo ?? t.logo ?? null} alt={briefs[t.mint]?.altLogos} mint={t.mint} size={28} /> {t.symbol} <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">{briefs[t.mint]?.name}</span>
+                  <TokenLogo from={[t.logo, briefs[t.mint]]} mint={t.mint} size={28} /> {t.symbol} <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">{briefs[t.mint]?.name}</span>
                   <Figures items={[fmtPrice(t.priceUsd), t.marketCap ? `MC ${fmtCompactUsd(t.marketCap)}` : null]} />
                   {t.change24h !== null && <span className={cn("shrink-0 text-xs tabular-nums", t.change24h >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(t.change24h)}</span>}
                 </button>
@@ -199,7 +199,7 @@ function SearchBody({ onPick }: { onPick: () => void }) {
           ) : null
         ) : pasted ? (
           <button type="button" onClick={() => go(q)} className={row}>
-            <TokenLogo logo={null} mint={q} size={28} /> Open {shortMint(q)}
+            <TokenLogo from={[]} mint={q} size={28} /> Open {shortMint(q)}
           </button>
         ) : list === null ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Searching">
@@ -210,7 +210,7 @@ function SearchBody({ onPick }: { onPick: () => void }) {
         ) : list.length > 0 ? (
           list.map((h) => (
             <button key={`${h.chain}:${h.mint}`} type="button" onClick={() => go(h.mint, h.chain)} className={row}>
-              <TokenLogo logo={h.logo} mint={h.mint} size={28} /> {h.symbol} <ChainIcon chain={h.chain} className="size-3.5" /> <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">{h.name} · {shortMint(h.mint)}</span>
+              <TokenLogo from={[h.logo, briefs[h.mint]]} mint={h.mint} size={28} /> {h.symbol} <ChainIcon chain={h.chain} className="size-3.5" /> <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">{h.name} · {shortMint(h.mint)}</span>
               <Figures items={[h.priceUsd ? fmtPrice(h.priceUsd) : null, h.marketCap ? `MC ${fmtCompactUsd(h.marketCap)}` : null, `Liq ${fmtCompactUsd(h.liquidityUsd)}`, `Vol ${fmtCompactUsd(h.volume24h)}`]} />
             </button>
           ))

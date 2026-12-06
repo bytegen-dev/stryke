@@ -36,7 +36,7 @@ export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHi
         const held = t.openedAt !== null && t.closedAt !== null ? ago(t.openedAt, t.closedAt).replace(" ago", "") : null;
         return (
           <li key={t.signature} className={cn("grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-4 gap-y-2 border-b border-border/60 py-3.5 last:border-b-0", isHidden(t) && "opacity-60")}>
-            <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={36} />
+            <TokenLogo from={[brief]} mint={t.mint} size={36} />
             <div className="flex min-w-0 flex-col gap-0.5">
               <Link href={paperTokenHref(t.mint, undefined, t.chain)} title={t.mint} className="w-fit font-bold underline-offset-4 hover:text-primary hover:underline">{name}</Link>
               <span className="truncate text-xs text-muted-foreground">
