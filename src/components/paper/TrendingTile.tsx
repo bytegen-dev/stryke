@@ -1,6 +1,7 @@
 "use client";
 
 import { Flame } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useState } from "react";
 import { ScrambleText } from "@/components/kit/ScrambleText";
 import { TokenLogo } from "@/components/TokenLogo";
@@ -72,6 +73,7 @@ const EMPTY: TrendingToken[] = [];
  * of the person.
  */
 export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => void }) {
+  const td = useTranslations("demo");
   const [fetched, setTokens] = useState<TrendingToken[] | null>(null);
   const [failed, setFailed] = useState(false);
   /** The token on show, and the one it replaced (kept for a moment so it can fade back under the new one). */
@@ -121,7 +123,7 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
   if (!tokens) {
     return (
       <div className={cn(shell, "justify-between px-4 py-3")} role="status" aria-busy="true">
-        <span className="sr-only">Loading</span>
+        <span className="sr-only">{td("loading")}</span>
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-8 w-full" />
@@ -130,7 +132,7 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
   }
 
   return (
-    <div className={shell} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)} aria-roledescription="carousel" aria-label="Hot tokens">
+    <div className={shell} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)} aria-roledescription="carousel" aria-label={td("hotTokens")}>
       {tokens.map((t, i) => {
         const brief = briefs[t.mint];
         const active = i === index;
@@ -153,8 +155,8 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
             <Backdrop spark={t.spark} up={up} active={active} id={`${gradient}-${i}`} />
             <div className={cn("relative flex items-center justify-between gap-3", rise(200).className)} style={rise(200).style}>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> <span className="hidden @[14rem]:inline">Hot</span>
-                <span className="sr-only @[14rem]:hidden">Hot</span>
+                <Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> <span className="hidden @[14rem]:inline">{td("hot")}</span>
+                <span className="sr-only @[14rem]:hidden">{td("hot")}</span>
               </div>
               {/* Price over market cap, top right. */}
               <span className="font-heading text-base font-bold leading-none tabular-nums">{active ? <ScrambleText key={`price-${index}`} text={fmtPrice(t.priceUsd)} /> : fmtPrice(t.priceUsd)}</span>
@@ -187,7 +189,7 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
       {tokens.length > 1 && (
         <div className="absolute inset-x-4 bottom-1 z-30 flex gap-1">
           {tokens.map((t, i) => (
-            <button key={t.mint} type="button" aria-label={`Show ${t.symbol}`} aria-current={i === index} onClick={() => go(i)} className="group relative -my-1.5 flex h-4 flex-1 items-center">
+            <button key={t.mint} type="button" aria-label={td("showToken", { symbol: t.symbol })} aria-current={i === index} onClick={() => go(i)} className="group relative -my-1.5 flex h-4 flex-1 items-center">
               <span className="relative h-[3px] w-full overflow-hidden bg-border transition-colors group-hover:bg-muted-foreground/40">
                 {i === index && !paused && <span key={`${index}-${paused}`} className="absolute inset-0 origin-left bg-primary motion-safe:animate-[bar-grow_10s_linear_both] motion-reduce:scale-x-100" />}
                 {i === index && paused && <span className="absolute inset-0 bg-primary" />}

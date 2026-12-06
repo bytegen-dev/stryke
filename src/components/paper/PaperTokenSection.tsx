@@ -2,6 +2,7 @@
 
 import { FlaskConical, Wallet, Zap } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Section } from "@/components/kit/kit";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,6 +24,8 @@ import { paperPositions, unopenedAccount } from "@/lib/paper/positions.ts";
  * in the same approval. An address with `?trade=buy` (or sell) opens that dialog on arrival once the account is known.
  */
 export function PaperTokenSection({ token, now, chain = "solana" }: { token: { mint: string; symbol: string; name: string; logo: string | null }; now: number; chain?: ChainId }) {
+  const t = useTranslations("demo");
+  const c = useTranslations("common");
   const p = usePaperAccount();
   const { settings } = useSettings();
   const [card, setCard] = useState<PnlCardData | null>(null);
@@ -64,9 +67,9 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
   const account = p.signer ? (p.account ?? unopenedAccount(p.signer.address)) : null;
 
   return (
-    <Section title="Your demo position" icon={FlaskConical} action={
+    <Section title={t("yourPosition")} icon={FlaskConical} action={
       <span className="flex items-center gap-3">
-        <Link href="/demo" className="text-sm whitespace-nowrap text-muted-foreground underline underline-offset-4 hover:text-foreground">View demo account</Link>
+        <Link href="/demo" className="text-sm whitespace-nowrap text-muted-foreground underline underline-offset-4 hover:text-foreground">{t("viewAccount")}</Link>
         {positions.length > 0 && <ShareButton onClick={() => setCard(shareCard)} disabled={!shareCard} />}
       </span>
     }>
@@ -76,7 +79,7 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
         ) : checking ? (
           <div className="py-4"><Skeleton className="h-5 w-56 max-w-full" /></div>
         ) : (
-          <p className="py-4 text-sm text-muted-foreground">{ready ? `You hold no ${token.symbol || "of this token"} in your demo account.` : "Set up your demo account to practice with this token."}</p>
+          <p className="py-4 text-sm text-muted-foreground">{ready ? (token.symbol ? t("holdNone", { symbol: token.symbol }) : t("holdNoneThis")) : t("setUpToPractice")}</p>
         )}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
@@ -86,11 +89,11 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
         ) : ready ? (
           <>
             <button type="button" onClick={() => ask("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
-              Buy
+              {c("buy")}
             </button>
             {positions.length > 0 && (
               <button type="button" onClick={() => ask("sell")} className="inline-flex h-9 items-center border border-destructive bg-destructive/10 px-5 text-sm font-bold text-destructive transition-colors hover:bg-destructive hover:text-white">
-                Sell
+                {c("sell")}
               </button>
             )}
           </>
@@ -110,7 +113,7 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
           balance={p.fee}
           needed={p.needed}
           opening={!p.account}
-          continueLabel={sol === "sell" ? "Sell" : "Buy"}
+          continueLabel={sol === "sell" ? c("sell") : c("buy")}
           onContinue={() => {
             const next = sol;
             setSol(null);

@@ -47,6 +47,9 @@ const HIDDEN_KEY = "replay:paper-hidden";
  */
 export function PaperPanel() {
   const tp = useTranslations("position");
+  const t = useTranslations("demo");
+  const pp = useTranslations("perps");
+  const c = useTranslations("common");
   const pnlLabel = usePnlLabel();
   const p = usePaperAccount();
   const router = useRouter();
@@ -150,7 +153,7 @@ export function PaperPanel() {
         const next = await waitForChange(signer.address, changed);
         await refresh(next);
         if (changed(next)) setDialog(null);
-        else setError("It was sent, but your account hasn't updated yet. Check again in a moment.");
+        else setError(t("sentNotUpdated"));
       } catch (e) {
         setError(paperError(e));
       } finally {
@@ -166,9 +169,9 @@ export function PaperPanel() {
   if (reading || !account) return <PaperSkeleton />;
   if (p.failed) {
     return (
-      <Section title="Demo account" icon={FlaskConical}>
-        <EmptyState icon={FlaskConical} title="Your demo account couldn't be read" action={<button type="button" onClick={p.retry} className={link}>Try again</button>}>
-          Check your connection, then try again.
+      <Section title={t("account")} icon={FlaskConical}>
+        <EmptyState icon={FlaskConical} title={t("unread")} action={<button type="button" onClick={p.retry} className={link}>{c("tryAgain")}</button>}>
+          {t("checkConnection")}
         </EmptyState>
       </Section>
     );
@@ -186,7 +189,7 @@ export function PaperPanel() {
       balance={fee}
       needed={needed}
       opening={!opened}
-      continueLabel={{ buy: "Buy", sell: "Sell", reset: "Reset account" }[sol ?? "buy"]}
+      continueLabel={{ buy: c("buy"), sell: c("sell"), reset: pp("resetAccount") }[sol ?? "buy"]}
       onContinue={() => {
         const next = sol;
         setSol(null);
@@ -215,7 +218,7 @@ export function PaperPanel() {
     return (
       <Popover open={menu === x.mint} onOpenChange={(o) => setMenu(o ? x.mint : null)}>
         <PopoverTrigger asChild>
-          <button type="button" aria-label={`Actions for ${brief?.symbol || shortMint(x.mint)}`} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+          <button type="button" aria-label={t("actionsFor", { name: brief?.symbol || shortMint(x.mint) })} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
             <MoreHorizontal className="size-4" aria-hidden />
           </button>
         </PopoverTrigger>
@@ -229,7 +232,7 @@ export function PaperPanel() {
             }}
             className={item}
           >
-            <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> Trade
+            <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> {pp("trade")}
           </button>
           <button
             type="button"
@@ -240,10 +243,10 @@ export function PaperPanel() {
             }}
             className={item}
           >
-            <LogOut className="size-4 shrink-0" aria-hidden /> Sell
+            <LogOut className="size-4 shrink-0" aria-hidden /> {c("sell")}
           </button>
           <button type="button" onClick={() => { setMenu(null); hide(x.mint, !isHidden); }} className={item}>
-            <EyeOff className="size-4 shrink-0" aria-hidden /> {isHidden ? "Show" : "Hide"}
+            <EyeOff className="size-4 shrink-0" aria-hidden /> {isHidden ? c("show") : c("hide")}
           </button>
         </PopoverContent>
       </Popover>
@@ -260,14 +263,14 @@ export function PaperPanel() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Spot balance" value={figure(balance, "USD").main} hint="Cash for spot trades" />
-        <StatTile icon={Target} label={tp("spotPnl", { label: pnlLabel(pnlView) })} action={<PnlSwitch />} value={`${pnlShown > 0.005 ? "+" : ""}${figure(pnlShown, "USD").main}`} loading={pricing || (opened && !history)} tone={pnlShown > 0.005 ? "good" : pnlShown < -0.005 ? "bad" : undefined} hint={`${((pnlShown / STARTING_USD) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}${winRate === null ? "" : ` · ${Math.round(winRate * 100)}% win rate`}`} />
+        <StatTile icon={Wallet} label={t("spotBalance")} value={figure(balance, "USD").main} hint={t("cashSpot")} />
+        <StatTile icon={Target} label={tp("spotPnl", { label: pnlLabel(pnlView) })} action={<PnlSwitch />} value={`${pnlShown > 0.005 ? "+" : ""}${figure(pnlShown, "USD").main}`} loading={pricing || (opened && !history)} tone={pnlShown > 0.005 ? "good" : pnlShown < -0.005 ? "bad" : undefined} hint={winRate === null ? pp(pnlView === "unrealized" ? "pctOpen" : "pctAll", { pct: ((pnlShown / STARTING_USD) * 100).toFixed(2) }) : t(pnlView === "unrealized" ? "pctOpenWin" : "pctAllWin", { pct: ((pnlShown / STARTING_USD) * 100).toFixed(2), win: Math.round(winRate * 100) })} />
         <StatTile
           icon={Coins}
-          label="Positions"
+          label={pp("positions")}
           value={figure(inPositions, "USD").main}
           loading={pricing}
-          hint={`${positions.length} open`}
+          hint={pp("openCount", { count: positions.length })}
           corner={<SyncButton onSync={async () => void (await refresh(await readPaperAccount(signer.address), p.account))} />}
         />
         <TrendingTile
@@ -279,16 +282,16 @@ export function PaperPanel() {
       </div>
 
       <Section
-        title="Trades"
+        title={pp("trades")}
         icon={ArrowLeftRight}
         action={
           <div className="flex items-center gap-2">
             {/* Positions or history: the same section shows either. */}
-            <div role="tablist" aria-label="Positions or history" className="flex items-center border border-border">
+            <div role="tablist" aria-label={pp("positionsOrHistory")} className="flex items-center border border-border">
               {(["positions", "history"] as const).map((v) => (
                 <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("inline-flex h-9 items-center gap-2 px-3 text-sm font-bold transition-colors", view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
                   {v === "positions" ? <Layers className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
-                  {v === "positions" ? "Positions" : "History"}
+                  {v === "positions" ? pp("positions") : pp("history")}
                 </button>
               ))}
             </div>
@@ -297,19 +300,19 @@ export function PaperPanel() {
       >
         {view === "history" ? (
           !opened ? (
-            <EmptyState icon={FlaskConical} title="No finished trades yet">A trade shows here once you sell all of a token.</EmptyState>
+            <EmptyState icon={FlaskConical} title={pp("noFinished")}>{t("finishedEmpty")}</EmptyState>
           ) : history === null || history.key !== historyKey ? (
-            <div className="flex flex-col gap-3 p-4" role="status" aria-label="Reading your trades">
+            <div className="flex flex-col gap-3 p-4" role="status" aria-label={t("readingTrades")}>
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
             </div>
           ) : history.failed || history.read === null ? (
-            <EmptyState icon={FlaskConical} title="Your trades couldn't be read" action={<button type="button" onClick={() => { setHistory(null); setHistoryTries((t) => t + 1); }} className={link}>Try again</button>}>
-              Check your connection, then try again.
+            <EmptyState icon={FlaskConical} title={t("tradesUnread")} action={<button type="button" onClick={() => { setHistory(null); setHistoryTries((t) => t + 1); }} className={link}>{c("tryAgain")}</button>}>
+              {t("checkConnection")}
             </EmptyState>
           ) : (finished?.length ?? 0) === 0 ? (
-            <EmptyState icon={FlaskConical} title="No finished trades yet">A trade shows here once you sell all of a token.</EmptyState>
+            <EmptyState icon={FlaskConical} title={pp("noFinished")}>{t("finishedEmpty")}</EmptyState>
           ) : (
             <div className="px-4">
               {shownFinished.length > 0 && (
@@ -324,28 +327,28 @@ export function PaperPanel() {
               )}
               {hiddenFinished > 0 && (
                 <p className="py-3.5 text-sm text-muted-foreground">
-                  {hiddenFinished} hidden trade{hiddenFinished === 1 ? "" : "s"}.{" "}
-                  <button type="button" onClick={() => setShowHidden(true)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">Show</button>
+                  {t("hiddenTrades", { count: hiddenFinished })}{" "}
+                  <button type="button" onClick={() => setShowHidden(true)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">{c("show")}</button>
                 </p>
               )}
             </div>
           )
         ) : positions.length === 0 ? (
-          <EmptyState icon={FlaskConical} title="No open positions">
-            Use the search at the top of the page to find a token and open your first position.
+          <EmptyState icon={FlaskConical} title={pp("noOpen")}>
+            {t("noOpenText")}
           </EmptyState>
         ) : (
           <div className="px-4">
             {shown.length > 0 && <PositionRows positions={shown} now={now} briefs={briefs} hrefFor={(m) => paperTokenHref(m, undefined, chainOf.get(m))} actions={rowActions} />}
             {hiddenOut > 0 && (
               <p className="py-3.5 text-sm text-muted-foreground">
-                {hiddenOut} hidden position{hiddenOut === 1 ? "" : "s"}. Still in your account.{" "}
-                <button type="button" onClick={() => setShowHidden(true)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">Show</button>
+                {t("hiddenPositions", { count: hiddenOut })}{" "}
+                <button type="button" onClick={() => setShowHidden(true)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">{c("show")}</button>
               </p>
             )}
             {showHidden && hidden.length > 0 && (
               <p className="py-3.5 text-sm text-muted-foreground">
-                <button type="button" onClick={() => setShowHidden(false)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">Hide them again</button>
+                <button type="button" onClick={() => setShowHidden(false)} className="font-bold text-foreground underline underline-offset-4 hover:text-primary">{t("hideAgain")}</button>
               </p>
             )}
           </div>
@@ -362,14 +365,14 @@ export function PaperPanel() {
       {dialog === "buy" && (
         <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} open onClose={() => setDialog(null)} account={account} opened={opened} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, p.account)} />
       )}
-      <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title="Reset your demo account" className="sm:max-w-md">
+      <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title={pp("resetTitle")} className="sm:max-w-md">
         <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">This clears every holding and perp position without selling or closing them, and sets your balance back to {START}. It cannot be undone. Your wallet asks you to sign it to confirm.</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{pp("resetText", { amount: START })}</p>
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <button type="button" onClick={() => setDialog(null)} disabled={busy} className={link}>Cancel</button>
+            <button type="button" onClick={() => setDialog(null)} disabled={busy} className={link}>{c("cancel")}</button>
             <button type="button" onClick={() => void send(buildResetTx, (a) => (a?.resetCount ?? 0) > account.resetCount)} disabled={busy} className="inline-flex h-11 items-center gap-2 border border-destructive bg-destructive px-6 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
-              {busy ? <MarkLoader className="size-4" /> : <RotateCcw className="size-4" aria-hidden />} {busy ? "Waiting for your wallet" : "Reset account"}
+              {busy ? <MarkLoader className="size-4" /> : <RotateCcw className="size-4" aria-hidden />} {busy ? pp("waitingWallet") : pp("resetAccount")}
             </button>
           </div>
         </div>
