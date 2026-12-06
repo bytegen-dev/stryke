@@ -1,19 +1,18 @@
 "use client";
 
-import { ExternalLink, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { Section } from "@/components/kit/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { tradingViewUrl } from "@/lib/perps/tradingView.ts";
 
-const link = "text-sm font-bold text-primary underline-offset-4 hover:underline";
 
 /**
  * A token's chart from TradingView, which can be zoomed, dragged and drawn on. TradingView is asked for the token by its address; a token it does not list (a new one,
  * or one on a chain it doesn't cover) shows `fallback` instead, once that is known.
  */
-export function TokenChart({ address, chain, pool, fallback }: { address: string; chain: string; /** The token's busiest pool, which TradingView is asked for when the token's own address finds nothing. */ pool?: string; fallback: ReactNode }) {
+export function TokenChart({ address, chain, pool, fallback, extra }: { address: string; chain: string; /** The token's busiest pool, which TradingView is asked for when the token's own address finds nothing. */ pool?: string; fallback: ReactNode; /** A link shown at the right of the header. */ extra?: ReactNode }) {
   const tk = useTranslations("token");
   const cm = useTranslations("common");
   const pp = useTranslations("perps");
@@ -48,13 +47,7 @@ export function TokenChart({ address, chain, pool, fallback }: { address: string
     <Section
       title={cm("price")}
       icon={TrendingUp}
-      action={
-        symbol ? (
-          <a href={`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}`} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 ${link}`}>
-            {cm("openTradingView")} <ExternalLink className="size-3.5" aria-hidden />
-          </a>
-        ) : undefined
-      }
+      action={extra}
     >
       <div className="relative h-[28rem] w-full">
         {(!symbol || !loaded) && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={pp("loadingChart")} />}

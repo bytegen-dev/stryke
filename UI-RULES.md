@@ -34,6 +34,7 @@ Look at Replay first, every time, for anything that looks or behaves like a dial
 ## Cards and hover
 
 - A card that links somewhere is a whole-card link with `tex-hover` (the dotted texture that fades in) and `hover:border-primary/50`. No lift, no travelling light.
+- A plain rectangular box can wear corner marks (`corners`): a short mint L at each of its four corners, dim until hovered, then bright; on a box that links somewhere (`corners-move`) they also step a few pixels out from the corners. `corners corners-on` keeps them lit, for a rectangular dialog. `StatTile` and `SplitStatTile` have them. Not for cut-corner shapes.
 - A card for something that is not ready is plain, at `opacity-50`, with "Coming soon". It is not a link.
 
 ## Building blocks (use these, do not rebuild them)

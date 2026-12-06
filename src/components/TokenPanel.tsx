@@ -1,5 +1,6 @@
 "use client";
 
+import { HyperliquidIcon } from "@/components/BrandIcons";
 import { WrapRow } from "@/components/kit/WrapRow";
 import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, FlaskConical, Layers, Link2, Search, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
@@ -288,11 +289,6 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
           <div className={cn("flex flex-col gap-1", wrapped ? "items-start" : "items-end")}>
           <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(t.priceUsd)}</span>
           <Pill tone={toneOf(t.change.h24)}>{tk("changeToday", { change: fmtChange(t.change.h24) })}</Pill>
-          {perp && (
-            <Link href={paper ? paperPerpHref(perp.name) : `/perps?market=${encodeURIComponent(perp.name)}`} className="mt-1 inline-flex h-8 items-center gap-1.5 whitespace-nowrap border border-border px-3 text-xs font-bold transition-colors hover:border-primary/50 hover:text-primary">
-              <TrendingUp className="size-3.5" aria-hidden /> {tk("viewInPerps")}
-            </Link>
-          )}
           </div>
         )}
       />
@@ -300,7 +296,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
       {!paper && swap && onSolana && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
       {!paper && swap && !onSolana && <EvmTradeDialog key={`${swap}-${evmTrader ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: evmTrader }} chain={chain} startSide={swap} nativeUsd={nativeUsd(c.native.symbol)} />}
 
-      <TokenChart address={mint} chain={chain} pool={t.topPool?.address} fallback={t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} network={c.dexScreener ?? "solana"} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null} />
+      <TokenChart address={mint} chain={chain} pool={t.topPool?.address} extra={perp ? <Link href={paper ? paperPerpHref(perp.name) : `/perps?market=${encodeURIComponent(perp.name)}`} className="group inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline"><HyperliquidIcon className="size-4 shrink-0 motion-safe:group-hover:animate-pulse motion-safe:group-focus-visible:animate-pulse" />{tk("viewInPerps")}</Link> : undefined} fallback={t.topPool ? <DexChart pool={t.topPool.address} url={t.topPool.url} network={c.dexScreener ?? "solana"} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null} />
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Layers} label={tk("marketCap")} value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? tk("fdv", { value: fmtCompactUsd(t.fdv) }) : undefined} />

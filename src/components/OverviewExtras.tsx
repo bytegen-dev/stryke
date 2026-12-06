@@ -434,11 +434,12 @@ export function TrendingSection() {
             // Every token opens its own page in the app, which shows it on its chain. A chain with no token details yet (no DexScreener listing) has no page to open.
             const href = chain.id === "solana" ? `/token/${t.mint}` : chain.dexScreener ? `/token/${t.mint}?chain=${chain.id}` : null;
             return (
-              <li key={t.mint} className={cn("grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-3 bg-secondary px-4 py-3", moving && "trend-in")} style={moving ? { animationDelay: `${i * 35}ms` } : undefined}>
+              <li key={t.mint} className={cn("relative grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-3 bg-secondary px-4 py-3", href && "transition-colors hover:bg-primary/5 focus-within:bg-primary/5", moving && "trend-in")} style={moving ? { animationDelay: `${i * 35}ms` } : undefined}>
                 <TokenLogo from={[t.logo, brief]} mint={t.mint} size={32} />
+                {/* The whole row is the link: the ticker's link covers it (after:absolute), so the picture and the numbers open the token too. */}
                 <div className="flex min-w-0 flex-col gap-0.5">
                   {href ? (
-                    <Link href={href} title={t.mint} className="w-fit max-w-full truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">
+                    <Link href={href} title={t.mint} className="w-fit max-w-full truncate text-sm font-bold underline-offset-4 after:absolute after:inset-0 hover:text-primary hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ring">
                       {brief?.symbol || t.symbol}
                     </Link>
                   ) : (
