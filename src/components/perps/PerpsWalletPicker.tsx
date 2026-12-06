@@ -16,18 +16,19 @@ export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label 
   const [open, setOpen] = useState(false);
   if (!wallet || wallets.length === 0) return null;
   const nameOf = (w: string) => privyWalletName("EVM", wallets.indexOf(w) + 1);
-  const face = (w: string) => (
+  /** `short` is the closed button on a phone, where the address is left off to leave room beside it. */
+  const face = (w: string, short = false) => (
     <>
       <WalletAvatar address={w} size={20} className="shrink-0" />
       <span className="min-w-0 truncate">{nameOf(w)}</span>
-      <span className="shrink-0 text-xs font-normal text-muted-foreground">{shortMint(w)}</span>
+      <span className={cn("shrink-0 text-xs font-normal text-muted-foreground", short && "hidden sm:inline")}>{shortMint(w)}</span>
     </>
   );
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={label} className={cn("flex h-10 max-w-full items-center gap-2 border border-border bg-secondary px-3 text-sm font-bold transition-colors hover:border-primary/50", className)}>
-          {face(wallet)}
+          {face(wallet, true)}
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
         </button>
       </PopoverTrigger>

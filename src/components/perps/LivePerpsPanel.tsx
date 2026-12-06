@@ -81,14 +81,14 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} label="Wallet that trades perps" note="Each wallet has its own Hyperliquid account." className="w-fit" />
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setDepositing(true)} className={quiet}>
-            <ArrowDownToLine className="size-4" aria-hidden /> Deposit
+      <div className="flex items-center justify-between gap-3">
+        <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} label="Wallet that trades perps" note="Each wallet has its own Hyperliquid account." className="w-fit min-w-0" />
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={() => setDepositing(true)} aria-label="Deposit" className={quiet}>
+            <ArrowDownToLine className="size-4" aria-hidden /> <span className="hidden sm:inline">Deposit</span>
           </button>
-          <button type="button" onClick={() => setWithdrawing(true)} disabled={!(account.withdrawable > 1)} className={quiet}>
-            <ArrowUpFromLine className="size-4" aria-hidden /> Withdraw
+          <button type="button" onClick={() => setWithdrawing(true)} disabled={!(account.withdrawable > 1)} aria-label="Withdraw" className={quiet}>
+            <ArrowUpFromLine className="size-4" aria-hidden /> <span className="hidden sm:inline">Withdraw</span>
           </button>
         </div>
       </div>
@@ -130,6 +130,9 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
               </Step>
             </ol>
           )}
+          <p className="px-4 pb-4 text-sm text-muted-foreground">
+            Want to practice first? <Link href="/demo?tab=perps" className="font-bold whitespace-nowrap text-primary underline underline-offset-4 hover:text-primary/80">Try perps in the demo</Link>
+          </p>
           {error && <p role="alert" className="mx-4 mb-4 border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
         </Section>
       )}
