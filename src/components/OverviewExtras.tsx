@@ -401,13 +401,13 @@ export function TrendingSection() {
       {/* The heading and the search box share one row. Opening the search folds the title away and the small box on the right widens across the row, its words giving way to the
           field and the chain filter coming in; closing runs it back. */}
       <div className="flex min-h-14 items-center border-b border-border px-4 py-3">
-        <h2 className={cn("flex min-w-0 items-center gap-2 overflow-hidden text-base font-bold transition-[max-width,opacity,margin] duration-500 ease-out motion-reduce:transition-none", searching ? "pointer-events-none mr-0 max-w-0 opacity-0" : "mr-4 max-w-96 opacity-100")} aria-hidden={searching}>
+        <h2 className={cn("title-hover flex items-center gap-2 overflow-hidden text-base font-bold transition-[max-width,opacity,margin] duration-500 ease-out motion-reduce:transition-none", searching ? "pointer-events-none mr-0 max-w-0 opacity-0" : "mr-3 min-w-0 max-w-96 flex-1 opacity-100 sm:mr-4 sm:flex-none")} aria-hidden={searching}>
           <Flame className="size-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden />
-          <span className="whitespace-nowrap">
+          <TitleSlide>
             Trending on <ScrambleText text={chain.label} />
-          </span>
+          </TitleSlide>
         </h2>
-        <div data-on={searching} className={cn("group cut-card pulse-soft relative ml-auto flex h-9 min-w-0 items-center gap-2 pl-4 pr-3 text-sm transition-[width,--pk] duration-500 ease-out [transition-duration:500ms,900ms] [--cut:9px] motion-reduce:transition-none", searching ? "w-full" : "w-44 sm:w-72")}>
+        <div data-on={searching} className={cn("group cut-card pulse-soft relative ml-auto flex h-9 min-w-0 items-center gap-2 pl-4 pr-3 text-sm transition-[width,--pk] duration-500 ease-out [transition-duration:500ms,900ms] [--cut:9px] motion-reduce:transition-none", searching ? "w-full" : "w-28 sm:w-72")}>
           <Search className={cn("size-4 shrink-0 transition-colors", searching ? "search-look text-primary" : "text-muted-foreground group-hover:text-primary")} strokeWidth={1.75} aria-hidden />
           <div className="relative min-w-0 flex-1">
             <input
@@ -431,7 +431,8 @@ export function TrendingSection() {
               className={cn("absolute -left-8 right-0 top-0 flex h-8 items-center gap-2 whitespace-nowrap pl-8 text-left font-normal text-muted-foreground transition-[opacity,color] duration-300 hover:text-foreground", searching ? "pointer-events-none opacity-0" : "opacity-100")}
               style={{ left: "-2rem" }}
             >
-              Search for a token
+              <span className="sm:hidden">Search</span>
+              <span className="hidden sm:inline">Search for a token</span>
             </button>
           </div>
           <div className={cn("flex items-center gap-1 overflow-hidden transition-[max-width,opacity] duration-500 ease-out motion-reduce:transition-none", searching ? "max-w-72 opacity-100" : "pointer-events-none max-w-0 opacity-0")} aria-hidden={!searching}>
@@ -522,7 +523,32 @@ export function TrendingSection() {
 }
 
 /** Lets what is inside change height without the box jumping: the height follows the content and eases to each new one (not at all with reduced motion). */
-export function AnimatedHeight({ children }: { children: React.ReactNode }) {
+/** A title that is too long for its room is faded at both edges, and while it is pointed at (or focused) it slides to show the rest and back. A title that fits stays as it is. */
+function TitleSlide({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const [over, setOver] = useState(0);
+  useEffect(() => {
+    const b = box.current;
+    const t = text.current;
+    if (!b || !t) return;
+    const measure = () => setOver(Math.max(0, Math.ceil(t.scrollWidth - b.clientWidth)));
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(b);
+    watch.observe(t);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <span ref={box} data-over={over > 0} className="title-fade min-w-0 flex-1 overflow-hidden whitespace-nowrap sm:flex-none">
+      <span ref={text} className="title-slide inline-block" style={{ "--over": `${over}px` } as React.CSSProperties}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
+export function AnimatedHeight({ children, center = false }: { children: React.ReactNode; /** Fill the box it sits in and keep the content in the middle of it (an empty state). */ center?: boolean }) {
   const inner = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   useEffect(() => {
@@ -533,8 +559,10 @@ export function AnimatedHeight({ children }: { children: React.ReactNode }) {
     return () => watch.disconnect();
   }, []);
   return (
-    <div style={height === null ? undefined : { height }} className="overflow-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none">
-      <div ref={inner}>{children}</div>
+    <div style={height === null ? undefined : { height }} className="flex grow flex-col overflow-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none">
+      <div ref={inner} className={center ? "my-auto" : undefined}>
+        {children}
+      </div>
     </div>
   );
 }

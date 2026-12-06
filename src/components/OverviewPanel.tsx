@@ -374,7 +374,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       {/* Open positions and the CoTraders are one box on a wide screen, side by side with a line between. On a phone they are separate boxes, one under the other with space between. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-0 lg:border lg:border-border lg:bg-secondary">
         <Section className="lg:border-0" headerClassName="min-h-14" title="Open positions" icon={Layers} action={<Link href="/trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">Manage</Link>}>
-          <AnimatedHeight>
+          <AnimatedHeight center={!hasWallets || positions.length === 0}>
           {!hasWallets ? (
             <EmptyState icon={CyclingIcon} title="No wallet yet" action={<Link href="/wallets?add=1" className="text-sm font-bold text-primary underline underline-offset-4">Add a wallet</Link>}>
               A watched wallet&apos;s open positions show here.

@@ -402,6 +402,34 @@
 .group:focus-visible .figures-loop {
   animation-play-state: running;
 }
+/* A heading too long for its room (TitleSlide): faded at both edges, and it slides to its end and back while pointed at. */
+.title-fade[data-over="true"] {
+  mask-image: linear-gradient(to right, transparent, black 10px, black calc(100% - 14px), transparent);
+}
+.title-slide {
+  animation: title-slide 4s ease-in-out infinite alternate paused;
+}
+.title-hover:hover .title-slide,
+.title-hover:focus-within .title-slide {
+  animation-play-state: running;
+}
+@keyframes title-slide {
+  from,
+  15% {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--over, 0px) * -1));
+  }
+}
+html[data-motion="reduce"] .title-slide {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-slide {
+    animation: none;
+  }
+}
 @property --pk {
   syntax: "<number>";
   inherits: true;
