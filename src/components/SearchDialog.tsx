@@ -8,7 +8,7 @@ import { AGENT_EVENT, useChatLog } from "@/components/AgentChat";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { Kbd, Pill } from "@/components/kit/kit";
 import { TokenLogo } from "@/components/TokenLogo";
-import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWatchData } from "@/components/useWatchData";
 import { TONE_TEXT } from "@/components/AgentPanel";
@@ -101,7 +101,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
   }, [text]);
 
   // A found token's own metadata backs up the picture the market data has, or fills it in when that has none.
-  const briefs = useTokenBriefs(tokens?.hits.map((h) => h.mint) ?? []);
+  const briefs = useDemoBriefs(useMemo(() => tokens?.hits ?? [], [tokens]));
 
   const rows = useMemo<Row[]>(() => {
     const app: Row[] = (text ? ENTRIES : ENTRIES.filter((e) => BROWSE.includes(e.group))).map((e: Entry) => ({ key: e.id, group: e.group, title: e.title, text: e.text, keywords: e.keywords, icon: e.icon, href: e.href, external: e.external, action: e.action }));
