@@ -25,6 +25,7 @@ import { motionReduced } from "@/lib/settings.ts";
 import { useSwipeClose } from "@/components/shell/useSwipeClose";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 import { cn } from "@/lib/utils";
+import { PerpAlertsHost } from "@/components/perps/PerpAlertsHost";
 import { DemoAlertsHost } from "@/components/paper/DemoAlertsHost";
 import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
 import { PerpTradeHost } from "@/components/perps/PerpTradeHost";
@@ -676,6 +677,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       <AgentChat />
       <PaperTradeHost />
       <DemoAlertsHost />
+      <PerpAlertsHost />
       <PerpTradeHost />
       <SyncOnOpen />
       <ToastHost />
