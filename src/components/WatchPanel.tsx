@@ -10,6 +10,8 @@ import { useDepositWallets } from "@/components/useDepositWallets";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, Pill, StatTile, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
+import { PresetBar } from "@/components/rules/PresetBar";
+import { cleanSpot, SPOT_PRESETS, SPOT_PRESETS_KEY } from "@/lib/rules/presets.ts";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { Marquee } from "@/components/kit/Marquee";
@@ -722,17 +724,27 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
   const trimsBad = on.trims && !trims.some((t) => valid(t.at) && valid(t.sell));
   const blocked = bad("stop") || bad("giveBack") || bad("target") || bad("loss") || trimsBad;
 
+  /** The rules as the form has them now (only valid numbers). The limits for the day and the deposit alert are left out where the place has none. */
+  const build = (): Rules => ({
+    stopAlertPct: on.stop ? toNumber(vals.stop) : undefined,
+    giveBackPct: on.giveBack ? toNumber(vals.giveBack) : undefined,
+    ...(daily ? { dailyTarget: on.target ? toNumber(vals.target) : undefined, dailyMaxLoss: on.loss ? toNumber(vals.loss) : undefined } : {}),
+    ...(deposit ? { depositAlerts: on.deposit } : {}),
+    trims: on.trims ? trims.filter((t) => valid(t.at) && valid(t.sell)).map((t) => ({ atGainPct: Number(t.at), sellPct: Number(t.sell) })) : [],
+  });
+
+  /** A preset fills the form: the rules for each token always, the limits for the day and the deposit alert only when the preset has them. Nothing is saved until the person saves. */
+  const applyPreset = (p: Rules) => {
+    setOn((x) => ({ ...x, stop: p.stopAlertPct !== undefined, giveBack: p.giveBackPct !== undefined, trims: Boolean(p.trims && p.trims.length), ...(p.dailyTarget !== undefined ? { target: true } : {}), ...(p.dailyMaxLoss !== undefined ? { loss: true } : {}), ...(p.depositAlerts !== undefined ? { deposit: p.depositAlerts } : {}) }));
+    setVals((x) => ({ stop: p.stopAlertPct !== undefined ? String(p.stopAlertPct) : x.stop, giveBack: p.giveBackPct !== undefined ? String(p.giveBackPct) : x.giveBack, target: p.dailyTarget !== undefined ? String(p.dailyTarget) : x.target, loss: p.dailyMaxLoss !== undefined ? String(p.dailyMaxLoss) : x.loss }));
+    setTrims(p.trims && p.trims.length ? p.trims.map((t) => ({ at: String(t.atGainPct), sell: String(t.sellPct) })) : []);
+    touch();
+  };
+
   async function save() {
     setSaving(true);
     setSaved(false);
-    const rules: Rules = {
-      stopAlertPct: on.stop ? toNumber(vals.stop) : undefined,
-      giveBackPct: on.giveBack ? toNumber(vals.giveBack) : undefined,
-      dailyTarget: on.target ? toNumber(vals.target) : undefined,
-      dailyMaxLoss: on.loss ? toNumber(vals.loss) : undefined,
-      depositAlerts: on.deposit,
-      trims: on.trims ? trims.filter((t) => valid(t.at) && valid(t.sell)).map((t) => ({ atGainPct: Number(t.at), sellPct: Number(t.sell) })) : [],
-    };
+    const rules = build();
     try {
       await store(rules);
       setSaved(true);
@@ -750,6 +762,10 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
         if (!blocked) void save();
       }}
     >
+
+      <Group title="Preset">
+        <PresetBar kind="spot" storeKey={SPOT_PRESETS_KEY} builtins={SPOT_PRESETS} clean={cleanSpot} current={build} onApply={applyPreset} />
+      </Group>
 
       <Group title="Alerts on each token">
         <div className="grid gap-3 lg:grid-cols-2">
