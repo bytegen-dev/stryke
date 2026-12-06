@@ -41,7 +41,7 @@ export function StatTile({ icon: Icon, label, value, tone, hint, action, control
       </div>
       <FitText className={cn("font-heading text-2xl font-bold tabular-nums sm:text-3xl", tone === "good" && "text-primary", tone === "bad" && "text-destructive")}>{loading ? <span className="shimmer" role="status" aria-label="Updating">{value}</span> : value}</FitText>
       {controls && <div className="relative z-10 w-fit">{controls}</div>}
-      {hint && <Marquee className="text-xs text-muted-foreground">{hint}</Marquee>}
+      {hint && <Marquee className="mt-auto pt-1 text-xs text-muted-foreground">{hint}</Marquee>}
       {corner && <div className="absolute right-3 bottom-3 z-10">{corner}</div>}
       {/* The whole tile is the link: a layer over it. The controls above sit over this layer, so pressing one does not follow the link. */}
       {href && <Link href={href} aria-label={label} className="absolute inset-0 focus-visible:outline-2 focus-visible:outline-ring" />}
