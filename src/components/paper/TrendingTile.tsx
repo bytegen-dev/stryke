@@ -159,7 +159,7 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
               <div className="flex min-w-0 items-center gap-2">
                 {/* On a card too narrow for it, the picture and the word "Hot" give way to the name and the price. */}
                 <span className="hidden @[14rem]:inline-flex">
-                  <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={18} />
+                  <TokenLogo from={[t.logo, brief]} mint={t.mint} size={18} />
                 </span>
                 <span className="truncate text-sm font-bold">{active ? <ScrambleText key={`name-${index}`} text={name} /> : name}</span>
               </div>

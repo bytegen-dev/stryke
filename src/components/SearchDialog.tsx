@@ -208,7 +208,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
                         <li key={r.key} role="option" aria-selected={i === at} ref={(el) => void (el && i === at && el.scrollIntoView({ block: "nearest" }))}>
                           <button type="button" onClick={() => choose(r)} onMouseEnter={() => setActive(i)} className={cn("no-press flex w-full items-center gap-3 border-l-2 px-2.5 py-2 text-left transition-colors", i === at ? "border-l-primary bg-primary/10" : "border-l-transparent")}>
                             {r.token ? (
-                              <TokenLogo logo={r.token.logo ?? briefs[r.token.mint]?.logo ?? null} alt={[briefs[r.token.mint]?.logo, ...(briefs[r.token.mint]?.altLogos ?? [])].filter((u): u is string => !!u && u !== r.token?.logo)} mint={r.token.mint} size={32} />
+                              <TokenLogo from={[r.token.logo, briefs[r.token.mint]]} mint={r.token.mint} size={32} />
                             ) : (
                               <div className="grid size-8 shrink-0 place-items-center border border-border text-muted-foreground">
                                 <Icon className="size-4" strokeWidth={1.75} aria-hidden />

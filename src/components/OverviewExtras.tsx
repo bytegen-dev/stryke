@@ -144,7 +144,7 @@ export function NearRulesSection({ items, hasRules, className }: { items: NearRu
             return (
               <li key={r.key} className="flex flex-col gap-2 py-3">
                 <div className="flex items-center gap-3">
-                  {r.mint ? <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={r.mint} size={28} /> : <WalletAvatar address={r.wallet} size={28} />}
+                  {r.mint ? <TokenLogo from={[brief]} mint={r.mint} size={28} /> : <WalletAvatar address={r.wallet} size={28} />}
                   <div className="flex min-w-0 flex-1 flex-col">
                     {r.mint ? (
                       <Link href={`/token/${r.mint}`} className="w-fit truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{name}</Link>
@@ -193,7 +193,7 @@ function RecentTrades({ rows, now, several }: { rows: TradeRow[] | null | "faile
             const brief = briefs[r.mint];
             return (
               <li key={`${r.wallet}:${r.signature}:${r.mint}:${r.kind}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 py-3">
-                <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={r.mint} size={32} />
+                <TokenLogo from={[brief]} mint={r.mint} size={32} />
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <Link href={`/token/${r.mint}`} title={r.mint} className="w-fit truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{brief?.symbol || shortMint(r.mint)}</Link>
                   <span className="truncate text-xs text-muted-foreground">
@@ -495,7 +495,7 @@ export function TrendingSection() {
             const href = chain.id === "solana" ? `/token/${t.mint}` : chain.dexScreener ? `/token/${t.mint}?chain=${chain.id}` : null;
             return (
               <li key={t.mint} className={cn("grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-3 bg-secondary px-4 py-3", moving && "trend-in")} style={moving ? { animationDelay: `${i * 35}ms` } : undefined}>
-                <TokenLogo logo={t.logo ?? brief?.logo ?? null} alt={brief?.altLogos} mint={t.mint} size={32} />
+                <TokenLogo from={[t.logo, brief]} mint={t.mint} size={32} />
                 <div className="flex min-w-0 flex-col gap-0.5">
                   {href ? (
                     <Link href={href} title={t.mint} className="w-fit max-w-full truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">
@@ -605,14 +605,14 @@ function SearchResults({ q, hits }: { q: string; hits: TokenHit[] | null }) {
       {direct && (
         <li className="bg-secondary">
           <Link href={`/token/${q}`} className="flex items-center gap-3 px-4 py-3 text-sm font-bold transition-colors hover:bg-primary/10">
-            <TokenLogo logo={null} mint={q} size={32} /> Open {shortMint(q)}
+            <TokenLogo from={[]} mint={q} size={32} /> Open {shortMint(q)}
           </Link>
         </li>
       )}
       {hits.map((h, i) => (
         <li key={`${h.chain}:${h.mint}`} className="trend-in bg-secondary" style={{ animationDelay: `${i * 35}ms` }}>
           <Link href={h.chain === "solana" ? `/token/${h.mint}` : `/token/${h.mint}?chain=${h.chain}`} title={h.mint} className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-3 px-4 py-3 transition-colors hover:bg-primary/10">
-            <TokenLogo logo={h.logo} mint={h.mint} size={32} />
+            <TokenLogo from={[h.logo]} mint={h.mint} size={32} />
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate text-sm font-bold">{h.symbol}</span>
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

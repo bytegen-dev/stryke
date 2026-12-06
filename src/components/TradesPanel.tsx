@@ -420,7 +420,7 @@ function MenuItem({ onClick, disabled, className, children }: { onClick: () => v
 function TokenCell({ mint, brief }: { mint: string; brief: TokenBrief | undefined }) {
   return (
     <Link href={`/token/${mint}`} title={`Open ${brief?.symbol || shortMint(mint)}`} className="group/token flex min-w-0 items-center gap-2.5">
-      <TokenLogo logo={brief?.logo ?? null} alt={brief?.altLogos} mint={mint} size={32} />
+      <TokenLogo from={[brief]} mint={mint} size={32} />
       <span className="flex min-w-0 flex-col">
         <span className="w-fit font-bold underline-offset-4 group-hover/token:text-primary group-hover/token:underline">{brief?.symbol || shortMint(mint)}</span>
         <span className="truncate text-xs text-muted-foreground">{brief?.name ?? (brief === undefined ? "" : "No name found")}</span>

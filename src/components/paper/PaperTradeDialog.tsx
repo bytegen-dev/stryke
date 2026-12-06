@@ -239,7 +239,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
               <span className="text-sm font-bold">Token</span>
               {heldMints.length === 0 ? <p className="text-xs text-muted-foreground">You hold nothing to sell yet.</p> : heldMints.map((m) => (
                 <button key={m} type="button" onClick={() => pick({ mint: m, symbol: briefs[m]?.symbol ?? "", name: briefs[m]?.name ?? "", logo: briefs[m]?.logo ?? null })} aria-pressed={mint === m} className={cn("flex h-11 items-center gap-3 border px-3 text-left text-sm font-bold transition-colors", mint === m ? "border-primary bg-primary/10" : "border-border hover:border-primary/50")}>
-                  <TokenLogo logo={briefs[m]?.logo ?? null} mint={m} size={24} /> {briefs[m]?.symbol || shortMint(m)} <span className="truncate text-xs font-normal text-muted-foreground">{briefs[m]?.name}</span>
+                  <TokenLogo from={[briefs[m]]} mint={m} size={24} /> {briefs[m]?.symbol || shortMint(m)} <span className="truncate text-xs font-normal text-muted-foreground">{briefs[m]?.name}</span>
                 </button>
               ))}
             </div>
@@ -253,7 +253,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
               </label>
               {!chosen && text.trim().length >= 2 && hits.map((h) => (
                 <button key={h.mint} type="button" onClick={() => { pick({ mint: h.mint, symbol: h.symbol, name: h.name, logo: h.logo }); setText(h.symbol || h.name); }} className="flex h-11 items-center gap-3 border border-border px-3 text-left text-sm font-bold transition-colors hover:border-primary/50">
-                  <TokenLogo logo={h.logo} mint={h.mint} size={24} /> {h.symbol} <span className="truncate text-xs font-normal text-muted-foreground">{h.name} · {shortMint(h.mint)}</span>
+                  <TokenLogo from={[h.logo, briefs[h.mint]]} mint={h.mint} size={24} /> {h.symbol} <span className="truncate text-xs font-normal text-muted-foreground">{h.name} · {shortMint(h.mint)}</span>
                 </button>
               ))}
             </div>
@@ -262,7 +262,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
           {chosen && (
             <div className="flex flex-col gap-3 border border-border p-3">
               <div className="flex items-center gap-3">
-                <TokenLogo logo={details?.value?.logo ?? chosen.logo ?? chosenBrief?.logo ?? null} alt={chosenBrief?.altLogos} mint={chosen.mint} size={44} />
+                <TokenLogo from={[details?.value?.logo, chosen.logo, chosenBrief]} mint={chosen.mint} size={44} />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex min-w-0 items-baseline gap-2">
                     <strong className="truncate text-base">{details?.value?.name || chosen.name || label}</strong>
