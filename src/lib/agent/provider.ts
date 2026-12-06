@@ -14,6 +14,11 @@ export const DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
 /** OpenRouter, where "Connect OpenRouter" sends the chat of a person who connects their own account there. */
 export const OPENROUTER_URL = DEFAULT_BASE_URL;
 export const DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+/**
+ * The model a person's own OpenRouter account starts on (they are billed, a fraction of a cent for a normal answer): quick, and reliable at calling tools, which the free shared
+ * model is not. A person who connected earlier keeps the model they have.
+ */
+export const RECOMMENDED_MODEL = "anthropic/claude-haiku-5.5";
 
 export interface ProviderConfig {
   apiKey: string;
@@ -88,9 +93,96 @@ export function fromWire(body: unknown): ModelTurn {
   return { text: inline.text, calls: inline.calls };
 }
 
-/** The model reached through a chat-completions endpoint. Throws `ProviderError` when it answers with an error, and when it cannot be reached or is too slow. */
+/**
+ * Passes on the words of a streamed answer as they come, except any that start a `<tool_call>` (some models write their tool calls into the text): those, and the start of
+ * one that has not finished arriving, are held back, so the person never sees the tag.
+ */
+export function textGate(onText: (delta: string) => void): (delta: string) => void {
+  const TAG = "<tool_call>";
+  let full = "";
+  let sent = 0;
+  return (delta) => {
+    full += delta;
+    const at = full.indexOf("<tool_call");
+    let safe = at >= 0 ? at : full.length;
+    if (at < 0) {
+      for (let n = Math.min(TAG.length - 1, full.length); n > 0; n--) {
+        if (TAG.startsWith(full.slice(-n))) {
+          safe = full.length - n;
+          break;
+        }
+      }
+    }
+    if (safe > sent) {
+      onText(full.slice(sent, safe));
+      sent = safe;
+    }
+  };
+}
+
+/** A streamed answer (server-sent events) read to its end and put back together as the one answer `fromWire` reads, calling `onText` with each piece of its words. */
+export async function readStream(body: ReadableStream<Uint8Array>, onText?: (delta: string) => void): Promise<unknown> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  const gate = onText ? textGate(onText) : null;
+  let buffer = "";
+  let content = "";
+  let finish: string | undefined;
+  const calls: { id?: string; name?: string; args: string }[] = [];
+
+  const read = (raw: string) => {
+    const line = raw.trim();
+    if (!line.startsWith("data:")) return;
+    const data = line.slice(5).trim();
+    if (!data || data === "[DONE]") return;
+    let json: { error?: { code?: unknown }; choices?: { finish_reason?: string; delta?: { content?: unknown; tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string } }[] } }[] };
+    try {
+      json = JSON.parse(data);
+    } catch {
+      return;
+    }
+    // A provider that fails part way says so in the stream.
+    if (json.error) throw new ProviderError(typeof json.error.code === "number" ? json.error.code : 502, "the stream ended with an error");
+    const choice = json.choices?.[0];
+    if (!choice) return;
+    if (choice.finish_reason) finish = choice.finish_reason;
+    const delta = choice.delta;
+    if (typeof delta?.content === "string" && delta.content) {
+      content += delta.content;
+      gate?.(delta.content);
+    }
+    for (const c of delta?.tool_calls ?? []) {
+      const call = (calls[c.index ?? 0] ??= { args: "" });
+      if (c.id) call.id = c.id;
+      if (c.function?.name && !call.name) call.name = c.function.name;
+      if (c.function?.arguments) call.args += c.function.arguments;
+    }
+  };
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const l of lines) read(l);
+    }
+    read(buffer);
+  } catch (e) {
+    throw e instanceof ProviderError ? e : new ProviderError(0);
+  }
+  return {
+    choices: [{ finish_reason: finish, message: { content, tool_calls: calls.filter((c) => c?.name).map((c) => ({ id: c.id, function: { name: c.name, arguments: c.args } })) } }],
+  };
+}
+
+/**
+ * The model reached through a chat-completions endpoint. With `onText` the answer is streamed and its words are passed on as they arrive; the result is the same either way.
+ * Throws `ProviderError` when it answers with an error, and when it cannot be reached or is too slow.
+ */
 export function openAiCompatible(config: ProviderConfig, fetcher: typeof fetch = fetch): Complete {
-  return async (request: ModelRequest) => {
+  return async (request: ModelRequest, onText?: (delta: string) => void) => {
     let res: Response;
     try {
       res = await fetcher(`${config.baseUrl}/chat/completions`, {
@@ -100,6 +192,7 @@ export function openAiCompatible(config: ProviderConfig, fetcher: typeof fetch =
           model: config.model,
           max_tokens: 1024,
           temperature: 0.4,
+          ...(onText ? { stream: true } : {}),
           messages: toWire(request.system, request.messages),
           tools: request.tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema } })),
         }),
@@ -109,6 +202,8 @@ export function openAiCompatible(config: ProviderConfig, fetcher: typeof fetch =
       throw new ProviderError(0);
     }
     if (!res.ok) throw new ProviderError(res.status, (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300));
+    // A provider that ignores `stream` answers with plain JSON: read that the usual way.
+    if (onText && res.body && (res.headers.get("content-type") ?? "").includes("text/event-stream")) return fromWire(await readStream(res.body, onText));
     return fromWire(await res.json().catch(() => null));
   };
 }

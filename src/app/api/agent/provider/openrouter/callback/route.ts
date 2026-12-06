@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PKCE_COOKIE, PKCE_PATH, siteBase } from "@/lib/agent/openrouter.ts";
-import { DEFAULT_MODEL, OPENROUTER_URL } from "@/lib/agent/provider.ts";
+import { OPENROUTER_URL, RECOMMENDED_MODEL } from "@/lib/agent/provider.ts";
 import { seal, secretFromEnv } from "@/lib/agent/secret.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { getStores } from "@/lib/server/stores.ts";
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     if (typeof key !== "string" || key.length < 8) return back("failed");
     const { agent } = getStores();
     const existing = await agent.getProvider(account.id);
-    await agent.setProvider(account.id, { kind: "openrouter", keyEnc: seal(key, secret), baseUrl: OPENROUTER_URL, model: existing?.kind === "openrouter" ? existing.model : DEFAULT_MODEL });
+    await agent.setProvider(account.id, { kind: "openrouter", keyEnc: seal(key, secret), baseUrl: OPENROUTER_URL, model: existing?.kind === "openrouter" ? existing.model : RECOMMENDED_MODEL });
     return back("connected");
   } catch {
     return back("failed");

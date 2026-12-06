@@ -15,7 +15,7 @@ import { AgentSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { OPENROUTER_URL, DEFAULT_MODEL } from "@/lib/agent/provider.ts";
+import { OPENROUTER_URL, RECOMMENDED_MODEL } from "@/lib/agent/provider.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { pushToast } from "@/lib/toasts.ts";
 import { DEFAULT_PROFILE, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
@@ -514,7 +514,7 @@ function ConnectionSection({ provider, limit, onChanged }: { provider: Loaded["p
 function ProviderForm({ provider, onDone, onCancel }: { provider: Loaded["provider"]; onDone: () => void; onCancel: () => void }) {
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState(provider?.baseUrl ?? OPENROUTER_URL);
-  const [model, setModel] = useState(provider?.model ?? DEFAULT_MODEL);
+  const [model, setModel] = useState(provider?.model ?? RECOMMENDED_MODEL);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -551,7 +551,7 @@ function ProviderForm({ provider, onDone, onCancel }: { provider: Loaded["provid
       </label>
       <label className="flex flex-col gap-2">
         <span className="text-sm font-bold">Model</span>
-        <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder={DEFAULT_MODEL} className="h-11 rounded-none px-3 text-sm" />
+        <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder={RECOMMENDED_MODEL} className="h-11 rounded-none px-3 text-sm" />
       </label>
       <p className="text-xs leading-relaxed text-muted-foreground">Your key is stored encrypted and used only to answer your own chats. Your provider bills you for them.</p>
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}

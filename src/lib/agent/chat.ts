@@ -35,7 +35,8 @@ export interface ModelTurn {
   refused?: boolean;
 }
 
-export type Complete = (request: ModelRequest) => Promise<ModelTurn>;
+/** `onText`, when given, is called with the words of the answer as they arrive (a provider that cannot stream just never calls it). */
+export type Complete = (request: ModelRequest, onText?: (delta: string) => void) => Promise<ModelTurn>;
 
 /** The most rounds of "ask a tool, read the answer" in one reply, so a confused model cannot loop and use up the free allowance. */
 export const MAX_STEPS = 5;
@@ -48,8 +49,21 @@ export interface ChatResult {
   proposals: Proposal[];
 }
 
+/** The most lookups run for one round of a reply; a model that asks for more gets told to ask again for the rest. */
+export const MAX_CALLS_PER_STEP = 6;
+
+/** What a page that shows the reply as it forms is told along the way. The final answer is always the returned `reply`, whatever was streamed. */
+export interface ChatHooks {
+  /** The next words of what the model is saying. */
+  onText?: (delta: string) => void;
+  /** What was said so far was only a lead-in to looking something up: drop it. */
+  onReset?: () => void;
+  /** The tools it is about to look at. */
+  onTools?: (names: string[]) => void;
+}
+
 /** `userName` is how the person asked to be called ("" when they have not chosen one). */
-export async function chat(complete: Complete, profile: AgentProfile, history: ChatMessage[], ctx: ToolContext, userName = ""): Promise<ChatResult> {
+export async function chat(complete: Complete, profile: AgentProfile, history: ChatMessage[], ctx: ToolContext, userName = "", hooks: ChatHooks = {}): Promise<ChatResult> {
   const messages: Message[] = history.map((m) => ({ role: m.role, content: m.content }));
   const looked: string[] = [];
   const proposals: Proposal[] = [];
@@ -65,14 +79,18 @@ export async function chat(complete: Complete, profile: AgentProfile, history: C
   };
   const system = systemPrompt(profile, userName);
   for (let step = 0; step < MAX_STEPS; step++) {
-    const turn = await complete({ system, messages, tools: TOOLS });
+    const turn = await complete({ system, messages, tools: TOOLS }, hooks.onText);
     if (turn.refused) return { reply: "I can't help with that one. Ask me about your wallets, positions, trades or alerts.", looked, proposals };
     if (turn.calls.length === 0) return { reply: turn.text.trim() || "I have nothing to add to that.", looked, proposals };
     messages.push({ role: "assistant", content: turn.text, calls: turn.calls });
-    for (const call of turn.calls) {
+    hooks.onReset?.();
+    hooks.onTools?.(turn.calls.map((c) => c.name));
+    // The lookups of one round do not depend on each other, so they run together; the answers go back in the order they were asked for.
+    const results = await Promise.all(turn.calls.map((call, i) => (i < MAX_CALLS_PER_STEP ? runTool(call.name, call.input, tools) : Promise.resolve(JSON.stringify({ error: "Too many lookups at once. Ask again for the rest." })))));
+    turn.calls.forEach((call, i) => {
       looked.push(call.name);
-      messages.push({ role: "tool", id: call.id, content: await runTool(call.name, call.input, tools) });
-    }
+      messages.push({ role: "tool", id: call.id, content: results[i] });
+    });
   }
   return { reply: "That took more looking than I can do in one go. Try asking about one wallet or one thing at a time.", looked, proposals };
 }

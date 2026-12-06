@@ -14,6 +14,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { AgentLogo } from "@/components/AgentLogo";
 import { TypedAnswer } from "@/components/TypedAnswer";
 import { parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
+import { MarkdownBlocks } from "@/components/AgentMarkdown";
 import { Modal } from "@/components/kit/Modal";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -168,6 +169,10 @@ const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Whic
  */
 export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
   const [busy, setBusy] = useState(false);
+  // The answer as it forms (empty until its first words), and what it is looking at while it looks something up.
+  const [live, setLive] = useState("");
+  const [looking, setLooking] = useState<string[]>([]);
+  const liveSeen = useRef(false);
   const { settings: { shareName } } = useSettings();
   // The paper perps the CoTrader reads are those of the EVM wallet they are traded with on this device.
   const { evmWallets, paperSigner } = useSigningWallet();
@@ -201,7 +206,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
 
   useEffect(() => {
     if (atEnd.current) end.current?.scrollIntoView({ block: "end" });
-  }, [turns, busy]);
+  }, [turns, busy, live]);
 
   // A question put from outside (the Ask button on an alert) is sent once, as soon as the chat is ready for it.
   useEffect(() => {
@@ -259,17 +264,56 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
-      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      type Answer = { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
+      let j: Answer;
+      if (res.ok && res.body && (res.headers.get("content-type") ?? "").includes("ndjson")) {
+        // The answer arrives a line at a time: its words as they form, then the whole of it.
+        let end: Answer | null = null;
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        const take = (line: string) => {
+          if (!line.trim()) return;
+          const e = JSON.parse(line) as { t: string; d?: string; names?: string[] } & Answer;
+          if (e.t === "delta") {
+            liveSeen.current = true;
+            setLive((x) => x + (e.d ?? ""));
+          } else if (e.t === "reset") {
+            liveSeen.current = false;
+            setLive("");
+          }
+          else if (e.t === "tools") setLooking(e.names ?? []);
+          else if (e.t === "done" || e.t === "error") end = e;
+        };
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          lines.forEach(take);
+        }
+        take(buffer);
+        if (!end) throw new Error("the answer stopped half way");
+        j = end;
+      } else {
+        j = (await res.json().catch(() => ({}))) as Answer;
+      }
+      // Words that were already shown as they came are not typed in a second time.
+      const streamed = liveSeen.current;
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
-        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, ...(j.proposals?.length ? { proposals: j.proposals } : {}), at: clock() }]);
+        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, ...(j.proposals?.length ? { proposals: j.proposals } : {}), at: streamed ? clock() - 2_000 : clock() }]);
         onReply?.(j.reply);
       }
       else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" || j.setup === "model" ? j.setup : undefined }]);
     } catch {
       onTurns([...next, { role: "assistant", content: "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
     } finally {
+      liveSeen.current = false;
+      setLive("");
+      setLooking([]);
       setBusy(false);
     }
   }
@@ -355,9 +399,14 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
             </div>
           ))
         )}
-        {busy && (
+        {busy && live && (
+          <div className="max-w-[88%] self-start break-words border border-border bg-secondary px-3 py-2 text-sm leading-relaxed">
+            <MarkdownBlocks blocks={parseMarkdown(live)} />
+          </div>
+        )}
+        {busy && !live && (
           <p className="flex items-center gap-2 self-start text-xs text-muted-foreground" role="status">
-            <MarkLoader className="size-4" /> {name} is thinking
+            <MarkLoader className="size-4" /> {looking.length > 0 ? `${name} is looking at your ${[...new Set(looking.map((l) => LOOKED[l] ?? "markets"))].join(", ")}` : `${name} is thinking`}
           </p>
         )}
         <div ref={end} />

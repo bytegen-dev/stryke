@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { createMemoryAccountStore, createSqlAccountStore } from "../src/lib/accounts/store.ts";
-import { chat, MAX_STEPS, type Complete, type ModelRequest, type ModelTurn } from "../src/lib/agent/chat.ts";
+import { chat, MAX_CALLS_PER_STEP, MAX_STEPS, type Complete, type ModelRequest, type ModelTurn } from "../src/lib/agent/chat.ts";
 import { cleanHistory } from "../src/lib/agent/history.ts";
 import { cleanProfile, DEFAULT_PROFILE, MAX_LOGO, MAX_NAME, MAX_PERSONALITY, nameTaken, nextName, systemPrompt } from "../src/lib/agent/profile.ts";
-import { DEFAULT_BASE_URL, DEFAULT_MODEL, fromWire, openAiCompatible, ProviderError, providerFromEnv, readInlineCalls, toWire } from "../src/lib/agent/provider.ts";
+import { DEFAULT_BASE_URL, DEFAULT_MODEL, fromWire, openAiCompatible, ProviderError, providerFromEnv, readInlineCalls, readStream, textGate, toWire } from "../src/lib/agent/provider.ts";
 import { handOverDefault } from "../src/lib/agent/sleep.ts";
 import { cleanBaseUrl, isPrivateAddress } from "../src/lib/agent/endpoint.ts";
 import { open, seal, secretFromEnv } from "../src/lib/agent/secret.ts";
@@ -638,4 +638,81 @@ test("get_paper_account shows what the demo account holds, with the token's name
   assert.equal(JSON.parse(await runTool("get_paper_account", {}, ctx({ paper: async () => [] }))).found, false);
   assert.match(JSON.parse(await runTool("get_paper_account", {}, ctx())).error, /cannot be read/);
   assert.match(JSON.parse(await runTool("get_paper_account", {}, ctx({ paper: async () => { throw new Error("down"); } }))).error, /could not be read/);
+});
+
+const sse = (...events: object[]) => new Response(new ReadableStream({ start(c) { for (const e of events) c.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(e)}\n\n`)); c.enqueue(new TextEncoder().encode("data: [DONE]\n\n")); c.close(); } }), { headers: { "content-type": "text/event-stream" } });
+const piece = (delta: object, finish?: string) => ({ choices: [{ delta, finish_reason: finish ?? null }] });
+
+test("a streamed answer is passed on as it comes and read as the same answer", async () => {
+  const words: string[] = [];
+  let body = "";
+  const model = openAiCompatible({ apiKey: "k", baseUrl: "https://p.test/v1", model: "m" }, (async (_u: string, init: RequestInit) => ((body = String(init.body)), sse(piece({ content: "You " }), piece({ content: "have one." }), piece({}, "stop")))) as typeof fetch);
+  const turn = await model({ system: "S", messages: [{ role: "user", content: "hi" }], tools: [] }, (d) => words.push(d));
+  assert.deepEqual(words, ["You ", "have one."]);
+  assert.deepEqual(turn, { text: "You have one.", calls: [] });
+  assert.equal(JSON.parse(body).stream, true);
+  // Without a listener nothing is streamed.
+  let plain = "";
+  await openAiCompatible({ apiKey: "k", baseUrl: "https://p.test/v1", model: "m" }, (async (_u: string, init: RequestInit) => ((plain = String(init.body)), new Response(JSON.stringify({ choices: [{ message: { content: "x" } }] })))) as typeof fetch)({ system: "S", messages: [], tools: [] });
+  assert.equal(JSON.parse(plain).stream, undefined);
+  // A provider that ignores `stream` and answers with plain JSON still works.
+  const ignored = openAiCompatible({ apiKey: "k", baseUrl: "https://p.test/v1", model: "m" }, (async () => new Response(JSON.stringify({ choices: [{ message: { content: "plain" } }] }))) as typeof fetch);
+  assert.deepEqual(await ignored({ system: "S", messages: [], tools: [] }, () => {}), { text: "plain", calls: [] });
+});
+
+test("streamed tool calls arrive in pieces and are put together, and a stream that fails is an error", async () => {
+  const res = sse(piece({ content: "Looking." }), piece({ tool_calls: [{ index: 0, id: "a", function: { name: "get_alerts", arguments: '{"lim' } }] }), piece({ tool_calls: [{ index: 0, function: { arguments: 'it":3}' } }, { index: 1, id: "b", function: { name: "list_wallets", arguments: "{}" } }] }, "tool_calls"));
+  assert.deepEqual(fromWire(await readStream(res.body!)).calls, [{ id: "a", name: "get_alerts", input: { limit: 3 } }, { id: "b", name: "list_wallets", input: {} }]);
+  await assert.rejects(readStream(sse({ error: { code: 429 } }).body!), (e: unknown) => e instanceof ProviderError && e.status === 429);
+});
+
+test("a tool call written into the words is never shown while streaming", () => {
+  const out: string[] = [];
+  const gate = textGate((d) => out.push(d));
+  for (const d of ["Checking. <", "tool", "_call>{\"name\"", ": 1}</tool_call>"]) gate(d);
+  assert.equal(out.join(""), "Checking. ");
+  const tail: string[] = [];
+  const g2 = textGate((d) => tail.push(d));
+  for (const d of ["a < b", " and c"]) g2(d);
+  assert.equal(tail.join(""), "a < b and c");
+});
+
+test("the lookups of one round run together, come back in order, and the page is told what happens", async () => {
+  const started: string[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  const c = ctx({ names: async () => ({}) });
+  const slow: ToolContext = { ...c, perps: async () => (started.push("perps"), await gate, { account: { positions: [], balance: 0, totalPnl: 0, history: [] } as never, markets: new Map() }) };
+  let turn = 0;
+  const seen: ModelRequest[] = [];
+  const complete: Complete = async (req, onText) => {
+    seen.push(JSON.parse(JSON.stringify(req)));
+    if (turn++ === 0) {
+      onText?.("Let me look.");
+      return { text: "Let me look.", calls: [{ id: "1", name: "get_paper_perps", input: {} }, { id: "2", name: "list_wallets", input: {} }] };
+    }
+    onText?.("Done.");
+    return { text: "Done.", calls: [] };
+  };
+  const events: string[] = [];
+  const running = chat(complete, DEFAULT_PROFILE, [{ role: "user", content: "x" }], slow, "", { onText: (d) => events.push(`text:${d}`), onReset: () => events.push("reset"), onTools: (n) => events.push(`tools:${n.join(",")}`) });
+  // The second lookup has finished while the first is still waiting.
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(started, ["perps"]);
+  release();
+  const r = await running;
+  assert.equal(r.reply, "Done.");
+  assert.deepEqual(r.looked, ["get_paper_perps", "list_wallets"]);
+  assert.deepEqual(events, ["text:Let me look.", "reset", "tools:get_paper_perps,list_wallets", "text:Done."]);
+  const results = seen[1].messages.filter((m) => m.role === "tool");
+  assert.deepEqual(results.map((m) => m.role === "tool" && m.id), ["1", "2"]);
+});
+
+test("a round asking for more lookups than the limit runs the first ones and tells the model to ask again for the rest", async () => {
+  let run = 0;
+  const many = Array.from({ length: MAX_CALLS_PER_STEP + 2 }, (_, i) => ({ id: `t${i}`, name: "get_alerts", input: {} }));
+  const complete: Complete = async (req) => (run++ === 0 ? { text: "", calls: many } : (assert.equal(req.messages.filter((m) => m.role === "tool").length, many.length), text("ok")));
+  const r = await chat(complete, DEFAULT_PROFILE, [{ role: "user", content: "x" }], ctx());
+  assert.equal(r.reply, "ok");
+  assert.equal(run, 2);
 });
