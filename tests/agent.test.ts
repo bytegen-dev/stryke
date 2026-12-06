@@ -58,13 +58,13 @@ test("the prompt names the agent, says it never trades with real money, allows a
 });
 
 test("no tool trades or changes anything: they read, and three suggest a trade that places nothing", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "propose_paper_perp", "get_perps", "propose_perp"]);
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "analyze_market", "get_news", "propose_paper_perp", "get_perps", "propose_perp"]);
   assert.match(TOOLS[6].description, /places nothing/);
   assert.match(TOOLS[6].description, /approve it in their own wallet/);
-  assert.match(TOOLS[9].description, /places nothing/);
-  // The real-money one too: the person presses the button, never the CoTrader.
   assert.match(TOOLS[11].description, /places nothing/);
-  assert.match(TOOLS[11].description, /REAL/);
+  // The real-money one too: the person presses the button, never the CoTrader.
+  assert.match(TOOLS[13].description, /places nothing/);
+  assert.match(TOOLS[13].description, /REAL/);
 });
 
 test("propose_paper_trade only hands a suggestion to the page: it checks it, names the token, and never places anything", async () => {
@@ -293,6 +293,8 @@ function suite(label: string, make: () => Promise<{ store: AgentStore; account: 
     const ada = (await store.create(a, { name: "  Ada ", tone: "encouraging", personality: "brief", logo: "data:image/webp;base64,UklGRg==", asleep: false, model: "" }))!;
     assert.deepEqual({ ...ada, id: "x" }, { id: "x", isDefault: true, name: "Ada", tone: "encouraging", personality: "brief", logo: "data:image/webp;base64,UklGRg==", asleep: false, model: "" });
     assert.match(ada.id, /^agt_[0-9a-f]{32}$/);
+    // The test database's clock is coarse: two CoTraders made in the same millisecond would be listed in the order of their random ids.
+    await new Promise((r) => setTimeout(r, 15));
     const bo = (await store.create(a, { name: "Bo", tone: "calm", personality: "", logo: "", asleep: false, model: "" }))!;
     assert.match(bo.logo, /^seed:[a-z0-9]+$/);
     assert.deepEqual((await store.list(a)).map((x) => x.name), ["Ada", "Bo"]);
@@ -763,7 +765,13 @@ test("an answer that ran out of room is cut back to its last whole sentence and 
   const fetcher = (async (_u: string, init: RequestInit) => (sent.push(JSON.parse(String(init.body))), new Response(JSON.stringify({ choices: [{ message: { content: "x" } }] })))) as typeof fetch;
   await openAiCompatible({ apiKey: "k", baseUrl: "https://openrouter.ai/api/v1", model: "m" }, fetcher)({ system: "S", messages: [], tools: [] });
   await openAiCompatible({ apiKey: "k", baseUrl: "https://p.test/v1", model: "m" }, fetcher)({ system: "S", messages: [], tools: [] });
-  assert.deepEqual(sent[0].reasoning, { effort: "low" });
+  assert.deepEqual(sent[0].reasoning, { effort: "medium" });
   assert.equal(sent[1].reasoning, undefined);
-  assert.equal(sent[0].max_tokens, 2048);
+  assert.equal(sent[0].max_tokens, 4096);
+  // Fast mode: little thinking, a smaller answer, and the model is told to keep it short.
+  await openAiCompatible({ apiKey: "k", baseUrl: "https://openrouter.ai/api/v1", model: "m", fast: true }, fetcher)({ system: "S", messages: [], tools: [] });
+  assert.deepEqual(sent[2].reasoning, { effort: "low" });
+  assert.equal(sent[2].max_tokens, 1024);
+  assert.match(JSON.stringify(sent[2].messages), /Fast mode is on/);
+  assert.doesNotMatch(JSON.stringify(sent[0].messages), /Fast mode is on/);
 });

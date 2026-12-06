@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { fetchNews } from "@/lib/news/rss.ts";
+import { fetchHeadlines, newsConfigured } from "@/lib/news/cryptopanic.ts";
+import { fetchCandles } from "@/lib/perps/analysis.ts";
 import { chat, type ChatHooks } from "@/lib/agent/chat.ts";
 import { resolvesPublic } from "@/lib/agent/endpoint.ts";
 import { cleanHistory, lastUserTurn } from "@/lib/agent/history.ts";
@@ -33,7 +36,7 @@ export const maxDuration = 60;
 export async function POST(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
-  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown; demoWallet?: unknown; stream?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown; demoWallet?: unknown; stream?: unknown; fast?: unknown } | null;
   const history = cleanHistory(body?.messages);
   if (!history) return NextResponse.json({ error: "Write a message first." }, { status: 400, headers: NO_STORE });
 
@@ -57,7 +60,7 @@ export async function POST(request: Request) {
   if (!provider) return NextResponse.json({ error: "Your CoTrader can't chat right now.", ...(secretFromEnv() ? { setup: "connect" } : {}) }, { status: 503, headers: NO_STORE });
 
   // The model this CoTrader was set to, when it was set to one: on their own account any model, on the shared one only a free one.
-  provider = { ...provider, model: modelFor(me.model, provider.model, own !== null) };
+  provider = { ...provider, model: modelFor(me.model, provider.model, own !== null), fast: body?.fast === true };
 
   const day = dayOf(Math.floor(Date.now() / 1000));
   const taken = own ? null : await agent.take(account.id, day, DAILY_MESSAGES);
@@ -83,6 +86,8 @@ export async function POST(request: Request) {
         return { account: await demoPerpsView(demoWallet ?? account.wallet, markets), markets };
       }),
       perpMarkets,
+      candles: (coin, interval) => fetchCandles(coin, interval),
+      news: (currency: string | null) => (newsConfigured() ? fetchHeadlines(currency) : fetchNews(currency)),
       // Live perps on Hyperliquid for that same wallet (real money), and whether trading is turned on for it here. None without an EVM wallet.
       ...(isEvmAddress(body?.perpsWallet)
         ? {

@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, Check, Upload, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
+import { ArrowDown, Check, Upload, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X, Zap } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { usePerpsWallet } from "@/lib/perps/wallet.ts";
@@ -160,7 +160,17 @@ interface Mine {
   isDefault: boolean;
   asleep?: boolean;
 }
-const LOOKED: Record<string, string> = { list_wallets: "your wallets", get_positions: "your positions", get_trades: "your trades", get_alerts: "your alerts", get_token: "market data", get_paper_account: "your demo account", get_paper_perps: "your demo perps", get_perps: "your live perps", get_perp_market: "perps market data" };
+const FAST_KEY = "stryke.agent.fast";
+const FAST_EVENT = "stryke:agent-fast";
+const onFastChange = (cb: () => void) => {
+  window.addEventListener(FAST_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(FAST_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+const LOOKED: Record<string, string> = { list_wallets: "your wallets", get_positions: "your positions", get_trades: "your trades", get_alerts: "your alerts", get_token: "market data", get_paper_account: "your demo account", get_paper_perps: "your demo perps", get_perps: "your live perps", get_perp_market: "perps market data", analyze_market: "the price history", get_news: "the news" };
 const lookedAt = (names: string[]) => [...new Set(names.map((l) => LOOKED[l] ?? "the app's data"))].join(", ");
 const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
 
@@ -190,6 +200,12 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     const id = setInterval(() => setTick(clock()), 15_000);
     return () => clearInterval(id);
   }, []);
+  // Fast mode: shorter answers with less thinking. Kept on this device.
+  const fast = useSyncExternalStore(onFastChange, () => localStorage.getItem(FAST_KEY) === "1", () => false);
+  const toggleFast = () => {
+    localStorage.setItem(FAST_KEY, fast ? "0" : "1");
+    window.dispatchEvent(new Event(FAST_EVENT));
+  };
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const lastAsk = useRef(0);
@@ -197,6 +213,10 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   const atEnd = useRef(true);
 
   // While the page glides to the end after a press on "Latest message", the scroll events it causes must not bring the button back.
+  const lastTop = useRef(0);
+  // When the person last moved the conversation themselves (wheel, touch or keys): a scroll the page makes by itself as an answer grows is not theirs.
+  const touched = useRef(0);
+  const touch = () => (touched.current = Date.now());
   const gliding = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toEnd = (smooth = false) => {
     atEnd.current = true;
@@ -271,7 +291,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(fast ? { fast: true } : {}), ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
       type Answer = { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
       let j: Answer;
       if (res.ok && res.body && (res.headers.get("content-type") ?? "").includes("ndjson")) {
@@ -329,6 +349,9 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     <>
       <div className="relative flex min-h-0 flex-1 flex-col">
       <div
+        onWheel={touch}
+        onTouchMove={touch}
+        onPointerDown={touch}
         onScroll={(e) => {
           const el = e.currentTarget;
           const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
@@ -339,8 +362,12 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
             }
             return;
           }
-          atEnd.current = gap < AT_END;
-          setAway(gap > SHOW_LATEST);
+          // Only the person scrolling up takes the conversation off its end. A scroll the browser makes itself (the page getting shorter when the status line goes) leaves it as it was.
+          const up = el.scrollTop < lastTop.current - 1 && Date.now() - touched.current < 400;
+          lastTop.current = el.scrollTop;
+          if (gap < AT_END) atEnd.current = true;
+          else if (up) atEnd.current = false;
+          setAway(!atEnd.current && gap > SHOW_LATEST);
         }}
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
@@ -457,8 +484,26 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         )}
         {/* The box and the button meet with no gap, as in Replay's forms. */}
         <div className="flex">
-          <div className="cut-bl h-11 min-w-0 flex-1">
-            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder="Ask a question" aria-label="Your message" maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0" />
+          <div className="cut-bl relative h-11 min-w-0 flex-1">
+            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder="Ask a question" aria-label="Your message" maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent pr-11 pl-3 text-sm shadow-none focus-visible:ring-0" />
+            <TooltipProvider delayDuration={100}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={toggleFast}
+                    aria-pressed={fast}
+                    aria-label={fast ? "Turn off fast mode" : "Turn on fast mode"}
+                    className={cn("absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", fast ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+                  >
+                    <Zap className={cn("size-4", fast && "fill-current")} aria-hidden />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="z-[120]">
+                  {fast ? "Fast mode is on: shorter answers, sooner. Press to turn it off." : "Fast mode: shorter answers, sooner."}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
           <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-tr cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
             Send

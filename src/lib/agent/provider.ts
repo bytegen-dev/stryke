@@ -24,7 +24,12 @@ export interface ProviderConfig {
   apiKey: string;
   baseUrl: string;
   model: string;
+  /** Fast mode: the model thinks as little as it can and answers briefly. */
+  fast?: boolean;
 }
+
+/** What fast mode adds to the instructions. */
+export const FAST_NOTE = "Fast mode is on: answer in a few short sentences, lead with the answer, and skip anything the person did not ask for.";
 
 /** The provider settings from the environment, or null when there is no key (the chat is then not available). */
 export function providerFromEnv(env: Record<string, string | undefined> = process.env): ProviderConfig | null {
@@ -191,12 +196,12 @@ export function openAiCompatible(config: ProviderConfig, fetcher: typeof fetch =
         body: JSON.stringify({
           model: config.model,
           // Room for the answer after a model that thinks first has used some: with too little, a long answer stops in the middle of a word.
-          max_tokens: 2048,
+          max_tokens: config.fast ? 1024 : 4096,
           temperature: 0.4,
           // On OpenRouter a thinking model is asked to think briefly: lookups and plain answers do not need more, and every second spent thinking is a second of waiting.
-          ...(new URL(config.baseUrl).hostname.endsWith("openrouter.ai") ? { reasoning: { effort: "low" } } : {}),
+          ...(new URL(config.baseUrl).hostname.endsWith("openrouter.ai") ? { reasoning: { effort: config.fast ? "low" : "medium" } } : {}),
           ...(onText ? { stream: true } : {}),
-          messages: toWire(request.system, request.messages),
+          messages: toWire(config.fast ? `${request.system}\n\n${FAST_NOTE}` : request.system, request.messages),
           tools: request.tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema } })),
         }),
         signal: AbortSignal.timeout(45_000),
