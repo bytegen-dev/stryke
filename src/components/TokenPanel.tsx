@@ -200,7 +200,14 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
   const same = (a: string) => (onSolana ? a === mint : a.toLowerCase() === mint.toLowerCase());
   const solWallets = (data?.watches ?? []).filter((w) => w.chain === chain);
   const chosen = solWallets.find((w) => w.id === walletId) ?? solWallets.find((w) => w.view.some((p) => same(p.mint))) ?? solWallets[0] ?? null;
-  const heldHere = (chosen?.view ?? []).filter((p) => same(p.mint)).map((p) => ({ ...p, unit: chosen!.unit, chain: chosen!.chain }));
+  // What a held position is worth follows this page's own price, which is read again every 30 seconds, rather than the price from the wallet's last sync.
+  const heldHere = (chosen?.view ?? []).filter((p) => same(p.mint)).map((p) => {
+    const base = { ...p, unit: chosen!.unit, chain: chosen!.chain };
+    const rate = nativeUsd(chosen!.unit);
+    if (!t.priceUsd || t.priceUsd <= 0 || !rate || rate <= 0 || p.tokens <= 0) return base;
+    const value = (p.tokens * t.priceUsd) / rate;
+    return { ...base, value, gainPct: !p.free && p.cost > 0 ? ((value - p.cost) / p.cost) * 100 : p.gainPct };
+  });
   // On an EVM chain the wallet that trades is the one chosen there, else the person's first Privy EVM wallet: an EVM address is the same on every EVM chain.
   const evmTrader = chosen?.wallet ?? evmWallets[0];
   const shareCard = heldHere[0] ? positionCard(heldHere[0], { symbol: t.symbol, name: t.name, logo: t.logo ?? brief?.logo }, { paper: false, hide: settings.hideBalances }) : null;
