@@ -1,3 +1,4 @@
+import { gainText } from "@/lib/gain.ts";
 import { ArrowLeftRight, BellRing, Crosshair, LineChart, MessagesSquare, Radar, Search, Wallet } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -25,10 +26,10 @@ export function Pill({ tone = "muted", children, className }: { tone?: Tone; chi
 /** A gain or loss in percent: mint with a plus, red with a minus, grey when there is none. */
 export function GainPill({ pct }: { pct: number | null }) {
   if (pct === null) return <Pill>No gain yet</Pill>;
-  // A move that rounds to nothing is 0%, neither a gain nor a loss.
-  const shown = Math.round(Math.abs(pct));
-  if (shown === 0) return <Pill>0%</Pill>;
-  return <Pill tone={pct > 0 ? "good" : "bad"}>{`${pct > 0 ? "+" : "-"}${shown}%`}</Pill>;
+  const text = gainText(pct);
+  // A move too small to show even with decimals is 0%, neither a gain nor a loss.
+  if (text === null) return <Pill>0%</Pill>;
+  return <Pill tone={pct > 0 ? "good" : "bad"}>{text}</Pill>;
 }
 
 /** One number that matters, with what it is. */
