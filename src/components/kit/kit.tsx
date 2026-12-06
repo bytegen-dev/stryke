@@ -32,15 +32,15 @@ export function GainPill({ pct }: { pct: number | null }) {
 }
 
 /** One number that matters, with what it is. */
-export function StatTile({ icon: Icon, label, value, tone, hint, action, titleAction, corner, href, loading }: { icon: IconComponent; label: string; value: ReactNode; tone?: "good" | "bad"; hint?: string; /** The value is being read or refreshed: the figure (or the dash standing in for it) shimmers until it is done. */ loading?: boolean; /** A control in the corner of the tile, such as a range switch. */ action?: ReactNode; /** A small control that sits right after the title, in the title's row. */ titleAction?: ReactNode; /** A control in the bottom right corner, such as a sync button. */ corner?: ReactNode; /** Makes the whole tile a link to the screen the number belongs to. A control in `action` or `corner` stays pressable on its own. */ href?: string }) {
+export function StatTile({ icon: Icon, label, value, tone, hint, action, controls, corner, href, loading }: { icon: IconComponent; label: string; value: ReactNode; tone?: "good" | "bad"; hint?: string; /** The value is being read or refreshed: the figure (or the dash standing in for it) shimmers until it is done. */ loading?: boolean; /** A control in the corner of the tile, such as a range switch. */ action?: ReactNode; /** A control that needs its own row under the figure, when the corner is too small for it. */ controls?: ReactNode; /** A control in the bottom right corner, such as a sync button. */ corner?: ReactNode; /** Makes the whole tile a link to the screen the number belongs to. A control in `action` or `corner` stays pressable on its own. */ href?: string }) {
   return (
     <div className="tex-hover relative flex h-full flex-col gap-2 border border-border bg-secondary p-4 transition-colors duration-300 hover:border-primary/50">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Icon className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> {label}
-        {titleAction && <div className="relative z-10">{titleAction}</div>}
         {action && <div className="relative z-10 ml-auto">{action}</div>}
       </div>
       <FitText className={cn("font-heading text-2xl font-bold tabular-nums sm:text-3xl", tone === "good" && "text-primary", tone === "bad" && "text-destructive")}>{loading ? <span className="shimmer" role="status" aria-label="Updating">{value}</span> : value}</FitText>
+      {controls && <div className="relative z-10 w-fit">{controls}</div>}
       {hint && <Marquee className="mt-auto pt-1 text-xs text-muted-foreground">{hint}</Marquee>}
       {corner && <div className="absolute right-3 bottom-3 z-10">{corner}</div>}
       {/* The whole tile is the link: a layer over it. The controls above sit over this layer, so pressing one does not follow the link. */}
