@@ -1438,7 +1438,6 @@
     "importPreset": "プリセットをインポート"
   },
   "token": {
-    "openDex": "DexScreenerで開く",
     "dexChartTitle": "DexScreenerの価格チャート",
     "tvChartTitle": "TradingViewの価格チャート",
     "emptyNew": "新しいトークンは取引が十分にない場合があります。",
@@ -1477,7 +1476,8 @@
     "links": "リンク",
     "newTab": "（新しいタブで開きます）",
     "viewInPerps": "パープで見る",
-    "changeToday": "今日 {change}"
+    "changeToday": "今日 {change}",
+    "askCotrader": "CoTrader™に聞く"
   },
   "calls": {
     "noAddresses": "そのチャットにトークンアドレスが見つかりませんでした。コールはトークンのアドレスで検出するため、ティッカー名だけのチャットは表示されません。",

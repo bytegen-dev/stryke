@@ -1438,7 +1438,6 @@
     "importPreset": "导入预设"
   },
   "token": {
-    "openDex": "在 DexScreener 上打开",
     "dexChartTitle": "来自 DexScreener 的价格图表",
     "tvChartTitle": "来自 TradingView 的价格图表",
     "emptyNew": "新代币可能还没有足够的交易。",
@@ -1477,7 +1476,8 @@
     "links": "链接",
     "newTab": "（在新标签页中打开）",
     "viewInPerps": "在永续合约中查看",
-    "changeToday": "今日 {change}"
+    "changeToday": "今日 {change}",
+    "askCotrader": "询问 CoTrader™"
   },
   "calls": {
     "noAddresses": "该聊天中未找到代币地址。喊单是按代币地址识别的，只提到代码的聊天不会显示。",

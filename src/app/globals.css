@@ -2161,6 +2161,47 @@ html[data-motion="reduce"] .tex-hover:hover::before {
   }
 }
 
+/* Corner marks for a plain rectangular box: a short L at each of the four corners, sitting on the edge. They are dim until the box is hovered, then
+   mint and a little way out from the corners; .corners-on keeps them lit (a rectangular dialog). Drawn by ::after, so a box that also has .tex-hover (which uses ::before) can wear both.
+   Not for the cut-corner shapes, whose corners are not square. */
+.corners {
+  position: relative;
+}
+.corners::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.3;
+  transition: opacity 0.3s ease-out, inset 0.3s ease-out;
+  --cs: 10px;
+  background:
+    linear-gradient(var(--primary), var(--primary)) left top / var(--cs) 2px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) left top / 2px var(--cs) no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right top / var(--cs) 2px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right top / 2px var(--cs) no-repeat,
+    linear-gradient(var(--primary), var(--primary)) left bottom / var(--cs) 2px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) left bottom / 2px var(--cs) no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right bottom / var(--cs) 2px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right bottom / 2px var(--cs) no-repeat;
+}
+.corners:hover::after,
+.corners:focus-within::after,
+.corners-on::after {
+  opacity: 1;
+}
+/* On a box that links somewhere (.corners-move), the marks also step out from the corners on hover, leaving a small gap between each mark and the box. A box that goes nowhere only lights them, and a dialog's (.corners-on) stay put. */
+.corners-move:hover::after,
+.corners-move:focus-within::after {
+  inset: -6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .corners::after {
+    transition: none;
+  }
+}
+
 /* The same dotted texture as .tex-hover, for a card that wears it all the time (the chosen option on Wayback). It is a real element, not a
    pseudo-element, because a cut card already uses both of those for its edge and fill, and it is clipped to the card's cut corners. */
 .tex-layer {
@@ -2686,6 +2727,17 @@ html {
   transform-box: fill-box;
   transform-origin: center;
   animation: bot-blink 4.5s ease-in-out infinite;
+}
+/* A bot icon that is still until the button around it is pointed at (or focused), then floats and blinks quickly. Put .bot-hover on the button. */
+.bot-hover .bot-idle,
+.bot-hover .bot-eye {
+  animation: none;
+}
+.bot-hover:is(:hover, :focus-visible) .bot-idle {
+  animation: bot-float 0.9s ease-in-out infinite;
+}
+.bot-hover:is(:hover, :focus-visible) .bot-eye {
+  animation: bot-blink 1.4s ease-in-out infinite;
 }
 @keyframes bot-float {
   0%,
