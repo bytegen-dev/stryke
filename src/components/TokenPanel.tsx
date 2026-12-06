@@ -135,6 +135,7 @@ export function PriceChart({ src, symbol, empty }: { src: string; symbol: string
  * token's paper trading page: the same, but with no "Trade on" (nothing real is traded) and a paper position whose Buy and Sell open the paper trade dialog.
  */
 export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: string; paper?: boolean; chain?: ChainId }) {
+  const nav = useTranslations("nav");
   const ago = useAgo();
   const tk = useTranslations("token");
   const cm = useTranslations("common");
@@ -190,7 +191,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
 
   const back = (
     <button type="button" onClick={() => router.back()} className="group inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
-      <ArrowLeft className="size-4 transition-transform duration-200 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1" aria-hidden /> Back
+      <ArrowLeft className="size-4 transition-transform duration-200 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1" aria-hidden /> {cm("back")}
     </button>
   );
 
@@ -255,7 +256,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
               <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{t.name}</h1>
               {paper && (
                 <span className="inline-flex h-6 shrink-0 items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 text-xs font-bold text-primary">
-                  <FlaskConical className="size-3.5" aria-hidden /> Demo
+                  <FlaskConical className="size-3.5" aria-hidden /> {nav("demo")}
                 </span>
               )}
             </div>
@@ -289,7 +290,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
           <Pill tone={toneOf(t.change.h24)}>{fmtChange(t.change.h24)} today</Pill>
           {perp && (
             <Link href={paper ? paperPerpHref(perp.name) : `/perps?market=${encodeURIComponent(perp.name)}`} className="mt-1 inline-flex h-8 items-center gap-1.5 whitespace-nowrap border border-border px-3 text-xs font-bold transition-colors hover:border-primary/50 hover:text-primary">
-              <TrendingUp className="size-3.5" aria-hidden /> View in perps
+              <TrendingUp className="size-3.5" aria-hidden /> {tk("viewInPerps")}
             </Link>
           )}
           </div>

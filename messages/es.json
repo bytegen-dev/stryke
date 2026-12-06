@@ -392,7 +392,8 @@
     "best": "Mejor operación",
     "worst": "Peor operación",
     "noneYet": "Ninguna aún",
-    "na": "n/d"
+    "na": "n/d",
+    "recentTrades": "Operaciones recientes"
   },
   "shell": {
     "home": "Resumen de Stryke CoTrader",
@@ -527,7 +528,10 @@
     "chainLabel": "Cadena: {name}",
     "noGainYet": "Aún sin ganancia",
     "pictureFor": "Imagen de {address}",
-    "loading": "Cargando"
+    "loading": "Cargando",
+    "installApp": "Instalar la aplicación",
+    "viewToken": "Ver token",
+    "openTradingView": "Abrir en TradingView"
   },
   "wallets": {
     "signIn": "Iniciar sesión",
@@ -551,7 +555,7 @@
     "renameThis": "Cambiar el nombre de esta billetera",
     "rename": "Renombrar",
     "copyAddress": "Copiar la dirección",
-    "openOn": "{chain}: abrir esta billetera en {host}",
+    "openOn": "{chain}. Abrir en {host}",
     "chainLabel": "Cadena {chain}",
     "watching": "Vigilando esta billetera",
     "watchingTip": "Vigilando esta billetera. Stryke solo la lee y no puede hacer transacciones desde ella.",
@@ -1396,7 +1400,10 @@
     "review": "Revisar",
     "noWallet": "No se encontró ninguna billetera de Solana en este navegador. Instala una y recarga esta página.",
     "cantConnect": "La billetera no pudo conectarse.",
-    "signingIn": "Iniciando sesión"
+    "signingIn": "Iniciando sesión",
+    "liveTrading": "Trading real",
+    "setUpAccount": "Configurar la cuenta de demostración",
+    "searchPrompt": "Busca un ticker o una dirección de contrato"
   },
   "presets": {
     "choose": "Elige un preajuste",
@@ -1463,7 +1470,8 @@
     "tradeOn": "Operar en",
     "whereToTrade": "Dónde operar",
     "links": "Enlaces",
-    "newTab": "(se abre en una pestaña nueva)"
+    "newTab": "(se abre en una pestaña nueva)",
+    "viewInPerps": "Ver en perps"
   },
   "calls": {
     "noAddresses": "No se encontraron direcciones de tokens en ese chat. Los calls se detectan por la dirección del token, así que un chat que solo nombra tickers no aparecerá.",

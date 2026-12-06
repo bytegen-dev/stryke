@@ -392,7 +392,8 @@
     "best": "최고의 거래",
     "worst": "최악의 거래",
     "noneYet": "아직 없음",
-    "na": "없음"
+    "na": "없음",
+    "recentTrades": "최근 거래"
   },
   "shell": {
     "home": "Stryke CoTrader 개요",
@@ -527,7 +528,10 @@
     "chainLabel": "체인: {name}",
     "noGainYet": "아직 수익 없음",
     "pictureFor": "{address}의 그림",
-    "loading": "불러오는 중"
+    "loading": "불러오는 중",
+    "installApp": "앱 설치",
+    "viewToken": "토큰 보기",
+    "openTradingView": "TradingView에서 열기"
   },
   "wallets": {
     "signIn": "로그인",
@@ -551,7 +555,7 @@
     "renameThis": "이 지갑 이름 바꾸기",
     "rename": "이름 바꾸기",
     "copyAddress": "주소 복사",
-    "openOn": "{chain}: {host}에서 이 지갑 열기",
+    "openOn": "{chain}. {host}에서 열기",
     "chainLabel": "{chain} 체인",
     "watching": "이 지갑 감시 중",
     "watchingTip": "이 지갑을 감시 중입니다. Stryke는 읽기만 하며 이 지갑에서 거래할 수 없습니다.",
@@ -879,7 +883,7 @@
     "openToken": "토큰 열기",
     "showPnl": "{view} 보기",
     "realized": "손익",
-    "unrealized": "미실현 손익",
+    "unrealized": "미실현",
     "pnlOver": "손익 기간",
     "syncNow": "지금 동기화",
     "syncedWait": "동기화했습니다. {seconds}초 후 다시 동기화할 수 있습니다",
@@ -1396,7 +1400,10 @@
     "review": "검토",
     "noWallet": "이 브라우저에서 Solana 지갑을 찾지 못했습니다. 설치한 뒤 이 페이지를 새로고침하세요.",
     "cantConnect": "지갑을 연결하지 못했습니다.",
-    "signingIn": "로그인 중"
+    "signingIn": "로그인 중",
+    "liveTrading": "실전 거래",
+    "setUpAccount": "데모 계정 설정",
+    "searchPrompt": "티커 또는 컨트랙트 주소 검색"
   },
   "presets": {
     "choose": "프리셋 선택",
@@ -1463,7 +1470,8 @@
     "tradeOn": "거래처",
     "whereToTrade": "거래할 수 있는 곳",
     "links": "링크",
-    "newTab": "(새 탭에서 열림)"
+    "newTab": "(새 탭에서 열림)",
+    "viewInPerps": "퍼프에서 보기"
   },
   "calls": {
     "noAddresses": "그 채팅에서 토큰 주소를 찾지 못했습니다. 콜은 토큰 주소로 찾기 때문에 티커만 언급한 채팅은 표시되지 않습니다.",

@@ -392,7 +392,8 @@
     "best": "ベストトレード",
     "worst": "ワーストトレード",
     "noneYet": "まだありません",
-    "na": "なし"
+    "na": "なし",
+    "recentTrades": "最近の取引"
   },
   "shell": {
     "home": "Stryke CoTraderの概要",
@@ -527,7 +528,10 @@
     "chainLabel": "チェーン：{name}",
     "noGainYet": "まだ利益なし",
     "pictureFor": "{address}の画像",
-    "loading": "読み込み中"
+    "loading": "読み込み中",
+    "installApp": "アプリをインストール",
+    "viewToken": "トークンを見る",
+    "openTradingView": "TradingViewで開く"
   },
   "wallets": {
     "signIn": "サインイン",
@@ -551,7 +555,7 @@
     "renameThis": "このウォレットの名前を変更",
     "rename": "名前を変更",
     "copyAddress": "アドレスをコピー",
-    "openOn": "{chain}：{host}でこのウォレットを開く",
+    "openOn": "{chain}。{host}で開く",
     "chainLabel": "{chain}チェーン",
     "watching": "このウォレットを監視中",
     "watchingTip": "このウォレットを監視中です。Strykeは読み取るだけで、ここから取引することはできません。",
@@ -879,7 +883,7 @@
     "openToken": "トークンを開く",
     "showPnl": "{view}を表示",
     "realized": "損益",
-    "unrealized": "含み損益",
+    "unrealized": "含み",
     "pnlOver": "損益の期間",
     "syncNow": "今すぐ同期",
     "syncedWait": "同期しました。{seconds}秒後にもう一度同期できます",
@@ -1396,7 +1400,10 @@
     "review": "確認",
     "noWallet": "このブラウザにSolanaウォレットが見つかりません。インストールしてから、このページを再読み込みしてください。",
     "cantConnect": "ウォレットを接続できませんでした。",
-    "signingIn": "サインイン中"
+    "signingIn": "サインイン中",
+    "liveTrading": "ライブ取引",
+    "setUpAccount": "デモアカウントを設定",
+    "searchPrompt": "ティッカーまたはコントラクトアドレスで検索"
   },
   "presets": {
     "choose": "プリセットを選択",
@@ -1463,7 +1470,8 @@
     "tradeOn": "取引できる場所",
     "whereToTrade": "取引できる場所",
     "links": "リンク",
-    "newTab": "（新しいタブで開きます）"
+    "newTab": "（新しいタブで開きます）",
+    "viewInPerps": "パープで見る"
   },
   "calls": {
     "noAddresses": "そのチャットにトークンアドレスが見つかりませんでした。コールはトークンのアドレスで検出するため、ティッカー名だけのチャットは表示されません。",

@@ -20,9 +20,10 @@ import { cn } from "@/lib/utils";
 
 /** The way back to where the chat was started from. */
 function Back() {
+  const nav = useTranslations("nav");
   return (
     <Link href="/agents" className="-mb-4 inline-flex h-9 w-fit items-center gap-2 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
-      <ArrowLeft className="size-4" aria-hidden /> Agents
+      <ArrowLeft className="size-4" aria-hidden /> {nav("agents")}
     </Link>
   );
 }

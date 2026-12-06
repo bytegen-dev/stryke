@@ -111,7 +111,7 @@ export function EvmTransferDialog({ open, onClose, from, chain: chainId, held, s
           <p className="text-sm leading-relaxed text-muted-foreground">From {shortMint(from)}, on {chain.label} only. Check the address: what is sent to a wrong one can&apos;t be brought back.</p>
           {!signer && (
             <button type="button" onClick={() => void connect()} className="flex h-10 w-fit items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-              <Wallet className="size-4" aria-hidden /> Connect your wallet
+              <Wallet className="size-4" aria-hidden /> {ts("connectWallet")}
             </button>
           )}
 

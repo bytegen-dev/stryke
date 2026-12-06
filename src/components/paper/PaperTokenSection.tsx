@@ -58,7 +58,7 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
 
   const live = (
     <Link href={chain !== "solana" ? `/token/${token.mint}?chain=${chain}` : `/token/${token.mint}`} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-      <Zap className="size-4 text-primary" aria-hidden /> Live trading
+      <Zap className="size-4 text-primary" aria-hidden /> {t("liveTrading")}
     </Link>
   );
   const ready = Boolean(p.signer && !p.reading && !p.failed);
@@ -99,7 +99,7 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
           </>
         ) : (
           <Link href="/demo" className="inline-flex h-9 items-center gap-2 whitespace-nowrap border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
-            <Wallet className="size-4 shrink-0" aria-hidden /> Set up demo account
+            <Wallet className="size-4 shrink-0" aria-hidden /> {t("setUpAccount")}
           </Link>
         )}
       </div>

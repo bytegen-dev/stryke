@@ -31,7 +31,7 @@ export function PerpChart({ market }: { market: PerpMarket }) {
       icon={TrendingUp}
       action={
         <a href={`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}`} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 ${link}`}>
-          Open on TradingView <ExternalLink className="size-3.5" aria-hidden />
+          {c("openTradingView")} <ExternalLink className="size-3.5" aria-hidden />
         </a>
       }
     >

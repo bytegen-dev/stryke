@@ -107,7 +107,7 @@ export function PnlAndTradesSection({ points, unit, range, loading, rows, now, s
         </div>
         <div className="flex flex-col border-t border-border lg:border-l lg:border-t-0">
           <h3 className="flex items-center gap-2 px-4 pt-3 text-xs font-bold text-muted-foreground">
-            <ArrowLeftRight className="size-3.5" aria-hidden /> Recent trades
+            <ArrowLeftRight className="size-3.5" aria-hidden /> {t("recentTrades")}
           </h3>
           <RecentTrades rows={rows} now={now} several={several} />
         </div>

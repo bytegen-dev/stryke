@@ -392,7 +392,8 @@
     "best": "Bester Trade",
     "worst": "Schlechtester Trade",
     "noneYet": "Noch keiner",
-    "na": "k. A."
+    "na": "k. A.",
+    "recentTrades": "Letzte Trades"
   },
   "shell": {
     "home": "Stryke CoTrader Übersicht",
@@ -527,7 +528,10 @@
     "chainLabel": "Chain: {name}",
     "noGainYet": "Noch kein Gewinn",
     "pictureFor": "Bild für {address}",
-    "loading": "Wird geladen"
+    "loading": "Wird geladen",
+    "installApp": "App installieren",
+    "viewToken": "Token ansehen",
+    "openTradingView": "Auf TradingView öffnen"
   },
   "wallets": {
     "signIn": "Anmelden",
@@ -551,7 +555,7 @@
     "renameThis": "Diese Wallet umbenennen",
     "rename": "Umbenennen",
     "copyAddress": "Adresse kopieren",
-    "openOn": "{chain}: diese Wallet auf {host} öffnen",
+    "openOn": "{chain}. Auf {host} öffnen",
     "chainLabel": "{chain}-Chain",
     "watching": "Diese Wallet wird beobachtet",
     "watchingTip": "Diese Wallet wird beobachtet. Stryke liest sie nur und kann keine Transaktionen von ihr aus machen.",
@@ -1396,7 +1400,10 @@
     "review": "Prüfen",
     "noWallet": "In diesem Browser wurde keine Solana-Wallet gefunden. Installiere eine und lade die Seite neu.",
     "cantConnect": "Die Wallet konnte sich nicht verbinden.",
-    "signingIn": "Anmeldung läuft"
+    "signingIn": "Anmeldung läuft",
+    "liveTrading": "Live-Handel",
+    "setUpAccount": "Demo-Konto einrichten",
+    "searchPrompt": "Ticker oder Contract-Adresse suchen"
   },
   "presets": {
     "choose": "Voreinstellung wählen",
@@ -1463,7 +1470,8 @@
     "tradeOn": "Handeln auf",
     "whereToTrade": "Wo du handeln kannst",
     "links": "Links",
-    "newTab": "(öffnet in neuem Tab)"
+    "newTab": "(öffnet in neuem Tab)",
+    "viewInPerps": "In Perps ansehen"
   },
   "calls": {
     "noAddresses": "In diesem Chat wurden keine Token-Adressen gefunden. Calls werden über die Adresse des Tokens gefunden, ein Chat, der nur Ticker nennt, taucht also nicht auf.",
@@ -1545,31 +1553,31 @@
   "searchIndex": {
     "overview": {
       "title": "Übersicht",
-      "text": "Ihr Portfolio, Ihre Positionen, Warnungen und CoTrader an einem Ort"
+      "text": "Dein Portfolio, deine Positionen, Warnungen und CoTrader an einem Ort"
     },
     "wallets": {
       "title": "Wallets",
-      "text": "Ihre Wallets und die Regeln, die Sie für jede festlegen"
+      "text": "Deine Wallets und die Regeln, die du für jede festlegst"
     },
     "trades": {
       "title": "Trades",
-      "text": "Was Ihre Wallets jetzt halten und welche Trades abgeschlossen sind"
+      "text": "Was deine Wallets jetzt halten und welche Trades abgeschlossen sind"
     },
     "paper": {
       "title": "Demo",
-      "text": "Üben Sie Kaufen und Verkaufen mit 10.000 $ Demo-Dollar zu echten Preisen"
+      "text": "Übe Kaufen und Verkaufen mit 10.000 $ Demo-Dollar zu echten Preisen"
     },
     "paper-perps": {
       "title": "Demo-Perps",
-      "text": "Üben Sie Longs und Shorts mit Hebel auf den echten Märkten von Hyperliquid"
+      "text": "Übe Longs und Shorts mit Hebel auf den echten Märkten von Hyperliquid"
     },
     "alerts": {
       "title": "Warnungen",
-      "text": "Alles, was Ihre Regeln Ihnen gemeldet haben"
+      "text": "Alles, was deine Regeln dir gemeldet haben"
     },
     "agents": {
       "title": "Agenten",
-      "text": "Erstellen Sie Ihren CoTrader, geben Sie ihm einen Namen und wählen Sie, wie er spricht"
+      "text": "Erstelle deinen CoTrader, gib ihm einen Namen und wähle, wie er spricht"
     },
     "calls": {
       "title": "Call-Bewertung",
@@ -1581,7 +1589,7 @@
     },
     "account": {
       "title": "Konto",
-      "text": "Wie Sie sich angemeldet haben, Ihr Tarif und Ihre Wallet"
+      "text": "Wie du dich angemeldet hast, dein Tarif und deine Wallet"
     },
     "settings": {
       "title": "Einstellungen",
@@ -1589,7 +1597,7 @@
     },
     "theme": {
       "title": "Design",
-      "text": "Hell, dunkel oder wie Ihr Gerät"
+      "text": "Hell, dunkel oder wie dein Gerät"
     },
     "contrast": {
       "title": "Hoher Kontrast",
@@ -1605,7 +1613,7 @@
     },
     "hide": {
       "title": "Guthaben ausblenden",
-      "text": "Punkte statt Beträgen, wenn andere auf Ihren Bildschirm sehen können"
+      "text": "Punkte statt Beträgen, wenn andere auf deinen Bildschirm sehen können"
     },
     "popups": {
       "title": "Pop-ups und Ton",
@@ -1617,7 +1625,7 @@
     },
     "add-wallet": {
       "title": "Wallet hinzufügen",
-      "text": "Die Wallet, mit der Sie handeln, oder eine, die Sie verfolgen möchten"
+      "text": "Die Wallet, mit der du handelst, oder eine, die du verfolgen möchtest"
     },
     "upload-chat": {
       "title": "Telegram-Chat hochladen",
@@ -1625,11 +1633,11 @@
     },
     "turn-on": {
       "title": "Benachrichtigungen einschalten",
-      "text": "Damit eine Warnung Sie erreicht, wenn die App geschlossen ist"
+      "text": "Damit eine Warnung dich erreicht, wenn die App geschlossen ist"
     },
     "chat": {
-      "title": "Mit Ihrem CoTrader chatten",
-      "text": "Fragen Sie nach Ihren Wallets, Positionen, Trades und Warnungen"
+      "title": "Mit deinem CoTrader chatten",
+      "text": "Frag nach deinen Wallets, Positionen, Trades und Warnungen"
     },
     "intro": {
       "title": "Einführung zeigen",
@@ -1657,31 +1665,31 @@
     },
     "trim": {
       "title": "Teilverkaufsplan",
-      "text": "Gewinne in Schritten mitnehmen, bei Gewinnen Ihrer Wahl"
+      "text": "Gewinne in Schritten mitnehmen, bei Gewinnen deiner Wahl"
     },
     "merrymen": {
       "title": "Merrymen",
-      "text": "Automodus: Ein Agent handelt für Sie innerhalb von Grenzen, die Sie unterschreiben (demnächst)"
+      "text": "Automodus: Ein Agent handelt für dich innerhalb von Grenzen, die du unterschreibst (demnächst)"
     },
     "claude": {
       "title": "Claude",
-      "text": "Fragen Sie Claude nach Ihren Wallets und Warnungen (demnächst)"
+      "text": "Frag Claude nach deinen Wallets und Warnungen (demnächst)"
     },
     "grokbot": {
       "title": "Grokbot",
-      "text": "Ein Grok-Bot, der Ihre Positionen und Regeln liest (demnächst)"
+      "text": "Ein Grok-Bot, der deine Positionen und Regeln liest (demnächst)"
     },
     "hermes": {
       "title": "Hermes",
-      "text": "Ein Hermes-Modell über OpenRouter für den Chat Ihres CoTraders nutzen"
+      "text": "Ein Hermes-Modell über OpenRouter für den Chat deines CoTraders nutzen"
     },
     "own-agent": {
-      "title": "Ihr eigener Agent",
+      "title": "Dein eigener Agent",
       "text": "Beliebige Agenten-Setups per API verbinden (demnächst)"
     },
     "api-keys": {
       "title": "Persönliche API-Schlüssel",
-      "text": "Eigene Skripte Ihre Wallets und Warnungen lesen lassen (demnächst)"
+      "text": "Eigene Skripte deine Wallets und Warnungen lesen lassen (demnächst)"
     },
     "webhooks": {
       "title": "Webhooks",
@@ -1716,8 +1724,8 @@
     "group": {
       "cotraders": "CoTraders",
       "messages": "Nachrichten",
-      "yourTokens": "Ihre Token",
-      "yourWallets": "Ihre Wallets",
+      "yourTokens": "Deine Token",
+      "yourWallets": "Deine Wallets",
       "goTo": "Gehe zu",
       "do": "Aktionen",
       "settings": "Einstellungen",
@@ -1728,14 +1736,14 @@
       "tokens": "Token"
     },
     "title": "Suchen",
-    "placeholder": "Bildschirme, Einstellungen, Ihre Token oder jeden Token suchen",
+    "placeholder": "Bildschirme, Einstellungen, deine Token oder jeden Token suchen",
     "watched": "Beobachtete Wallet, {count, plural, one {# offene Position} other {# offene Positionen}}",
-    "youHold": "Sie halten diesen Token",
-    "youHoldFree": "Sie halten diesen Token, kostenlos erhalten",
+    "youHold": "Du hältst diesen Token",
+    "youHoldFree": "Du hältst diesen Token, kostenlos erhalten",
     "agentAsleep": "{tone}, im Schlafmodus",
     "agentDefault": "Standard-CoTrader. {tone}",
     "agentDefaultAsleep": "Standard-CoTrader. {tone}, im Schlafmodus",
-    "youTo": "Sie an {name}",
+    "youTo": "Du an {name}",
     "from": "Von {name}",
     "openMint": "{mint} öffnen",
     "openPage": "Die Seite dieses Tokens öffnen",
@@ -1743,7 +1751,7 @@
     "liquidity": "{amount} Liquidität",
     "searchingTokens": "Token werden gesucht",
     "noTokenSearch": "Die Token-Suche ist gerade nicht verfügbar.",
-    "nothingTry": "Nichts passt zu „{text}“. Versuchen Sie den Namen oder das Kürzel eines Tokens, oder fügen Sie seine Adresse ein.",
+    "nothingTry": "Nichts passt zu „{text}“. Versuch den Namen oder das Kürzel eines Tokens, oder füge seine Adresse ein.",
     "nothingNoTokens": "Nichts passt zu „{text}“. Die Token-Suche ist gerade nicht verfügbar.",
     "toMove": "zum Bewegen",
     "toOpen": "zum Öffnen",
@@ -1751,20 +1759,20 @@
   },
   "notify": {
     "label": "Benachrichtigungen",
-    "sent": "Gesendet. Wenn nichts erscheint, prüfen Sie, ob die Benachrichtigungen Ihres Computers für diesen Browser eingeschaltet sind und Fokus oder „Nicht stören“ aus ist.",
-    "tooMany": "Zu viele Tests. Versuchen Sie es in ein paar Minuten erneut.",
+    "sent": "Gesendet. Wenn nichts erscheint, prüfe, ob die Benachrichtigungen deines Computers für diesen Browser eingeschaltet sind und Fokus oder „Nicht stören“ aus ist.",
+    "tooMany": "Zu viele Tests. Versuch es in ein paar Minuten erneut.",
     "testFailed": "Der Test konnte nicht gesendet werden.",
-    "turnOnFailed": "Die Benachrichtigungen konnten nicht eingeschaltet werden. Versuchen Sie es erneut.",
+    "turnOnFailed": "Die Benachrichtigungen konnten nicht eingeschaltet werden. Versuch es erneut.",
     "bannerTitle": "Warnungen auf diesem Gerät erhalten",
-    "bannerText": "Eine Benachrichtigung, wenn eine Ihrer Regeln erfüllt ist, auch wenn die App geschlossen ist.",
-    "needsInstall": "Fügen Sie diese Seite auf dem iPhone zuerst zum Home-Bildschirm hinzu (Teilen, dann „Zum Home-Bildschirm“) und öffnen Sie sie von dort.",
-    "needsInstallSettings": "Fügen Sie diese Seite auf dem iPhone zuerst zum Home-Bildschirm hinzu (Teilen, dann „Zum Home-Bildschirm“) und öffnen Sie sie von dort, um Benachrichtigungen einzuschalten.",
+    "bannerText": "Eine Benachrichtigung, wenn eine deiner Regeln erfüllt ist, auch wenn die App geschlossen ist.",
+    "needsInstall": "Füge diese Seite auf dem iPhone zuerst zum Home-Bildschirm hinzu (Teilen, dann „Zum Home-Bildschirm“) und öffne sie von dort.",
+    "needsInstallSettings": "Füge diese Seite auf dem iPhone zuerst zum Home-Bildschirm hinzu (Teilen, dann „Zum Home-Bildschirm“) und öffne sie von dort, um Benachrichtigungen einzuschalten.",
     "turnOn": "Einschalten",
     "turnOnNotifications": "Benachrichtigungen einschalten",
     "isOn": "Benachrichtigungen sind eingeschaltet",
     "sendTest": "Test senden",
     "turnOff": "Ausschalten",
-    "denied": "Benachrichtigungen sind für diese Website blockiert. Erlauben Sie sie in den Einstellungen Ihres Browsers, um sie einzuschalten.",
+    "denied": "Benachrichtigungen sind für diese Website blockiert. Erlaube sie in den Einstellungen deines Browsers, um sie einzuschalten.",
     "unavailable": "Benachrichtigungen sind gerade nicht verfügbar.",
     "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen."
   },
@@ -1772,7 +1780,7 @@
     "startFailed": "Die Anmeldung konnte nicht gestartet werden.",
     "signInFailed": "Die Anmeldung ist fehlgeschlagen.",
     "cancelled": "Abgebrochen. Es wurde nichts unterschrieben.",
-    "noWallet": "In diesem Browser wurde keine Solana-Wallet gefunden. Installieren Sie Phantom, Solflare oder Backpack, oder öffnen Sie diese Seite im Browser Ihrer Wallet.",
+    "noWallet": "In diesem Browser wurde keine Solana-Wallet gefunden. Installiere Phantom, Solflare oder Backpack, oder öffne diese Seite im Browser deiner Wallet.",
     "agree": "Ich stimme den <link>Allgemeinen Geschäftsbedingungen</link> zu.",
     "signingIn": "Anmeldung läuft",
     "continueEmail": "Mit E-Mail oder Google fortfahren",
@@ -1783,13 +1791,13 @@
     "chooseWallet": "Wallet auswählen",
     "chooseHow": "Anmeldeart auswählen",
     "emailOrGoogle": "E-Mail oder Google",
-    "tooLong": "Die Anmeldung hat zu lange gedauert. Versuchen Sie es erneut.",
-    "privyStart": "Die Anmeldung mit E-Mail und Google konnte nicht starten. Prüfen Sie Ihre Verbindung oder verbinden Sie stattdessen eine Wallet.",
-    "notFinished": "Die Anmeldung wurde nicht abgeschlossen. Versuchen Sie es erneut.",
-    "walletCreate": "Ihre Wallet konnte nicht erstellt werden. Versuchen Sie es erneut.",
-    "expired": "Ihre Anmeldung ist abgelaufen. Versuchen Sie es erneut.",
+    "tooLong": "Die Anmeldung hat zu lange gedauert. Versuch es erneut.",
+    "privyStart": "Die Anmeldung mit E-Mail und Google konnte nicht starten. Prüfe deine Verbindung oder verbinde stattdessen eine Wallet.",
+    "notFinished": "Die Anmeldung wurde nicht abgeschlossen. Versuch es erneut.",
+    "walletCreate": "Deine Wallet konnte nicht erstellt werden. Versuch es erneut.",
+    "expired": "Deine Anmeldung ist abgelaufen. Versuch es erneut.",
     "passkeyUnavailable": "Gerade nicht verfügbar",
-    "passkeyFailed": "Der Passkey wurde nicht hinzugefügt. Prüfen Sie, ob dieses Gerät Passkeys unterstützt, und versuchen Sie es erneut.",
+    "passkeyFailed": "Der Passkey wurde nicht hinzugefügt. Prüfe, ob dieses Gerät Passkeys unterstützt, und versuch es erneut.",
     "passkeyNone": "Noch keiner",
     "passkeyCount": "{count} hinzugefügt",
     "passkeyAdd": "Passkey hinzufügen"

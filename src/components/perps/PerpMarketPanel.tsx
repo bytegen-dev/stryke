@@ -24,6 +24,7 @@ const fmtFunding = (f: number) => `${f >= 0 ? "+" : "-"}${Math.abs(f * 100).toFi
  * funding and highest leverage, one button to open (or add to) a position, and your positions and finished trades on it.
  */
 export function PerpMarketPanel({ market }: { market: string }) {
+  const nav = useTranslations("nav");
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const router = useRouter();
@@ -32,7 +33,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
 
   const back = (
     <button type="button" onClick={() => router.back()} className="group inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
-      <ArrowLeft className="size-4 transition-transform duration-200 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1" aria-hidden /> Back
+      <ArrowLeft className="size-4 transition-transform duration-200 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1" aria-hidden /> {c("back")}
     </button>
   );
 
@@ -93,7 +94,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{m.symbol}</h1>
               <span className="inline-flex h-6 shrink-0 items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 text-xs font-bold text-primary">
-                <FlaskConical className="size-3.5" aria-hidden /> Demo
+                <FlaskConical className="size-3.5" aria-hidden /> {nav("demo")}
               </span>
             </div>
             <span className="text-sm text-muted-foreground">
@@ -137,7 +138,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
       <PerpTrades account={account} markets={markets} byName={byName} act={act} market={m.name} empty={{ text: t("emptyMarket", { symbol: m.symbol }) }} />
 
       <p className="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
-        <Coins className="size-3.5 shrink-0" aria-hidden /> Demo dollars. Prices, fees and funding come from Hyperliquid.
+        <Coins className="size-3.5 shrink-0" aria-hidden /> {nav("demo")} dollars. Prices, fees and funding come from Hyperliquid.
       </p>
 
       {ordering && markets && <PerpOrderDialog chartHref={paperPerpHref} key={m.name} open onClose={() => setOrdering(false)} markets={markets} balance={account.balance} act={act} initial={m} positions={account.positions} />}

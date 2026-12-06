@@ -459,7 +459,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
                       </span>
                     )}
                   </TooltipTrigger>
-                  <TooltipContent side="top">{explorer ? `${chain.label}. Open on ${explorerHost}` : chain.label}</TooltipContent>
+                  <TooltipContent side="top">{explorer ? t("openOn", { chain: chain.label, host: explorerHost }) : chain.label}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
               {/* A wallet that is only watched: Replay reads it, and cannot make a transaction from it. (Not shown for the wallet the person has connected to sign with.) */}

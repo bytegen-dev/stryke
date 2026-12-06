@@ -392,7 +392,8 @@
     "best": "最佳交易",
     "worst": "最差交易",
     "noneYet": "暂无",
-    "na": "无"
+    "na": "无",
+    "recentTrades": "最近交易"
   },
   "shell": {
     "home": "Stryke CoTrader 概览",
@@ -527,7 +528,10 @@
     "chainLabel": "链：{name}",
     "noGainYet": "暂无收益",
     "pictureFor": "{address} 的图像",
-    "loading": "加载中"
+    "loading": "加载中",
+    "installApp": "安装应用",
+    "viewToken": "查看代币",
+    "openTradingView": "在 TradingView 中打开"
   },
   "wallets": {
     "signIn": "登录",
@@ -551,7 +555,7 @@
     "renameThis": "重命名此钱包",
     "rename": "重命名",
     "copyAddress": "复制地址",
-    "openOn": "{chain}：在 {host} 打开此钱包",
+    "openOn": "{chain}。在 {host} 中打开",
     "chainLabel": "{chain} 链",
     "watching": "正在监控此钱包",
     "watchingTip": "正在监控此钱包。Stryke 只读取它，无法从中发起交易。",
@@ -879,7 +883,7 @@
     "openToken": "打开代币",
     "showPnl": "显示{view}",
     "realized": "盈亏",
-    "unrealized": "未实现盈亏",
+    "unrealized": "未实现",
     "pnlOver": "盈亏周期",
     "syncNow": "立即同步",
     "syncedWait": "已同步。{seconds} 秒后可再次同步",
@@ -1396,7 +1400,10 @@
     "review": "查看",
     "noWallet": "此浏览器中未找到 Solana 钱包。请安装一个，然后重新加载此页面。",
     "cantConnect": "钱包无法连接。",
-    "signingIn": "正在登录"
+    "signingIn": "正在登录",
+    "liveTrading": "实盘交易",
+    "setUpAccount": "设置模拟账户",
+    "searchPrompt": "搜索代号或合约地址"
   },
   "presets": {
     "choose": "选择预设",
@@ -1463,7 +1470,8 @@
     "tradeOn": "交易平台",
     "whereToTrade": "可交易的平台",
     "links": "链接",
-    "newTab": "（在新标签页中打开）"
+    "newTab": "（在新标签页中打开）",
+    "viewInPerps": "在永续合约中查看"
   },
   "calls": {
     "noAddresses": "该聊天中未找到代币地址。喊单是按代币地址识别的，只提到代码的聊天不会显示。",

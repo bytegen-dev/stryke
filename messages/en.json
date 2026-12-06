@@ -392,7 +392,8 @@
     "best": "Best trade",
     "worst": "Worst trade",
     "noneYet": "None yet",
-    "na": "n/a"
+    "na": "n/a",
+    "recentTrades": "Recent trades"
   },
   "shell": {
     "home": "Stryke CoTrader overview",
@@ -527,7 +528,10 @@
     "chainLabel": "Chain: {name}",
     "noGainYet": "No gain yet",
     "pictureFor": "Picture for {address}",
-    "loading": "Loading"
+    "loading": "Loading",
+    "installApp": "Install app",
+    "viewToken": "View token",
+    "openTradingView": "Open on TradingView"
   },
   "wallets": {
     "signIn": "Sign in",
@@ -551,7 +555,7 @@
     "renameThis": "Rename this wallet",
     "rename": "Rename",
     "copyAddress": "Copy the address",
-    "openOn": "{chain}: open this wallet on {host}",
+    "openOn": "{chain}. Open on {host}",
     "chainLabel": "{chain} chain",
     "watching": "Watching this wallet",
     "watchingTip": "Watching this wallet. Stryke only reads it and can’t make transactions from it.",
@@ -1396,7 +1400,10 @@
     "review": "Review",
     "noWallet": "No Solana wallet was found in this browser. Install one, then reload this page.",
     "cantConnect": "The wallet couldn’t connect.",
-    "signingIn": "Signing in"
+    "signingIn": "Signing in",
+    "liveTrading": "Live trading",
+    "setUpAccount": "Set up demo account",
+    "searchPrompt": "Search for a ticker or contract address"
   },
   "presets": {
     "choose": "Choose a preset",
@@ -1463,7 +1470,8 @@
     "tradeOn": "Trade on",
     "whereToTrade": "Where to trade",
     "links": "Links",
-    "newTab": "(opens in a new tab)"
+    "newTab": "(opens in a new tab)",
+    "viewInPerps": "View in perps"
   },
   "calls": {
     "noAddresses": "No token addresses were found in that chat. Calls are found by the token’s address, so a chat that only names tickers will not show up.",

@@ -392,7 +392,8 @@
     "best": "Meilleur trade",
     "worst": "Pire trade",
     "noneYet": "Aucun pour l’instant",
-    "na": "n/d"
+    "na": "n/d",
+    "recentTrades": "Transactions récentes"
   },
   "shell": {
     "home": "Aperçu de Stryke CoTrader",
@@ -527,7 +528,10 @@
     "chainLabel": "Chaîne : {name}",
     "noGainYet": "Pas encore de gain",
     "pictureFor": "Image de {address}",
-    "loading": "Chargement"
+    "loading": "Chargement",
+    "installApp": "Installer l'application",
+    "viewToken": "Voir le token",
+    "openTradingView": "Ouvrir sur TradingView"
   },
   "wallets": {
     "signIn": "Connexion",
@@ -551,7 +555,7 @@
     "renameThis": "Renommer ce portefeuille",
     "rename": "Renommer",
     "copyAddress": "Copier l’adresse",
-    "openOn": "{chain} : ouvrir ce portefeuille sur {host}",
+    "openOn": "{chain}. Ouvrir sur {host}",
     "chainLabel": "Chaîne {chain}",
     "watching": "Ce portefeuille est suivi",
     "watchingTip": "Ce portefeuille est suivi. Stryke ne fait que le lire et ne peut pas effectuer de transactions depuis celui-ci.",
@@ -1396,7 +1400,10 @@
     "review": "Vérifier",
     "noWallet": "Aucun portefeuille Solana n’a été trouvé dans ce navigateur. Installez-en un, puis rechargez cette page.",
     "cantConnect": "Le portefeuille n’a pas pu se connecter.",
-    "signingIn": "Connexion en cours"
+    "signingIn": "Connexion en cours",
+    "liveTrading": "Trading réel",
+    "setUpAccount": "Créer le compte de démonstration",
+    "searchPrompt": "Rechercher un ticker ou une adresse de contrat"
   },
   "presets": {
     "choose": "Choisir un préréglage",
@@ -1463,7 +1470,8 @@
     "tradeOn": "Trader sur",
     "whereToTrade": "Où trader",
     "links": "Liens",
-    "newTab": "(s’ouvre dans un nouvel onglet)"
+    "newTab": "(s’ouvre dans un nouvel onglet)",
+    "viewInPerps": "Voir dans les perps"
   },
   "calls": {
     "noAddresses": "Aucune adresse de token n’a été trouvée dans cette discussion. Les calls sont repérés par l’adresse du token : une discussion qui ne cite que des tickers n’apparaîtra pas.",
