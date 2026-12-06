@@ -177,7 +177,7 @@ export function DepositBody({ wallets, address, setAddress, chain }: { wallets: 
         </span>
       </button>
       <p className="text-center text-xs text-muted-foreground">
-        {chain ? `Send on ${chainOf(chain).label} only. Anything sent on another network is lost.` : isEvm(chosen.address) ? "Send on Ethereum, Base, BNB Chain, Arbitrum, Robinhood Chain or HyperEVM. Anything sent on another network is lost." : "Send Solana assets only. Anything sent on another network is lost."}
+        {chain ? `Only send on ${chainOf(chain).label}. Other networks lose funds.` : isEvm(chosen.address) ? "Only send on a supported EVM chain. Others lose funds." : "Only send Solana assets. Other networks lose funds."}
       </p>
     </div>
   );

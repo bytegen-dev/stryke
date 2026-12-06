@@ -137,7 +137,7 @@ export function TradeDialog({ open, onClose, onDone, token, startSide, solUsd }:
   const unitOut = side === "sell" ? "SOL" : label;
 
   return (
-    <Modal open={open} onClose={onClose} title={done ? "Trade sent" : `Trade ${label}`} className="sm:max-w-lg">
+    <Modal open={open} onClose={onClose} title={done ? "Trade sent" : `Trade ${label}`} className="sm:max-w-lg" chartHref={done ? null : `/token/${token.mint}`}>
       {done ? (
         <div className="flex flex-col gap-4">
           <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it and sent it to the network.</p>

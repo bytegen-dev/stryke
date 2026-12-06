@@ -1,7 +1,9 @@
 "use client";
 
+import { paperTokenHref } from "@/lib/paper/link.ts";
 import { ArrowDownUp, Check, Copy, ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { ChainIcon } from "@/components/kit/ChainIcon";
 import { Modal } from "@/components/kit/Modal";
 import { Slider } from "@/components/kit/Slider";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -203,7 +205,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={title} className="sm:max-w-lg">
+    <Modal open={open} onClose={onClose} title={title} className="sm:max-w-lg" chartHref={!done && chosen ? paperTokenHref(chosen.mint, undefined, chain) : null}>
       {done ? (
         <div className="flex flex-col gap-4">
           <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it, and the trade is in your demo account.</p>
@@ -267,6 +269,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
                     <span className="shrink-0 text-xs font-bold text-muted-foreground">{details?.value?.symbol || chosen.symbol}</span>
                   </div>
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <ChainIcon chain={chain} className="size-3.5" />
                     <span title={chosen.mint} className="font-mono">{shortMint(chosen.mint)}</span>
                     <button type="button" onClick={() => void navigator.clipboard?.writeText(chosen.mint).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))} aria-label={copied ? "Address copied" : "Copy the token address"} title={copied ? "Copied" : chosen.mint} className="grid size-6 place-items-center transition-colors hover:text-foreground">
                       {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}

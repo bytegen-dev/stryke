@@ -163,7 +163,7 @@ export function EvmTradeDialog({ open, onClose, onDone, token, chain: chainId, s
   const doneUrl = done ? txUrl(chain, done) : null;
 
   return (
-    <Modal open={open} onClose={onClose} title={done ? "Trade sent" : `Trade ${label} on ${chain.label}`} className="sm:max-w-lg">
+    <Modal open={open} onClose={onClose} title={done ? "Trade sent" : `Trade ${label} on ${chain.label}`} className="sm:max-w-lg" chartHref={done ? null : `/token/${token.mint}?chain=${chainId}`}>
       {done ? (
         <div className="flex flex-col gap-4">
           <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it and sent it to the network.</p>

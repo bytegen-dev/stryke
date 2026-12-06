@@ -393,6 +393,83 @@
     transform: none;
   }
 }
+/* A token's figures (market cap, volume, liquidity) in a search result of the Overview's trending bar: the line is written twice side by side and slides one copy's width, over and over,
+   while the row it sits in (a `group`) is pointed at or focused. It is paused otherwise, and does not move for anyone who asked for less motion. */
+.figures-loop {
+  animation: figures-loop 9s linear infinite paused;
+}
+.group:hover .figures-loop,
+.group:focus-visible .figures-loop {
+  animation-play-state: running;
+}
+/* A heading too long for its room (TitleSlide): faded at both edges, and it slides to its end and back while pointed at. */
+.title-fade[data-over="true"] {
+  mask-image: linear-gradient(to right, transparent, black 10px, black calc(100% - 14px), transparent);
+}
+.title-slide {
+  animation: title-slide 4s ease-in-out infinite alternate paused;
+}
+.title-hover:hover .title-slide,
+.title-hover:focus-within .title-slide {
+  animation-play-state: running;
+}
+@keyframes title-slide {
+  from,
+  15% {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--over, 0px) * -1));
+  }
+}
+html[data-motion="reduce"] .title-slide {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-slide {
+    animation: none;
+  }
+}
+@property --pk {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@keyframes figures-loop {
+  to {
+    transform: translateX(-50%);
+  }
+}
+html[data-motion="reduce"] .figures-loop {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .figures-loop {
+    animation: none;
+  }
+}
+/* The magnifier in the trending bar's heading while it is a search: it sweeps about in small loops, as if looking. Still for anyone who asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .search-look {
+    animation: search-look 2.4s ease-in-out infinite;
+    transform-origin: center;
+  }
+}
+@keyframes search-look {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  25% {
+    transform: translate(1.5px, -1.5px) rotate(10deg);
+  }
+  50% {
+    transform: translate(0, -2px) rotate(0);
+  }
+  75% {
+    transform: translate(-1.5px, -1px) rotate(-10deg);
+  }
+}
 /* The Overview's trending bar (TrendingSection): the chain's timer fills over 14 seconds (TREND_MS) and holds while the bar is pointed at; each token rises in after the one before. */
 @keyframes trend-in {
   from {
@@ -1451,6 +1528,7 @@ html[data-motion="reduce"] [data-reveal] {
 /* People who ask for less motion (in the app's settings or in their system) get everything standing still. */
 html[data-motion="reduce"] .pulse-ring::before,
 html[data-motion="reduce"] .pulse-hover:hover::before,
+html[data-motion="reduce"] .pulse-soft::before,
 html[data-motion="reduce"] body::before,
 html[data-motion="reduce"] body::after,
 html[data-motion="reduce"] [data-slot="button"]::after,
@@ -1467,6 +1545,7 @@ html[data-motion="reduce"] .pulse-layer {
   }
   .pulse-ring::before,
   .pulse-hover:hover::before,
+  .pulse-soft::before,
   body::before,
   body::after,
   [data-slot="button"]::after,
@@ -1770,6 +1849,19 @@ html[data-motion="reduce"] .pulse-layer {
   /* .pulse-hover cards start the same light when the pointer is over them, a little faster, and let it go when it leaves. A card can set --pulse-speed to turn it slower or faster. */
   .cut-card.pulse-hover:hover::before {
     animation-duration: var(--pulse-speed, 2.6s);
+  }
+  /* .pulse-soft: the same comet, but eased: it is always laid on the edge at zero strength and its strength (--pk) fades up when the pointer comes or the box is open, and back down when it goes,
+     turning slowly (7s a round) so it reads as a glow gliding by, not a flash. */
+  .cut-card.pulse-soft::before {
+    background:
+      conic-gradient(from var(--ang), transparent 0deg 190deg, color-mix(in srgb, var(--primary) calc(30% * var(--pk)), transparent) 250deg, color-mix(in srgb, var(--primary) calc(78% * var(--pk)), transparent) 322deg, color-mix(in srgb, color-mix(in srgb, var(--primary) 55%, white) calc(100% * var(--pk)), transparent) 356deg, transparent 360deg),
+      var(--edge);
+    animation: ring-turn 7s linear infinite;
+  }
+  .cut-card.pulse-soft:hover,
+  .cut-card.pulse-soft:focus-within,
+  .cut-card.pulse-soft[data-on="true"] {
+    --pk: 1;
   }
   /* .pulse-once: the same comet of light, on a plain square box, going round its border once when the pointer comes over it. The box holds a `.pulse-layer` span:
      the span fades in when the pointer arrives and out when it leaves, and the light on it (its ::before, cut to the 1px border by a mask) goes round once and then

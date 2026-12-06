@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { paperPerpHref } from "@/lib/paper/link.ts";
 import { Modal } from "@/components/kit/Modal";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpCloseDialog } from "@/components/perps/PerpPositionDialogs";
@@ -96,6 +97,7 @@ function Review({ proposal: p, agentId, onClose, source }: ReviewProps & { sourc
   if (!market) return <Gone text={`${p.symbol} can't be traded right now. Try again later.`} onClose={onClose} />;
   return (
     <PerpOrderDialog
+      chartHref={paperPerpHref}
       open
       onClose={onClose}
       markets={markets}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { paperPerpHref } from "@/lib/paper/link.ts";
 import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { CandlestickChart, Layers, RotateCcw, Target, Trophy, Wallet } from "lucide-react";
 import { useState } from "react";
@@ -32,6 +34,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
   /** Set while the wallet is being chosen, from "Use another wallet". */
   const [choosing, setChoosing] = useState(false);
   /** The market an order is being opened for, once one is chosen from the search. */
+  const router = useRouter();
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +69,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Perps balance" value={figure(account.balance, "USD").main} hint="Cash for perps, apart from spot" />
+        <StatTile icon={Wallet} label="Perps balance" value={figure(account.balance, "USD").main} hint="Cash for perp trades" />
         <StatTile icon={Target} label={`Perps ${pnlLabel(pnlView)}`} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${((shown / PAPER_PERPS_START) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}`} />
         <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
         <StatTile
@@ -95,14 +98,15 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
               markets={markets}
               value={null}
               onPick={(m) => {
+                // A market found in search opens its page, to look at before trading; the order dialog is opened from there.
                 setSearching(false);
-                setOrderFor(m);
+                router.push(paperPerpHref(m.name));
               }}
             />
           )}
         </div>
       </Modal>
-      {orderFor && markets && <PerpOrderDialog key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.balance} act={act} initial={orderFor} positions={account.positions} />}
+      {orderFor && markets && <PerpOrderDialog chartHref={paperPerpHref} key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.balance} act={act} initial={orderFor} positions={account.positions} />}
       <Modal open={resetting} onClose={() => !busy && setResetting(false)} title="Reset your demo account" className="sm:max-w-md">
         <div className="flex flex-col gap-4">
           <p className="text-sm leading-relaxed text-muted-foreground">Clears every perp position and every spot holding without closing or selling them, and sets your balance back to {fmt(PAPER_PERPS_START, "USD")}. This can&apos;t be undone. Your wallet asks you to sign it to confirm.</p>

@@ -42,7 +42,7 @@ export interface OrderStart {
  * from the market's price for a preview; the order itself is priced and checked on the server. On a market already held, it adds to that position instead: the same side and
  * leverage, no stop or take-profit of its own (the position keeps its), and a preview of what the position becomes.
  */
-export function PerpOrderDialog({ open, onClose, markets, balance, act, initial, positions = [], start }: { open: boolean; onClose: () => void; markets: PerpMarket[]; balance: number; act: (a: PerpAction) => Promise<string | null>; /** A market to start with. */ initial?: PerpMarket | null; /** Open positions: an order on one of their markets adds to it. */ positions?: PositionView[]; /** An order to start from, filled in (one a CoTrader suggested). */ start?: OrderStart }) {
+export function PerpOrderDialog({ open, onClose, markets, balance, act, initial, positions = [], start, chartHref }: { open: boolean; onClose: () => void; markets: PerpMarket[]; balance: number; act: (a: PerpAction) => Promise<string | null>; /** A market to start with. */ initial?: PerpMarket | null; /** Open positions: an order on one of their markets adds to it. */ positions?: PositionView[]; /** An order to start from, filled in (one a CoTrader suggested). */ start?: OrderStart; /** The page that charts a market (the demo's), for a View asset link; none for live perps, which have no page of their own. */ chartHref?: (market: string) => string }) {
   const fmt = useMoney();
   const [market, setMarket] = useState<PerpMarket | null>(initial ?? null);
   const [picked, setSide] = useState<Side>(start?.side ?? "long");
@@ -107,7 +107,7 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial,
   };
 
   return (
-    <Modal open={open} onClose={() => !busy && onClose()} title={held && m ? `Add to ${m.symbol} ${held.side}` : m ? `Trade ${m.symbol}` : "Open a position"} className="sm:max-w-lg">
+    <Modal open={open} onClose={() => !busy && onClose()} title={held && m ? `Add to ${m.symbol} ${held.side}` : m ? `Trade ${m.symbol}` : "Open a position"} className="sm:max-w-lg" chartHref={m && chartHref ? chartHref(m.name) : null} chartLabel="View asset">
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <span className="text-sm font-bold">Market</span>
