@@ -311,9 +311,9 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
           </div>
           {/* Buying and selling are done from the wallet the person connects to sign, and approved there: nothing moves without their signature. */}
           <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
-            {/* Practice instead: the paper trading screen, with the Buy dialog open for this token when the person has set that up. */}
+            {/* Practice instead: this token on the demo screen. Nothing opens by itself there; the person chooses Buy or Sell. */}
             {onSolana || isDemoChain(chain) ? (
-              <Link href={paperTokenHref(t.mint, "buy", chain)} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+              <Link href={paperTokenHref(t.mint, undefined, chain)} className="mr-auto inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
                 <FlaskConical className="size-4 text-primary" aria-hidden /> Demo trade
               </Link>
             ) : (

@@ -4,6 +4,7 @@ import { FlaskConical, Wallet, Zap } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Section } from "@/components/kit/kit";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { PositionRows } from "@/components/PositionRows";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
@@ -58,6 +59,8 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
     </Link>
   );
   const ready = Boolean(p.signer && !p.reading && !p.failed);
+  /** Still finding out which wallet signs and what its demo account holds: nothing is said about setting up until that is known. */
+  const checking = !p.replayChecked || p.reading;
   const account = p.signer ? (p.account ?? unopenedAccount(p.signer.address)) : null;
 
   return (
@@ -65,13 +68,17 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
       <div className="px-4">
         {positions.length > 0 ? (
           <PositionRows positions={positions} now={now} briefs={tokenBriefs} hrefFor={(m) => paperTokenHref(m, undefined, chain)} />
+        ) : checking ? (
+          <div className="py-4"><Skeleton className="h-5 w-56 max-w-full" /></div>
         ) : (
           <p className="py-4 text-sm text-muted-foreground">{ready ? `You hold no ${token.symbol || "of this token"} in your demo account.` : "Set up your demo account to practice with this token."}</p>
         )}
       </div>
-      <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
         {live}
-        {ready ? (
+        {checking ? (
+          <Skeleton className="h-9 w-20" />
+        ) : ready ? (
           <>
             <button type="button" onClick={() => ask("buy")} className="inline-flex h-9 items-center border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
               Buy
@@ -83,8 +90,8 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
             )}
           </>
         ) : (
-          <Link href="/demo" className="inline-flex h-9 items-center gap-2 border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
-            <Wallet className="size-4" aria-hidden /> Set up your demo account
+          <Link href="/demo" className="inline-flex h-9 items-center gap-2 whitespace-nowrap border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90">
+            <Wallet className="size-4 shrink-0" aria-hidden /> Set up demo account
           </Link>
         )}
       </div>
