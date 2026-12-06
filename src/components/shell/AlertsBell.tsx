@@ -57,13 +57,15 @@ export function AlertsDropdownBody({ alerts, now, onSeen, onClose, onDismiss }: 
  * The same list opens on hover from the Alerts link in the desktop sidebar (see AppShell). Closing the list does not mark alerts as read.
  */
 export function AlertsBell({ alerts, now, onSeen, onDismiss }: { /** The alerts that have not been looked at yet, newest first. */ alerts: StoredAlert[]; now: number; onSeen: () => void; onDismiss?: (id: number) => void }) {
+  const t = useTranslations("shell");
+  const nav = useTranslations("nav");
   const unseen = alerts.length;
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
     <Popover open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={unseen > 0 ? `Alerts, ${unseen} new` : "Alerts"} className="relative grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground aria-expanded:text-foreground">
+        <button type="button" aria-label={unseen > 0 ? t("alertsNew", { count: unseen }) : nav("alerts")} className="relative grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground aria-expanded:text-foreground">
           <Bell className="size-5" aria-hidden />
           {unseen > 0 && <span aria-hidden className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center border border-primary bg-primary px-1 text-[10px] font-bold leading-none tabular-nums text-primary-foreground">{badgeText(unseen)}</span>}
         </button>

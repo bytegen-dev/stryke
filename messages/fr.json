@@ -412,7 +412,9 @@
     "openAlerts": "Ouvrir les alertes",
     "learnMore": "En savoir plus",
     "newTabSr": "(s’ouvre dans un nouvel onglet)",
-    "howItWorks": "Comment ça marche"
+    "howItWorks": "Comment ça marche",
+    "planLabel": "Offre {plan}",
+    "alertsNew": "Alertes, {count, plural, one {# nouvelle} other {# nouvelles}}"
   },
   "intro": {
     "pause": "Pause",
@@ -1271,7 +1273,8 @@
     "closePosition": "Fermer la position",
     "closePct": "Fermer {pct} %",
     "loadingChart": "Chargement du graphique",
-    "chartTitle": "Graphique {symbol} de TradingView"
+    "chartTitle": "Graphique {symbol} de TradingView",
+    "demoMarketNote": "Dollars de démonstration. Les prix, les frais et le funding viennent de Hyperliquid."
   },
   "demo": {
     "sentNotUpdated": "C’est envoyé, mais votre compte n’est pas encore à jour. Revérifiez dans un instant.",
@@ -1403,7 +1406,9 @@
     "signingIn": "Connexion en cours",
     "liveTrading": "Trading réel",
     "setUpAccount": "Créer le compte de démonstration",
-    "searchPrompt": "Rechercher un ticker ou une adresse de contrat"
+    "searchPrompt": "Rechercher un ticker ou une adresse de contrat",
+    "accountOpen": "Compte de démonstration <b>{address}</b>",
+    "accountOpens": "Compte de démonstration <m>ouvert avec cette transaction</m>"
   },
   "presets": {
     "choose": "Choisir un préréglage",
@@ -1471,7 +1476,8 @@
     "whereToTrade": "Où trader",
     "links": "Liens",
     "newTab": "(s’ouvre dans un nouvel onglet)",
-    "viewInPerps": "Voir dans les perps"
+    "viewInPerps": "Voir dans les perps",
+    "changeToday": "{change} aujourd'hui"
   },
   "calls": {
     "noAddresses": "Aucune adresse de token n’a été trouvée dans cette discussion. Les calls sont repérés par l’adresse du token : une discussion qui ne cite que des tickers n’apparaîtra pas.",

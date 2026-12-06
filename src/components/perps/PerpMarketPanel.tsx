@@ -138,7 +138,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
       <PerpTrades account={account} markets={markets} byName={byName} act={act} market={m.name} empty={{ text: t("emptyMarket", { symbol: m.symbol }) }} />
 
       <p className="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
-        <Coins className="size-3.5 shrink-0" aria-hidden /> {nav("demo")} dollars. Prices, fees and funding come from Hyperliquid.
+        <Coins className="size-3.5 shrink-0" aria-hidden /> {t("demoMarketNote")}
       </p>
 
       {ordering && markets && <PerpOrderDialog chartHref={paperPerpHref} key={m.name} open onClose={() => setOrdering(false)} markets={markets} balance={account.balance} act={act} initial={m} positions={account.positions} />}

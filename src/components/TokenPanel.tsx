@@ -287,7 +287,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
         aside={(wrapped) => (
           <div className={cn("flex flex-col gap-1", wrapped ? "items-start" : "items-end")}>
           <span className="font-heading text-3xl font-bold tabular-nums">{fmtPrice(t.priceUsd)}</span>
-          <Pill tone={toneOf(t.change.h24)}>{fmtChange(t.change.h24)} today</Pill>
+          <Pill tone={toneOf(t.change.h24)}>{tk("changeToday", { change: fmtChange(t.change.h24) })}</Pill>
           {perp && (
             <Link href={paper ? paperPerpHref(perp.name) : `/perps?market=${encodeURIComponent(perp.name)}`} className="mt-1 inline-flex h-8 items-center gap-1.5 whitespace-nowrap border border-border px-3 text-xs font-bold transition-colors hover:border-primary/50 hover:text-primary">
               <TrendingUp className="size-3.5" aria-hidden /> {tk("viewInPerps")}

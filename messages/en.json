@@ -412,7 +412,9 @@
     "openAlerts": "Open alerts",
     "learnMore": "Learn more",
     "newTabSr": "(opens in a new tab)",
-    "howItWorks": "How it works"
+    "howItWorks": "How it works",
+    "planLabel": "{plan} plan",
+    "alertsNew": "Alerts, {count} new"
   },
   "intro": {
     "pause": "Pause",
@@ -1271,7 +1273,8 @@
     "closePosition": "Close position",
     "closePct": "Close {pct}%",
     "loadingChart": "Loading the chart",
-    "chartTitle": "{symbol} chart from TradingView"
+    "chartTitle": "{symbol} chart from TradingView",
+    "demoMarketNote": "Demo dollars. Prices, fees and funding come from Hyperliquid."
   },
   "demo": {
     "sentNotUpdated": "It was sent, but your account hasn’t updated yet. Check again in a moment.",
@@ -1403,7 +1406,9 @@
     "signingIn": "Signing in",
     "liveTrading": "Live trading",
     "setUpAccount": "Set up demo account",
-    "searchPrompt": "Search for a ticker or contract address"
+    "searchPrompt": "Search for a ticker or contract address",
+    "accountOpen": "Demo account <b>{address}</b>",
+    "accountOpens": "Demo account <m>opens with this trade</m>"
   },
   "presets": {
     "choose": "Choose a preset",
@@ -1471,7 +1476,8 @@
     "whereToTrade": "Where to trade",
     "links": "Links",
     "newTab": "(opens in a new tab)",
-    "viewInPerps": "View in perps"
+    "viewInPerps": "View in perps",
+    "changeToday": "{change} today"
   },
   "calls": {
     "noAddresses": "No token addresses were found in that chat. Calls are found by the token’s address, so a chat that only names tickers will not show up.",

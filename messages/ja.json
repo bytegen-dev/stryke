@@ -412,7 +412,9 @@
     "openAlerts": "アラートを開く",
     "learnMore": "詳しく見る",
     "newTabSr": "（新しいタブで開きます）",
-    "howItWorks": "使い方"
+    "howItWorks": "使い方",
+    "planLabel": "{plan}プラン",
+    "alertsNew": "アラート、新着{count}件"
   },
   "intro": {
     "pause": "一時停止",
@@ -888,7 +890,7 @@
     "syncNow": "今すぐ同期",
     "syncedWait": "同期しました。{seconds}秒後にもう一度同期できます",
     "spotPnl": "現物 {label}",
-    "perpsPnl": "パーペチュアル {label}"
+    "perpsPnl": "パープ{label}"
   },
   "pnlCard": {
     "share": "損益を共有",
@@ -1271,7 +1273,8 @@
     "closePosition": "ポジションを決済",
     "closePct": "{pct}%を決済",
     "loadingChart": "チャートを読み込み中",
-    "chartTitle": "TradingViewの{symbol}チャート"
+    "chartTitle": "TradingViewの{symbol}チャート",
+    "demoMarketNote": "デモ資金です。価格、手数料、ファンディングはHyperliquidのものです。"
   },
   "demo": {
     "sentNotUpdated": "送信されましたが、口座がまだ更新されていません。少ししてからもう一度確認してください。",
@@ -1403,7 +1406,9 @@
     "signingIn": "サインイン中",
     "liveTrading": "ライブ取引",
     "setUpAccount": "デモアカウントを設定",
-    "searchPrompt": "ティッカーまたはコントラクトアドレスで検索"
+    "searchPrompt": "ティッカーまたはコントラクトアドレスで検索",
+    "accountOpen": "デモアカウント <b>{address}</b>",
+    "accountOpens": "デモアカウント <m>この取引で開設されます</m>"
   },
   "presets": {
     "choose": "プリセットを選択",
@@ -1471,7 +1476,8 @@
     "whereToTrade": "取引できる場所",
     "links": "リンク",
     "newTab": "（新しいタブで開きます）",
-    "viewInPerps": "パープで見る"
+    "viewInPerps": "パープで見る",
+    "changeToday": "今日 {change}"
   },
   "calls": {
     "noAddresses": "そのチャットにトークンアドレスが見つかりませんでした。コールはトークンのアドレスで検出するため、ティッカー名だけのチャットは表示されません。",

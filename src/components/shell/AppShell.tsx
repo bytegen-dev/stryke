@@ -72,6 +72,7 @@ const AUTO_COLLAPSE_BELOW = 1024;
 
 /** The sidebar's foot: who is signed in, linking to the account screen. In micro mode it is just the avatar. */
 function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void; micro: boolean; /** Called in micro mode when the avatar is hovered, so the shared tooltip can show the name and plan. */ onEnter?: (e: React.MouseEvent<HTMLElement>, label: string) => void }) {
+  const ts = useTranslations("shell");
   const me = useMe();
   if (!me) return <div className={micro ? "h-10" : "h-14"} aria-hidden />;
   const display = me.account.displayName || shortMint(me.account.wallet);
@@ -80,7 +81,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
       href="/account"
       onClick={onNavigate}
       title={me.account.wallet}
-      onMouseEnter={micro && onEnter ? (e) => onEnter(e, `${display} · ${me.account.plan} plan`) : undefined}
+      onMouseEnter={micro && onEnter ? (e) => onEnter(e, `${display} · ${ts("planLabel", { plan: me.account.plan })}`) : undefined}
       className={cn("bg-background/40 transition-colors hover:border-primary/50", micro ? "grid size-9 place-items-center" : "pulse-once flex items-center gap-3 border border-border px-3 py-2.5")}
     >
       {!micro && <span aria-hidden className="pulse-layer" />}
@@ -89,7 +90,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
       {!micro && (
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-bold">{display}</span>
-          <span className="text-xs capitalize text-muted-foreground">{me.account.plan} plan</span>
+          <span className="text-xs capitalize text-muted-foreground">{ts("planLabel", { plan: me.account.plan })}</span>
         </span>
       )}
       {micro && <span className="sr-only">{display} (account)</span>}

@@ -234,7 +234,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
           </p>
 
           <div className="flex items-center justify-between gap-3 border border-primary/30 bg-primary/5 p-3 text-sm">
-            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Check className="size-4 shrink-0 text-primary" aria-hidden /> Demo account {opened ? <strong className="font-mono">{shortMint(account.address)}</strong> : <span className="text-muted-foreground">opens with this trade</span>}</span>
+            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Check className="size-4 shrink-0 text-primary" aria-hidden /> <span>{opened ? t.rich("accountOpen", { address: shortMint(account.address), b: (chunks) => <strong className="font-mono">{chunks}</strong> }) : t.rich("accountOpens", { m: (chunks) => <span className="text-muted-foreground">{chunks}</span> })}</span></span>
             <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{money(usd(account.balance))} to trade</span>
           </div>
 

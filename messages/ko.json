@@ -412,7 +412,9 @@
     "openAlerts": "알림 열기",
     "learnMore": "자세히 보기",
     "newTabSr": "(새 탭에서 열림)",
-    "howItWorks": "사용 방법"
+    "howItWorks": "사용 방법",
+    "planLabel": "{plan} 요금제",
+    "alertsNew": "알림, 새 알림 {count}개"
   },
   "intro": {
     "pause": "일시정지",
@@ -1271,7 +1273,8 @@
     "closePosition": "포지션 청산",
     "closePct": "{pct}% 청산",
     "loadingChart": "차트 불러오는 중",
-    "chartTitle": "TradingView의 {symbol} 차트"
+    "chartTitle": "TradingView의 {symbol} 차트",
+    "demoMarketNote": "데모 자금입니다. 가격, 수수료, 펀딩은 Hyperliquid에서 가져옵니다."
   },
   "demo": {
     "sentNotUpdated": "전송했지만 계정이 아직 업데이트되지 않았습니다. 잠시 후 다시 확인하세요.",
@@ -1403,7 +1406,9 @@
     "signingIn": "로그인 중",
     "liveTrading": "실전 거래",
     "setUpAccount": "데모 계정 설정",
-    "searchPrompt": "티커 또는 컨트랙트 주소 검색"
+    "searchPrompt": "티커 또는 컨트랙트 주소 검색",
+    "accountOpen": "데모 계정 <b>{address}</b>",
+    "accountOpens": "데모 계정 <m>이 거래와 함께 열립니다</m>"
   },
   "presets": {
     "choose": "프리셋 선택",
@@ -1471,7 +1476,8 @@
     "whereToTrade": "거래할 수 있는 곳",
     "links": "링크",
     "newTab": "(새 탭에서 열림)",
-    "viewInPerps": "퍼프에서 보기"
+    "viewInPerps": "퍼프에서 보기",
+    "changeToday": "오늘 {change}"
   },
   "calls": {
     "noAddresses": "그 채팅에서 토큰 주소를 찾지 못했습니다. 콜은 토큰 주소로 찾기 때문에 티커만 언급한 채팅은 표시되지 않습니다.",

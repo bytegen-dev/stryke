@@ -412,7 +412,9 @@
     "openAlerts": "Abrir alertas",
     "learnMore": "Más información",
     "newTabSr": "(se abre en una pestaña nueva)",
-    "howItWorks": "Cómo funciona"
+    "howItWorks": "Cómo funciona",
+    "planLabel": "Plan {plan}",
+    "alertsNew": "Alertas, {count, plural, one {# nueva} other {# nuevas}}"
   },
   "intro": {
     "pause": "Pausar",
@@ -1271,7 +1273,8 @@
     "closePosition": "Cerrar posición",
     "closePct": "Cerrar {pct}%",
     "loadingChart": "Cargando el gráfico",
-    "chartTitle": "Gráfico de {symbol} de TradingView"
+    "chartTitle": "Gráfico de {symbol} de TradingView",
+    "demoMarketNote": "Dólares de demostración. Los precios, las comisiones y el funding vienen de Hyperliquid."
   },
   "demo": {
     "sentNotUpdated": "Se envió, pero tu cuenta aún no se ha actualizado. Vuelve a comprobarlo en un momento.",
@@ -1403,7 +1406,9 @@
     "signingIn": "Iniciando sesión",
     "liveTrading": "Trading real",
     "setUpAccount": "Configurar la cuenta de demostración",
-    "searchPrompt": "Busca un ticker o una dirección de contrato"
+    "searchPrompt": "Busca un ticker o una dirección de contrato",
+    "accountOpen": "Cuenta de demostración <b>{address}</b>",
+    "accountOpens": "Cuenta de demostración <m>se abre con esta operación</m>"
   },
   "presets": {
     "choose": "Elige un preajuste",
@@ -1471,7 +1476,8 @@
     "whereToTrade": "Dónde operar",
     "links": "Enlaces",
     "newTab": "(se abre en una pestaña nueva)",
-    "viewInPerps": "Ver en perps"
+    "viewInPerps": "Ver en perps",
+    "changeToday": "{change} hoy"
   },
   "calls": {
     "noAddresses": "No se encontraron direcciones de tokens en ese chat. Los calls se detectan por la dirección del token, así que un chat que solo nombra tickers no aparecerá.",
