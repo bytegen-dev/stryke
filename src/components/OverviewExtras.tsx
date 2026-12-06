@@ -3,7 +3,7 @@
 import { PaperSearchDialog } from "@/components/paper/PaperSearch";
 import { ArrowLeftRight, Crosshair, Flame, LineChart as LineChartIcon, Search, Trophy } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EmptyState, GainPill, Pill, Section } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { DOWN, LineChart, UP } from "@/components/LineChart";
@@ -15,6 +15,7 @@ import { motionReduced } from "@/lib/settings.ts";
 import { RowsSkeleton } from "@/components/skeletons";
 import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTrendingPrices } from "@/components/useTrendingPrices";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { ago } from "@/lib/ago.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
@@ -316,8 +317,9 @@ export function TrendingSection() {
   }, [chain, next]);
 
   const trend = trends[chain.id];
-  const list = trend && trend !== "failed" ? trend.tokens.slice(0, 12) : [];
-  const briefs = useTokenBriefs(chain.id === "solana" ? list.map((t) => t.mint) : []);
+  const fetched = useMemo(() => (trend && trend !== "failed" ? trend.tokens.slice(0, 12) : []), [trend]);
+  // The same price, market cap and change as the token's own page, read again every few seconds.
+  const { tokens: list, briefs } = useTrendingPrices(fetched, chain.id);
   const go = (i: number) => setAt(((i % TREND_CHAINS.length) + TREND_CHAINS.length) % TREND_CHAINS.length);
   // Moves on to the next chain every TREND_MS, unless the pointer is on the bar or focus is in it. Picking a chain starts the wait again.
   const [held, setHeld] = useState(false);
