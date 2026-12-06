@@ -1,15 +1,34 @@
 "use client";
 
-import { Check, ChevronDown, Trash2 } from "lucide-react";
+import { BookmarkPlus, Check, ChevronDown, ClipboardPaste, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "@/components/kit/Modal";
 import { setCustomPresets, useCustomPresets } from "@/components/rules/presetStore";
 import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cleanName, exportPreset, freeName, importPreset, MAX_CUSTOM, MAX_NAME, type Preset, type PresetKind } from "@/lib/rules/presets.ts";
 import { cn } from "@/lib/utils";
 
-const link = "whitespace-nowrap text-sm font-bold underline underline-offset-4 hover:text-primary";
+/** A square icon button with a tooltip (above the dialog it sits in), named for screen readers. The tooltip is on a wrapper so it also shows on a disabled button. */
+function IconAction({ label, tip, Icon, onClick, disabled }: { label: string; tip: string; Icon: typeof Share2; onClick: () => void; disabled?: boolean }) {
+  return (
+    <TooltipProvider delayDuration={100}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">
+            <button type="button" aria-label={label} onClick={onClick} disabled={disabled} className="grid size-10 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:pointer-events-none disabled:opacity-40">
+              <Icon className="size-4" aria-hidden />
+            </button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="z-[120]">
+          {tip}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 /**
  * Presets for a form of rules: pick one of ours or one of your own to fill the form (nothing is saved until the form is), save what is in the form as a preset of your own,
@@ -45,10 +64,10 @@ export function PresetBar<R>({ kind, storeKey, builtins, clean, current, onApply
   const json = dialog === "export" ? exportPreset(kind, name || "My preset", current()) : "";
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-5 gap-y-2", className)}>
+    <div className={cn("flex items-center gap-2", className)}>
       <Popover open={menu} onOpenChange={setMenu}>
         <PopoverTrigger asChild>
-          <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label="Choose a preset" className="flex h-10 w-full min-w-44 items-center justify-between gap-2 sm:w-auto border border-border bg-secondary px-3 text-sm font-bold transition-colors hover:border-primary/50">
+          <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label="Choose a preset" className="flex h-10 min-w-0 flex-1 items-center justify-between gap-2 border border-border bg-secondary px-3 text-sm font-bold transition-colors hover:border-primary/50 sm:max-w-64">
             <span className="truncate">{applied ?? "Choose a preset"}</span>
             <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", menu && "rotate-180")} aria-hidden />
           </button>
@@ -77,15 +96,9 @@ export function PresetBar<R>({ kind, storeKey, builtins, clean, current, onApply
           </div>
         </PopoverContent>
       </Popover>
-      <button type="button" onClick={() => { setName(""); setDialog("save"); }} disabled={full} title={full ? `You can keep up to ${MAX_CUSTOM} presets. Delete one first.` : undefined} className={cn(link, "disabled:opacity-40")}>
-        Save as preset
-      </button>
-      <button type="button" onClick={() => { setName(applied ?? ""); setDialog("export"); }} className={link}>
-        Export
-      </button>
-      <button type="button" onClick={() => { setText(""); setDialog("import"); }} disabled={full} className={cn(link, "disabled:opacity-40")}>
-        Import
-      </button>
+      <IconAction label="Save as preset" tip={full ? `You can keep up to ${MAX_CUSTOM} presets. Delete one first.` : "Save these rules as a preset of your own"} Icon={BookmarkPlus} disabled={full} onClick={() => { setName(""); setDialog("save"); }} />
+      <IconAction label="Export" tip="Export these rules as text to share" Icon={Share2} onClick={() => { setName(applied ?? ""); setDialog("export"); }} />
+      <IconAction label="Import" tip="Import a preset from text" Icon={ClipboardPaste} disabled={full} onClick={() => { setText(""); setDialog("import"); }} />
 
       <Modal open={dialog === "save"} onClose={close} title="Save as a preset">
         <p className="text-sm leading-relaxed text-muted-foreground">Keeps the rules as they are in the form now, in this browser, so you can use them again.</p>
