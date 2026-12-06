@@ -2,6 +2,7 @@
 
 import { ChevronDown, Search } from "lucide-react";
 import { NetworkBitcoin } from "@web3icons/react";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ChainIcon } from "@/components/kit/ChainIcon";
@@ -38,6 +39,7 @@ const Flag = ({ code, hovered }: { code: string; hovered?: boolean }) => {
 };
 
 function List({ value, onPick, none }: { value: string; onPick: (code: string) => void; none?: string }) {
+  const t = useTranslations("currency");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const items = useMemo(() => filterCurrencies(query), [query]);
@@ -66,8 +68,8 @@ function List({ value, onPick, none }: { value: string; onPick: (code: string) =
               if (items[at]) onPick(items[at].code);
             }
           }}
-          placeholder="Search by name or code"
-          aria-label="Search currencies"
+          placeholder={t("search")}
+          aria-label={t("searchLabel")}
           role="combobox"
           aria-expanded
           aria-controls="currency-options"
@@ -85,7 +87,7 @@ function List({ value, onPick, none }: { value: string; onPick: (code: string) =
             <span className="truncate">{none}</span>
           </li>
         )}
-        {items.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">No currency matches “{query.trim()}”.</li>}
+        {items.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">{t("noMatch", { query: query.trim() })}</li>}
         {items.map((c, i) => (
           <li
             key={c.code}
@@ -109,7 +111,8 @@ function List({ value, onPick, none }: { value: string; onPick: (code: string) =
 }
 
 /** Choosing a currency: a button showing the flag, code and name, opening a searchable list. Never the browser's own dropdown. This is Replay's CurrencyPicker. */
-export function CurrencyPicker({ value, onChange, ariaLabel = "Currency", className, none }: { value: string; onChange: (code: string) => void; ariaLabel?: string; className?: string; /** When set, the list starts with a choice of this name that means "no currency" (the value "NONE"). */ none?: string }) {
+export function CurrencyPicker({ value, onChange, ariaLabel, className, none }: { value: string; onChange: (code: string) => void; ariaLabel?: string; className?: string; /** When set, the list starts with a choice of this name that means "no currency" (the value "NONE"). */ none?: string }) {
+  const t = useTranslations("currency");
   const [open, setOpen] = useState(false);
   const [triggerHovered, setTriggerHovered] = useState(false);
   const cur = currencyByCode(value);
@@ -120,14 +123,14 @@ export function CurrencyPicker({ value, onChange, ariaLabel = "Currency", classN
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-label={ariaLabel}
+          aria-label={ariaLabel ?? t("label")}
           onMouseEnter={() => setTriggerHovered(true)}
           onMouseLeave={() => setTriggerHovered(false)}
           className={cn("flex h-10 w-full items-center justify-between gap-2 border border-input bg-transparent px-3 text-sm outline-none transition-colors hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50", className)}
         >
           <span className="flex min-w-0 items-center gap-2">
             {value === "NONE" ? (
-              <span className="truncate">{none ?? "None"}</span>
+              <span className="truncate">{none ?? t("none")}</span>
             ) : (
               <>
                 <Flag code={value} hovered={triggerHovered} />

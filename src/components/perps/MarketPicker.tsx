@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { MarketIcon } from "@/components/perps/MarketIcon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,6 +23,7 @@ export function filterMarkets(markets: PerpMarket[], query: string): PerpMarket[
 
 /** The searchable list of markets, on its own: inside the picker's dropdown, and in the market search window at the top of the Perps tab. */
 export function MarketList({ markets, value, onPick }: { markets: PerpMarket[]; value: string | null; onPick: (m: PerpMarket) => void }) {
+  const t = useTranslations("perps");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const items = useMemo(() => filterMarkets(markets, query).slice(0, 80), [markets, query]);
@@ -49,8 +51,8 @@ export function MarketList({ markets, value, onPick }: { markets: PerpMarket[]; 
               if (items[at]) onPick(items[at]);
             }
           }}
-          placeholder="Search by ticker"
-          aria-label="Search markets"
+          placeholder={t("searchTicker")}
+          aria-label={t("searchMarkets")}
           role="combobox"
           aria-expanded
           aria-controls="perp-market-options"
@@ -92,6 +94,7 @@ export function MarketList({ markets, value, onPick }: { markets: PerpMarket[]; 
 
 /** Choosing a perps market: a button showing the chosen one, opening a searchable list with each market's price, 24-hour change and highest leverage. */
 export function MarketPicker({ markets, value, onChange }: { markets: PerpMarket[]; value: PerpMarket | null; onChange: (m: PerpMarket) => void }) {
+  const t = useTranslations("perps");
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -100,7 +103,7 @@ export function MarketPicker({ markets, value, onChange }: { markets: PerpMarket
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-label="Market"
+          aria-label={t("market")}
           className="flex h-11 w-full items-center justify-between gap-2 border border-input bg-transparent px-3 text-sm outline-none transition-colors hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {value ? (
@@ -110,7 +113,7 @@ export function MarketPicker({ markets, value, onChange }: { markets: PerpMarket
               <span className="tabular-nums text-muted-foreground">{fmtPrice(value.markPx)}</span>
             </span>
           ) : (
-            <span className="text-muted-foreground">Choose a market</span>
+            <span className="text-muted-foreground">{t("chooseMarket")}</span>
           )}
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} aria-hidden />
         </button>

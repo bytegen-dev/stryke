@@ -3,16 +3,16 @@
 import { PaperSearchDialog } from "@/components/paper/PaperSearch";
 import { BellRing, Bot, Check, ChevronLeft, ChevronRight, Layers, MessagesSquare, Plus, Radar, Target, Wallet } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AGENT_EVENT, useOpenChats } from "@/components/AgentChat";
-import { TONE_TEXT } from "@/components/AgentPanel";
 import { AgentLogo } from "@/components/AgentLogo";
 import { AlertList } from "@/components/AlertsPanel";
 import { CyclingIcon } from "@/components/kit/CyclingIcon";
 import { EmptyState, Pill, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
 import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
-import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
+import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { PositionMenu } from "@/components/PositionMenu";
@@ -31,7 +31,7 @@ import { HyperliquidIcon } from "@/components/BrandIcons";
 import type { LiveAccountView } from "@/lib/perps/live.ts";
 import type { PerpPnl } from "@/lib/perps/hyperliquid.ts";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import type { Agent } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 import { pushToast } from "@/lib/toasts.ts";
@@ -65,13 +65,14 @@ const DASHES = "\u2013\u2013\u2013";
 
 /** The steps to get going, shown until both are done: a CoTrader, then a wallet. The next one has the main button; the other is a quiet link. */
 function GetStarted({ hasAgent, hasWallet }: { hasAgent: boolean; hasWallet: boolean }) {
+  const t = useTranslations("overview");
   const steps = [
-    { key: "agent", done: hasAgent, icon: Bot, title: "Create your CoTrader", text: "Give it a name and a picture. It explains what is going on in your wallets.", href: "/agents?create=1", cta: "Create a CoTrader" },
-    { key: "wallet", done: hasWallet, icon: Wallet, title: "Add a wallet", text: "The one you trade with, or one you wish to track. The CoTrader reads its history and tells you when your own rules are met.", href: "/wallets?add=1", cta: "Add a wallet" },
+    { key: "agent", done: hasAgent, icon: Bot, title: t("stepAgentTitle"), text: t("stepAgentText"), href: "/agents?create=1", cta: t("createAgent") },
+    { key: "wallet", done: hasWallet, icon: Wallet, title: t("stepWalletTitle"), text: t("stepWalletText"), href: "/wallets?add=1", cta: t("addWallet") },
   ];
   const next = steps.find((x) => !x.done);
   return (
-    <Section title="Get started" icon={Radar}>
+    <Section title={t("getStarted")} icon={Radar}>
       <ol className="grid gap-px bg-border/60 md:grid-cols-2">
         {steps.map((st, n) => (
           <li key={st.key} className={cn("flex flex-col gap-3 bg-secondary p-4", st.done && "opacity-60")}>
@@ -129,6 +130,8 @@ function ScrollAfter({ rows, children }: { rows: number; children: ReactNode }) 
 }
 
 function AgentRows({ agents }: { agents: Agent[] }) {
+  const t = useTranslations("overview");
+  const ta = useTranslations("agents");
   const opened = useOpenChats();
   return (
     <ul className="divide-y divide-border/60 px-4">
@@ -141,21 +144,21 @@ function AgentRows({ agents }: { agents: Agent[] }) {
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate text-sm font-bold">{a.name}</span>
-                {a.isDefault && <Pill tone="good">Default</Pill>}
-                {a.asleep && <Pill>Asleep</Pill>}
+                {a.isDefault && <Pill tone="good">{t("default")}</Pill>}
+                {a.asleep && <Pill>{t("asleep")}</Pill>}
               </div>
-              <span className="truncate text-xs text-muted-foreground">{TONE_TEXT[a.tone].label}</span>
+              <span className="truncate text-xs text-muted-foreground">{ta(`tone.${a.tone}`)}</span>
             </div>
             <TooltipProvider delayDuration={100}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="inline-flex">
-                    <button type="button" disabled={off} onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: a.id } }))} aria-label={`Chat with ${a.name}`} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent disabled:hover:text-muted-foreground">
+                    <button type="button" disabled={off} onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: a.id } }))} aria-label={t("chatWith", { name: a.name })} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent disabled:hover:text-muted-foreground">
                       <MessagesSquare className="size-5" aria-hidden />
                     </button>
                   </span>
                 </TooltipTrigger>
-                <TooltipContent side="top">{a.asleep ? `${a.name} is in sleep mode` : isOpen ? `Your chat with ${a.name} is already open` : `Chat with ${a.name}`}</TooltipContent>
+                <TooltipContent side="top">{a.asleep ? t("asleepTip", { name: a.name }) : isOpen ? t("chatOpenTip", { name: a.name }) : t("chatWith", { name: a.name })}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
           </li>
@@ -167,6 +170,7 @@ function AgentRows({ agents }: { agents: Agent[] }) {
 
 /** One card that shows the CoTraders or the latest alerts: the arrows in its heading switch between the two, and the CoTraders come first. */
 function AgentsAndAlerts({ agents, alerts, now, className }: { agents: Agent[] | null; alerts: WatchData["alerts"]; now: number; className?: string }) {
+  const t = useTranslations("overview");
   const [view, setView] = useState<"agents" | "alerts">("agents");
   const showingAgents = view === "agents";
   const flip = () => setView(showingAgents ? "alerts" : "agents");
@@ -175,18 +179,18 @@ function AgentsAndAlerts({ agents, alerts, now, className }: { agents: Agent[] |
     <Section
       className={className}
       headerClassName="min-h-14"
-      title={showingAgents ? "Your CoTraders" : "Latest alerts"}
+      title={showingAgents ? t("yourAgents") : t("latestAlerts")}
       icon={showingAgents ? Bot : BellRing}
       action={
         <div className="flex items-center gap-3">
           <Link href={showingAgents ? "/agents" : "/alerts"} className="text-sm font-bold text-primary underline-offset-4 hover:underline">
-            {showingAgents ? "Manage" : "See all"}
+            {showingAgents ? t("manage") : t("seeAll")}
           </Link>
           <div className="flex items-center gap-1">
-            <button type="button" onClick={flip} aria-label={showingAgents ? "Show latest alerts" : "Show your CoTraders"} className={arrow}>
+            <button type="button" onClick={flip} aria-label={showingAgents ? t("showAlerts") : t("showAgents")} className={arrow}>
               <ChevronLeft className="size-4" aria-hidden />
             </button>
-            <button type="button" onClick={flip} aria-label={showingAgents ? "Show latest alerts" : "Show your CoTraders"} className={arrow}>
+            <button type="button" onClick={flip} aria-label={showingAgents ? t("showAlerts") : t("showAgents")} className={arrow}>
               <ChevronRight className="size-4" aria-hidden />
             </button>
           </div>
@@ -195,13 +199,13 @@ function AgentsAndAlerts({ agents, alerts, now, className }: { agents: Agent[] |
     >
       {showingAgents ? (
         agents === null ? (
-          <div role="status" aria-label="Loading your CoTraders" className="flex flex-col gap-3 p-4">
+          <div role="status" aria-label={t("loadingAgents")} className="flex flex-col gap-3 p-4">
             <div className="h-9 animate-pulse bg-border/40" />
             <div className="h-9 animate-pulse bg-border/40" />
           </div>
         ) : agents.length === 0 ? (
-          <EmptyState icon={Bot} title="No CoTraders yet" action={<Link href="/agents?create=1" className="text-sm font-bold text-primary underline underline-offset-4">Create a CoTrader</Link>}>
-            Give it a name and a picture, then ask it about your wallets.
+          <EmptyState icon={Bot} title={t("noAgents")} action={<Link href="/agents?create=1" className="text-sm font-bold text-primary underline underline-offset-4">{t("createAgent")}</Link>}>
+            {t("noAgentsText")}
           </EmptyState>
         ) : (
           <ScrollAfter rows={5}>
@@ -210,7 +214,7 @@ function AgentsAndAlerts({ agents, alerts, now, className }: { agents: Agent[] |
         )
       ) : (
         <ScrollAfter rows={3}>
-          <AlertList flat alerts={alerts.slice(0, 20)} now={now} empty="When one of your rules is met, or you open a new position, it shows here." />
+          <AlertList flat alerts={alerts.slice(0, 20)} now={now} empty={t("alertsEmpty")} />
         </ScrollAfter>
       )}
     </Section>
@@ -281,15 +285,18 @@ function usePerpsSummary(): PerpsSummary {
 /** Live perps at a glance: the account value, and its open positions with their unrealized result. A login with no EVM wallet is pointed at the Perps screen. */
 function PerpsTile({ summary }: { summary: PerpsSummary }) {
   const figure = useFigure();
+  const t = useTranslations("overview");
   const s = typeof summary === "object" && summary !== null ? summary : null;
   const signed = (n: number) => `${n > 0.005 ? "+" : ""}${figure(n, "USD").main}`;
   const hint =
-    summary === "none" ? "Trade perps on Hyperliquid" : summary === "failed" ? "Hyperliquid couldn't be read" : !s ? undefined : s.open > 0 ? `${s.open} open · ${signed(s.unrealized)}` : "No open positions";
-  return <StatTile icon={HyperliquidIcon} label="Perps" href="/perps" loading={summary === null} value={s ? figure(s.value, "USD").main : DASHES} tone={s && s.open > 0 && Math.abs(s.unrealized) > 0.005 ? (s.unrealized > 0 ? "good" : "bad") : undefined} hint={hint} />;
+    summary === "none" ? t("perpsNone") : summary === "failed" ? t("perpsFailed") : !s ? undefined : s.open > 0 ? t("perpsOpen", { count: s.open, pnl: signed(s.unrealized) }) : t("noOpenPositions");
+  return <StatTile icon={HyperliquidIcon} label={t("perps")} href="/perps" loading={summary === null} value={s ? figure(s.value, "USD").main : DASHES} tone={s && s.open > 0 && Math.abs(s.unrealized) > 0.005 ? (s.unrealized > 0 ? "good" : "bad") : undefined} hint={hint} />;
 }
 
 /** The Overview, from data already in hand: the numbers that matter across every watched wallet, the open positions and the latest alerts. */
 export function OverviewView({ data, now, agents = null, onSync }: { data: WatchData; now: number; /** The CoTraders the person has, once known. */ agents?: Agent[] | null; /** Runs a sync of the wallets and reads the result. Without it there is no sync button. */ onSync?: () => Promise<void> }) {
+  const ago = useAgo();
+  const t = useTranslations("overview");
   const fmt = useMoney();
   const figure = useFigure();
   const [pnlRange] = usePnlRange();
@@ -324,7 +331,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const counted = data.watches.filter((w) => unit === w.unit || usdWorth(1, w.unit, rates) !== null);
   const left = data.watches.filter((w) => !counted.includes(w));
   const leftCoins = [...new Set(left.map((w) => w.unit))].join(" and ");
-  const leftNote = left.length === 0 ? null : ratesLoading ? "Reading prices" : `No ${leftCoins} price yet, so ${left.length} wallet${left.length === 1 ? "" : "s"} not counted`;
+  const leftNote = left.length === 0 ? null : ratesLoading ? t("readingPrices") : t("notCounted", { coins: leftCoins, count: left.length });
   const balances = counted
     .map((w) => {
       const v = walletValue(w.nativeBalance, w.stableBalance, nativeUsd(w.unit));
@@ -342,6 +349,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const perpsPnl = perpsPnlUsd === 0 ? 0 : toUnit(perpsPnlUsd, "USD");
   const pnlAvailable = counted.length > 0;
   const [pnlView] = usePnlView();
+  const pnlLabel = usePnlLabel();
   const open = pnlView === "unrealized";
   // What the open tokens are worth over what they cost, in the shared unit, and the open perps positions' result (in dollars).
   const unrealizedSpot = positions.filter((p) => !p.free && counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit((p.value ?? 0) - p.cost, p.unit) ?? 0), 0);
@@ -349,9 +357,9 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const total = open ? unrealizedSpot + unrealizedPerps : pnl + (perpsPnl ?? 0);
   const pnlFigure = figure(total, unit);
   /** When the wallets were last read, for the Spot tile. */
-  const syncedNote = lastChecked === null ? "Reading your wallets" : `Synced ${ago(lastChecked, now)}`;
+  const syncedNote = lastChecked === null ? t("readingWallets") : t("synced", { when: ago(lastChecked, now) });
   const sign = (n: number, u: Unit) => `${n > 0 ? "+" : ""}${figure(n, u).main}`;
-  const pnlSplit = open ? (typeof perps === "object" && perps && perps.unrealized !== 0 ? `Spot ${sign(unrealizedSpot, unit)} · Perps ${sign(perps.unrealized, "USD")}` : null) : perpsPnlUsd !== 0 ? `Spot ${sign(pnl, unit)} · Perps ${sign(perpsPnlUsd, "USD")}` : null;
+  const pnlSplit = open ? (typeof perps === "object" && perps && perps.unrealized !== 0 ? t("split", { spot: sign(unrealizedSpot, unit), perps: sign(perps.unrealized, "USD") }) : null) : perpsPnlUsd !== 0 ? t("split", { spot: sign(pnl, unit), perps: sign(perpsPnlUsd, "USD") }) : null;
   const coins = positions.filter((p) => counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
   const portfolioFigure = figure(balance + coins, unit);
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
@@ -361,16 +369,16 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const near = nearRules(data.watches.map((w) => ({ ...w, view: w.view.filter((p) => p.value !== null && !isDust({ value: p.value, unit: w.unit }, nativeUsd)) })));
   const hasRules = data.watches.some((w) => hasMeasurableRules(w.rules));
 
-  const ADD = "Add a wallet to see it";
+  const ADD = t("addToSee");
   return (
     <div className="flex flex-col gap-6">
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label="Spot" href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? "No price yet" : "Not read") : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? `${fmt(coins, unit)} in tokens` : `${data.watches.length} of ${data.max} wallets watched`, syncedNote].filter(Boolean).join(" · ")} />
+        <StatTile icon={Wallet} label={t("spot")} href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.length, max: data.max }), syncedNote].filter(Boolean).join(" · ")} />
         <PerpsTile summary={perps} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <PnlSwitch /> : undefined} controls={hasWallets ? <div className="h-5">{!open && <PnlToggle />}</div> : undefined} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : "No price yet"} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit ?? (pnlAvailable ? pnlFigure.sub : null)].filter(Boolean).join(" · ")} />
-        <SplitStatTile top={{ icon: Bot, label: "Agents", value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: "Alerts, 24h", value: alertsToday, href: "/alerts" }} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <PnlSwitch /> : undefined} controls={hasWallets ? <div className="h-5">{!open && <PnlToggle />}</div> : undefined} corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : t("noPrice")} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit ?? (pnlAvailable ? pnlFigure.sub : null)].filter(Boolean).join(" · ")} />
+        <SplitStatTile top={{ icon: Bot, label: t("agents"), value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: t("alerts24h"), value: alertsToday, href: "/alerts" }} />
       </dl>
 
       {/* Trending tokens as one bar across the page; its heading turns into a search. */}
@@ -378,35 +386,35 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
 
       {/* Open positions and the CoTraders are one box on a wide screen, side by side with a line between. On a phone they are separate boxes, one under the other with space between. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-0 lg:border lg:border-border lg:bg-secondary">
-        <Section className="lg:border-0" headerClassName="min-h-14" title="Open positions" icon={Layers} action={<Link href="/trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">Manage</Link>}>
+        <Section className="lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
           <AnimatedHeight center={!hasWallets || positions.length === 0}>
           {!hasWallets ? (
-            <EmptyState icon={CyclingIcon} title="No wallet yet" action={<Link href="/wallets?add=1" className="text-sm font-bold text-primary underline underline-offset-4">Add a wallet</Link>}>
-              A watched wallet&apos;s open positions show here.
+            <EmptyState icon={CyclingIcon} title={t("noWallet")} action={<Link href="/wallets?add=1" className="text-sm font-bold text-primary underline underline-offset-4">{t("addWallet")}</Link>}>
+              {t("noWalletText")}
             </EmptyState>
           ) : positions.length === 0 ? (
             <EmptyState
               icon={Radar}
-              title={hiddenTotal > 0 ? "Nothing worth showing" : "Waiting for the next trade"}
+              title={hiddenTotal > 0 ? t("nothingWorth") : t("waiting")}
               action={
                 <button type="button" onClick={() => setOpening(true)} className="text-sm font-bold text-primary underline underline-offset-4 whitespace-nowrap">
-                  Open a position
+                  {t("openPosition")}
                 </button>
               }
             >
               {hiddenTotal > 0 ? (
-                <>
-                  {hiddenTotal} hidden{" "}
-                  {/* The link stays on the line with the word before it, never alone. */}
-                  <span className="whitespace-nowrap">
-                    {hiddenTotal === 1 ? "token" : "tokens"}.{" "}
+                // The link stays on the line with the word before it, never alone.
+                t.rich("hidden", {
+                  count: hiddenTotal,
+                  keep: (c) => <span className="whitespace-nowrap">{c}</span>,
+                  link: (c) => (
                     <Link href="/trades?show=hidden" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
-                      Show
+                      {c}
                     </Link>
-                  </span>
-                </>
+                  ),
+                })
               ) : (
-                "Buys by watched wallets show here."
+                t("buysShow")
               )}
             </EmptyState>
           ) : (
@@ -416,7 +424,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
                 now={now}
                 actions={(p) => {
                   const card = positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances });
-                  const whyNot = p.chain !== "solana" ? "Trading is for Solana wallets only" : !signerFor(p.wallet) ? "Connect this wallet to trade" : null;
+                  const whyNot = p.chain !== "solana" ? t("solanaOnly") : !signerFor(p.wallet) ? t("connectToTrade") : null;
                   return (
                     <PositionMenu
                       name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)}
@@ -430,11 +438,15 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
               />
               {positions.length > SHOWN && (
                 <p className="border-t border-border/60 py-3.5 text-sm text-muted-foreground">
-                  Showing {SHOWN} of {positions.length}. Manage the rest on the{" "}
-                  <Link href="/trades" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
-                    Trades page
-                  </Link>
-                  .
+                  {t.rich("showing", {
+                    shown: SHOWN,
+                    total: positions.length,
+                    link: (c) => (
+                      <Link href="/trades" className="whitespace-nowrap font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                        {c}
+                      </Link>
+                    ),
+                  })}
                 </p>
               )}
             </div>
@@ -457,6 +469,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
 }
 
 export function OverviewPanel() {
+  const t = useTranslations("overview");
   const me = useMe();
   const { data, now, failed, reload } = useWatchData(me !== undefined && me !== null);
   const agents = useAgents(me !== undefined && me !== null);
@@ -467,20 +480,20 @@ export function OverviewPanel() {
       const res = await fetch("/api/watch/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ utcOffsetMinutes: -new Date().getTimezoneOffset() }), signal: AbortSignal.timeout(45_000) });
       if (!res.ok) {
         const j = (await res.json().catch(() => null)) as { error?: unknown } | null;
-        pushToast({ id: `sync-failed:${Date.now()}`, title: "Couldn't sync your wallets", body: typeof j?.error === "string" ? j.error : "Try again in a moment.", tone: "bad", kind: "info", silent: true });
+        pushToast({ id: `sync-failed:${Date.now()}`, title: t("syncFailed"), body: typeof j?.error === "string" ? j.error : t("tryAgain"), tone: "bad", kind: "info", silent: true });
       }
     } catch (e) {
       // Slow is not broken: the server carries on, and what it has stored so far is read below.
-      if (!(e instanceof DOMException && e.name === "TimeoutError")) pushToast({ id: `sync-failed:${Date.now()}`, title: "Couldn't reach the server", body: "Check your connection and try again.", tone: "bad", kind: "info", silent: true });
+      if (!(e instanceof DOMException && e.name === "TimeoutError")) pushToast({ id: `sync-failed:${Date.now()}`, title: t("noServer"), body: t("checkConnection"), tone: "bad", kind: "info", silent: true });
     }
     await reload();
   }
 
   if (me === undefined) return <OverviewSkeleton />;
-  if (me === null) return <SignInGate text="Connect to see your wallets, positions and alerts in one place." />;
+  if (me === null) return <SignInGate text={t("gate")} />;
   if (!data) {
     return failed ? (
-      <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">Couldn&rsquo;t load your overview. Check your connection and reopen this screen.</p>
+      <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{t("loadFailed")}</p>
     ) : (
       <OverviewSkeleton />
     );

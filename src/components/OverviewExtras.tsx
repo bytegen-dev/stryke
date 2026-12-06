@@ -3,6 +3,7 @@
 import { PaperSearchDialog } from "@/components/paper/PaperSearch";
 import { ArrowLeftRight, Crosshair, Flame, LineChart as LineChartIcon, Search, Trophy } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EmptyState, GainPill, Pill, Section } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
@@ -17,7 +18,7 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTrendingPrices } from "@/components/useTrendingPrices";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { shortMint } from "@/lib/format.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
@@ -64,12 +65,11 @@ export function useTradesFeed(enabled: boolean): [TradesFeed, () => Promise<void
   return [feed, load];
 }
 
-const RANGE_TITLE: Record<PnlRange, string> = { "24h": "24-hour P&L", "7d": "7-day P&L", "30d": "30-day P&L" };
-const RANGE_WORDS: Record<PnlRange, string> = { "24h": "the last 24 hours", "7d": "the last 7 days", "30d": "the last 30 days" };
 
 /** The P&L over the window chosen on the P&L tile, as a line: it steps at each sell and ends at the tile's figure. The tile's switch is the only one; the title says the window. */
 function PnlChart({ points, unit, range, loading }: { points: Point[]; unit: Unit; range: PnlRange; loading: boolean }) {
   const fmt = useMoney();
+  const t = useTranslations("overview");
   const total = points[points.length - 1]?.y ?? 0;
   const empty = points.length <= 2 && total === 0;
   // One height whatever it shows (loading, empty or the line), so the card does not change height when the window is switched.
@@ -80,12 +80,12 @@ function PnlChart({ points, unit, range, loading }: { points: Point[]; unit: Uni
           <Skeleton className="h-[240px] w-full" />
         </div>
       ) : empty ? (
-        <EmptyState icon={LineChartIcon} title="No trades in this window">
-          What your sells made in {RANGE_WORDS[range]}, and the gain on positions opened in it.
+        <EmptyState icon={LineChartIcon} title={t("noTradesWindow")}>
+          {t("chartEmpty", { window: t(`in${range}`) })}
         </EmptyState>
       ) : (
         <div className="px-2 pb-2 pt-3">
-          <LineChart series={[{ key: "pnl", label: "P&L", points, area: true, color: total >= 0 ? UP : DOWN }]} yFormat={(n) => fmt(n, unit)} zeroBaseline={false} withClock={range !== "30d"} height={240} compact ariaLabel={`P&L over ${RANGE_WORDS[range]}`} />
+          <LineChart series={[{ key: "pnl", label: "P&L", points, area: true, color: total >= 0 ? UP : DOWN }]} yFormat={(n) => fmt(n, unit)} zeroBaseline={false} withClock={range !== "30d"} height={240} compact ariaLabel={t(`pnl${range}`)} />
         </div>
       )}
     </div>
@@ -97,8 +97,9 @@ function PnlChart({ points, unit, range, loading }: { points: Point[]; unit: Uni
  * the P&L tile, and the title says it.
  */
 export function PnlAndTradesSection({ points, unit, range, loading, rows, now, several, record }: { points: Point[]; unit: Unit; range: PnlRange; loading: boolean; rows: TradeRow[] | null | "failed"; now: number; /** More than one wallet is watched, so each trade says which. */ several: boolean; /** How the trades finished in the window went: null while read. */ record: TradeRecord | null }) {
+  const t = useTranslations("overview");
   return (
-    <Section title={RANGE_TITLE[range]} icon={LineChartIcon} action={<Link href="/trades" className={HEAD_LINK}>See all trades</Link>}>
+    <Section title={t(`pnl${range}`)} icon={LineChartIcon} action={<Link href="/trades" className={HEAD_LINK}>{t("seeAllTrades")}</Link>}>
       <div className="grid flex-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex flex-col">
           <PnlChart points={points} unit={unit} range={range} loading={loading} />
@@ -106,7 +107,7 @@ export function PnlAndTradesSection({ points, unit, range, loading, rows, now, s
         </div>
         <div className="flex flex-col border-t border-border lg:border-l lg:border-t-0">
           <h3 className="flex items-center gap-2 px-4 pt-3 text-xs font-bold text-muted-foreground">
-            <ArrowLeftRight className="size-3.5" aria-hidden /> Recent trades
+            <ArrowLeftRight className="size-3.5" aria-hidden /> {t("recentTrades")}
           </h3>
           <RecentTrades rows={rows} now={now} several={several} />
         </div>
@@ -120,17 +121,18 @@ const pctText = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(0)}%`
 /** The rules something has started moving toward, closest first, each with a bar of how far along it is. */
 export function NearRulesSection({ items, hasRules, className }: { items: NearRule[]; hasRules: boolean; className?: string }) {
   const fmt = useMoney();
+  const t = useTranslations("overview");
   const shown = items.slice(0, 5);
   const briefs = useTokenBriefs(shown.flatMap((r) => (r.mint ? [r.mint] : [])));
   return (
-    <Section className={className} headerClassName="min-h-14" title="Monitoring" icon={Crosshair} action={<Link href="/wallets" className={HEAD_LINK}>Rules</Link>}>
+    <Section className={className} headerClassName="min-h-14" title={t("monitoring")} icon={Crosshair} action={<Link href="/wallets" className={HEAD_LINK}>{t("rules")}</Link>}>
       {!hasRules ? (
-        <EmptyState icon={Crosshair} title="No rules yet" action={<Link href="/wallets" className="text-sm font-bold text-primary underline underline-offset-4">Set rules</Link>}>
-          Give a wallet a stop, a trim or a daily target, and how close each one is shows here.
+        <EmptyState icon={Crosshair} title={t("noRules")} action={<Link href="/wallets" className="text-sm font-bold text-primary underline underline-offset-4">{t("setRules")}</Link>}>
+          {t("noRulesText")}
         </EmptyState>
       ) : shown.length === 0 ? (
-        <EmptyState icon={Crosshair} title="Nothing near a rule">
-          Nothing has started moving toward a stop, a trim or a daily limit yet.
+        <EmptyState icon={Crosshair} title={t("nothingNear")}>
+          {t("nothingNearText")}
         </EmptyState>
       ) : (
         <ul className="divide-y divide-border/60 px-4">
@@ -139,8 +141,8 @@ export function NearRulesSection({ items, hasRules, className }: { items: NearRu
             const name = r.mint ? brief?.symbol || shortMint(r.mint) : r.walletName;
             const isPct = r.kind === "stop" || r.kind === "trim";
             const bad = r.kind === "stop" || r.kind === "daily-loss";
-            const what = r.kind === "stop" ? `Stop at ${pctText(r.target)}` : r.kind === "trim" ? `Trim at ${pctText(r.target)}` : r.kind === "daily-target" ? `Today's target, ${fmt(r.target, r.unit)}` : `Daily loss limit, ${fmt(-r.target, r.unit)}`;
-            const left = isPct ? `${Math.abs(r.target - r.at).toFixed(0)} points to go` : `${fmt(Math.abs(r.target - r.at), r.unit)} to go`;
+            const what = r.kind === "stop" ? t("stopAt", { pct: pctText(r.target) }) : r.kind === "trim" ? t("trimAt", { pct: pctText(r.target) }) : r.kind === "daily-target" ? t("dailyTarget", { amount: fmt(r.target, r.unit) }) : t("dailyLoss", { amount: fmt(-r.target, r.unit) });
+            const left = isPct ? t("pointsToGo", { count: Math.abs(r.target - r.at).toFixed(0) }) : t("amountToGo", { amount: fmt(Math.abs(r.target - r.at), r.unit) });
             return (
               <li key={r.key} className="flex flex-col gap-2 py-3">
                 <div className="flex items-center gap-3">
@@ -159,7 +161,7 @@ export function NearRulesSection({ items, hasRules, className }: { items: NearRu
                   <div className="h-1.5 flex-1 bg-border/60" role="progressbar" aria-label={`${name}: ${what}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(r.progress, 1) * 100)}>
                     <div className={cn("h-full", bad ? "bg-destructive" : "bg-primary")} style={{ width: `${Math.min(r.progress, 1) * 100}%` }} />
                   </div>
-                  <span className="w-32 shrink-0 text-right text-xs text-muted-foreground">{r.progress >= 1 ? "Reached" : left}</span>
+                  <span className="w-32 shrink-0 text-right text-xs text-muted-foreground">{r.progress >= 1 ? t("reached") : left}</span>
                 </div>
               </li>
             );
@@ -174,7 +176,9 @@ const KIND_WORD: Record<HistoryRow["kind"], string> = { buy: "Bought", sell: "So
 
 /** The latest buys, sells and tokens received across the watched wallets, with what each sell made. */
 function RecentTrades({ rows, now, several }: { rows: TradeRow[] | null | "failed"; now: number; several: boolean }) {
+  const ago = useAgo();
   const fmt = useMoney();
+  const t = useTranslations("overview");
   const shown = Array.isArray(rows) ? rows.slice(0, 6) : [];
   const briefs = useTokenBriefs(shown.map((r) => r.mint));
   return (
@@ -182,10 +186,10 @@ function RecentTrades({ rows, now, several }: { rows: TradeRow[] | null | "faile
       {rows === null ? (
         <RowsSkeleton rows={4} className="px-4" />
       ) : rows === "failed" ? (
-        <p className="px-4 py-6 text-sm text-muted-foreground">Couldn&apos;t read your trades. They&apos;re on the <Link href="/trades" className="font-bold text-foreground underline underline-offset-4">Trades page</Link>.</p>
+        <p className="px-4 py-6 text-sm text-muted-foreground">{t.rich("tradesFailed", { link: (c) => <Link href="/trades" className="whitespace-nowrap font-bold text-foreground underline underline-offset-4">{c}</Link> })}</p>
       ) : shown.length === 0 ? (
-        <EmptyState icon={ArrowLeftRight} title="No trades yet">
-          Buys and sells by your watched wallets show here.
+        <EmptyState icon={ArrowLeftRight} title={t("noTrades")}>
+          {t("noTradesText")}
         </EmptyState>
       ) : (
         <ul className="divide-y divide-border/60 px-4">
@@ -202,7 +206,7 @@ function RecentTrades({ rows, now, several }: { rows: TradeRow[] | null | "faile
                   </span>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  {r.kind === "received" ? <Pill>Free</Pill> : <span className="text-sm font-bold tabular-nums">{fmt(r.amount, r.unit)}</span>}
+                  {r.kind === "received" ? <Pill>{t("free")}</Pill> : <span className="text-sm font-bold tabular-nums">{fmt(r.amount, r.unit)}</span>}
                   {r.kind === "sell" && r.result !== undefined && <Pill tone={r.result >= 0 ? "good" : "bad"}>{`${r.result >= 0 ? "+" : "-"}${fmt(Math.abs(r.result), r.unit)}`}</Pill>}
                 </div>
               </li>
@@ -261,6 +265,7 @@ function keep(chain: ChainId, trend: ChainTrend): void {
  * animates; the chains can still be picked. The next chain is read ahead, so it is ready when its turn comes.
  */
 export function TrendingSection() {
+  const t = useTranslations("overview");
   const [at, setAt] = useState(0);
   // The search is the same window as the Spot search: choosing a token opens its page. The bar holds still while it is open.
   const [searching, setSearching] = useState(false);
@@ -357,7 +362,7 @@ export function TrendingSection() {
 
   return (
     <section
-      aria-label="Trending tokens"
+      aria-label={t("trendingTokens")}
       className="trending flex flex-col border border-border bg-secondary"
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
@@ -370,13 +375,13 @@ export function TrendingSection() {
         <h2 className="title-hover mr-3 flex min-w-0 max-w-96 flex-1 items-center gap-2 overflow-hidden text-base font-bold sm:mr-4 sm:flex-none">
           <Flame className="size-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden />
           <TitleSlide>
-            Trending on <ScrambleText text={chain.label} />
+            {t.rich("trendingOn", { chain: () => <ScrambleText text={chain.label} /> })}
           </TitleSlide>
         </h2>
         <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-soft ml-auto flex h-9 w-28 min-w-0 items-center gap-2 whitespace-nowrap px-4 text-left text-sm font-normal text-muted-foreground transition-colors [--cut:9px] hover:text-foreground sm:w-72">
           <Search className="size-4 shrink-0 transition-colors group-hover:text-primary" strokeWidth={1.75} aria-hidden />
-          <span className="sm:hidden">Search</span>
-          <span className="hidden sm:inline">Search for a token</span>
+          <span className="sm:hidden">{t("search")}</span>
+          <span className="hidden sm:inline">{t("searchToken")}</span>
         </button>
       </div>
       <PaperSearchDialog open={searching} onClose={() => setSearching(false)} live />
@@ -384,7 +389,7 @@ export function TrendingSection() {
       <AnimatedHeight>
       {/* The chains: one underline slides to the one showing. */}
       <div className="max-h-14 overflow-hidden">
-      <div ref={tabRow} role="tablist" aria-label="Chain" className="relative flex overflow-x-auto border-b border-border [scrollbar-width:none]">
+      <div ref={tabRow} role="tablist" aria-label={t("chain")} className="relative flex overflow-x-auto border-b border-border [scrollbar-width:none]">
         {TREND_CHAINS.map((c, i) => {
           const on = i === at;
           return (
@@ -505,6 +510,7 @@ export function AnimatedHeight({ children, center = false }: { children: React.R
 /** How the trades finished in the window went, as a strip under the chart: win rate, average hold, best and worst. */
 function RecordStrip({ record, unit, range }: { record: TradeRecord | null; unit: Unit; range: PnlRange }) {
   const fmt = useMoney();
+  const t = useTranslations("overview");
   const briefs = useTokenBriefs([record?.best?.mint, record?.worst?.mint].filter((m): m is string => !!m));
   const name = (mint: string) => briefs[mint]?.symbol || shortMint(mint);
   const cell = "flex min-w-0 flex-col gap-1 bg-secondary px-4 py-3";
@@ -525,42 +531,42 @@ function RecordStrip({ record, unit, range }: { record: TradeRecord | null; unit
   if (record.count === 0) {
     return (
       <p className="mt-auto flex items-center justify-center gap-2 whitespace-nowrap border-t border-border px-4 py-4 text-center sm:min-h-[82px] sm:py-3 text-xs text-muted-foreground">
-        <Trophy className="size-3.5 shrink-0" aria-hidden /> <span className="truncate">No trades finished in {RANGE_WORDS[range]}</span>
+        <Trophy className="size-3.5 shrink-0" aria-hidden /> <span className="truncate">{t("noneFinished", { window: t(`in${range}`) })}</span>
       </p>
     );
   }
   return (
     <dl className={wrap}>
       <div className={cell}>
-        <dt className={label}>Win rate</dt>
-        <dd className={cn("text-lg font-bold tabular-nums", record.winRate !== null && record.winRate >= 0.5 ? "text-primary" : "text-destructive")}>{record.winRate === null ? "n/a" : `${Math.round(record.winRate * 100)}%`}</dd>
+        <dt className={label}>{t("winRate")}</dt>
+        <dd className={cn("text-lg font-bold tabular-nums", record.winRate !== null && record.winRate >= 0.5 ? "text-primary" : "text-destructive")}>{record.winRate === null ? t("na") : `${Math.round(record.winRate * 100)}%`}</dd>
         <dd className={label}>
-          {record.wins} won &middot; {record.losses} lost
+          {t("wonLost", { wins: record.wins, losses: record.losses })}
         </dd>
       </div>
       <div className={cell}>
-        <dt className={label}>Average hold</dt>
-        <dd className="text-lg font-bold tabular-nums">{record.avgHold === null ? "n/a" : holdLabel(record.avgHold)}</dd>
+        <dt className={label}>{t("avgHold")}</dt>
+        <dd className="text-lg font-bold tabular-nums">{record.avgHold === null ? t("na") : holdLabel(record.avgHold)}</dd>
         <dd className={label}>
-          {record.count} finished
+          {t("finished", { count: record.count })}
         </dd>
       </div>
       {[
-        { what: "Best trade", t: record.best },
-        { what: "Worst trade", t: record.worst },
-      ].map(({ what, t }) => (
+        { what: "best" as const, trade: record.best },
+        { what: "worst" as const, trade: record.worst },
+      ].map(({ what, trade }) => (
         <div key={what} className={cell}>
-          <dt className={label}>{what}</dt>
-          {t ? (
+          <dt className={label}>{t(what)}</dt>
+          {trade ? (
             <>
               <dd className="flex min-w-0 items-center gap-2">
-                <Link href={`/token/${t.mint}`} className="truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{name(t.mint)}</Link>
-                <GainPill pct={t.pct} />
+                <Link href={`/token/${trade.mint}`} className="truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{name(trade.mint)}</Link>
+                <GainPill pct={trade.pct} />
               </dd>
-              {t.amount !== null && <dd className={cn("text-xs font-bold tabular-nums", t.amount >= 0 ? "text-primary" : "text-destructive")}>{`${t.amount >= 0 ? "+" : "-"}${fmt(Math.abs(t.amount), unit)}`}</dd>}
+              {trade.amount !== null && <dd className={cn("text-xs font-bold tabular-nums", trade.amount >= 0 ? "text-primary" : "text-destructive")}>{`${trade.amount >= 0 ? "+" : "-"}${fmt(Math.abs(trade.amount), unit)}`}</dd>}
             </>
           ) : (
-            <dd className="text-sm text-muted-foreground">{what === "Worst trade" && record.best ? "None yet" : "n/a"}</dd>
+            <dd className="text-sm text-muted-foreground">{what === "worst" && record.best ? t("noneYet") : t("na")}</dd>
           )}
         </div>
       ))}

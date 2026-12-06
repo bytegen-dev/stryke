@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -12,7 +13,10 @@ import { privyWalletName } from "@/lib/watch/name.ts";
  * Which EVM wallet paper perps are traded with. Each wallet has its own paper perps account, and signs every order placed from it. Named as the Account screen names
  * them. Shows nothing for a login with no EVM wallet.
  */
-export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label = "Wallet that signs paper perps", note = "Each wallet has its own paper account and signs its orders." }: { wallet: string | null; wallets: string[]; onChoose: (wallet: string) => void; className?: string; /** The picker's name for screen readers. */ label?: string; /** The line above the list. */ note?: string }) {
+export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label: givenLabel, note: givenNote }: { wallet: string | null; wallets: string[]; onChoose: (wallet: string) => void; className?: string; /** The picker's name for screen readers. */ label?: string; /** The line above the list. */ note?: string }) {
+  const t = useTranslations("perps");
+  const label = givenLabel ?? t("paperWallet");
+  const note = givenNote ?? t("paperWalletNote");
   const [open, setOpen] = useState(false);
   if (!wallet || wallets.length === 0) return null;
   const nameOf = (w: string) => privyWalletName("EVM", wallets.indexOf(w) + 1);
@@ -41,7 +45,7 @@ export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label 
               type="button"
               role="option"
               aria-selected={w === wallet}
-              aria-label={`${nameOf(w)}, ${shortMint(w)}`}
+              aria-label={t("walletOption", { name: nameOf(w), address: shortMint(w) })}
               onClick={() => {
                 onChoose(w);
                 setOpen(false);

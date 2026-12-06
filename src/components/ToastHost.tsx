@@ -2,6 +2,7 @@
 
 import { Bell, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSettings } from "@/components/SettingsProvider";
@@ -35,6 +36,7 @@ interface Live {
 
 /** One message: it slides in from the right edge, waits (a thin line shows how long, and pauses while it is pointed at), then slides out and lets the others close up. */
 function ToastCard({ live, onLeave, onDone, onOpen }: { live: Live; onLeave: (id: string) => void; onDone: (id: string) => void; onOpen: (item: ToastItem) => void }) {
+  const cm = useTranslations("common");
   const { item, leaving } = live;
   const [paused, setPaused] = useState(false);
   const remaining = useRef(STAY_MS);
@@ -79,7 +81,7 @@ function ToastCard({ live, onLeave, onDone, onOpen }: { live: Live; onLeave: (id
               {item.body && <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{item.body}</span>}
             </div>
           </button>
-          <button type="button" onClick={() => onLeave(item.id)} aria-label="Dismiss" className="absolute top-1.5 right-1.5 grid size-7 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+          <button type="button" onClick={() => onLeave(item.id)} aria-label={cm("dismiss")} className="absolute top-1.5 right-1.5 grid size-7 place-items-center text-muted-foreground transition-colors hover:text-foreground">
             <X className="size-4" aria-hidden />
           </button>
           {!leaving && <span aria-hidden className={cn("toast-progress absolute inset-x-0 bottom-0 h-0.5 bg-current opacity-50", ACCENT[item.tone].split(" ")[1])} style={{ animationDuration: `${STAY_MS}ms`, animationPlayState: paused ? "paused" : "running" }} />}

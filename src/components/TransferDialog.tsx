@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { BookUser, Check, ChevronDown, ExternalLink, Ghost, LockKeyhole, Plus, QrCode, Wallet, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { DepositContent } from "@/components/DepositDialog";
 import { Modal } from "@/components/kit/Modal";
@@ -69,6 +70,10 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
   const briefs = useTokenBriefs(held.map((h) => h.mint));
   const choices: TransferToken[] = pick ? held.map((h) => ({ mint: h.mint, symbol: briefs[h.mint]?.symbol ?? "", name: briefs[h.mint]?.name ?? "" })) : [];
   const target = { ...first, ...(picked ?? {}) };
+  const t = useTranslations("send");
+  const ts = useTranslations("swap");
+  const cm = useTranslations("common");
+  const nav = useTranslations("nav");
   const { liveSigner, signerFor, replayAddress, connect, disconnect } = useSigningWallet();
   // The wallet being sent from signs, whichever other wallet is connected too.
   const signer = signerFor(first.wallet) ?? liveSigner;
@@ -128,11 +133,11 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
     let alive = true;
     (target.mint === "" ? solBalance(signer.address).then((balance) => ({ balance, decimals: 9 })) : tokenBalance(signer.address, target.mint))
       .then((t) => alive && setHave(t))
-      .catch((e) => alive && setError(e instanceof Error ? e.message : "Your balance couldn't be read."));
+      .catch(() => alive && setError(ts("balanceFailed")));
     return () => {
       alive = false;
     };
-  }, [open, right, signer, target.mint]);
+  }, [open, right, signer, target.mint, ts]);
 
   const MAX_ROWS = 5;
   const amounts = rows.map((r) => (r.amount.trim() === "" ? NaN : Number(r.amount)));
@@ -165,18 +170,18 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
       if (sponsored && signer.signTransaction && signer.signMessage) {
         // The fee is covered. The wallet first signs a message asking for it (nothing is sent), then signs a transfer that someone else pays for and sends.
         const amount = toBaseUnits(rows[0].amount, have.decimals);
-        if (!amount) throw new Error("That amount isn't valid.");
+        if (!amount) throw new Error(t("amountInvalid"));
         const ask = await fetch("/api/auth/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: signer.address, purpose: "sponsor" }) });
         const challenge = (await ask.json().catch(() => null)) as { message?: string; error?: string } | null;
-        if (!ask.ok || !challenge?.message) throw new Error(challenge?.error ?? "The fee couldn't be covered for this transfer.");
+        if (!ask.ok || !challenge?.message) throw new Error(challenge?.error ?? t("feeNotCovered"));
         const signature = toBase64(await signer.signMessage(new TextEncoder().encode(challenge.message)));
         const prep = await fetch("/api/wallet/ghost/prepare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: challenge.message, signature, to: addresses[0], mint: target.mint, amount }) });
         const prepared = (await prep.json().catch(() => null)) as { transaction?: string; ticket?: string; error?: string } | null;
-        if (!prep.ok || !prepared?.transaction || !prepared.ticket) throw new Error(prepared?.error ?? "The fee couldn't be covered for this transfer.");
+        if (!prep.ok || !prepared?.transaction || !prepared.ticket) throw new Error(prepared?.error ?? t("feeNotCovered"));
         const signed = await signer.signTransaction(toBytes(prepared.transaction));
         const sent = await fetch("/api/wallet/ghost/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ transaction: toBase64(signed), ticket: prepared.ticket }) });
         const out = (await sent.json().catch(() => null)) as { signature?: string; error?: string } | null;
-        if (!sent.ok || !out?.signature) throw new Error(out?.error ?? "The transfer couldn't be sent.");
+        if (!sent.ok || !out?.signature) throw new Error(out?.error ?? t("notSent"));
         setDone(out.signature);
         onDone();
         return;
@@ -186,7 +191,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
       onDone();
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
-      setError(/reject|declin|denied|cancel/i.test(m) ? "You declined it in your wallet, so nothing was sent." : m && m.length < 160 ? m : "The transfer couldn't be completed. Nothing was sent unless your wallet says so.");
+      setError(/reject|declin|denied|cancel/i.test(m) ? ts("declined") : m && m.length < 160 ? m : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -194,21 +199,21 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
 
   return (
     // Depositing takes the dialog's place and going back brings the transfer back as it was (what was typed is kept above, in this component): one dialog, one backdrop.
-    <Modal open={open} onClose={depositing ? () => setDepositing(false) : onClose} title={depositing ? "Deposit to your wallet" : done ? "Transfer sent" : `Transfer ${label}`} className={cn("sm:transition-[max-width] sm:data-[state=open]:duration-300", depositing ? "sm:max-w-sm" : "sm:max-w-lg")}>
+    <Modal open={open} onClose={depositing ? () => setDepositing(false) : onClose} title={depositing ? t("depositTitle") : done ? t("sent") : t("title", { token: label })} className={cn("sm:transition-[max-width] sm:data-[state=open]:duration-300", depositing ? "sm:max-w-sm" : "sm:max-w-lg")}>
       <SmoothHeight>
       {depositing ? (
         <div key="deposit" className="flex animate-in flex-col gap-4 fade-in-0 slide-in-from-right-3 duration-300 motion-reduce:animate-none">
           <DepositContent wallets={depositWallets} initial={signer?.address ?? first.wallet} />
-          <button type="button" onClick={() => setDepositing(false)} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">Back to the transfer</button>
+          <button type="button" onClick={() => setDepositing(false)} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">{t("backToTransfer")}</button>
         </div>
       ) : done ? (
         <div key="done" className="flex flex-col gap-4 animate-in fade-in-0 slide-in-from-left-3 duration-300 motion-reduce:animate-none">
-          <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it and sent it to the network.</p>
+          <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> {ts("approved")}</p>
           <a href={`https://solscan.io/tx/${done}`} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-4">
-            See it on Solscan <ExternalLink className="size-4" aria-hidden />
+            {ts("seeOn", { site: "Solscan" })} <ExternalLink className="size-4" aria-hidden />
           </a>
           <div className="flex justify-end">
-            <button type="button" onClick={onClose} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">Done</button>
+            <button type="button" onClick={onClose} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">{cm("done")}</button>
           </div>
         </div>
       ) : (
@@ -217,15 +222,15 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
           <div className={cn("flex flex-col gap-2 border p-3", right ? "border-primary/30 bg-primary/5" : "border-border")}>
             {right ? (
               <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex items-center gap-2"><Check className="size-4 text-primary" aria-hidden /> Sending from <strong className="font-mono">{shortMint(target.wallet)}</strong></span>
-                {isReplayWallet ? <span className="text-xs text-muted-foreground">Your Stryke wallet</span> : <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Disconnect</button>}
+                <span className="flex items-center gap-2"><Check className="size-4 text-primary" aria-hidden /> <span>{t.rich("sendingFrom", { addr: () => <strong className="font-mono">{shortMint(target.wallet)}</strong> })}</span></span>
+                {isReplayWallet ? <span className="text-xs text-muted-foreground">{ts("strykeWallet")}</span> : <button type="button" onClick={disconnect} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">{ts("disconnect")}</button>}
               </div>
             ) : (
               <>
-                <p className="text-sm font-bold">Connect {shortMint(target.wallet)} to continue.</p>
-                {signer && <p className="text-xs text-muted-foreground">Connected now: {shortMint(signer.address)}, which is not that wallet.</p>}
-                {wallets.length === 0 ? <p className="text-xs text-muted-foreground">No Solana wallet found in this browser.</p> : wallets.map((w) => (
-                  <button key={w.id} type="button" onClick={() => void connect(w).catch((e) => setError(e instanceof Error ? e.message : "The wallet couldn't connect."))} className="flex h-9 items-center gap-2 border border-border px-3 text-left text-sm font-bold transition-colors hover:border-primary/50">
+                <p className="text-sm font-bold">{ts("connectThis", { address: shortMint(target.wallet) })}</p>
+                {signer && <p className="text-xs text-muted-foreground">{t("connectedNow", { address: shortMint(signer.address) })}</p>}
+                {wallets.length === 0 ? <p className="text-xs text-muted-foreground">{ts("noSolana")}</p> : wallets.map((w) => (
+                  <button key={w.id} type="button" onClick={() => void connect(w).catch((e) => setError(e instanceof Error ? e.message : ts("cantConnect")))} className="flex h-9 items-center gap-2 border border-border px-3 text-left text-sm font-bold transition-colors hover:border-primary/50">
                     {w.icon ? <Image src={w.icon} alt="" width={20} height={20} unoptimized className="size-5" /> : <Wallet className="size-4" aria-hidden />}
                     {w.label}
                   </button>
@@ -237,7 +242,7 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
             <>
               {pick && (
                 <div className="flex flex-col gap-2">
-                  <span className="text-sm font-bold">Token</span>
+                  <span className="text-sm font-bold">{t("token")}</span>
                   <Popover open={pickOpen} onOpenChange={setPickOpen}>
                     <PopoverTrigger asChild>
                       <button type="button" aria-haspopup="listbox" aria-expanded={pickOpen} className="flex h-11 w-full items-center justify-between gap-2 border border-input px-3 text-sm font-bold transition-colors hover:border-primary">
@@ -258,8 +263,8 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
               )}
               <div className="flex flex-col gap-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-sm font-bold">Send to</span>
-                  <span className="text-xs text-muted-foreground">{have === null ? "Reading your balance" : `You have ${fmtAmount(have.balance)} ${label}`}</span>
+                  <span className="text-sm font-bold">{t("sendTo")}</span>
+                  <span className="text-xs text-muted-foreground">{have === null ? ts("readingBalance") : ts("youHave", { amount: `${fmtAmount(have.balance)} ${label}` })}</span>
                 </div>
                 {rows.map((r, i) => {
                   const bad = addresses[i] !== "" && !isAddressFor("solana", addresses[i]);
@@ -267,19 +272,19 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
                   return (
                     <div key={r.id} className="flex flex-col gap-2 border border-border p-3">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold text-muted-foreground">Wallet {i + 1}</span>
+                        <span className="text-xs font-bold text-muted-foreground">{t("walletN", { n: i + 1 })}</span>
                         {rows.length > 1 && (
-                          <button type="button" onClick={() => setRows((x) => x.filter((y) => y.id !== r.id))} aria-label={`Remove wallet ${i + 1}`} className="text-muted-foreground transition-colors hover:text-foreground">
+                          <button type="button" onClick={() => setRows((x) => x.filter((y) => y.id !== r.id))} aria-label={t("removeWallet", { n: i + 1 })} className="text-muted-foreground transition-colors hover:text-foreground">
                             <X className="size-4" aria-hidden />
                           </button>
                         )}
                       </div>
                       <div className="flex h-11">
-                        <Input value={r.to} onChange={(e) => update(r.id, { to: e.target.value })} placeholder="A Solana wallet address" autoComplete="off" spellCheck={false} aria-label={`Wallet ${i + 1} address`} className="h-full min-w-0 flex-1 rounded-none px-3 font-mono text-sm" />
+                        <Input value={r.to} onChange={(e) => update(r.id, { to: e.target.value })} placeholder={t("solanaAddress")} autoComplete="off" spellCheck={false} aria-label={t("walletAddress", { n: i + 1 })} className="h-full min-w-0 flex-1 rounded-none px-3 font-mono text-sm" />
                         {others.length > 0 && (
                           <Popover>
                             <PopoverTrigger asChild>
-                              <button type="button" aria-label="Choose one of your wallets" title="Your wallets" className="grid w-11 shrink-0 place-items-center border border-l-0 border-input bg-background/60 text-muted-foreground transition-colors hover:text-foreground">
+                              <button type="button" aria-label={t("chooseYours")} title={t("yourWallets")} className="grid w-11 shrink-0 place-items-center border border-l-0 border-input bg-background/60 text-muted-foreground transition-colors hover:text-foreground">
                                 <BookUser className="size-4" aria-hidden />
                               </button>
                             </PopoverTrigger>
@@ -294,11 +299,11 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
                           </Popover>
                         )}
                       </div>
-                      {bad && <span role="alert" className="text-xs font-bold text-destructive">That isn&apos;t a Solana address.</span>}
+                      {bad && <span role="alert" className="text-xs font-bold text-destructive">{t("notSolana")}</span>}
                       <div className="flex h-11">
-                        <Input inputMode="decimal" value={r.amount} onChange={(e) => update(r.id, { amount: e.target.value })} placeholder="0" aria-label={`Amount of ${label} for wallet ${i + 1}`} className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
+                        <Input inputMode="decimal" value={r.amount} onChange={(e) => update(r.id, { amount: e.target.value })} placeholder="0" aria-label={t("amountFor", { token: label, n: i + 1 })} className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
                         <button type="button" disabled={have === null} onClick={() => update(r.id, { amount: maxFor(r.id) })} className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50">
-                          {label.length > 6 ? "Max" : `Max ${label}`}
+                          {label.length > 6 ? cm("max") : t("maxToken", { token: label })}
                         </button>
                       </div>
                     </div>
@@ -306,25 +311,25 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
                 })}
                 {rows.length < MAX_ROWS && (
                   <button type="button" onClick={() => setRows((x) => [...x, { id: nextId.current++, to: "", amount: "" }])} className="inline-flex w-fit items-center gap-1.5 text-sm font-bold underline underline-offset-4 hover:text-primary">
-                    <Plus className="size-4" aria-hidden /> Add another wallet
+                    <Plus className="size-4" aria-hidden /> {t("addAnother")}
                   </button>
                 )}
-                {rows.length > 1 && <p className="text-xs text-muted-foreground">All of it goes in one transfer. Total {fmtAmount(total)} {label}.</p>}
-                {duplicates && <span role="alert" className="text-xs font-bold text-destructive">Each address can be used once.</span>}
-                {toSelf && <span role="alert" className="text-xs font-bold text-destructive">That is the wallet you are sending from.</span>}
-                {tooMuch && <span role="alert" className="text-xs font-bold text-destructive">That is more than the wallet holds.</span>}
+                {rows.length > 1 && <p className="text-xs text-muted-foreground">{t("oneTransfer", { total: `${fmtAmount(total)} ${label}` })}</p>}
+                {duplicates && <span role="alert" className="text-xs font-bold text-destructive">{t("oncePerAddress")}</span>}
+                {toSelf && <span role="alert" className="text-xs font-bold text-destructive">{t("toSelf")}</span>}
+                {tooMuch && <span role="alert" className="text-xs font-bold text-destructive">{ts("tooMuch")}</span>}
                 {lowSol && target.mint !== "" && (
                   <div className="flex flex-col gap-1.5 text-xs leading-relaxed">
                     <p role={needsSol ? "alert" : undefined} className={cn("font-bold", needsSol ? "text-destructive" : "text-muted-foreground")}>
-                      {sponsored ? "This wallet has no SOL, so Ghost Gas covers the network fee. You sign a short message first." : "This wallet has no SOL for the network fee."}
+                      {sponsored ? t("ghostGas") : t("noSolForFee")}
                     </p>
                     <span className="flex flex-wrap gap-2">
                       <button type="button" onClick={() => setDepositing(true)} className="inline-flex h-8 items-center gap-2 border border-border px-3 text-xs font-bold text-foreground transition-colors hover:border-primary/50">
-                        <QrCode className="size-4 text-primary" aria-hidden /> Deposit SOL
+                        <QrCode className="size-4 text-primary" aria-hidden /> {t("depositSol")}
                       </button>
                       {canCover && (
                         <button type="button" onClick={() => setCover((c) => !c)} className="inline-flex h-8 items-center gap-2 border border-border px-3 text-xs font-bold text-foreground transition-colors hover:border-primary/50">
-                          {cover ? <Wallet className="size-4 text-primary" aria-hidden /> : <Ghost className="size-4 text-primary" aria-hidden />} {cover ? "Use SOL instead" : "Use Ghost Gas"}
+                          {cover ? <Wallet className="size-4 text-primary" aria-hidden /> : <Ghost className="size-4 text-primary" aria-hidden />} {cover ? t("useSol") : t("useGhost")}
                         </button>
                       )}
                     </span>
@@ -333,22 +338,22 @@ export function TransferDialog({ open, onClose, onDone, target: first, pick = fa
               </div>
               <div className="flex items-center gap-2.5 border border-border px-3 py-2.5 opacity-50" aria-disabled>
                 <LockKeyhole className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="flex-1 text-sm font-bold">Private transfer</span>
-                <span className="text-xs text-muted-foreground">Coming soon</span>
+                <span className="flex-1 text-sm font-bold">{t("private")}</span>
+                <span className="text-xs text-muted-foreground">{nav("comingSoon")}</span>
               </div>
               {rowsOk && !duplicates && !toSelf && (
                 <label className="flex items-start gap-2.5 text-sm leading-relaxed">
                   <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-primary" />
-                  <span className="min-w-0">I checked {rows.length > 1 ? `these ${rows.length} addresses` : <strong className="font-mono">{shortMint(addresses[0])}</strong>}. This can’t be undone.</span>
+                  <span className="min-w-0">{rows.length > 1 ? t("checkedMany", { count: rows.length }) : t.rich("checkedOne", { addr: () => <strong className="font-mono">{shortMint(addresses[0])}</strong> })}</span>
                 </label>
               )}
             </>
           )}
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-            <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">Cancel</button>
+            <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">{cm("cancel")}</button>
             <button type="button" onClick={() => void send()} disabled={!ready || busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
-              {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Approve in your wallet"}
+              {busy && <MarkLoader className="size-4" />} {busy ? ts("waitingWallet") : ts("approveInWallet")}
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@
 
 import { paperTokenHref } from "@/lib/paper/link.ts";
 import { ArrowDownUp, Check, Copy, ExternalLink } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { Modal } from "@/components/kit/Modal";
@@ -45,6 +46,9 @@ const chip = "h-8 border border-border px-3 text-xs font-bold text-muted-foregro
  * on Solana's test network. When the account is not opened yet (`opened` false), the first trade opens it in the same transaction.
  */
 export function PaperTradeDialog({ startSide, open, onClose, onDone, account, trader, signer, initial, initialAmount, chain = "solana", opened = true }: { startSide: PaperSide; open: boolean; onClose: () => void; onDone: (a: PaperAccountView | null, result?: { side: PaperSide; tokens: number; usd: number }) => void; account: PaperAccountView; /** Whether the account is on the chain yet. */ opened?: boolean; trader: string; signer: WalletSigner; /** A token to start with (the trending card's, or a CoTrader's suggestion). */ initial?: Chosen | null; /** An amount to start with: dollars for a buy; for a sell, whole tokens, or "all". */ initialAmount?: string; /** The chain the token is on: Solana unless said. */ chain?: ChainId }) {
+  const t = useTranslations("demo");
+  const pp = useTranslations("perps");
+  const c = useTranslations("common");
   const onChain = (l: { chain: ChainId }) => l.chain === chain;
   const fmt = useMoney();
   const money = (v: number) => fmt(v, "USD");
@@ -128,7 +132,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
           setProblem(null);
         }
       } catch (e) {
-        if (alive) setProblem({ mint, text: e instanceof Error ? e.message : "The price couldn't be read. Try again." });
+        if (alive) setProblem({ mint, text: e instanceof Error ? e.message : t("priceUnread") });
       }
     };
     void load();
@@ -137,7 +141,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
       alive = false;
       clearInterval(id);
     };
-  }, [open, mint, side, trader, account.tradeCount, chain]);
+  }, [open, mint, side, trader, account.tradeCount, chain, t]);
 
   const held = useMemo(() => {
     const h = account.holdings.find((l) => l.mint === mint && l.chain === chain);
@@ -179,7 +183,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
       const decimals = side === "buy" ? p.decimals : held.decimals;
       onDone(next, { side, tokens: rawToWhole(tokenAmount, decimals), usd: usd(side === "buy" ? buyCost(tokenAmount, p.price, p.decimals) : sellProceeds(tokenAmount, p.price, held.decimals)) });
       if (next && next.tradeCount > account.tradeCount) setDone(signature);
-      else setError("It was sent, but your account hasn't updated yet. Check again in a moment.");
+      else setError(t("sentNotUpdated"));
     } catch (e) {
       setError(paperError(e));
     } finally {
@@ -187,7 +191,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
     }
   };
 
-  const title = done ? "Trade made" : `Trade ${label}`.trim();
+  const title = done ? t("tradeMade") : label ? pp("tradeTitle", { symbol: label }) : pp("trade");
   const choose = (next: PaperSide) => {
     if (next === side) return;
     setSide(next);
@@ -208,25 +212,25 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
     <Modal open={open} onClose={onClose} title={title} className="sm:max-w-lg" chartHref={!done && chosen ? paperTokenHref(chosen.mint, undefined, chain) : null}>
       {done ? (
         <div className="flex flex-col gap-4">
-          <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> Your wallet approved it, and the trade is in your demo account.</p>
+          <p className="flex items-center gap-2 text-sm font-bold"><Check className="size-4 text-primary" aria-hidden /> {t("approved")}</p>
           <a href={`https://solscan.io/tx/${done}?cluster=devnet`} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-4">
-            See it on Solscan <ExternalLink className="size-4" aria-hidden />
+            {t("seeSolscan")} <ExternalLink className="size-4" aria-hidden />
           </a>
           <div className="flex justify-end">
-            <button type="button" onClick={onClose} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">Done</button>
+            <button type="button" onClick={onClose} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">{c("done")}</button>
           </div>
         </div>
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Buy or sell">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("buyOrSell")}>
             {(["buy", "sell"] as const).map((s) => (
               <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => choose(s)} className={cn("h-10 border text-sm font-bold transition-colors", side === s ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
-                {s === "buy" ? "Buy" : "Sell"}
+                {s === "buy" ? c("buy") : c("sell")}
               </button>
             ))}
           </div>
           <p className="text-sm text-muted-foreground">
-            {side === "sell" ? (chosen ? `Sell ${label} for demo dollars.` : "Choose a token you hold.") : chosen ? `Spend demo dollars to buy ${label}.` : chain === "solana" ? "Choose a token to buy." : "Open a token's page to buy it."}
+            {side === "sell" ? (chosen ? t("sellFor", { label }) : t("chooseHeld")) : chosen ? t("spendToBuy", { label }) : chain === "solana" ? t("chooseToBuy") : t("openPageToBuy")}
           </p>
 
           <div className="flex items-center justify-between gap-3 border border-primary/30 bg-primary/5 p-3 text-sm">
@@ -236,8 +240,8 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
 
           {side === "sell" && !chosen && (
             <div className="flex flex-col gap-2">
-              <span className="text-sm font-bold">Token</span>
-              {heldMints.length === 0 ? <p className="text-xs text-muted-foreground">You hold nothing to sell yet.</p> : heldMints.map((m) => (
+              <span className="text-sm font-bold">{t("token")}</span>
+              {heldMints.length === 0 ? <p className="text-xs text-muted-foreground">{t("holdNothing")}</p> : heldMints.map((m) => (
                 <button key={m} type="button" onClick={() => pick({ mint: m, symbol: briefs[m]?.symbol ?? "", name: briefs[m]?.name ?? "", logo: briefs[m]?.logo ?? null })} aria-pressed={mint === m} className={cn("flex h-11 items-center gap-3 border px-3 text-left text-sm font-bold transition-colors", mint === m ? "border-primary bg-primary/10" : "border-border hover:border-primary/50")}>
                   <TokenLogo from={[briefs[m]]} mint={m} size={24} /> {briefs[m]?.symbol || shortMint(m)} <span className="truncate text-xs font-normal text-muted-foreground">{briefs[m]?.name}</span>
                 </button>
@@ -248,8 +252,8 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
           {side === "buy" && !chosen && chain === "solana" && (
             <div className="flex flex-col gap-2">
               <label className="flex flex-col gap-2">
-                <span className="text-sm font-bold">Token</span>
-                <Input value={text} onChange={(e) => { const v = e.target.value; setText(v); setPrice(null); setChosen(isMint(v.trim()) ? { mint: v.trim(), name: shortMint(v.trim()), symbol: "", logo: null } : null); }} placeholder="Search by name or paste an address" autoComplete="off" spellCheck={false} className="h-11 rounded-none px-3 text-sm" />
+                <span className="text-sm font-bold">{t("token")}</span>
+                <Input value={text} onChange={(e) => { const v = e.target.value; setText(v); setPrice(null); setChosen(isMint(v.trim()) ? { mint: v.trim(), name: shortMint(v.trim()), symbol: "", logo: null } : null); }} placeholder={t("searchPh")} autoComplete="off" spellCheck={false} className="h-11 rounded-none px-3 text-sm" />
               </label>
               {!chosen && text.trim().length >= 2 && hits.map((h) => (
                 <button key={h.mint} type="button" onClick={() => { pick({ mint: h.mint, symbol: h.symbol, name: h.name, logo: h.logo }); setText(h.symbol || h.name); }} className="flex h-11 items-center gap-3 border border-border px-3 text-left text-sm font-bold transition-colors hover:border-primary/50">
@@ -271,23 +275,23 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     <ChainIcon chain={chain} className="size-3.5" />
                     <span title={chosen.mint} className="font-mono">{shortMint(chosen.mint)}</span>
-                    <button type="button" onClick={() => void navigator.clipboard?.writeText(chosen.mint).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))} aria-label={copied ? "Address copied" : "Copy the token address"} title={copied ? "Copied" : chosen.mint} className="grid size-6 place-items-center transition-colors hover:text-foreground">
+                    <button type="button" onClick={() => void navigator.clipboard?.writeText(chosen.mint).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))} aria-label={copied ? t("addressCopied") : t("copyTokenAddress")} title={copied ? c("copied") : chosen.mint} className="grid size-6 place-items-center transition-colors hover:text-foreground">
                       {copied ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
                     </button>
                   </span>
                 </div>
                 {!initial && (
-                  <button type="button" onClick={() => { setChosen(null); setText(""); setPrice(null); setAmount(""); setInfo(null); }} className="shrink-0 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Change</button>
+                  <button type="button" onClick={() => { setChosen(null); setText(""); setPrice(null); setAmount(""); setInfo(null); }} className="shrink-0 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">{t("change")}</button>
                 )}
               </div>
               <dl className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3 text-sm">
                 <div className="flex flex-col gap-0.5">
-                  <dt className="text-xs text-muted-foreground">Price</dt>
-                  <dd className="font-bold tabular-nums">{details === null ? <Skeleton className="h-5 w-20" role="status" aria-label="Reading the price" /> : details.value ? fmtUsdPrice(details.value.priceUsd) : "Not found"}</dd>
+                  <dt className="text-xs text-muted-foreground">{c("price")}</dt>
+                  <dd className="font-bold tabular-nums">{details === null ? <Skeleton className="h-5 w-20" role="status" aria-label={t("readingPrice")} /> : details.value ? fmtUsdPrice(details.value.priceUsd) : t("notFound")}</dd>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <dt className="text-xs text-muted-foreground">Market cap</dt>
-                  <dd className="font-bold tabular-nums">{details === null ? <Skeleton className="h-5 w-20" role="status" aria-label="Reading the market cap" /> : details.value ? fmtCompactUsd(details.value.marketCap) : "Not found"}</dd>
+                  <dt className="text-xs text-muted-foreground">{t("marketCap")}</dt>
+                  <dd className="font-bold tabular-nums">{details === null ? <Skeleton className="h-5 w-20" role="status" aria-label={t("readingCap")} /> : details.value ? fmtCompactUsd(details.value.marketCap) : t("notFound")}</dd>
                 </div>
               </dl>
             </div>
@@ -297,11 +301,11 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
             <div className="flex flex-col gap-2">
               <label className="flex flex-col gap-2">
                 <span className="flex items-baseline justify-between gap-3 text-sm font-bold">
-                  {side === "buy" ? "Dollars to spend" : `Amount of ${label} to sell`}
-                  <span className="text-xs font-normal text-muted-foreground">{side === "buy" ? `You have ${money(usd(account.balance))}` : `You hold ${fmtAmount(rawToWhole(held.raw, held.decimals))} ${label}`}</span>
+                  {side === "buy" ? t("dollarsToSpend") : t("amountToSell", { label })}
+                  <span className="text-xs font-normal text-muted-foreground">{side === "buy" ? t("youHave", { amount: money(usd(account.balance)) }) : t("youHold", { amount: fmtAmount(rawToWhole(held.raw, held.decimals)), label })}</span>
                 </span>
                 <div className="flex h-11">
-                  <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-label="Amount" className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
+                  <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" aria-label={c("amount")} className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
                   <span className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground">{side === "buy" ? "USD" : label.slice(0, 8)}</span>
                 </div>
               </label>
@@ -309,7 +313,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
               {side === "sell" && (
                 <div className="flex items-center gap-3">
                   <Slider
-                    label={`Share of ${label} to sell`}
+                    label={t("shareToSell", { label })}
                     step={1}
                     disabled={held.raw === 0n}
                     value={held.raw > 0n ? Math.min(100, Number(((wholeToRaw(amount, held.decimals) ?? 0n) * 100n) / held.raw)) : 0}
@@ -320,31 +324,31 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
               )}
               <div className="flex flex-wrap gap-2">
                 {side === "sell"
-                  ? [25, 50, 75, 100].map((p) => <button key={p} type="button" onClick={() => setAmount(rawToText((held.raw * BigInt(p)) / 100n, held.decimals))} className={chip}>{p === 100 ? "Max" : `${p}%`}</button>)
+                  ? [25, 50, 75, 100].map((p) => <button key={p} type="button" onClick={() => setAmount(rawToText((held.raw * BigInt(p)) / 100n, held.decimals))} className={chip}>{p === 100 ? c("max") : `${p}%`}</button>)
                   : [100, 500, 1000].map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className={chip}>${v.toLocaleString("en-US")}</button>)}
               </div>
-              {preview?.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">{side === "buy" ? "That is more than your demo balance." : "That is more than you hold."}</p>}
-              {preview?.tooSmall && !preview.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">That amount is too small to trade.</p>}
+              {preview?.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">{side === "buy" ? t("tooMuchBalance") : t("tooMuchHeld")}</p>}
+              {preview?.tooSmall && !preview.tooMuch && <p role="alert" className="text-xs font-bold text-destructive">{t("tooSmall")}</p>}
               {noneHeld && <p role="alert" className="text-xs font-bold text-destructive">You hold none of {label} in your demo account.</p>}
               {tooManyLots && <p role="alert" className="text-xs font-bold text-destructive">You hold the most tokens the account can ({MAX_HOLDINGS}). Sell one first.</p>}
             </div>
           )}
 
-          {chosen && !live && !problemText && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><MarkLoader className="size-4" /> Getting the price</p>}
+          {chosen && !live && !problemText && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><MarkLoader className="size-4" /> {t("gettingPrice")}</p>}
           {problemText && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{problemText}</p>}
           {live && preview && !preview.tooMuch && !preview.tooSmall && (
             <div className="flex flex-col gap-1.5 border border-border bg-background/40 p-3 text-sm">
-              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">{side === "buy" ? "You pay" : "You sell"}</span><strong className="tabular-nums">{side === "buy" ? money(usd(preview.usd)) : `${fmtAmount(rawToWhole(preview.tokens, held.decimals))} ${label}`}</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><ArrowDownUp className="size-3.5" aria-hidden /> You get</span><strong className="tabular-nums">{side === "buy" ? `${fmtAmount(rawToWhole(preview.tokens, live.decimals))} ${label}` : money(usd(preview.usd))}</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Price</span><span className="tabular-nums">{fmtUsdPrice(Number(live.price) / 1e12)} each</span></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">{side === "buy" ? t("youPay") : t("youSell")}</span><strong className="tabular-nums">{side === "buy" ? money(usd(preview.usd)) : `${fmtAmount(rawToWhole(preview.tokens, held.decimals))} ${label}`}</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><ArrowDownUp className="size-3.5" aria-hidden /> {t("youGet")}</span><strong className="tabular-nums">{side === "buy" ? `${fmtAmount(rawToWhole(preview.tokens, live.decimals))} ${label}` : money(usd(preview.usd))}</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">{c("price")}</span><span className="tabular-nums">{t("each", { price: fmtUsdPrice(Number(live.price) / 1e12) })}</span></div>
             </div>
           )}
 
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-            <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">Cancel</button>
+            <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">{c("cancel")}</button>
             <button type="button" onClick={() => void approve()} disabled={!canApprove} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
-              {busy && <MarkLoader className="size-4" />} {busy ? "Waiting for your wallet" : "Proceed"}
+              {busy && <MarkLoader className="size-4" />} {busy ? pp("waitingWallet") : t("proceed")}
             </button>
           </div>
         </div>

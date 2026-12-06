@@ -1,11 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { GainPill, Pill } from "@/components/kit/kit";
 import { TokenLogo } from "@/components/TokenLogo";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import { useMoney } from "@/components/SettingsProvider";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -29,6 +30,9 @@ export function PositionRows<P extends PositionView & { unit: Unit }>({
   /** Something after each row (a menu of what can be done with it). */
   actions?: (p: P) => React.ReactNode;
 }) {
+  const tt = useTranslations("trades");
+  const t = useTranslations("position");
+  const ago = useAgo();
   const fmt = useMoney();
   const own = useTokenBriefs(positions.map((p) => p.mint));
   const briefs = given ? { ...own, ...given } : own;
@@ -52,20 +56,20 @@ export function PositionRows<P extends PositionView & { unit: Unit }>({
               </Link>
               <span className="truncate text-xs text-muted-foreground">
                 {brief?.name && <>{brief.name} &middot; </>}
-                {p.free ? "Received free" : `Put in ${fmt(p.cost, p.unit)}`} &middot;
-                opened {ago(p.openedAt, now)}
+                {p.free ? tt("receivedFree") : t("putIn", { amount: fmt(p.cost, p.unit) })} &middot;{" "}
+                {tt("openedWhen", { when: ago(p.openedAt, now) })}
               </span>
             </div>
             <div className="flex flex-col items-end gap-1">
               <span className="font-bold tabular-nums">
                 {p.value === null ? (
-                  <span className="text-muted-foreground">Dead</span>
+                  <span className="text-muted-foreground">{tt("deadTag")}</span>
                 ) : (
                   fmt(p.value, p.unit)
                 )}
               </span>
               {p.free ? (
-                <Pill>Free</Pill>
+                <Pill>{tt("free")}</Pill>
               ) : (
                 p.gainPct !== null && <GainPill pct={p.gainPct} />
               )}

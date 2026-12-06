@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeftRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 
 const KEY = "replay-cotrader-pnl-view";
@@ -45,17 +46,23 @@ export function usePnlView(): [PnlView, (v: PnlView) => void] {
 }
 
 /** The tile's label: "P&L" for what is realized, "uP&L" for what is still open. */
-export const pnlLabel = (view: PnlView) => (view === "unrealized" ? "uP&L" : "P&L");
+/** The tile's name for a view, in the person's language. */
+export function usePnlLabel(): (view: PnlView) => string {
+  const t = useTranslations("position");
+  return (view) => t(view);
+}
 
 /** A small button in the corner of a P&L tile that flips it between realized and unrealized; it names the view it switches to. */
 export function PnlSwitch() {
+  const t = useTranslations("position");
+  const pnlLabel = usePnlLabel();
   const [view, setView] = usePnlView();
   const next = view === "realized" ? "unrealized" : "realized";
   return (
     <button
       type="button"
       onClick={() => setView(next)}
-      aria-label={`Show ${next} profit and loss`}
+      aria-label={t("showPnl", { view: t(next) })}
       className="flex h-5 items-center gap-1 whitespace-nowrap border border-border px-1.5 text-[10px] font-bold leading-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
     >
       <ArrowLeftRight className="size-3" aria-hidden />

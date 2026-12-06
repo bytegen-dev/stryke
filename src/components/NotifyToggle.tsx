@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, BellOff, BellRing } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -20,6 +21,7 @@ const post = (url: string, body?: unknown) => fetch(url, { method: "POST", heade
  * they only work once the page has been added to the Home Screen. Nothing is subscribed without the person's say-so.
  */
 function usePush() {
+  const t = useTranslations("notify");
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -64,7 +66,7 @@ function usePush() {
       if (!res.ok) throw new Error("save");
       setState("on");
     } catch {
-      setNote("Couldn't turn notifications on. Try again.");
+      setNote(t("turnOnFailed"));
     } finally {
       setBusy(false);
     }
@@ -91,7 +93,7 @@ function usePush() {
     try {
       const res = await post("/api/push/test");
       const j = (await res.json().catch(() => null)) as { error?: unknown } | null;
-      setNote(res.ok ? "Sent. If nothing appears, check that your computer's notifications are on for this browser and that Focus or Do Not Disturb is off." : res.status === 429 ? "Too many tests. Try again in a few minutes." : typeof j?.error === "string" ? j.error : "Couldn't send the test.");
+      setNote(res.ok ? t("sent") : res.status === 429 ? t("tooMany") : typeof j?.error === "string" ? j.error : t("testFailed"));
     } finally {
       setBusy(false);
     }
@@ -102,21 +104,22 @@ function usePush() {
 
 /** A prompt at the top of Alerts, shown only while there is something to do: notifications are available but off. Once they are on, or cannot be, it is gone. */
 export function NotifyBanner() {
+  const t = useTranslations("notify");
   const { state, busy, note, turnOn } = usePush();
   if (state !== "off" && state !== "needs-install") return null;
   return (
-    <section aria-label="Notifications" className="flex flex-wrap items-center gap-x-4 gap-y-3 border border-primary/30 bg-primary/5 px-4 py-3.5">
+    <section aria-label={t("label")} className="flex flex-wrap items-center gap-x-4 gap-y-3 border border-primary/30 bg-primary/5 px-4 py-3.5">
       <div className="grid size-9 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
         <BellRing className="size-4" strokeWidth={1.75} aria-hidden />
       </div>
       <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
-        <p className="text-sm font-bold">Get alerts on this device</p>
-        <p className="text-xs leading-relaxed text-muted-foreground">{state === "needs-install" ? "On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen), then open it from there." : "A notification when one of your rules is met, even when the app is closed."}</p>
+        <p className="text-sm font-bold">{t("bannerTitle")}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{state === "needs-install" ? t("needsInstall") : t("bannerText")}</p>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
       {state === "off" && (
         <button type="button" onClick={() => void turnOn()} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-10 shrink-0 items-center gap-2 px-5 text-sm font-bold whitespace-nowrap disabled:opacity-60">
-          <Bell className="art-bell size-4" aria-hidden /> Turn on
+          <Bell className="art-bell size-4" aria-hidden /> {t("turnOn")}
         </button>
       )}
     </section>
@@ -125,6 +128,7 @@ export function NotifyBanner() {
 
 /** The full control, for Settings: on or off, a test, and why it cannot be turned on when it cannot. */
 export function NotifyToggle() {
+  const t = useTranslations("notify");
   const { state, busy, note, turnOn, turnOff, test } = usePush();
   if (state === "checking") return <Skeleton className="h-5 w-44" />;
   const link = "inline-flex items-center gap-1.5 text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary disabled:opacity-60";
@@ -132,24 +136,24 @@ export function NotifyToggle() {
     <div className="flex flex-col items-end gap-1 text-right">
       {state === "off" && (
         <button type="button" onClick={() => void turnOn()} disabled={busy} className={link}>
-          <Bell className="size-4" aria-hidden /> Turn on notifications
+          <Bell className="size-4" aria-hidden /> {t("turnOnNotifications")}
         </button>
       )}
       {state === "on" && (
         <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-          <span className="text-xs text-muted-foreground">Notifications are on</span>
+          <span className="text-xs text-muted-foreground">{t("isOn")}</span>
           <button type="button" onClick={() => void test()} disabled={busy} className={link}>
-            Send a test
+            {t("sendTest")}
           </button>
           <button type="button" onClick={() => void turnOff()} disabled={busy} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:opacity-60">
-            <BellOff className="size-4" aria-hidden /> Turn off
+            <BellOff className="size-4" aria-hidden /> {t("turnOff")}
           </button>
         </div>
       )}
-      {state === "denied" && <span className="max-w-xs text-xs text-muted-foreground">Notifications are blocked for this site. Allow them in your browser&rsquo;s settings to turn them on.</span>}
-      {state === "needs-install" && <span className="max-w-xs text-xs text-muted-foreground">On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen), then open it from there to turn notifications on.</span>}
-      {state === "hidden" && <span className="max-w-xs text-xs text-muted-foreground">Notifications aren&rsquo;t available right now.</span>}
-      {state === "unsupported" && <span className="max-w-xs text-xs text-muted-foreground">This browser can&rsquo;t show notifications.</span>}
+      {state === "denied" && <span className="max-w-xs text-xs text-muted-foreground">{t("denied")}</span>}
+      {state === "needs-install" && <span className="max-w-xs text-xs text-muted-foreground">{t("needsInstallSettings")}</span>}
+      {state === "hidden" && <span className="max-w-xs text-xs text-muted-foreground">{t("unavailable")}</span>}
+      {state === "unsupported" && <span className="max-w-xs text-xs text-muted-foreground">{t("unsupported")}</span>}
       {note && (
         <span role="status" className="max-w-xs text-xs text-muted-foreground">
           {note}

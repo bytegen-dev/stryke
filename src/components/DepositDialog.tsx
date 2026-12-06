@@ -2,6 +2,7 @@
 
 import QRCode from "qrcode";
 import { Check, ChevronDown, Copy } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type ComponentType, useMemo, useState } from "react";
 import { ElysiumMark } from "@/components/kit/ElysiumMark";
 import { NetworkArbitrumOne, NetworkBase, NetworkBinanceSmartChain, NetworkEthereum, NetworkRobinhood, NetworkSolana } from "@web3icons/react";
@@ -94,8 +95,10 @@ export function Doodles({ marks, count = DOODLES.length }: { marks: Mark[]; /** 
  * does not show.
  */
 export function DepositDialog({ open, onClose, wallets, initial, chain }: { open: boolean; onClose: () => void; wallets: DepositWallet[]; initial?: string; chain?: ChainId }) {
+  const t = useTranslations("depositDlg");
+  const ts = useTranslations("send");
   return (
-    <Modal open={open} onClose={onClose} title={chain ? `Deposit on ${chainOf(chain).label}` : "Deposit to your wallet"} className="sm:max-w-sm">
+    <Modal open={open} onClose={onClose} title={chain ? t("titleOn", { chain: chainOf(chain).label }) : ts("depositTitle")} className="sm:max-w-sm">
       <DepositContent wallets={chain && initial ? wallets.filter((w) => w.address.toLowerCase() === initial.toLowerCase()) : wallets} initial={initial} chain={chain} />
     </Modal>
   );
@@ -116,6 +119,9 @@ export function DepositContent({ wallets, initial, chain }: { wallets: DepositWa
 
 /** A wallet's address to send to, as a code and as text to copy, with the wallet chosen above it when there are several. */
 export function DepositBody({ wallets, address, setAddress, chain }: { wallets: DepositWallet[]; address: string; setAddress: (a: string) => void; chain?: ChainId }) {
+  const t = useTranslations("depositDlg");
+  const cm = useTranslations("common");
+  const aw = useTranslations("addWallet");
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState(false);
   const chosen = wallets.find((w) => w.address === address) ?? wallets[0];
@@ -133,17 +139,17 @@ export function DepositBody({ wallets, address, setAddress, chain }: { wallets: 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <span className="text-xs text-muted-foreground">Wallet</span>
+        <span className="text-xs text-muted-foreground">{t("wallet")}</span>
         {wallets.length > 1 ? (
           <Popover open={menu} onOpenChange={setMenu}>
             <PopoverTrigger asChild>
-              <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label="Choose a wallet" className="flex h-14 w-full items-center justify-between gap-2 border border-input bg-background/40 backdrop-blur-sm px-3 transition-colors hover:border-primary">
+              <button type="button" aria-haspopup="listbox" aria-expanded={menu} aria-label={aw("choose")} className="flex h-14 w-full items-center justify-between gap-2 border border-input bg-background/40 backdrop-blur-sm px-3 transition-colors hover:border-primary">
                 {row(chosen)}
                 <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", menu && "rotate-180")} aria-hidden />
               </button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] gap-0 rounded-none border border-border bg-popover p-1 shadow-none ring-0">
-              <div role="listbox" aria-label="Wallets">
+              <div role="listbox" aria-label={t("wallets")}>
                 {wallets.map((w) => (
                   <button key={w.address} type="button" role="option" aria-selected={w.address === chosen.address} onClick={() => { setAddress(w.address); setMenu(false); }} className={cn("flex h-14 w-full items-center justify-between gap-2 px-3 transition-colors hover:bg-secondary", w.address === chosen.address && "bg-secondary")}>
                     {row(w)}
@@ -161,23 +167,23 @@ export function DepositBody({ wallets, address, setAddress, chain }: { wallets: 
       {qr ? (
         // White around and behind the squares: a code needs light margin and dark squares on light to scan, whatever the theme.
         <div className="mx-auto bg-white p-3">
-          <svg viewBox={`-1 -1 ${qr.size + 2} ${qr.size + 2}`} role="img" aria-label="QR code of the wallet address" className="size-52" shapeRendering="crispEdges">
+          <svg viewBox={`-1 -1 ${qr.size + 2} ${qr.size + 2}`} role="img" aria-label={t("qr")} className="size-52" shapeRendering="crispEdges">
             <rect x="-1" y="-1" width={qr.size + 2} height={qr.size + 2} fill="#fff" />
             <path d={qr.path} fill="#000" />
           </svg>
         </div>
       ) : (
-        <p role="alert" className="text-center text-sm text-muted-foreground">The code couldn&apos;t be drawn. Copy the address instead.</p>
+        <p role="alert" className="text-center text-sm text-muted-foreground">{t("qrFailed")}</p>
       )}
 
       <button type="button" onClick={copy} title={chosen.address} className="flex h-12 w-full items-center justify-between gap-3 border border-input bg-background/40 backdrop-blur-sm px-3 text-left transition-colors hover:border-primary">
         <code className="min-w-0 truncate font-mono text-xs">{chosen.address.slice(0, 14)}…{chosen.address.slice(-10)}</code>
         <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
-          {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Copied" : "Copy"}
+          {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? cm("copied") : cm("copy")}
         </span>
       </button>
       <p className="text-center text-xs text-muted-foreground">
-        {chain ? `Only send on ${chainOf(chain).label}. Other networks lose funds.` : isEvm(chosen.address) ? "Only send on a supported EVM chain. Others lose funds." : "Only send Solana assets. Other networks lose funds."}
+        {chain ? t("onlyChain", { chain: chainOf(chain).label }) : isEvm(chosen.address) ? t("onlyEvm") : t("onlySolana")}
       </p>
     </div>
   );

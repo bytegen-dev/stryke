@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import type { IconComponent } from "@/components/kit/kit";
 import { Dialog as DialogPrimitive } from "radix-ui";
+import { useTranslations } from "next-intl";
 import { type ComponentType, type CSSProperties, useCallback, useEffect, useState } from "react";
 import { StepText, Welcome } from "@/components/shell/IntroVisuals";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ export function introSeen(key: string): boolean {
  * However it closes (Skip, the last button, Escape, a click outside) it is remembered as seen under `storageKey`. It fades and rises in and out.
  */
 export function IntroDialog({ open, onClose, steps, label, finish, storageKey }: { open: boolean; onClose: () => void; steps: IntroStep[]; /** The dialog's name for screen readers. */ label: string; /** The last button's words. */ finish: string; storageKey: string }) {
+  const t = useTranslations("intro");
   const [step, setStep] = useState(0);
   const last = step === steps.length - 1;
   const Visual = steps[step].visual;
@@ -102,7 +104,7 @@ export function IntroDialog({ open, onClose, steps, label, finish, storageKey }:
             <button
               type="button"
               onClick={togglePlay}
-              aria-label={running ? "Pause" : "Play"}
+              aria-label={running ? t("pause") : t("play")}
               className="absolute top-3 left-3 z-20 grid size-8 place-items-center border border-border bg-card/80 text-muted-foreground backdrop-blur-sm transition-colors hover:border-primary/50 hover:text-foreground"
             >
               {running ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
@@ -128,9 +130,9 @@ export function IntroDialog({ open, onClose, steps, label, finish, storageKey }:
 
             <div className="relative z-10 shrink-0 border-t border-border/60 bg-card/80 px-6 pt-4 pb-6 backdrop-blur-sm md:px-10 md:pt-5 md:pb-7">
               <div className="flex flex-col gap-8 md:gap-9">
-                <div className="flex items-center justify-center gap-1.5" role="tablist" aria-label="Steps">
+                <div className="flex items-center justify-center gap-1.5" role="tablist" aria-label={t("steps")}>
                   {steps.map((s, i) => (
-                    <button key={s.title} type="button" role="tab" aria-selected={i === step} aria-label={`Step ${i + 1}`} onClick={() => go(i)} className={cn("relative h-1.5 overflow-hidden transition-[width,background-color]! duration-300! ease-out!", i === step ? (running ? "w-6 bg-primary/25" : "w-6 bg-primary") : "w-3 bg-muted-foreground/30 hover:bg-muted-foreground/60")}>
+                    <button key={s.title} type="button" role="tab" aria-selected={i === step} aria-label={t("step", { n: i + 1 })} onClick={() => go(i)} className={cn("relative h-1.5 overflow-hidden transition-[width,background-color]! duration-300! ease-out!", i === step ? (running ? "w-6 bg-primary/25" : "w-6 bg-primary") : "w-3 bg-muted-foreground/30 hover:bg-muted-foreground/60")}>
                       {/* While it plays, the current dot fills up until the next step. */}
                       {i === step && running && <span key={step} className="intro-progress absolute inset-y-0 left-0 bg-primary" style={{ animationDuration: `${STEP_MS}ms` }} />}
                     </button>
@@ -138,15 +140,15 @@ export function IntroDialog({ open, onClose, steps, label, finish, storageKey }:
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <button type="button" onClick={close} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-                    Skip
+                    {t("skip")}
                   </button>
                   <div className="flex items-center gap-4">
                     {step > 0 && (
                       // On a phone, between the first and last steps, Back is only its arrow, like Next beside it.
-                      <button type="button" onClick={() => go(step - 1)} aria-label="Back" className="group inline-flex h-11 items-center text-sm font-bold underline underline-offset-4 hover:text-primary">
+                      <button type="button" onClick={() => go(step - 1)} aria-label={t("back")} className="group inline-flex h-11 items-center text-sm font-bold underline underline-offset-4 hover:text-primary">
                         <ArrowLeft className="size-4 transition-transform duration-200 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1" aria-hidden />
                         <span className={cn("grid transition-[grid-template-columns,opacity] duration-300 ease-out", last ? "grid-cols-[1fr] opacity-100" : "grid-cols-[0fr] opacity-0 md:grid-cols-[1fr] md:opacity-100")}>
-                          <span aria-hidden className={cn("overflow-hidden whitespace-nowrap transition-[padding] duration-300 ease-out", last ? "pl-2" : "pl-0 md:pl-2")}>Back</span>
+                          <span aria-hidden className={cn("overflow-hidden whitespace-nowrap transition-[padding] duration-300 ease-out", last ? "pl-2" : "pl-0 md:pl-2")}>{t("back")}</span>
                         </span>
                       </button>
                     )}
@@ -161,7 +163,7 @@ export function IntroDialog({ open, onClose, steps, label, finish, storageKey }:
                     >
                       <span className={cn("grid transition-[grid-template-columns,opacity] duration-300 ease-out", step === 0 || last ? "grid-cols-[1fr] opacity-100" : "grid-cols-[0fr] opacity-0 md:grid-cols-[1fr] md:opacity-100")}>
                         {/* The space before the arrow goes with the label: padding is not clipped away, so a folded label must drop it for the button to be square. */}
-                        <span className={cn("overflow-hidden whitespace-nowrap transition-[padding] duration-300 ease-out", !last && (step === 0 ? "pr-2" : "pr-0 md:pr-2"))}>{last ? finish : "Next"}</span>
+                        <span className={cn("overflow-hidden whitespace-nowrap transition-[padding] duration-300 ease-out", !last && (step === 0 ? "pr-2" : "pr-0 md:pr-2"))}>{last ? finish : t("next")}</span>
                       </span>
                       <span aria-hidden className={cn("grid transition-[grid-template-columns,opacity] duration-300 ease-out", last ? "grid-cols-[0fr] opacity-0" : "grid-cols-[1fr] opacity-100")}>
                         {/* Clipped only while it folds away, so the hover nudge is never cut off. */}

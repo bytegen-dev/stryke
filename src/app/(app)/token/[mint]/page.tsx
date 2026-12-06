@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { TokenPanel } from "@/components/TokenPanel";
 import { isChainId } from "@/lib/chain/chains.ts";
 
-export const metadata: Metadata = { title: "Token" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("pages"))("token") };
+}
 
 export default async function TokenPage({ params, searchParams }: { params: Promise<{ mint: string }>; searchParams: Promise<{ chain?: string }> }) {
   const { mint } = await params;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { setPerpAlerts, usePerpAlerts, type PerpScope } from "@/components/perps/perpAlertsStore";
 import { useLivePerps } from "@/components/perps/useLivePerps";
@@ -13,6 +14,7 @@ import { pushToast } from "@/lib/toasts.ts";
 
 /** Checks an account's open positions against its rules each time the account is read, and tells the person when one meets a rule. */
 function Check({ scope, account }: { scope: PerpScope; account: AccountView | null }) {
+  const t = useTranslations("perps");
   const state = usePerpAlerts(scope);
   const { settings } = useSettings();
   const latest = useRef({ state, settings });
@@ -29,10 +31,10 @@ function Check({ scope, account }: { scope: PerpScope; account: AccountView | nu
     if (out.alerts.length === 0 || !set.popups) return;
     const href = scope === "live" ? "/perps" : "/demo?tab=perps";
     for (const a of out.alerts.slice(0, 3)) {
-      pushToast({ id: `perp-alert:${scope}:${a.key}`, title: `${scope === "live" ? "Live perps" : "Demo perps"}: ${a.title}`, body: a.body, tone: a.severity === "alert" ? "bad" : ALERT_KINDS[a.kind].tone, kind: a.kind, href, silent: true });
+      pushToast({ id: `perp-alert:${scope}:${a.key}`, title: t(scope === "live" ? "liveAlert" : "demoAlert", { title: a.title }), body: a.body, tone: a.severity === "alert" ? "bad" : ALERT_KINDS[a.kind].tone, kind: a.kind, href, silent: true });
     }
     if (set.sound) void playChime(out.alerts.some((a) => a.severity === "alert") ? "bad" : "warn", set.volume);
-  }, [account, scope]);
+  }, [account, scope, t]);
   return null;
 }
 

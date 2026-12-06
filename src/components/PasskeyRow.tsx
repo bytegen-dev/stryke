@@ -1,6 +1,7 @@
 "use client";
 
 import { useLinkWithPasskey, usePrivy } from "@privy-io/react-auth";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { MarkLoader } from "@/components/MarkLoader";
 
@@ -12,11 +13,12 @@ const closed = (e: unknown) => e instanceof Error && /exit|closed|cancel|abort|n
  * with it instead of waiting for an email code. Mounted only inside PrivyProvider, for a Privy login.
  */
 export function PasskeyRow() {
+  const t = useTranslations("connect");
   const { user, ready, authenticated } = usePrivy();
   const { linkWithPasskey } = useLinkWithPasskey();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!ready || !authenticated) return <span className="font-normal text-muted-foreground">Not available right now</span>;
+  if (!ready || !authenticated) return <span className="font-normal text-muted-foreground">{t("passkeyUnavailable")}</span>;
   const count = (user?.linkedAccounts ?? []).filter((a) => a.type === "passkey").length;
 
   const add = async () => {
@@ -25,7 +27,7 @@ export function PasskeyRow() {
     try {
       await linkWithPasskey();
     } catch (e) {
-      if (!closed(e)) setError("The passkey wasn't added. Check that this device supports passkeys, then try again.");
+      if (!closed(e)) setError(t("passkeyFailed"));
     } finally {
       setBusy(false);
     }
@@ -34,10 +36,10 @@ export function PasskeyRow() {
   return (
     <span className="flex flex-col items-end gap-1">
       <span className="flex items-center gap-3">
-        <span className="font-normal text-muted-foreground">{count === 0 ? "None yet" : `${count} added`}</span>
+        <span className="font-normal text-muted-foreground">{count === 0 ? t("passkeyNone") : t("passkeyCount", { count })}</span>
         <button type="button" onClick={add} disabled={busy} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline disabled:opacity-60">
           {busy && <MarkLoader className="size-3.5" />}
-          Add a passkey
+          {t("passkeyAdd")}
         </button>
       </span>
       {error && <span role="alert" className="text-xs font-normal text-destructive">{error}</span>}

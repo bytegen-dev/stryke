@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { AgentPanel } from "@/components/AgentPanel";
 import { SwipingTitle } from "@/components/kit/SwipingTitle";
 import { PageHeader } from "@/components/shell/PageHeader";
 
-export const metadata: Metadata = { title: "Agents", description: "Create your CoTrader, name it, choose how it speaks, and ask it about your wallets." };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("nav"))("agents"), description: (await getTranslations("pages"))("agentsIntro") };
+}
 
-export default function AgentPage() {
+export default async function AgentPage() {
+  const nav = await getTranslations("nav");
+  const t = await getTranslations("pages");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title={<SwipingTitle first="Agents" second={"CoTraders\u2122"} />}>Create your CoTrader, name it, choose how it speaks, and ask it about your wallets.</PageHeader>
+      <PageHeader title={<SwipingTitle first={nav("agents")} second={"CoTraders\u2122"} />}>{t("agentsIntro")}</PageHeader>
       <AgentPanel />
     </div>
   );

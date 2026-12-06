@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 interface InstallPrompt extends Event {
@@ -9,6 +10,7 @@ interface InstallPrompt extends Event {
 
 /** "Install app": offered only where the browser says the page can be installed (Chrome, Edge and other Chromium browsers). Safari has no such prompt: on iPhone it is Share, then Add to Home Screen. */
 export function InstallButton() {
+  const cm = useTranslations("common");
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -33,7 +35,7 @@ export function InstallButton() {
       }}
       className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground underline underline-offset-4 hover:text-primary"
     >
-      <Download className="size-4" aria-hidden /> Install app
+      <Download className="size-4" aria-hidden /> {cm("installApp")}
     </button>
   );
 }

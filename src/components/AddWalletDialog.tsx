@@ -2,6 +2,7 @@
 
 import { Check, ChevronDown, ExternalLink, Eye, Info, Plus, Wallet } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Hint } from "@/components/Hint";
 import { Modal } from "@/components/kit/Modal";
@@ -28,6 +29,8 @@ import { connectAndSign, EvmCancelled, findEvmWallets, type Eip1193 } from "@/li
  * signing in already proved it. A watch is one chain and one address: the chain is chosen first, and connecting (which is a Solana wallet) is only offered on Solana.
  */
 export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false, taken = [], watched, onAdded }: { open: boolean; onClose: () => void; /** Whether the account's own wallet is its Stryke wallet, which is named so. */ replayWallet?: boolean; /** The names the wallets already watched have, so a new connected wallet is numbered after them. */ taken?: string[]; /** The account's own wallet, when it signed in with a wallet extension; otherwise null. */ ownWallet: string | null; /** The wallets already watched, each on its chain (one EVM address can be watched on one chain and not another). */ watched: { wallet: string; chain: string }[]; onAdded: () => void }) {
+  const t = useTranslations("addWallet");
+  const sh = useTranslations("shell");
   const { wallets, refresh } = useWallets();
   const { adopt, adoptEvm, otherSigners } = useSigningWallet();
   const proven = useOwnWallets();
@@ -46,7 +49,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
     const res = await fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const j = (await res.json().catch(() => null)) as { error?: unknown } | null;
     if (!res.ok) {
-      setError(typeof j?.error === "string" ? j.error : "Couldn't start watching.");
+      setError(typeof j?.error === "string" ? j.error : t("cantStart"));
       return false;
     }
     return true;
@@ -64,7 +67,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
         onClose();
       }
     } catch (e) {
-      setError(e instanceof WalletCancelled || e instanceof EvmCancelled ? "Cancelled. Nothing was signed." : e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setError(e instanceof WalletCancelled || e instanceof EvmCancelled ? t("cancelled") : e instanceof Error ? e.message : t("wrong"));
     } finally {
       setBusy(false);
     }
@@ -115,7 +118,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
   /** Watches one of the login's other Privy wallets (made or imported on the Account screen): Privy signs the watch message for it, with nothing to approve in an extension. */
   const watchPrivy = (signer: WalletSigner, name: string) =>
     run(async () => {
-      if (!signer.signMessage) throw new Error("That wallet can't sign right now. Try again in a moment.");
+      if (!signer.signMessage) throw new Error(t("cantSign"));
       const message = await challengeFor(signer.address);
       const signature = toBase64(await signer.signMessage(new TextEncoder().encode(message)));
       const added = await post({ message, signature, name });
@@ -145,7 +148,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
     setError(null);
     const found = await findEvmWallets();
     setEvmWallets(found);
-    if (found.length === 0) setError("No EVM wallet found in this browser. Install MetaMask, Rabby or Coinbase Wallet, or track the wallet by its address.");
+    if (found.length === 0) setError(t("noEvm"));
     else if (found.length === 1) void proveEvm(found[0].provider);
     else setChoosingEvm((c) => !c);
   }
@@ -153,7 +156,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
   function connect() {
     refresh();
     setError(null);
-    if (wallets.length === 0) setError("No Solana wallet found in this browser. Install Phantom, Solflare or Backpack, or open this page in your wallet's own browser. You can also watch it by its address.");
+    if (wallets.length === 0) setError(t("noSolana"));
     else if (wallets.length === 1) void proveAndWatch(wallets[0]);
     else setChoosing((c) => !c);
   }
@@ -168,26 +171,26 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
   const evmToWatch = solana ? [] : proven.filter((a) => a.startsWith("0x")).map((address, i) => ({ address, name: privyWalletName("EVM", i + 1) })).filter((w) => !isWatched(w.address));
   /** Every wallet of the account's own that can be added in one click, as rows above the other ways in. */
   const ownToWatch: { address: string; name: string; add: () => void }[] = [
-    ...(canWatchOwn && ownWallet ? [{ address: ownWallet, name: replayWallet ? REPLAY_WALLET_NAME : "Wallet you signed in with", add: () => void run(() => post({ name: replayWallet ? REPLAY_WALLET_NAME : nextConnectedName(taken) })) }] : []),
+    ...(canWatchOwn && ownWallet ? [{ address: ownWallet, name: replayWallet ? REPLAY_WALLET_NAME : t("signedInWith"), add: () => void run(() => post({ name: replayWallet ? REPLAY_WALLET_NAME : nextConnectedName(taken) })) }] : []),
     ...privyToWatch.map((p) => ({ address: p.signer.address, name: p.name, add: () => void watchPrivy(p.signer, p.name) })),
     ...evmToWatch.map((w) => ({ address: w.address, name: w.name, add: () => void run(() => post({ wallet: w.address, chain, name: w.name })) })),
   ];
 
   return (
-    <Modal open={open} onClose={onClose} title="Add a wallet">
-      <p className="text-sm leading-relaxed text-muted-foreground">The CoTrader reads the wallet&apos;s trades and tells you when your rules are met. It never moves anything without your permission.</p>
+    <Modal open={open} onClose={onClose} title={t("title")}>
+      <p className="text-sm leading-relaxed text-muted-foreground">{t("text")}</p>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-xs font-bold text-muted-foreground">Chain</h3>
+        <h3 className="text-xs font-bold text-muted-foreground">{t("chain")}</h3>
         <Popover open={chainMenu} onOpenChange={setChainMenu}>
           <PopoverTrigger asChild>
-            <button type="button" aria-haspopup="listbox" aria-expanded={chainMenu} aria-label="Chain" disabled={busy} className="flex h-10 w-full items-center justify-between gap-2 border border-input px-3 text-sm font-bold transition-colors hover:border-primary disabled:opacity-60">
+            <button type="button" aria-haspopup="listbox" aria-expanded={chainMenu} aria-label={t("chain")} disabled={busy} className="flex h-10 w-full items-center justify-between gap-2 border border-input px-3 text-sm font-bold transition-colors hover:border-primary disabled:opacity-60">
               <span className="flex items-center gap-2"><ChainIcon chain={chain} className="size-4" /> {chainOf(chain).label}</span>
               <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", chainMenu && "rotate-180")} aria-hidden />
             </button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] gap-0 rounded-none border border-border bg-popover p-1 shadow-none ring-0">
-            <div role="listbox" aria-label="Chain">
+            <div role="listbox" aria-label={t("chain")}>
               {LIVE_CHAINS.map((c) => (
                 <button
                   key={c.id}
@@ -227,7 +230,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
 
       {ownToWatch.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-border pt-4">
-          <h3 className="text-xs font-bold text-muted-foreground">Your wallets, not watched yet</h3>
+          <h3 className="text-xs font-bold text-muted-foreground">{t("yours")}</h3>
           <ul className="flex flex-col gap-2">
             {ownToWatch.map((w) => (
               <li key={w.address}>
@@ -238,7 +241,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
                     <span className="truncate text-xs text-muted-foreground">{shortMint(w.address)}</span>
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-primary">
-                    <Plus className="size-4" aria-hidden /> Add
+                    <Plus className="size-4" aria-hidden /> {t("addOne")}
                   </span>
                 </button>
               </li>
@@ -252,24 +255,24 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
           <>
             <button type="button" onClick={connect} disabled={busy} aria-expanded={wallets.length > 1 ? choosing : undefined} className="cut-btn cut-btn-solid inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
               {busy ? <MarkLoader className="size-4" /> : <Wallet className="size-4" aria-hidden />}
-              Connect your wallet and sign
+              {t("connectSign")}
             </button>
             <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-              <Hint text="Signing sends no transaction and costs nothing. It only shows you control the wallet." className="inline-flex items-center no-underline">
-                <Info className="size-3.5" aria-label="More about signing" />
+              <Hint text={t("signHint")} className="inline-flex items-center no-underline">
+                <Info className="size-3.5" aria-label={t("signMore")} />
               </Hint>
-              Free. Proves the wallet is yours.
+              {t("free")}
             </p>
             <a href={DOC_PAGES.safety} target="_blank" rel="noopener noreferrer" className="mx-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-              Is this safe? Read the docs <ExternalLink className="size-3" aria-hidden />
-              <span className="sr-only">(opens in a new tab)</span>
+              {t("safe")} <ExternalLink className="size-3" aria-hidden />
+              <span className="sr-only">{sh("newTabSr")}</span>
             </a>
             <Link href="/account?highlight=wallets" onClick={onClose} className="mx-auto whitespace-nowrap text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-primary">
-              Manage your Stryke wallets
+              {t("manage")}
             </Link>
 
             {choosing && (
-              <div role="group" aria-label="Choose a wallet" className="flex flex-col gap-1 border border-border bg-popover p-2">
+              <div role="group" aria-label={t("choose")} className="flex flex-col gap-1 border border-border bg-popover p-2">
                 {wallets.map((w) => (
                   <button key={w.id} type="button" onClick={() => void proveAndWatch(w)} className="flex h-9 items-center gap-2 px-2 text-left text-sm font-bold transition-colors hover:bg-muted hover:text-primary">
                     {w.icon ? (
@@ -288,11 +291,11 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
           <>
             <button type="button" onClick={() => void connectEvm()} disabled={busy} aria-expanded={evmWallets.length > 1 ? choosingEvm : undefined} className="cut-btn cut-btn-solid inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
               {busy ? <MarkLoader className="size-4" /> : <Wallet className="size-4" aria-hidden />}
-              Connect your wallet and sign
+              {t("connectSign")}
             </button>
             <p className="text-center text-xs text-muted-foreground">Free. Proves the wallet is yours, and lets it trade and send on {chainOf(chain).label} from here.</p>
             {choosingEvm && (
-              <div role="group" aria-label="Choose a wallet" className="flex flex-col gap-1 border border-border bg-popover p-2">
+              <div role="group" aria-label={t("choose")} className="flex flex-col gap-1 border border-border bg-popover p-2">
                 {evmWallets.map((w) => (
                   <button key={w.id} type="button" onClick={() => void proveEvm(w.provider)} className="flex h-9 items-center gap-2 px-2 text-left text-sm font-bold transition-colors hover:bg-muted hover:text-primary">
                     {w.icon ? (
@@ -318,9 +321,9 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
         {/* The other way in, as plain to see as the first: paste an address, nothing to sign. */}
         <button type="button" onClick={() => setByAddress((v) => !v)} aria-expanded={byAddress} className="cut-btn inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold">
           <Eye className="size-4" aria-hidden />
-          Track wallet
+          {t("track")}
         </button>
-        {!byAddress && <p className="text-center text-xs text-muted-foreground">Paste an address. Nothing to sign.</p>}
+        {!byAddress && <p className="text-center text-xs text-muted-foreground">{t("paste")}</p>}
         {byAddress && (
           <form
             className="flex flex-col gap-2"
@@ -332,11 +335,11 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
             {/* The box and the button meet with no gap, as in Replay's forms: the box has its bottom-left corner cut, the button its top-right. */}
             <div className="flex">
               <div className="cut-bl h-11 min-w-0 flex-1">
-                <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={`${chainOf(chain).label} wallet address`} aria-label="Wallet address" autoFocus className="h-full w-full rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0" />
+                <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t("addressPlaceholder", { chain: chainOf(chain).label })} aria-label={t("address")} autoFocus className="h-full w-full rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0" />
               </div>
               <Button type="submit" disabled={busy || !address.trim()} className="cut-tr cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
                 {busy && <MarkLoader className="size-4" />}
-                Track
+                {t("trackShort")}
               </Button>
             </div>
           </form>
