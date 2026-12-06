@@ -26,7 +26,7 @@ import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { TradesSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import { useDragScroll } from "@/lib/dragScroll.ts";
 import { shortMint } from "@/lib/format.ts";
 import { walletLabel } from "@/lib/watch/name.ts";
@@ -492,6 +492,7 @@ type ActionProps = {
 type PosRow = PositionView & { unit: Unit; wallet: string; walletName: string; chain: ChainId };
 
 function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several, actions }: TableProps<PosRow> & { several: boolean; actions: ActionProps }) {
+  const ago = useAgo();
   const t = useTranslations("trades");
   return (
     <DragBox min="min-w-[1000px]" slant={slant}>
@@ -551,7 +552,6 @@ function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several, act
 
 /** Every buy, sell and free receive: the coin, what it was, the price and market cap it happened at, the amount, and for a sell what it made. */
 /** How long a trade was held, in words ("3d", "5h"). */
-const heldText = (c: ClosedRow) => ago(c.openedAt, c.closedAt).replace(" ago", "");
 
 type ClosedActionProps = {
   /** The connected wallet is this trade's own (so it can sign for it). */
@@ -602,6 +602,7 @@ function ClosedMenu({ c, brief, actions }: { c: ClosedRow; brief: TokenBrief | u
 
 /** What the wallets have finished: each trade from its first buy to the sell that closed it: what went in, what came out, what it made, and how long it was held. */
 function ClosedTable({ rows, slant, briefs, now, fmt, several, actions }: TableProps<ClosedRow> & { several: boolean; actions: ClosedActionProps }) {
+  const ago = useAgo();
   const t = useTranslations("trades");
   return (
     <DragBox min="min-w-[860px]" slant={slant}>
@@ -631,7 +632,7 @@ function ClosedTable({ rows, slant, briefs, now, fmt, several, actions }: TableP
                   {c.pct !== null ? <GainPill pct={c.pct} /> : <Dash />}
                   <span className={cn("block text-xs tabular-nums", c.result >= 0 ? "text-primary" : "text-destructive")}>{c.result >= 0 ? "+" : "\u2212"}{fmt(Math.abs(c.result), c.unit)}</span>
                 </TableCell>
-                <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{heldText(c)}</TableCell>
+                <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{ago.span(c.openedAt, c.closedAt)}</TableCell>
                 {several && <TableCell className="whitespace-nowrap text-muted-foreground">{c.walletName}</TableCell>}
                 <TableCell className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{ago(c.closedAt, now)}</TableCell>
                 <TableCell className={lastCell}>
@@ -650,6 +651,7 @@ function ClosedTable({ rows, slant, briefs, now, fmt, several, actions }: TableP
 
 /** On a phone the table is a list of compact rows instead: the token and what it is worth on top, the entry and how long ago underneath. Nothing has to scroll sideways. */
 function PositionCards({ rows, slant, briefs, nativeUsd, now, fmt, several, actions }: TableProps<PosRow> & { several: boolean; actions: ActionProps }) {
+  const ago = useAgo();
   const t = useTranslations("trades");
   return (
     <ul className={boxed(slant)}>
@@ -684,6 +686,7 @@ function PositionCards({ rows, slant, briefs, nativeUsd, now, fmt, several, acti
 }
 
 function ClosedCards({ rows, slant, briefs, now, fmt, several, actions }: TableProps<ClosedRow> & { several: boolean; actions: ClosedActionProps }) {
+  const ago = useAgo();
   const t = useTranslations("trades");
   return (
     <ul className={boxed(slant)}>
@@ -705,7 +708,7 @@ function ClosedCards({ rows, slant, briefs, now, fmt, several, actions }: TableP
                   </span>
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              {[c.invested > 0 ? t("investedAmt", { amount: fmt(c.invested, c.unit) }) : t("receivedFree"), t("heldFor", { time: heldText(c) }), t("closedWhen", { when: ago(c.closedAt, now) })].join(" \u00b7 ")}
+              {[c.invested > 0 ? t("investedAmt", { amount: fmt(c.invested, c.unit) }) : t("receivedFree"), t("heldFor", { time: ago.span(c.openedAt, c.closedAt) }), t("closedWhen", { when: ago(c.closedAt, now) })].join(" \u00b7 ")}
               {several && <> &middot; {c.walletName}</>}
             </p>
           </li>

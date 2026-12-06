@@ -1,9 +1,10 @@
 "use client";
 
-import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
+import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { ArrowDownToLine, ArrowUpFromLine, BellRing, KeyRound, Landmark, Layers, Target, Trophy, Wallet } from "lucide-react";
 import Link from "next/link";
 import { HyperliquidIcon } from "@/components/BrandIcons";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -32,6 +33,7 @@ const quiet = "inline-flex h-10 items-center gap-2 border border-border px-3 tex
  * starts from the market search at the top of the screen (`searching`).
  */
 export function LivePerpsPanel({ live, searching, setSearching }: { live: ReturnType<typeof useLivePerps>; searching: boolean; setSearching: (on: boolean) => void }) {
+  const pnlLabel = usePnlLabel();
   const { account, ready, available, markets, byName, failed, note, clearNote, act, turnOn, withdraw, retry, wallet, wallets, chooseWallet, known } = live;
   const figure = useFigure();
   const [pnlView] = usePnlView();

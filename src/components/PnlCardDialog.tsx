@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, CircleHelp, Copy, Download, ImagePlus, Pause, Play, RotateCcw, Settings, Upload, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { Hint } from "@/components/Hint";
@@ -30,6 +31,7 @@ const LOSS = "#fa0025";
 
 /** A colour as one joined box: its swatch (which opens the colour picker) and its code, then a reset back to the default when it has been changed. */
 function ColorField({ label, value, changed, onChange, onReset, disabled = false }: { label: string; value: string; changed: boolean; onChange: (hex: string) => void; onReset: () => void; disabled?: boolean }) {
+  const t = useTranslations("pnlCard");
   return (
     <div className={cn("flex h-9 border border-border", disabled && "pointer-events-none opacity-40")} aria-disabled={disabled || undefined}>
       <label className="relative flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 transition-colors focus-within:bg-secondary hover:bg-secondary">
@@ -37,7 +39,7 @@ function ColorField({ label, value, changed, onChange, onReset, disabled = false
         <span className="font-mono text-xs uppercase">{value.slice(1)}</span>
         <input type="color" aria-label={label} disabled={disabled} value={value} onChange={(e) => onChange(e.target.value.toLowerCase())} className="absolute inset-0 size-full cursor-pointer opacity-0" />
       </label>
-      <button type="button" onClick={onReset} disabled={!changed} aria-label={`Reset ${label.toLowerCase()}`} title={changed ? "Back to the default" : "The default"} className="grid w-9 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-30">
+      <button type="button" onClick={onReset} disabled={!changed} aria-label={t("resetField", { name: label })} title={changed ? t("backToDefault") : t("theDefault")} className="grid w-9 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-30">
         <RotateCcw className="size-3.5" aria-hidden />
       </button>
     </div>
@@ -99,14 +101,16 @@ function readOptions(): Options {
 const MAX_RECORD_MS = 15_000;
 
 /** The icon button that opens a P&L card. Off, with a title that says why, when there is no gain to show (a token received free, or with no price). */
-export function ShareButton({ onClick, disabled, label = "Share P&L", className }: { onClick: () => void; disabled?: boolean; label?: string; className?: string }) {
+export function ShareButton({ onClick, disabled, label: given, className }: { onClick: () => void; disabled?: boolean; label?: string; className?: string }) {
+  const t = useTranslations("pnlCard");
+  const label = given ?? t("share");
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      title={disabled ? "No gain to share yet: it needs a cost and a price" : label}
+      title={disabled ? t("noGain") : label}
       className={cn("grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:pointer-events-none disabled:opacity-40", className)}
     >
       <Upload className="size-4" aria-hidden />
@@ -119,21 +123,22 @@ export function ShareButton({ onClick, disabled, label = "Share P&L", className 
  * saves a picture (PNG); with a video or a GIF behind it the card is drawn again for each frame, and Download records it as a short video. Copy always copies the picture as it is now.
  */
 export function PnlCardDialog({ card, onClose }: { card: PnlCardData | null; onClose: () => void }) {
+  const t = useTranslations("pnlCard");
   return (
-    <Modal open={card !== null} onClose={onClose} title="Share your P&L" className="sm:max-w-2xl">
+    <Modal open={card !== null} onClose={onClose} title={t("shareTitle")} className="sm:max-w-2xl">
       {card && <CardBody key={`${card.mint}-${card.kind}-${card.closedAt ?? ""}-${card.pct}`} card={card} />}
     </Modal>
   );
 }
 
 /** Why a copy did not work, in words for the person. */
-function copyProblem(e: unknown): string {
+function copyProblem(e: unknown): "copyBlocked" | "copyForeign" | "copyNeedsHttps" | "copyUnsupported" | "copyFailed" {
   const name = e instanceof DOMException ? e.name : "";
-  if (name === "NotAllowedError") return "The browser blocked copying. Click the card, then press Copy again.";
-  if (name === "SecurityError") return "The browser won't copy a card with a picture from another site on it. Download it instead.";
-  if (typeof navigator !== "undefined" && !navigator.clipboard) return "Copying needs a secure (https) page. Download it instead.";
-  if (typeof ClipboardItem === "undefined") return "This browser can't copy a picture. Download it instead.";
-  return "The picture couldn't be copied. Download it instead.";
+  if (name === "NotAllowedError") return "copyBlocked";
+  if (name === "SecurityError") return "copyForeign";
+  if (typeof navigator !== "undefined" && !navigator.clipboard) return "copyNeedsHttps";
+  if (typeof ClipboardItem === "undefined") return "copyUnsupported";
+  return "copyFailed";
 }
 
 function CardBody({ card }: { card: PnlCardData }) {
@@ -141,6 +146,8 @@ function CardBody({ card }: { card: PnlCardData }) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const t = useTranslations("pnlCard");
+  const cm = useTranslations("common");
   const [note, setNote] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   /** The doodles moving: off until the person presses play, and then Download saves a video. */
@@ -215,7 +222,7 @@ function CardBody({ card }: { card: PnlCardData }) {
   /** Opens a saved background's file. */
   const openSaved = async (meta: BackgroundMeta) => {
     const res = await fetch(`/api/pnl/backgrounds/${meta.id}`);
-    if (!res.ok) throw new Error("That background couldn't be opened.");
+    if (!res.ok) throw new Error("background");
     return { media: await loadBackground(new File([await res.blob()], meta.name, { type: meta.mime })) };
   };
 
@@ -253,7 +260,7 @@ function CardBody({ card }: { card: PnlCardData }) {
       setSaved((list) => (list ? [meta, ...list.filter((m) => m.id !== meta.id)] : list));
       void fetch(`/api/pnl/backgrounds/${meta.id}/use`, { method: "POST" }).catch(() => undefined);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "That background couldn't be opened.");
+      setNote(t("bgFailed"));
     }
   };
 
@@ -268,32 +275,32 @@ function CardBody({ card }: { card: PnlCardData }) {
   /** A file the person picked: tried behind the card, and kept in their saved backgrounds when it is small enough. */
   const importFile = async (f: File | undefined) => {
     if (!f) return;
-    if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) return setNote("Choose a picture, a GIF or a short video.");
-    if (f.size > MAX_FILE_BYTES) return setNote("That file is too big to use. Choose a smaller one.");
+    if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) return setNote(t("chooseMedia"));
+    if (f.size > MAX_FILE_BYTES) return setNote(t("tooBig"));
     chose.current = true;
     setNote(null);
     let loaded: LoadedBackground;
     try {
       loaded = await loadBackground(f);
     } catch (e) {
-      return setNote(e instanceof Error ? e.message : "That file couldn't be opened.");
+      return setNote(e instanceof Error ? e.message : t("fileFailed"));
     }
     if (f.size > MAX_BACKGROUND_BYTES || !BACKGROUND_TYPES.includes(f.type)) {
       setBackground({ id: null, file: f.name, media: loaded });
-      return setNote(f.size > MAX_BACKGROUND_BYTES ? "It is over 4 MB, so it is used now but not saved." : "That type can be used now but not saved.");
+      return setNote(f.size > MAX_BACKGROUND_BYTES ? t("over4mb") : t("typeNotSaved"));
     }
     try {
       const res = await fetch("/api/pnl/backgrounds", { method: "POST", headers: { "content-type": f.type, "x-file-name": encodeURIComponent(f.name) }, body: f });
       const j = (await res.json().catch(() => null)) as { background?: BackgroundMeta; error?: string } | null;
       if (!res.ok || !j?.background) {
         setBackground({ id: null, file: f.name, media: loaded });
-        return setNote(j?.error ?? "It is used now but couldn't be saved.");
+        return setNote(j?.error ?? t("notSaved"));
       }
       setBackground({ id: j.background.id, file: f.name, media: loaded });
       setSaved((list) => [j.background!, ...(list ?? []).filter((m) => m.id !== j.background!.id)].slice(0, 6));
     } catch {
       setBackground({ id: null, file: f.name, media: loaded });
-      setNote("It is used now but couldn't be saved.");
+      setNote(t("notSaved"));
     }
   };
 
@@ -317,9 +324,9 @@ function CardBody({ card }: { card: PnlCardData }) {
     if (!el) return;
     if (!moving) {
       const b = await stillBlob();
-      return b ? save(b, "png") : setNote("The picture couldn't be made. Try again.");
+      return b ? save(b, "png") : setNote(t("pictureFailed"));
     }
-    if (typeof MediaRecorder === "undefined" || !el.captureStream) return setNote("This browser can't save a video. Copy a still picture instead.");
+    if (typeof MediaRecorder === "undefined" || !el.captureStream) return setNote(t("videoUnsupported"));
     const mime = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/mp4", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
     setRecording(true);
     try {
@@ -340,7 +347,7 @@ function CardBody({ card }: { card: PnlCardData }) {
       const type = recorder.mimeType || mime || "video/webm";
       save(new Blob(chunks, { type }), type.includes("mp4") ? "mp4" : "webm");
     } catch {
-      setNote("The video couldn't be saved. Try again, or copy a still picture.");
+      setNote(t("videoFailed"));
     } finally {
       media?.releaseAudio?.();
       setRecording(false);
@@ -356,7 +363,7 @@ function CardBody({ card }: { card: PnlCardData }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch (e) {
-      setNote(copyProblem(e));
+      setNote(t(copyProblem(e)));
     }
   };
 
@@ -364,125 +371,125 @@ function CardBody({ card }: { card: PnlCardData }) {
     <div className="flex flex-col gap-4">
       <div className="relative w-full border border-border" style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }}>
         {account && <span ref={face} aria-hidden className="hidden"><UserAvatar wallet={account.wallet} avatar={account.avatar} size={64} /></span>}
-        <canvas ref={canvas} role="img" aria-label={`${card.symbol} ${card.pct >= 0 ? "gain" : "loss"} card`} className="size-full" />
-        {!ready && !failed && <Skeleton className="absolute inset-0 size-full" role="status" aria-label="Drawing the card" />}
-        {failed && <p role="alert" className="absolute inset-0 grid place-items-center bg-card p-4 text-center text-sm text-muted-foreground">The card couldn&apos;t be drawn. Close this and try again.</p>}
+        <canvas ref={canvas} role="img" aria-label={t(card.pct >= 0 ? "gainCard" : "lossCard", { symbol: card.symbol })} className="size-full" />
+        {!ready && !failed && <Skeleton className="absolute inset-0 size-full" role="status" aria-label={t("drawing")} />}
+        {failed && <p role="alert" className="absolute inset-0 grid place-items-center bg-card p-4 text-center text-sm text-muted-foreground">{t("drawFailed")}</p>}
       </div>
       {note && <p role="alert" className="text-sm font-bold text-destructive">{note}</p>}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-3">
         <button type="button" onClick={() => void download()} disabled={!ready || recording} className="inline-flex h-11 items-center gap-2 border border-primary bg-primary px-4 text-sm font-bold whitespace-nowrap text-primary-foreground sm:px-6 transition-opacity hover:opacity-90 disabled:opacity-50">
-          {recording ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} {recording ? "Saving the video" : moving ? "Download video" : "Download"}
+          {recording ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} {recording ? t("savingVideo") : moving ? t("downloadVideo") : t("download")}
         </button>
         {/* On a phone the copy button is its icon alone, so the row stays on one line. */}
-        <button type="button" onClick={() => void copy()} disabled={!ready || recording} aria-label={copied ? "Copied" : moving ? "Copy frame" : "Copy"} className="inline-flex h-11 items-center gap-2 border border-border px-3.5 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50 disabled:opacity-50 sm:px-5">
-          {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} <span className="hidden sm:inline">{copied ? "Copied" : moving ? "Copy frame" : "Copy"}</span>
+        <button type="button" onClick={() => void copy()} disabled={!ready || recording} aria-label={copied ? cm("copied") : moving ? t("copyFrame") : cm("copy")} className="inline-flex h-11 items-center gap-2 border border-border px-3.5 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50 disabled:opacity-50 sm:px-5">
+          {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} <span className="hidden sm:inline">{copied ? cm("copied") : moving ? t("copyFrame") : cm("copy")}</span>
         </button>
         {moving && (
-          <Hint text="Copies the card as it looks right now, as a still picture you can paste. Download video saves the full video." className="inline-flex items-center no-underline">
-            <CircleHelp className="size-4 text-muted-foreground" aria-label="What Copy frame does" />
+          <Hint text={t("copyFrameHint")} className="inline-flex items-center no-underline">
+            <CircleHelp className="size-4 text-muted-foreground" aria-label={t("whatCopyFrame")} />
           </Hint>
         )}
         {/* How the card looks: its currency, whether it says it is a paper trade, and a picture, GIF or video of their own behind it. */}
         {/* Sets the doodles moving; while they move, Download saves a video of one run. */}
-        <button type="button" onClick={() => setPlaying((p) => !p)} aria-pressed={playing} aria-label={playing ? "Stop the movement" : "Play the doodles"} title={playing ? "Stop" : "Play: download as a video"} disabled={recording} className="ml-auto grid size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary disabled:opacity-50">
+        <button type="button" onClick={() => setPlaying((p) => !p)} aria-pressed={playing} aria-label={playing ? t("stopMovement") : t("playDoodles")} title={playing ? t("stop") : t("playTitle")} disabled={recording} className="ml-auto grid size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary disabled:opacity-50">
           {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
         </button>
         <Popover open={options} onOpenChange={setOptions}>
           <PopoverTrigger asChild>
-            <button type="button" aria-label="Card settings" title="Card settings" className="grid size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-expanded:border-primary/50">
+            <button type="button" aria-label={t("settings")} title={t("settings")} className="grid size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-expanded:border-primary/50">
               <Settings className="size-4" aria-hidden />
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" onOpenAutoFocus={(e) => e.preventDefault()} className="max-h-[min(36rem,var(--radix-popover-content-available-height))] w-80 gap-0 overflow-y-auto rounded-none border border-border bg-card p-0 shadow-none ring-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {/* Colours: the app's accent and red until changed here. The card is always dark, so the dark themes' colours are the defaults. */}
-            <Group title="Colors" />
+            <Group title={t("colors")} />
             <div className="flex items-center justify-between gap-3 px-4 py-2">
-              <span className="text-sm">Gain</span>
-              <div className="w-36"><ColorField label="Gain color" value={gain} changed={gainColor !== null} onChange={(c) => choose({ gainColor: c === GAIN ? null : c })} onReset={() => choose({ gainColor: null })} /></div>
+              <span className="text-sm">{t("gain")}</span>
+              <div className="w-36"><ColorField label={t("gainColor")} value={gain} changed={gainColor !== null} onChange={(c) => choose({ gainColor: c === GAIN ? null : c })} onReset={() => choose({ gainColor: null })} /></div>
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-2">
-              <span className="text-sm">Loss</span>
-              <div className="w-36"><ColorField label="Loss color" value={loss} changed={lossColor !== null} onChange={(c) => choose({ lossColor: c === LOSS ? null : c })} onReset={() => choose({ lossColor: null })} /></div>
+              <span className="text-sm">{t("loss")}</span>
+              <div className="w-36"><ColorField label={t("lossColor")} value={loss} changed={lossColor !== null} onChange={(c) => choose({ lossColor: c === LOSS ? null : c })} onReset={() => choose({ lossColor: null })} /></div>
             </div>
             {/* The accent dresses the card: its inner border, the doodles and the diagonal lines. On Auto it takes the result's colour. */}
             <div className="flex items-center justify-between gap-3 px-4 py-2">
-              <span className="text-sm">Accent</span>
+              <span className="text-sm">{t("accent")}</span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                Auto (P&amp;L)
-                <Toggle on={accentAuto} onChange={(on) => choose({ accentAuto: on })} label="The accent follows the profit or loss colour" />
+                {t("auto")}
+                <Toggle on={accentAuto} onChange={(on) => choose({ accentAuto: on })} label={t("autoLabel")} />
               </span>
             </div>
             <div className="flex items-center justify-end gap-3 px-4 pb-3">
-              <div className="w-36"><ColorField label="Accent color" value={deco} disabled={accentAuto} changed={!accentAuto && accentColor !== null} onChange={(c) => choose({ accentColor: c === appAccent ? null : c })} onReset={() => choose({ accentColor: null })} /></div>
+              <div className="w-36"><ColorField label={t("accentColor")} value={deco} disabled={accentAuto} changed={!accentAuto && accentColor !== null} onChange={(c) => choose({ accentColor: c === appAccent ? null : c })} onReset={() => choose({ accentColor: null })} /></div>
             </div>
 
             <div className="border-t border-border" />
-            <Group title="Big number" />
+            <Group title={t("bigNumber")} />
             {card.put !== null && (
               <div className="px-4 py-2">
-                <div role="radiogroup" aria-label="Big number" className={cn("grid grid-cols-2 border border-border", hideValues && "opacity-50")}>
+                <div role="radiogroup" aria-label={t("bigNumber")} className={cn("grid grid-cols-2 border border-border", hideValues && "opacity-50")}>
                   {(["percent", "amount"] as const).map((v) => (
                     <button key={v} type="button" role="radio" aria-checked={big === v} disabled={hideValues} onClick={() => choose({ big: v })} className={cn("h-9 text-sm font-bold transition-colors", big === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-                      {v === "percent" ? "Percent" : "Amount"}
+                      {v === "percent" ? t("percent") : cm("amount")}
                     </button>
                   ))}
                 </div>
               </div>
             )}
             <div className="flex items-center justify-between gap-3 px-4 py-2 pb-3">
-              <span className="text-sm">On a solid block</span>
-              <Toggle on={solid} onChange={(on) => choose({ solid: on })} label="Put the big number on a solid block instead of a glow" />
+              <span className="text-sm">{t("solid")}</span>
+              <Toggle on={solid} onChange={(on) => choose({ solid: on })} label={t("solidLabel")} />
             </div>
 
             <div className="border-t border-border" />
-            <Group title="Show on the card" />
+            <Group title={t("showOn")} />
             {card.put !== null && (
               <div className="flex items-center justify-between gap-3 px-4 py-2">
-                <span className="text-sm">Amounts</span>
-                <Toggle on={!hideValues} onChange={(on) => choose({ hideValues: !on })} label="Show the amounts (off shows the percent only)" />
+                <span className="text-sm">{t("amounts")}</span>
+                <Toggle on={!hideValues} onChange={(on) => choose({ hideValues: !on })} label={t("amountsLabel")} />
               </div>
             )}
             <div className="flex items-center justify-between gap-3 px-4 py-2">
-              <span className="text-sm">Token picture</span>
-              <Toggle on={!hideLogo} onChange={(on) => choose({ hideLogo: !on })} label="Show the token's picture" />
+              <span className="text-sm">{t("tokenPicture")}</span>
+              <Toggle on={!hideLogo} onChange={(on) => choose({ hideLogo: !on })} label={t("tokenPictureLabel")} />
             </div>
             {doodleOf(card) && (
               <div className="flex items-center justify-between gap-3 px-4 py-2">
-                <span className="text-sm">{doodleOf(card) === "hyperliquid" ? "Hyperliquid" : chainOf(doodleOf(card) as ChainId).label} doodles</span>
-                <Toggle on={!hideDoodles} onChange={(on) => choose({ hideDoodles: !on })} label="Show the doodles on the right" />
+                <span className="text-sm">{t("doodles", { name: doodleOf(card) === "hyperliquid" ? "Hyperliquid" : chainOf(doodleOf(card) as ChainId).label })}</span>
+                <Toggle on={!hideDoodles} onChange={(on) => choose({ hideDoodles: !on })} label={t("doodlesLabel")} />
               </div>
             )}
             <div className="flex items-center justify-between gap-3 px-4 py-2">
-              <span className="text-sm">Inner border</span>
-              <Toggle on={!hideFrame} onChange={(on) => choose({ hideFrame: !on })} label="Show the inner border" />
+              <span className="text-sm">{t("frame")}</span>
+              <Toggle on={!hideFrame} onChange={(on) => choose({ hideFrame: !on })} label={t("frameLabel")} />
             </div>
             {account && (
               <div className="flex items-center justify-between gap-3 px-4 py-2">
-                <span className="text-sm">Your name and picture</span>
-                <Toggle on={!hideUser} onChange={(on) => choose({ hideUser: !on })} label="Show your name and picture" />
+                <span className="text-sm">{t("you")}</span>
+                <Toggle on={!hideUser} onChange={(on) => choose({ hideUser: !on })} label={t("youLabel")} />
               </div>
             )}
             {card.paper && (
               <div className="flex items-center justify-between gap-3 px-4 py-2">
-                <span className="text-sm">“Demo trade”</span>
-                <Toggle on={!hidePaper} onChange={(on) => choose({ hidePaper: !on })} label="Say Demo trade on the card" />
+                <span className="text-sm">{t("demoTrade")}</span>
+                <Toggle on={!hidePaper} onChange={(on) => choose({ hidePaper: !on })} label={t("demoTradeLabel")} />
               </div>
             )}
             {card.put !== null && !hideValues && (
               <div className="flex flex-col gap-2 px-4 pt-2 pb-3">
-                <span className="text-sm">Currency</span>
-                <CurrencyPicker value={currency} onChange={setCurrency} ariaLabel="Currency on the card" />
+                <span className="text-sm">{t("currency")}</span>
+                <CurrencyPicker value={currency} onChange={setCurrency} ariaLabel={t("currencyLabel")} />
               </div>
             )}
             <div className="mt-1 border-t border-border" />
-            <Group title="Background" />
+            <Group title={t("background")} />
             <div className="flex flex-col gap-2 px-4 pt-1 pb-4">
               <input ref={file} type="file" accept="image/*,video/*" className="hidden" onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
               {(saved?.length ?? 0) > 0 && (
-                <ul role="radiogroup" aria-label="Saved backgrounds" className="flex flex-col">
+                <ul role="radiogroup" aria-label={t("savedBackgrounds")} className="flex flex-col">
                   <li>
                     <button type="button" role="radio" aria-checked={background === null} onClick={() => { chose.current = true; setBackground(null); }} className="flex h-8 w-full items-center gap-2 text-left text-sm text-muted-foreground transition-colors hover:text-foreground">
-                      <span className={cn("grid size-4 shrink-0 place-items-center border", background === null ? "border-primary" : "border-border")}>{background === null && <Check className="size-3 text-primary" aria-hidden />}</span> None
+                      <span className={cn("grid size-4 shrink-0 place-items-center border", background === null ? "border-primary" : "border-border")}>{background === null && <Check className="size-3 text-primary" aria-hidden />}</span> {t("none")}
                     </button>
                   </li>
                   {saved!.map((m) => (
@@ -491,18 +498,18 @@ function CardBody({ card }: { card: PnlCardData }) {
                         <span className={cn("grid size-4 shrink-0 place-items-center border", background?.id === m.id ? "border-primary" : "border-border")}>{background?.id === m.id && <Check className="size-3 text-primary" aria-hidden />}</span>
                         <span className="truncate">{m.name}</span>
                       </button>
-                      <button type="button" onClick={() => void removeSaved(m)} aria-label={`Delete ${m.name}`} title="Delete" className="grid size-7 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-destructive">
+                      <button type="button" onClick={() => void removeSaved(m)} aria-label={t("deleteNamed", { name: m.name })} title={cm("delete")} className="grid size-7 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-destructive">
                         <X className="size-3.5" aria-hidden />
                       </button>
                     </li>
                   ))}
                 </ul>
               )}
-              {background && background.id === null && <p className="truncate text-xs text-muted-foreground">Using {background.file} (not saved)</p>}
+              {background && background.id === null && <p className="truncate text-xs text-muted-foreground">{t("using", { file: background.file })}</p>}
               <button type="button" onClick={() => file.current?.click()} className="inline-flex h-9 w-fit items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
-                <ImagePlus className="size-4" aria-hidden /> Import a picture, GIF or video
+                <ImagePlus className="size-4" aria-hidden /> {t("importMedia")}
               </button>
-              <p className="text-xs text-muted-foreground">A video or GIF up to {MAX_BACKGROUND_SECONDS} seconds. Up to 4 MB is saved.</p>
+              <p className="text-xs text-muted-foreground">{t("limits", { seconds: MAX_BACKGROUND_SECONDS })}</p>
             </div>
           </PopoverContent>
         </Popover>

@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,8 @@ const MIN_SPIN_MS = 900;
  * time left. `onSync` should finish when the sync and the reading of its result are done.
  */
 export function SyncButton({ onSync, className }: { onSync: () => Promise<void>; className?: string }) {
+  const cm = useTranslations("common");
+  const t = useTranslations("position");
   const [syncing, setSyncing] = useState(false);
   const [until, setUntil] = useState<number | null>(null);
   const [left, setLeft] = useState(0);
@@ -38,7 +41,7 @@ export function SyncButton({ onSync, className }: { onSync: () => Promise<void>;
   }, [until]);
 
   const resting = until !== null;
-  const label = syncing ? "Syncing" : resting ? `Synced. You can sync again in ${Math.max(left, 1)}s` : "Sync now";
+  const label = syncing ? cm("syncing") : resting ? t("syncedWait", { seconds: Math.max(left, 1) }) : t("syncNow");
 
   async function run() {
     if (syncing || resting) return;

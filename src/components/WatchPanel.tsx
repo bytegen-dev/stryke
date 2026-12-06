@@ -24,7 +24,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { useMe } from "@/components/useMe";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
@@ -32,7 +32,7 @@ import { ArrowDownToLine, Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, Grip
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
-import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
+import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { WalletOptions } from "@/components/WalletOptions";
 import { activeCount, applyView, DEFAULT_VIEW, moveWallet, parseView, type View } from "@/lib/watch/view.ts";
@@ -330,6 +330,8 @@ const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.d
 
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
 export function WatchCard({ watch, others = [], now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved, onGrab, onGrabEnd, onMove, first: isFirst, last: isLast }: { /** The person's wallets, each on its chain, to pick a recipient from when sending (only those on the same chain are offered). */ others?: { wallet: string; label: string; chain: ChainId }[]; /** Starts a drag to rearrange (only while the list is in the person's own order). */ onGrab?: () => void; onGrabEnd?: () => void; /** Moves this wallet up (-1) or down (1). */ onMove?: (by: number) => void; first?: boolean; last?: boolean; watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
+  const pnlLabel = usePnlLabel();
+  const ago = useAgo();
   const nav = useTranslations("nav");
   const t = useTranslations("wallets");
   const c = useTranslations("common");

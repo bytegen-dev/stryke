@@ -13,7 +13,7 @@ import { CyclingIcon } from "@/components/kit/CyclingIcon";
 import { EmptyState, Pill, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
 import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
-import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
+import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { PositionMenu } from "@/components/PositionMenu";
@@ -32,7 +32,7 @@ import { HyperliquidIcon } from "@/components/BrandIcons";
 import type { LiveAccountView } from "@/lib/perps/live.ts";
 import type { PerpPnl } from "@/lib/perps/hyperliquid.ts";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import type { Agent } from "@/lib/agent/profile.ts";
 import { cn } from "@/lib/utils";
 import { pushToast } from "@/lib/toasts.ts";
@@ -295,6 +295,7 @@ function PerpsTile({ summary }: { summary: PerpsSummary }) {
 
 /** The Overview, from data already in hand: the numbers that matter across every watched wallet, the open positions and the latest alerts. */
 export function OverviewView({ data, now, agents = null, onSync }: { data: WatchData; now: number; /** The CoTraders the person has, once known. */ agents?: Agent[] | null; /** Runs a sync of the wallets and reads the result. Without it there is no sync button. */ onSync?: () => Promise<void> }) {
+  const ago = useAgo();
   const t = useTranslations("overview");
   const fmt = useMoney();
   const figure = useFigure();
@@ -348,6 +349,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const perpsPnl = perpsPnlUsd === 0 ? 0 : toUnit(perpsPnlUsd, "USD");
   const pnlAvailable = counted.length > 0;
   const [pnlView] = usePnlView();
+  const pnlLabel = usePnlLabel();
   const open = pnlView === "unrealized";
   // What the open tokens are worth over what they cost, in the shared unit, and the open perps positions' result (in dollars).
   const unrealizedSpot = positions.filter((p) => !p.free && counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit((p.value ?? 0) - p.cost, p.unit) ?? 0), 0);

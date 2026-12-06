@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { paperPerpHref } from "@/lib/paper/link.ts";
-import { PnlSwitch, pnlLabel, usePnlView } from "@/components/PnlSwitch";
+import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { CandlestickChart, Layers, RotateCcw, Target, Trophy, Wallet } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -26,6 +27,8 @@ const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline und
  * button at the top of the screen): choosing a market opens the order for it.
  */
 export function PerpsPanel({ searching, setSearching }: { searching: boolean; setSearching: (on: boolean) => void }) {
+  const tp = useTranslations("position");
+  const pnlLabel = usePnlLabel();
   const { account, markets, byName, failed, act, retry, needsWallet, opened } = usePaperPerps();
   const fmt = useMoney();
   const figure = useFigure();
@@ -70,7 +73,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label="Perps balance" value={figure(account.balance, "USD").main} hint="Cash for perp trades" />
-        <StatTile icon={Target} label={`Perps ${pnlLabel(pnlView)}`} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${((shown / PAPER_PERPS_START) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}`} />
+        <StatTile icon={Target} label={tp("perpsPnl", { label: pnlLabel(pnlView) })} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={`${((shown / PAPER_PERPS_START) * 100).toFixed(2)}% ${pnlView === "unrealized" ? "on open positions" : "all time"}`} />
         <StatTile icon={Layers} label="Positions" value={figure(inPositions, "USD").main} hint={`${account.positions.length} open`} />
         <StatTile
           icon={Trophy}

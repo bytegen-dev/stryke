@@ -18,7 +18,7 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTrendingPrices } from "@/components/useTrendingPrices";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { shortMint } from "@/lib/format.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
@@ -176,6 +176,7 @@ const KIND_WORD: Record<HistoryRow["kind"], string> = { buy: "Bought", sell: "So
 
 /** The latest buys, sells and tokens received across the watched wallets, with what each sell made. */
 function RecentTrades({ rows, now, several }: { rows: TradeRow[] | null | "failed"; now: number; several: boolean }) {
+  const ago = useAgo();
   const fmt = useMoney();
   const t = useTranslations("overview");
   const shown = Array.isArray(rows) ? rows.slice(0, 6) : [];

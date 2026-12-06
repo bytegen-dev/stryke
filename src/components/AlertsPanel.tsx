@@ -12,7 +12,7 @@ import { AlertsSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
 import { useWatchData } from "@/components/useWatchData";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
-import { ago } from "@/lib/ago.ts";
+import { useAgo } from "@/components/useAgo";
 import { ALERT_KINDS } from "@/lib/alertKinds.ts";
 import { shortMint } from "@/lib/format.ts";
 import type { StoredAlert } from "@/lib/watch/types.ts";
@@ -34,6 +34,7 @@ function dayLabel(at: number, now: number, t: (k: "today" | "yesterday") => stri
 }
 
 function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; now: number; symbol?: string; onNavigate?: () => void; onDismiss?: (id: number) => void }) {
+  const ago = useAgo();
   const agent = useDefaultAgent();
   const t = useTranslations("alerts");
   const kind = ALERT_KINDS[a.kind] ?? ALERT_KINDS.opened;
