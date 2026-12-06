@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ArrowLeftRight, ChevronDown, Ellipsis, Eye, EyeOff, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { EmptyState, GainPill, Pill } from "@/components/kit/kit";
+import { PaperSearchDialog } from "@/components/paper/PaperSearch";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { TradeDialog, type TradeToken } from "@/components/TradeDialog";
@@ -68,6 +69,8 @@ export function TradesPanel() {
   const fmt = useMoney();
   const { settings } = useSettings();
   const [card, setCard] = useState<PnlCardData | null>(null);
+  /** The token search opened from "Open a position". */
+  const [opening, setOpening] = useState(false);
   const nativeUsd = useNativeUsd();
   const [wallets, setWallets] = useState<Wallet[] | null>(null);
   const [error, setError] = useState(false);
@@ -296,7 +299,15 @@ export function TradesPanel() {
 
         {tab === "positions" ? (
           positions.length === 0 ? (
-            <EmptyState icon={ArrowLeftRight} title="Nothing open">
+            <EmptyState
+              icon={ArrowLeftRight}
+              title="Nothing open"
+              action={
+                <button type="button" onClick={() => setOpening(true)} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold whitespace-nowrap">
+                  <Search className="size-4" aria-hidden /> Open a position
+                </button>
+              }
+            >
               {tradesActiveCount(view) > 0 ? "No open positions match your search or filters. Try a different token or clear them." : (deadCount(allPositions) > 0 || dustCount(allPositions, nativeUsd) > 0) ? `Every open position here is a dead token (no recent price) or dust (under half a dollar), and those are hidden. Turn them on under Sort and filter to see them.` : "When a watched wallet buys a token it shows up here."}
             </EmptyState>
           ) : (
@@ -343,6 +354,7 @@ export function TradesPanel() {
 
       {transfer && <TransferDialog key={`${transfer.wallet}-${transfer.mint}`} open onClose={() => setTransfer(null)} onDone={afterTrade} target={transfer} />}
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
+      <PaperSearchDialog open={opening} onClose={() => setOpening(false)} live />
       {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}`} open onClose={() => setTrade(null)} onDone={afterTrade} token={trade} startSide={trade.side} solUsd={nativeUsd("SOL")} />}
       <TradesOptions open={options} onClose={() => setOptions(false)} view={view} onChange={setView} chains={chains} positions={allPositions} nativeUsd={nativeUsd} />
     </div>
