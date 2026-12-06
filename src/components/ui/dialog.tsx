@@ -48,7 +48,7 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "cut-dialog fixed top-1/2 left-1/2 z-[81] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-150 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md transition-[max-width,width] duration-200 ease-out motion-reduce:transition-none -translate-x-1/2 -translate-y-1/2 flex-col gap-4 border border-border bg-card p-5 outline-none sm:p-6",
+          "cut-dialog fixed top-[calc(50%+(env(safe-area-inset-top)-env(safe-area-inset-bottom))/2)] left-1/2 z-[81] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-150 flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-md transition-[max-width,width] duration-200 ease-out motion-reduce:transition-none -translate-x-1/2 -translate-y-1/2 flex-col gap-4 border border-border bg-card p-5 outline-none sm:p-6",
           className,
         )}
         {...props}

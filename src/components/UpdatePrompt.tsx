@@ -36,7 +36,7 @@ export function UpdatePrompt() {
 
   if (!stale) return null;
   return (
-    <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-sm [animation:rise_0.4s_ease-out]">
+    <div role="status" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-sm [animation:rise_0.4s_ease-out]">
       <span>A new version is ready.</span>
       <button type="button" onClick={() => location.reload()} className="cut-btn cut-btn-solid inline-flex h-9 shrink-0 items-center px-4 text-sm font-bold whitespace-nowrap">
         Reload
