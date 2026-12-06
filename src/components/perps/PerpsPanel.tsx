@@ -94,7 +94,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
         empty={{ text: t("emptyDemo"), action: markets && <button type="button" onClick={() => setSearching(true)} className={link}>{t("openPosition")}</button> }}
       />
 
-      <DemoFooter address={account.address ?? ""} opened={opened} tradeCount={account.tradeCount ?? 0n} onChooseWallet={() => setChoosing(true)} onReset={account.positions.length > 0 || account.history.length > 0 ? () => setResetting(true) : undefined} />
+      <DemoFooter liveHref="/perps" address={account.address ?? ""} opened={opened} tradeCount={account.tradeCount ?? 0n} onChooseWallet={() => setChoosing(true)} onReset={account.positions.length > 0 || account.history.length > 0 ? () => setResetting(true) : undefined} />
 
       <Modal open={searching && !!markets} onClose={() => setSearching(false)} title={t("searchMarketCommodity")} className="gap-4 sm:max-w-lg">
         <div className="border border-border">

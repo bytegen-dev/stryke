@@ -532,8 +532,7 @@
     "pictureFor": "Picture for {address}",
     "loading": "Loading",
     "installApp": "Install app",
-    "viewToken": "View token",
-    "openTradingView": "Open on TradingView"
+    "viewToken": "View token"
   },
   "wallets": {
     "signIn": "Sign in",

@@ -532,8 +532,7 @@
     "pictureFor": "{address} 的图像",
     "loading": "加载中",
     "installApp": "安装应用",
-    "viewToken": "查看代币",
-    "openTradingView": "在 TradingView 中打开"
+    "viewToken": "查看代币"
   },
   "wallets": {
     "signIn": "登录",

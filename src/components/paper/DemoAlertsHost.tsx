@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSettings } from "@/components/SettingsProvider";
 import { setDemoAlerts, useDemoAlerts } from "@/components/paper/demoAlertsStore";
+import { addDemoFeed } from "@/components/paper/demoFeedStore";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
 import { ALERT_KINDS } from "@/lib/alertKinds.ts";
 import { checkDemo } from "@/lib/paper/alerts.ts";
@@ -80,6 +81,8 @@ function Watcher() {
     });
     const { alerts, memory } = checkDemo(positions, latest.current.rules, latest.current.memory, now);
     setDemoAlerts({ memory });
+    // Every alert is kept for the Alerts screen and the bell, with the pop-up and the chime on or off.
+    addDemoFeed(alerts.map((a) => ({ ...a, title: `Demo: ${a.title}` })));
     if (alerts.length === 0 || !shown.current.popups) return;
     for (const a of alerts.slice(0, 3)) {
       const kind = ALERT_KINDS[a.kind];

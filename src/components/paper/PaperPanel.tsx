@@ -12,6 +12,7 @@ import { WalletChoice } from "@/components/paper/WalletChoice";
 import { PaperHistoryRows } from "@/components/paper/PaperHistoryRows";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { TestSolDialog } from "@/components/paper/TestSolDialog";
+import { PaperSearchDialog } from "@/components/paper/PaperSearch";
 import { PaperTradeDialog, type Chosen } from "@/components/paper/PaperTradeDialog";
 import { TrendingTile } from "@/components/paper/TrendingTile";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
@@ -67,6 +68,7 @@ export function PaperPanel() {
     return () => clearInterval(id);
   }, []);
   const [choosing, setChoosing] = useState(false);
+  const [searching, setSearching] = useState(false);
   /** The token the Buy dialog starts from, when it was opened from the trending card or a position's menu. */
   const [startWith, setStartWith] = useState<Chosen | null>(null);
   /** Set while the Get test SOL dialog is up, with what to carry on with once the wallet has enough. */
@@ -334,7 +336,7 @@ export function PaperPanel() {
             </div>
           )
         ) : positions.length === 0 ? (
-          <EmptyState icon={FlaskConical} title={pp("noOpen")}>
+          <EmptyState icon={FlaskConical} title={pp("noOpen")} action={<button type="button" onClick={() => setSearching(true)} className={link}>{pp("openPosition")}</button>}>
             {t("noOpenText")}
           </EmptyState>
         ) : (
@@ -355,9 +357,10 @@ export function PaperPanel() {
         )}
       </Section>
       {/* Starting over means something to start over from: not before the first trade. */}
-      <DemoFooter address={account.address} opened={opened} tradeCount={account.tradeCount} onChooseWallet={() => setChoosing(true)} onReset={opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) ? () => ask("reset") : undefined} />
+      <DemoFooter liveHref="/trades" address={account.address} opened={opened} tradeCount={account.tradeCount} onChooseWallet={() => setChoosing(true)} onReset={opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) ? () => ask("reset") : undefined} />
 
       {solDialog}
+      <PaperSearchDialog open={searching} onClose={() => setSearching(false)} />
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {dialog === "sell" && (
         <PaperTradeDialog key={`sell-${startWith?.mint ?? ""}`} startSide="sell" initial={startWith} open onClose={() => setDialog(null)} account={account} opened={opened} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, p.account)} />
