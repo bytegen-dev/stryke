@@ -11,11 +11,12 @@ import { Modal } from "@/components/kit/Modal";
 import { Zzz } from "@/components/kit/Zzz";
 import { Marquee } from "@/components/kit/Marquee";
 import { MarkLoader } from "@/components/MarkLoader";
+import { ModelPicker, type Connection } from "@/components/ModelPicker";
 import { AgentSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { OPENROUTER_URL, DEFAULT_MODEL } from "@/lib/agent/provider.ts";
+import { DEFAULT_MODEL, OPENROUTER_URL, RECOMMENDED_MODEL } from "@/lib/agent/provider.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { pushToast } from "@/lib/toasts.ts";
 import { DEFAULT_PROFILE, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextName, TONES, type Agent, type AgentProfile, type Tone } from "@/lib/agent/profile.ts";
@@ -188,13 +189,13 @@ export function AgentPanel() {
       )}
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
-      <AgentDialogs agents={loaded.agents} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
+      <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
     </div>
   );
 }
 
 /** The dialogs for making, changing and deleting a CoTrader, shared by the Agents screen and a CoTrader's own chat screen. The caller says which is open and what to do afterwards. */
-export function AgentDialogs({ agents, editing, deleting, onEditing, onDeleting, onSaved, onDeleted, onError }: { agents: Agent[]; editing: { agent: Agent | null } | null; deleting: Agent | null; onEditing: (e: { agent: Agent | null } | null) => void; onDeleting: (a: Agent | null) => void; onSaved: () => void; onDeleted: (a: Agent) => void; onError: (message: string) => void }) {
+export function AgentDialogs({ agents, connection, editing, deleting, onEditing, onDeleting, onSaved, onDeleted, onError }: { agents: Agent[]; /** How chats are answered for this account, so the model choice can say what it will do. */ connection: Connection; editing: { agent: Agent | null } | null; deleting: Agent | null; onEditing: (e: { agent: Agent | null } | null) => void; onDeleting: (a: Agent | null) => void; onSaved: () => void; onDeleted: (a: Agent) => void; onError: (message: string) => void }) {
   const [removing, setRemoving] = useState(false);
 
   async function remove(a: Agent) {
@@ -215,7 +216,7 @@ export function AgentDialogs({ agents, editing, deleting, onEditing, onDeleting,
   return (
     <>
       <Modal open={editing !== null} onClose={() => onEditing(null)} title={editing?.agent ? "Edit your CoTrader™" : "Create a CoTrader™"} className="sm:max-w-xl">
-        {editing && <AgentForm key={editing.agent?.id ?? "new"} agents={agents} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
+        {editing && <AgentForm key={editing.agent?.id ?? "new"} agents={agents} connection={connection} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
       </Modal>
 
       <Modal open={deleting !== null} onClose={() => !removing && onDeleting(null)} title="Delete this CoTrader?">
@@ -240,8 +241,8 @@ export function AgentDialogs({ agents, editing, deleting, onEditing, onDeleting,
 }
 
 /** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
-function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agent[]; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
-  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
+function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { agents: Agent[]; connection: Connection; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
+  const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep, model: agent.model } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -322,6 +323,14 @@ function AgentForm({ agents, agent, onDone, onCancel, onDelete }: { agents: Agen
             );
           })}
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="agent-model" className="text-sm font-bold">Model</label>
+        <ModelPicker id="agent-model" value={draft.model} onChange={(model) => setDraft({ ...draft, model })} connection={connection} />
+        <span className="text-pretty text-xs leading-relaxed text-muted-foreground">
+          {connection.own ? "Your OpenRouter account pays for this CoTrader's answers. Pick a suggestion or type any model id." : "The shared connection runs free models only. Connect your OpenRouter account to choose any other."}
+        </span>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -514,7 +523,7 @@ function ConnectionSection({ provider, limit, onChanged }: { provider: Loaded["p
 function ProviderForm({ provider, onDone, onCancel }: { provider: Loaded["provider"]; onDone: () => void; onCancel: () => void }) {
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState(provider?.baseUrl ?? OPENROUTER_URL);
-  const [model, setModel] = useState(provider?.model ?? DEFAULT_MODEL);
+  const [model, setModel] = useState(provider?.model ?? RECOMMENDED_MODEL);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -551,7 +560,7 @@ function ProviderForm({ provider, onDone, onCancel }: { provider: Loaded["provid
       </label>
       <label className="flex flex-col gap-2">
         <span className="text-sm font-bold">Model</span>
-        <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder={DEFAULT_MODEL} className="h-11 rounded-none px-3 text-sm" />
+        <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder={RECOMMENDED_MODEL} className="h-11 rounded-none px-3 text-sm" />
       </label>
       <p className="text-xs leading-relaxed text-muted-foreground">Your key is stored encrypted and used only to answer your own chats. Your provider bills you for them.</p>
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}

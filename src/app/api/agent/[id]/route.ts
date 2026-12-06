@@ -7,7 +7,7 @@ import { getStores } from "@/lib/server/stores.ts";
 const NO_STORE = { "cache-control": "no-store" };
 const NOT_FOUND = { error: "That CoTrader wasn't found." };
 
-/** Saves a CoTrader's profile. `PUT { "name", "tone", "personality", "logo" }`; the saved CoTrader comes back, with `newDefault` when putting it to sleep moved the default to another. 404 when the account has none with that id. */
+/** Saves a CoTrader's profile. `PUT { "name", "tone", "personality", "logo", "model" }`; the saved CoTrader comes back, with `newDefault` when putting it to sleep moved the default to another. 404 when the account has none with that id. */
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });

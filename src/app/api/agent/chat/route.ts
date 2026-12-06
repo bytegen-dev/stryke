@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
-import { chat } from "@/lib/agent/chat.ts";
+import { fetchNews } from "@/lib/news/rss.ts";
+import { fetchHeadlines, newsConfigured } from "@/lib/news/cryptopanic.ts";
+import { fetchCandles } from "@/lib/perps/analysis.ts";
+import { chat, type ChatHooks } from "@/lib/agent/chat.ts";
 import { resolvesPublic } from "@/lib/agent/endpoint.ts";
 import { cleanHistory, lastUserTurn } from "@/lib/agent/history.ts";
 import { tokenDetails, tokenNames, tokenProject } from "@/lib/agent/names.ts";
 import { chatFailure } from "@/lib/agent/errors.ts";
 import { configEnv } from "@/lib/server/appSettings.ts";
 import { openAiCompatible, ProviderError, providerFromEnv, type ProviderConfig } from "@/lib/agent/provider.ts";
+import { modelFor } from "@/lib/agent/models.ts";
 import { open, secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
 import { accountFor } from "@/lib/server/auth.ts";
@@ -21,6 +25,8 @@ import { getStores } from "@/lib/server/stores.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
 
+export const maxDuration = 60;
+
 /**
  * Asks a CoTrader something. `POST { "agentId": "...", "messages": [{ "role": "user", "content": "..." }] }` -> `{ reply, looked, proposals, left }` (`proposals`: paper trades it suggested, to be reviewed and approved by the person: it places nothing).
  * The answer comes from the person's own model account when they have connected one (no daily limit, their provider bills them), else from the shared one (a daily limit).
@@ -30,7 +36,7 @@ const NO_STORE = { "cache-control": "no-store" };
 export async function POST(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
-  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown; demoWallet?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown; demoWallet?: unknown; stream?: unknown; fast?: unknown } | null;
   const history = cleanHistory(body?.messages);
   if (!history) return NextResponse.json({ error: "Write a message first." }, { status: 400, headers: NO_STORE });
 
@@ -53,6 +59,9 @@ export async function POST(request: Request) {
   // With nothing behind the chat, the way out is to connect an account of their own, when this server can keep one.
   if (!provider) return NextResponse.json({ error: "Your CoTrader can't chat right now.", ...(secretFromEnv() ? { setup: "connect" } : {}) }, { status: 503, headers: NO_STORE });
 
+  // The model this CoTrader was set to, when it was set to one: on their own account any model, on the shared one only a free one.
+  provider = { ...provider, model: modelFor(me.model, provider.model, own !== null), fast: body?.fast === true };
+
   const day = dayOf(Math.floor(Date.now() / 1000));
   const taken = own ? null : await agent.take(account.id, day, DAILY_MESSAGES);
   if (taken && !taken.ok) {
@@ -63,6 +72,7 @@ export async function POST(request: Request) {
   }
   const left = taken ? { left: taken.left } : {};
 
+  const work = async (hooks: ChatHooks): Promise<{ status: number; body: Record<string, unknown> }> => {
   try {
     const perpMarkets = once(async () => byName(await getMarkets()));
     // The Solana wallet whose demo account this device trades: only an address, so only a public account is read with it.
@@ -76,6 +86,8 @@ export async function POST(request: Request) {
         return { account: await demoPerpsView(demoWallet ?? account.wallet, markets), markets };
       }),
       perpMarkets,
+      candles: (coin, interval) => fetchCandles(coin, interval),
+      news: (currency: string | null) => (newsConfigured() ? fetchHeadlines(currency) : fetchNews(currency)),
       // Live perps on Hyperliquid for that same wallet (real money), and whether trading is turned on for it here. None without an EVM wallet.
       ...(isEvmAddress(body?.perpsWallet)
         ? {
@@ -86,7 +98,7 @@ export async function POST(request: Request) {
             }),
           }
         : {}),
-    }, body?.shareName === true ? who.displayName : "");
+    }, body?.shareName === true ? who.displayName : "", hooks);
     // The exchange is kept, so the conversation is still there after a reload. (A failed one is not: nothing was answered.)
     const said = lastUserTurn(body?.messages);
     if (said) {
@@ -96,7 +108,7 @@ export async function POST(request: Request) {
         { role: "assistant", content: result.reply, looked: result.looked, ...(result.proposals.length ? { proposals: result.proposals } : {}), at: now + 1 },
       ]).catch((e) => console.error("agent chat not saved:", e instanceof Error ? e.message : e));
     }
-    return NextResponse.json({ reply: result.reply, looked: result.looked, proposals: result.proposals, ...left }, { headers: NO_STORE });
+    return { status: 200, body: { reply: result.reply, looked: result.looked, proposals: result.proposals, ...left } };
   } catch (e) {
     const status = e instanceof ProviderError ? e.status : 0;
     // For whoever runs the server: what went wrong, in the provider's words. (Nothing the person wrote and no key is in it.)
@@ -105,8 +117,32 @@ export async function POST(request: Request) {
     // A message that could not be answered is not charged: it goes back to the day's count.
     if (taken?.ok) await agent.refund(account.id, day).catch(() => {});
     const failure = chatFailure({ own: !!own, status, canConnect: secretFromEnv() !== null });
-    return NextResponse.json({ error: failure.error, ...(failure.setup ? { setup: failure.setup } : {}), ...(taken?.ok ? { left: taken.left + 1 } : left) }, { status: 503, headers: NO_STORE });
+    return { status: 503, body: { error: failure.error, ...(failure.setup ? { setup: failure.setup } : {}), ...(taken?.ok ? { left: taken.left + 1 } : left) } };
   }
+  };
+
+  // A page that can show the answer as it forms asks for a stream: one JSON object a line (`delta`, `reset`, `tools`, then `done` or `error`), the same fields as the plain answer.
+  if (body?.stream === true) {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        // A person who closed the page is gone: the answer is still finished and kept.
+        const emit = (o: object) => {
+          try {
+            controller.enqueue(encoder.encode(`${JSON.stringify(o)}\n`));
+          } catch {
+            /* nobody is listening */
+          }
+        };
+        const out = await work({ onText: (d) => emit({ t: "delta", d }), onReset: () => emit({ t: "reset" }), onTools: (names) => emit({ t: "tools", names }) });
+        emit({ t: out.status === 200 ? "done" : "error", ...out.body });
+        controller.close();
+      },
+    });
+    return new Response(stream, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" } });
+  }
+  const out = await work({});
+  return NextResponse.json(out.body, { status: out.status, headers: NO_STORE });
 }
 
 /** Runs `f` the first time it is called and gives every later call the same answer (a failure is not kept, so a later call tries again). */

@@ -135,6 +135,8 @@ export const SCHEMA: string[] = [
   )`,
   `ALTER TABLE agents ADD COLUMN IF NOT EXISTS is_default boolean NOT NULL DEFAULT false`,
   `ALTER TABLE agents ADD COLUMN IF NOT EXISTS asleep boolean NOT NULL DEFAULT false`,
+  // The model a CoTrader answers with; empty means the account's chat connection decides.
+  `ALTER TABLE agents ADD COLUMN IF NOT EXISTS model text NOT NULL DEFAULT ''`,
   `CREATE INDEX IF NOT EXISTS agents_account_idx ON agents (account_id, created_at)`,
   // What the person and each CoTrader have said to one another, kept so a conversation is still there after a reload. Gone with the CoTrader.
   `CREATE TABLE IF NOT EXISTS agent_messages (

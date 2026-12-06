@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, Check, Upload, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X } from "lucide-react";
+import { ArrowDown, Check, Upload, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X, Zap } from "lucide-react";
 import { useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { usePerpsWallet } from "@/lib/perps/wallet.ts";
@@ -14,6 +14,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { AgentLogo } from "@/components/AgentLogo";
 import { TypedAnswer } from "@/components/TypedAnswer";
 import { parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
+import { MarkdownBlocks } from "@/components/AgentMarkdown";
 import { Modal } from "@/components/kit/Modal";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -159,7 +160,18 @@ interface Mine {
   isDefault: boolean;
   asleep?: boolean;
 }
-const LOOKED: Record<string, string> = { list_wallets: "wallets", get_positions: "positions", get_trades: "trades", get_alerts: "alerts", get_token: "market data", get_paper_account: "demo account" };
+const FAST_KEY = "stryke.agent.fast";
+const FAST_EVENT = "stryke:agent-fast";
+const onFastChange = (cb: () => void) => {
+  window.addEventListener(FAST_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(FAST_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+const LOOKED: Record<string, string> = { list_wallets: "your wallets", get_positions: "your positions", get_trades: "your trades", get_alerts: "your alerts", get_token: "market data", get_paper_account: "your demo account", get_paper_perps: "your demo perps", get_perps: "your live perps", get_perp_market: "perps market data", analyze_market: "the price history", get_news: "the news" };
+const lookedAt = (names: string[]) => [...new Set(names.map((l) => LOOKED[l] ?? "the app's data"))].join(", ");
 const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Which alert came last, and why?"];
 
 /**
@@ -168,6 +180,10 @@ const ASKS = ["How are my wallets doing?", "What is my biggest position?", "Whic
  */
 export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
   const [busy, setBusy] = useState(false);
+  // The answer as it forms (empty until its first words), and what it is looking at while it looks something up.
+  const [live, setLive] = useState("");
+  const [looking, setLooking] = useState<string[]>([]);
+  const liveSeen = useRef(false);
   const { settings: { shareName } } = useSettings();
   // The paper perps the CoTrader reads are those of the EVM wallet they are traded with on this device.
   const { evmWallets, paperSigner } = useSigningWallet();
@@ -184,15 +200,31 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     const id = setInterval(() => setTick(clock()), 15_000);
     return () => clearInterval(id);
   }, []);
+  // Fast mode: shorter answers with less thinking. Kept on this device.
+  const fast = useSyncExternalStore(onFastChange, () => localStorage.getItem(FAST_KEY) === "1", () => false);
+  const toggleFast = () => {
+    localStorage.setItem(FAST_KEY, fast ? "0" : "1");
+    window.dispatchEvent(new Event(FAST_EVENT));
+  };
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const lastAsk = useRef(0);
   // Whether the conversation is at its end: new words keep it in view then, and leave the person alone when they have scrolled up to read.
   const atEnd = useRef(true);
 
+  // While the page glides to the end after a press on "Latest message", the scroll events it causes must not bring the button back.
+  const lastTop = useRef(0);
+  // When the person last moved the conversation themselves (wheel, touch or keys): a scroll the page makes by itself as an answer grows is not theirs.
+  const touched = useRef(0);
+  const touch = () => (touched.current = Date.now());
+  const gliding = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toEnd = (smooth = false) => {
     atEnd.current = true;
     setAway(false);
+    if (smooth) {
+      if (gliding.current) clearTimeout(gliding.current);
+      gliding.current = setTimeout(() => (gliding.current = null), 900);
+    }
     end.current?.scrollIntoView({ block: "end", behavior: smooth ? "smooth" : "auto" });
   };
   const follow = () => {
@@ -201,7 +233,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
 
   useEffect(() => {
     if (atEnd.current) end.current?.scrollIntoView({ block: "end" });
-  }, [turns, busy]);
+  }, [turns, busy, live]);
 
   // A question put from outside (the Ask button on an alert) is sent once, as soon as the chat is ready for it.
   useEffect(() => {
@@ -259,17 +291,56 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
-      const j = (await res.json().catch(() => ({}))) as { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(fast ? { fast: true } : {}), ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      type Answer = { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
+      let j: Answer;
+      if (res.ok && res.body && (res.headers.get("content-type") ?? "").includes("ndjson")) {
+        // The answer arrives a line at a time: its words as they form, then the whole of it.
+        let end: Answer | null = null;
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        const take = (line: string) => {
+          if (!line.trim()) return;
+          const e = JSON.parse(line) as { t: string; d?: string; names?: string[] } & Answer;
+          if (e.t === "delta") {
+            liveSeen.current = true;
+            setLive((x) => x + (e.d ?? ""));
+          } else if (e.t === "reset") {
+            liveSeen.current = false;
+            setLive("");
+          }
+          else if (e.t === "tools") setLooking(e.names ?? []);
+          else if (e.t === "done" || e.t === "error") end = e;
+        };
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          lines.forEach(take);
+        }
+        take(buffer);
+        if (!end) throw new Error("the answer stopped half way");
+        j = end;
+      } else {
+        j = (await res.json().catch(() => ({}))) as Answer;
+      }
+      // Words that were already shown as they came are not typed in a second time.
+      const streamed = liveSeen.current;
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
-        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, ...(j.proposals?.length ? { proposals: j.proposals } : {}), at: clock() }]);
+        onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, ...(j.proposals?.length ? { proposals: j.proposals } : {}), at: streamed ? clock() - 2_000 : clock() }]);
         onReply?.(j.reply);
       }
       else onTurns([...next, { role: "assistant", content: j.error ?? "Your CoTrader can't be reached right now. Try again in a moment.", failed: true, setup: j.setup === "connect" || j.setup === "reconnect" || j.setup === "model" ? j.setup : undefined }]);
     } catch {
       onTurns([...next, { role: "assistant", content: "Your CoTrader can't be reached right now. Try again in a moment.", failed: true }]);
     } finally {
+      liveSeen.current = false;
+      setLive("");
+      setLooking([]);
       setBusy(false);
     }
   }
@@ -278,11 +349,25 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     <>
       <div className="relative flex min-h-0 flex-1 flex-col">
       <div
+        onWheel={touch}
+        onTouchMove={touch}
+        onPointerDown={touch}
         onScroll={(e) => {
           const el = e.currentTarget;
           const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-          atEnd.current = gap < AT_END;
-          setAway(gap > SHOW_LATEST);
+          if (gliding.current) {
+            if (gap < AT_END) {
+              clearTimeout(gliding.current);
+              gliding.current = null;
+            }
+            return;
+          }
+          // Only the person scrolling up takes the conversation off its end. A scroll the browser makes itself (the page getting shorter when the status line goes) leaves it as it was.
+          const up = el.scrollTop < lastTop.current - 1 && Date.now() - touched.current < 400;
+          lastTop.current = el.scrollTop;
+          if (gap < AT_END) atEnd.current = true;
+          else if (up) atEnd.current = false;
+          setAway(!atEnd.current && gap > SHOW_LATEST);
         }}
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
@@ -332,8 +417,8 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
                   {/* One line, whatever the width: when it does not fit it scrolls sideways (a mouse resting near an edge scrolls it), and only the edge with more to see is faded. */}
                   <ScrollRow hoverScroll label="About this message" className="w-fit max-w-full cursor-default gap-3">
                   {t.looked && t.looked.length > 0 && (
-                    <Tip text={`Looked at your ${[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}`}>
-                      <button type="button" aria-label={`Looked at your ${[...new Set(t.looked.map((l) => LOOKED[l] ?? l))].join(", ")}`} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
+                    <Tip text={`Looked at ${lookedAt(t.looked)}`}>
+                      <button type="button" aria-label={`Looked at ${lookedAt(t.looked)}`} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
                         <Info className="size-3.5" aria-hidden />
                       </button>
                     </Tip>
@@ -355,9 +440,14 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
             </div>
           ))
         )}
-        {busy && (
+        {busy && live && (
+          <div className="max-w-[88%] self-start break-words border border-border bg-secondary px-3 py-2 text-sm leading-relaxed">
+            <MarkdownBlocks blocks={parseMarkdown(live)} />
+          </div>
+        )}
+        {busy && !live && (
           <p className="flex items-center gap-2 self-start text-xs text-muted-foreground" role="status">
-            <MarkLoader className="size-4" /> {name} is thinking
+            <MarkLoader className="size-4" /> {looking.length > 0 ? `${name} is looking at ${lookedAt(looking)}` : `${name} is thinking`}
           </p>
         )}
         <div ref={end} />
@@ -394,8 +484,26 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         )}
         {/* The box and the button meet with no gap, as in Replay's forms. */}
         <div className="flex">
-          <div className="cut-bl h-11 min-w-0 flex-1">
-            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder="Ask a question" aria-label="Your message" maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0" />
+          <div className="cut-bl relative h-11 min-w-0 flex-1">
+            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder="Ask a question" aria-label="Your message" maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent pr-11 pl-3 text-sm shadow-none focus-visible:ring-0" />
+            <TooltipProvider delayDuration={100}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={toggleFast}
+                    aria-pressed={fast}
+                    aria-label={fast ? "Turn off fast mode" : "Turn on fast mode"}
+                    className={cn("absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", fast ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+                  >
+                    <Zap className={cn("size-4", fast && "fill-current")} aria-hidden />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="z-[120]">
+                  {fast ? "Fast mode is on: shorter answers, sooner. Press to turn it off." : "Fast mode: shorter answers, sooner."}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
           <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-tr cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
             Send
