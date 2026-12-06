@@ -1,5 +1,6 @@
 "use client";
 
+import { PaperSearchDialog } from "@/components/paper/PaperSearch";
 import { BellRing, Bot, Check, ChevronLeft, ChevronRight, Layers, MessagesSquare, Plus, Radar, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -297,6 +298,8 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const nativeUsd = useNativeUsd();
   const hasWallets = data.watches.length > 0;
   const [card, setCard] = useState<PnlCardData | null>(null);
+  /** The token search opened from "Open a position". */
+  const [opening, setOpening] = useState(false);
   const { signerFor } = useSigningWallet();
   /** The token being traded from a position's menu, with the side the dialog starts on. */
   const [trade, setTrade] = useState<(TradeToken & { side: "buy" | "sell" }) | null>(null);
@@ -382,7 +385,15 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
               A watched wallet&apos;s open positions show here.
             </EmptyState>
           ) : positions.length === 0 ? (
-            <EmptyState icon={Radar} title={hiddenTotal > 0 ? "Nothing worth showing" : "Waiting for the next trade"}>
+            <EmptyState
+              icon={Radar}
+              title={hiddenTotal > 0 ? "Nothing worth showing" : "Waiting for the next trade"}
+              action={
+                <button type="button" onClick={() => setOpening(true)} className="text-sm font-bold text-primary underline underline-offset-4 whitespace-nowrap">
+                  Open a position
+                </button>
+              }
+            >
               {hiddenTotal > 0 ? (
                 <>
                   {hiddenTotal} hidden{" "}
@@ -438,6 +449,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       </div>
 
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
+      <PaperSearchDialog open={opening} onClose={() => setOpening(false)} live />
       {/* After a swap the wallets are synced again once the provider has it, so the positions follow. */}
       {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}-${trade.side}`} open onClose={() => setTrade(null)} onDone={() => onSync && setTimeout(() => void onSync(), 8_000)} token={trade} startSide={trade.side} solUsd={nativeUsd("SOL")} />}
     </div>
