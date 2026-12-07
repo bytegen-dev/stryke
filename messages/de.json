@@ -1515,7 +1515,7 @@
     "holdersFlow": "Investiert {invested} · Verkauft {sold}",
     "holdersFlowNoSale": "Investiert {invested}",
     "bubbleMap": "Bubble Map",
-    "bubbleMapTitle": "Token-Bubble-Map von Bubblemaps"
+    "bubbleMapTitle": "Token-Bubble-Map von {source}"
   },
   "calls": {
     "noAddresses": "In diesem Chat wurden keine Token-Adressen gefunden. Calls werden über die Adresse des Tokens gefunden, ein Chat, der nur Ticker nennt, taucht also nicht auf.",

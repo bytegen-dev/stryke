@@ -40,6 +40,16 @@ export const DOC_PAGES = {
 export const BUBBLEMAPS_PARTNER_ID = "QHOcIgiojGF5sCYInGwR";
 const BUBBLEMAPS_CHAIN: Partial<Record<ChainId, string>> = { solana: "solana", ethereum: "eth", base: "base", bnb: "bsc", arbitrum: "arbitrum" };
 
+/** InsightX's embeddable map (Atlas): the embed id InsightX gave this site (public: it is in the page's own markup). Only Solana is used: its names for other chains are not known here. */
+export const INSIGHTX_EMBED_ID = "PVv38vqwDQVJ11";
+
+/** The map to show for a token: InsightX's on Solana, Bubblemaps' on the other chains it draws (null where neither does), with the name of who draws it. */
+export function bubbleMap(chain: ChainId, address: string): { src: string; source: "InsightX" | "Bubblemaps" } | null {
+  if (chain === "solana") return { src: `https://embed.insightx.network/atlas/sol/${encodeURIComponent(address)}?embed_id=${INSIGHTX_EMBED_ID}`, source: "InsightX" };
+  const src = bubbleMapUrl(chain, address);
+  return src ? { src, source: "Bubblemaps" } : null;
+}
+
 /** The address of Bubblemaps' map for a token, or null on a chain it does not draw. */
 export function bubbleMapUrl(chain: ChainId, address: string): string | null {
   const name = BUBBLEMAPS_CHAIN[chain];
