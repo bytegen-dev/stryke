@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollLock } from "@/components/useScrollLock";
 import { ArrowDownRight, BellRing, BookOpen, Coins, Eye, EyeOff, KeyRound, LayoutDashboard, type LucideIcon, Palette, Plug, Scissors, ScanSearch, Search, Settings, ShieldAlert, Target, UserRound, Wallet, Webhook, CircleHelp, TrendingDown, ArrowLeftRight, FlaskConical, Bot, MessagesSquare } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useRouter } from "next/navigation";
@@ -54,6 +55,7 @@ const GROUP_KEY: Record<string, string> = { CoTraders: "cotraders", Messages: "m
  */
 export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: boolean; onOpenChange: (open: boolean) => void; /** What the box starts with each time it opens (a link to /search?q=bonk). */ initialQuery?: string }) {
   const t = useTranslations("search");
+  useScrollLock(open);
   const ti = useTranslations("searchIndex");
   const ta = useTranslations("agents");
   const router = useRouter();

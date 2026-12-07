@@ -5,6 +5,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useScrollLock } from "@/components/useScrollLock"
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -42,6 +43,8 @@ function useEasedHeight() {
 }
 
 function DialogContent({ className, children, footer, header, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** What stays pinned at the top while the rest scrolls, with a line under it and a fade of what scrolls beneath. */ header?: React.ReactNode; /** Actions that stay pinned at the bottom while the rest scrolls: a line above them and a fade of what scrolls beneath. */ footer?: React.ReactNode }) {
+  // While a dialog is open the page behind stays still: a short one cannot scroll itself, so the wheel would otherwise move the page under it.
+  useScrollLock(true)
   const cm = useTranslations("common");
   const inner = useEasedHeight()
   // Whether the scrolling part has more above or below it: the fade under the pinned header and above the pinned footer shows only then.
@@ -67,7 +70,7 @@ function DialogContent({ className, children, footer, header, ...props }: React.
   )
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-background/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-[80] overscroll-contain bg-background/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
