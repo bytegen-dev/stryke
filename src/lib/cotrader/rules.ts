@@ -1,5 +1,6 @@
 import type { NativeSymbol } from "../chain/chains.ts";
 import { shortMint } from "../format.ts";
+import type { HolderState } from "../watch/holderWatch.ts";
 
 /**
  * The CoTrader's brain: your positions and your own rules go in, the alerts those rules call for come out. It is plain logic, with no network and no clock of its
@@ -38,6 +39,8 @@ export interface Rules {
   dailyMaxLoss?: number;
   /** Alert when SOL or a stablecoin arrives in the wallet. On unless it is set to false, so wallets that were watched before this rule existed have it on too. */
   depositAlerts?: boolean;
+  /** Alert when one of the biggest wallets holding a token the person holds has sold off most of its tokens. On unless it is set to false. */
+  holderAlerts?: boolean;
 }
 
 /** What is remembered about one position between runs. */
@@ -55,7 +58,7 @@ export interface DayState {
   fired: string[];
 }
 
-export type AlertKind = "opened" | "stop" | "trim" | "give-back" | "daily-target" | "daily-loss" | "deposit" | "liquidation";
+export type AlertKind = "opened" | "stop" | "trim" | "give-back" | "daily-target" | "daily-loss" | "deposit" | "liquidation" | "holder-sell";
 
 export interface Alert {
   /** Unique for what the alert is about, so storing the same alert twice can be refused: "<mint>:stop", "<mint>:trim:100", "day:2026-11-25:target". */
@@ -197,6 +200,8 @@ export function evaluateDay(resultToday: number, rules: Rules, state: DayState |
 export interface Memory {
   positions: Record<string, PositionState>;
   day: DayState | null;
+  /** The biggest wallets tracked for each token held, by token address, with the most each has held (see watch/holderWatch.ts). */
+  holders?: Record<string, HolderState>;
 }
 
 export interface PortfolioInput {

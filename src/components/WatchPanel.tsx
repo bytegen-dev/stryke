@@ -28,12 +28,14 @@ import { useAgo } from "@/components/useAgo";
 import type { Rules } from "@/lib/cotrader/rules.ts";
 import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { ArrowDownToLine, Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, Wallet, X, Eye } from "lucide-react";
+import { ArrowDownToLine, Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, UserMinus, Wallet, X, Eye } from "lucide-react";
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
+import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
+import { walletCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { WalletOptions } from "@/components/WalletOptions";
 import { activeCount, applyView, DEFAULT_VIEW, moveWallet, parseView, type View } from "@/lib/watch/view.ts";
 import { cn } from "@/lib/utils";
@@ -325,8 +327,8 @@ export function WatchPanel() {
   );
 }
 
-const RULES_TOTAL = 6;
-const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0) + (r.depositAlerts !== false ? 1 : 0);
+const RULES_TOTAL = 7;
+const rulesOn = (r: Rules) => [r.stopAlertPct, r.giveBackPct, r.dailyTarget, r.dailyMaxLoss].filter((v) => v !== undefined).length + (r.trims && r.trims.length > 0 ? 1 : 0) + (r.depositAlerts !== false ? 1 : 0) + (r.holderAlerts !== false ? 1 : 0);
 
 /** One watched wallet: who it is and whether it is being read, the numbers that matter, then its positions and its rules on two tabs. */
 export function WatchCard({ watch, others = [], now, checking, hidden = false, onHide, open, onToggle, onCheck, onStop, onSaved, onGrab, onGrabEnd, onMove, first: isFirst, last: isLast }: { /** The person's wallets, each on its chain, to pick a recipient from when sending (only those on the same chain are offered). */ others?: { wallet: string; label: string; chain: ChainId }[]; /** Starts a drag to rearrange (only while the list is in the person's own order). */ onGrab?: () => void; onGrabEnd?: () => void; /** Moves this wallet up (-1) or down (1). */ onMove?: (by: number) => void; first?: boolean; last?: boolean; watch: PublicWatch; now: number; checking: boolean; /** This wallet is one the person hid (shown only while hidden wallets are shown). */ hidden?: boolean; onHide?: () => void; /** Whether this one is open. Undefined means it cannot be folded (no fold button). */ open?: boolean; onToggle?: () => void; onCheck: () => void; onStop: () => void; onSaved: () => void }) {
@@ -373,6 +375,14 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
   const unrealizedValue = watch.view.reduce((sum, v) => sum + (v.value === null || v.free ? 0 : v.value - v.cost), 0);
   const pnlValue = showOpen ? unrealizedValue : watch.pnl[pnlRange];
   const pnlFigure = figure(pnlValue, watch.unit);
+  /** The wallet's P&L as a card to share: over the window (against what it was worth at the start), or over its open positions (against what they cost). */
+  const [card, setCard] = useState<PnlCardData | null>(null);
+  const openCost = watch.view.reduce((sum, v) => sum + (v.value === null || v.free ? 0 : v.cost), 0);
+  const shareCard = walletCard(
+    { label: walletLabel(watch), address: watch.wallet, unit: watch.unit, chain: watch.chain },
+    showOpen ? { result: unrealizedValue, base: openCost, view: "open", range: pnlRange } : { result: pnlValue, base: (portfolio ?? 0) - pnlValue, view: "window", range: pnlRange },
+    { hide: settings.hideBalances },
+  );
   const coinsValue = watch.view.reduce((sum, p) => sum + (p.value ?? 0), 0);
   /** The chain this wallet is on, and where to look it up (null when that chain has no explorer yet). */
   const chain = chainOf(watch.chain);
@@ -391,6 +401,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
 
   return (
     <section aria-label={t("walletLabel", { name: walletLabel(watch) })} className={cn("cut-card flex flex-col p-5 transition-opacity sm:p-6", hidden && "opacity-60")}>
+      <PnlCardDialog card={card} onClose={() => setCard(null)} />
       <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={watch.wallet} chain={watch.chain} />
       {sending && chain.id === "solana" && <TransferDialog open onClose={() => setSending(false)} onDone={() => {}} saved={others.filter((w) => w.chain === "solana" && w.wallet !== watch.wallet)} target={{ ...SOL_TOKEN, wallet: watch.wallet }} pick />}
       {sending && chain.kind === "evm" && <EvmTransferDialog open onClose={() => setSending(false)} from={watch.wallet} chain={watch.chain} held={watch.view.map((p) => p.mint)} saved={others.filter((w) => w.chain === watch.chain && w.wallet.toLowerCase() !== watch.wallet.toLowerCase())} />}
@@ -583,7 +594,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
           <div className="flex flex-col gap-6 pt-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label={t("portfolio")} loading={first || checking} value={portfolio === null ? (first ? DASHES : c("notRead")) : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? c("inTokens", { amount: fmt(coinsValue, watch.unit) }) : null].filter(Boolean).join(" · ") || NO_HINT} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} controls={<div className="h-5">{!showOpen && <PnlToggle />}</div>} loading={first || checking} hint={first ? NO_HINT : (pnlFigure.sub ?? NO_HINT)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} corner={<ShareButton onClick={() => shareCard && setCard(shareCard)} disabled={first || shareCard === null} />} controls={<div className="h-5">{!showOpen && <PnlToggle />}</div>} loading={first || checking} hint={first ? NO_HINT : (pnlFigure.sub ?? NO_HINT)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
         <StatTile icon={Layers} label={t("openPositions")} value={watch.view.length} href={`/trades?wallet=${watch.id}`} />
         <StatTile icon={ShieldAlert} label={t("rulesOn")} value={t("ofTotal", { on, total: RULES_TOTAL })} onPress={() => { setRulesOpen(true); document.getElementById(`rules-${watch.id}`)?.parentElement?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} />
       </div>
@@ -709,7 +720,7 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
   const tr = useTranslations("rules");
   const c = useTranslations("common");
   const [vals, setVals] = useState({ stop: toText(r.stopAlertPct), giveBack: toText(r.giveBackPct), target: toText(r.dailyTarget), loss: toText(r.dailyMaxLoss) });
-  const [on, setOn] = useState({ stop: r.stopAlertPct !== undefined, giveBack: r.giveBackPct !== undefined, target: r.dailyTarget !== undefined, loss: r.dailyMaxLoss !== undefined, trims: Boolean(r.trims && r.trims.length), deposit: r.depositAlerts !== false });
+  const [on, setOn] = useState({ stop: r.stopAlertPct !== undefined, giveBack: r.giveBackPct !== undefined, target: r.dailyTarget !== undefined, loss: r.dailyMaxLoss !== undefined, trims: Boolean(r.trims && r.trims.length), deposit: r.depositAlerts !== false, holder: r.holderAlerts !== false });
   const [trims, setTrims] = useState<{ at: string; sell: string }[]>(() => (r.trims && r.trims.length ? r.trims.map((t) => ({ at: String(t.atGainPct), sell: String(t.sellPct) })) : []));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -731,6 +742,10 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
     setOn((x) => ({ ...x, deposit: next }));
     touch();
   };
+  const toggleHolder = (next: boolean) => {
+    setOn((x) => ({ ...x, holder: next }));
+    touch();
+  };
   const toggleTrims = (next: boolean) => {
     setOn((x) => ({ ...x, trims: next }));
     if (next && trims.length === 0) setTrims([{ at: "100", sell: "50" }]);
@@ -750,13 +765,13 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
     stopAlertPct: on.stop ? toNumber(vals.stop) : undefined,
     giveBackPct: on.giveBack ? toNumber(vals.giveBack) : undefined,
     ...(daily ? { dailyTarget: on.target ? toNumber(vals.target) : undefined, dailyMaxLoss: on.loss ? toNumber(vals.loss) : undefined } : {}),
-    ...(deposit ? { depositAlerts: on.deposit } : {}),
+    ...(deposit ? { depositAlerts: on.deposit, holderAlerts: on.holder } : {}),
     trims: on.trims ? trims.filter((t) => valid(t.at) && valid(t.sell)).map((t) => ({ atGainPct: Number(t.at), sellPct: Number(t.sell) })) : [],
   });
 
   /** A preset fills the form: the rules for each token always, the limits for the day and the deposit alert only when the preset has them. Nothing is saved until the person saves. */
   const applyPreset = (p: Rules) => {
-    setOn((x) => ({ ...x, stop: p.stopAlertPct !== undefined, giveBack: p.giveBackPct !== undefined, trims: Boolean(p.trims && p.trims.length), ...(p.dailyTarget !== undefined ? { target: true } : {}), ...(p.dailyMaxLoss !== undefined ? { loss: true } : {}), ...(p.depositAlerts !== undefined ? { deposit: p.depositAlerts } : {}) }));
+    setOn((x) => ({ ...x, stop: p.stopAlertPct !== undefined, giveBack: p.giveBackPct !== undefined, trims: Boolean(p.trims && p.trims.length), ...(p.dailyTarget !== undefined ? { target: true } : {}), ...(p.dailyMaxLoss !== undefined ? { loss: true } : {}), ...(p.depositAlerts !== undefined ? { deposit: p.depositAlerts } : {}), ...(p.holderAlerts !== undefined ? { holder: p.holderAlerts } : {}) }));
     setVals((x) => ({ stop: p.stopAlertPct !== undefined ? String(p.stopAlertPct) : x.stop, giveBack: p.giveBackPct !== undefined ? String(p.giveBackPct) : x.giveBack, target: p.dailyTarget !== undefined ? String(p.dailyTarget) : x.target, loss: p.dailyMaxLoss !== undefined ? String(p.dailyMaxLoss) : x.loss }));
     setTrims(p.trims && p.trims.length ? p.trims.map((t) => ({ at: String(t.atGainPct), sell: String(t.sellPct) })) : []);
     touch();
@@ -824,6 +839,7 @@ export function RulesEditor({ rules: r, unit, save: store, daily = true, deposit
       {deposit && (
       <Group title={tr("moneyIn")}>
         <RuleCard icon={ArrowDownToLine} title={tr("depositAlert")} text={tr("depositText")} on={on.deposit} onToggle={toggleDeposit} />
+        <RuleCard icon={UserMinus} title={tr("holderAlert")} text={tr("holderText")} on={on.holder} onToggle={toggleHolder} />
       </Group>
       )}
 

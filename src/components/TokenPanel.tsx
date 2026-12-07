@@ -23,6 +23,7 @@ import { TradeDialog } from "@/components/TradeDialog";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
 import { useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
+import { BubbleMap } from "@/components/BubbleMap";
 import { useMe } from "@/components/useMe";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
@@ -390,6 +391,8 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
           </div>
         </Section>
       )}
+
+      <BubbleMap address={mint} chain={chain} />
 
       <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", !paper && trade.length > 0 && "lg:grid-cols-2")}>
         {!paper && trade.length > 0 && (

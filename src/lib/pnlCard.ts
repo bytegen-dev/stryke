@@ -24,6 +24,8 @@ export interface PnlCardData {
   /** Seconds since 1970: when the position was opened, and (for a sale) when it was sold. */
   openedAt: number | null;
   closedAt: number | null;
+  /** What the two figures are called, when not "Invested" and "Position"/"Sold for" (a wallet's P&L: what it was worth at the start, and now). */
+  labels?: { put: string; worth: string };
   /** The site address at the foot: stryke.markets, or a page of it (stryke.markets/perps). */
   link?: string;
   /** The picture is a round icon (a perps market's, as the app shows it in a circle): drawn in a dark circle instead of a white square. */
@@ -95,6 +97,49 @@ export function positionCard(
     openedAt: p.openedAt,
     closedAt: null,
     ...(opts.doodle ?? p.chain ? { doodle: (opts.doodle ?? p.chain) as Doodle } : {}),
+  };
+}
+
+/** The windows a wallet's P&L is read over, as the card names them. */
+/** The card is drawn on a canvas, so its words are set here by the screen that shows it (from next-intl), keyed by the English text. Without them the English shows. */
+const WORDS: Record<string, string> = {};
+export const CARD_WORDS = ["Return", "P&L", "Invested", "Position", "Sold for", "Worth now", "Started at", "Now", "Open positions", "Last 24 hours", "Last 7 days", "Last 30 days", "Demo trade", "Long", "Short"] as const;
+export function setCardWords(words: Record<string, string>) {
+  for (const k of Object.keys(WORDS)) delete WORDS[k];
+  Object.assign(WORDS, words);
+}
+/** A word on the card in the person's language. A name like "Long 5x" has its first word translated. */
+const word = (text: string): string => WORDS[text] ?? text.replace(/^(Long|Short)(?= )/, (m) => WORDS[m] ?? m);
+
+const RANGE_NAME: Record<string, string> = { "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days" };
+
+/**
+ * A card for a whole wallet's P&L. `result` is what it made (in `unit`) and `base` what that is measured against: for a window, what the wallet was worth when it began (worth now minus
+ * the result, so a deposit or withdrawal in the window moves it); for the open positions, what they cost. Null when there is nothing to show a percent of.
+ */
+export function walletCard(
+  w: { label: string; address: string; unit: string; chain?: ChainId },
+  p: { result: number; base: number; view: "window" | "open"; range: string },
+  opts: { hide: boolean },
+): PnlCardData | null {
+  if (!Number.isFinite(p.result) || !(p.base > 0)) return null;
+  const pct = (p.result / p.base) * 100;
+  if (!Number.isFinite(pct)) return null;
+  return {
+    symbol: w.label,
+    name: p.view === "open" ? "Open positions" : (RANGE_NAME[p.range] ?? p.range),
+    mint: w.address,
+    logo: null,
+    kind: "position",
+    paper: false,
+    pct,
+    put: opts.hide ? null : p.base,
+    worth: opts.hide ? null : p.base + p.result,
+    unit: w.unit,
+    openedAt: null,
+    closedAt: null,
+    labels: p.view === "open" ? { put: "Invested", worth: "Worth now" } : { put: "Started at", worth: "Now" },
+    ...(w.chain ? { doodle: w.chain as Doodle } : {}),
   };
 }
 
@@ -347,7 +392,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     if (d.paper && !o.hidePaper) {
       ctx.textAlign = "right";
       ctx.fillStyle = INK.muted;
-      ctx.fillText("Demo trade", CARD_W - pad - 30, 104);
+      ctx.fillText(word("Demo trade"), CARD_W - pad - 30, 104);
       ctx.textAlign = "left";
     }
 
@@ -394,7 +439,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     if (named) {
       ctx.fillStyle = INK.muted;
       ctx.font = `400 24px ${body}`;
-      ctx.fillText(d.name.slice(0, 34), tx, ty + 68);
+      ctx.fillText(word(d.name).slice(0, 34), tx, ty + 68);
     }
 
     // The result in a filled block of its colour (the accent for a gain, red for a loss): the percent or the amount, whichever the person chose (the amount only where
@@ -470,9 +515,9 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     // worth or was sold for.
     const stats: { label: string; value: string; tint?: boolean }[] = [];
     if (net !== null && amountText !== null) {
-      stats.push(bigIsAmount ? { label: "Return", value: pctText(d.pct), tint: true } : { label: "P&L", value: amountText, tint: true });
-      stats.push({ label: "Invested", value: f(d.put!, d.unit) });
-      stats.push({ label: d.kind === "closed" ? "Sold for" : "Position", value: f(d.worth!, d.unit) });
+      stats.push(bigIsAmount ? { label: word("Return"), value: pctText(d.pct), tint: true } : { label: word("P&L"), value: amountText, tint: true });
+      stats.push({ label: word(d.labels?.put ?? "Invested"), value: f(d.put!, d.unit) });
+      stats.push({ label: word(d.labels?.worth ?? (d.kind === "closed" ? "Sold for" : "Position")), value: f(d.worth!, d.unit) });
     }
     stats.slice(0, 4).forEach(({ label, value, tint }, i) => {
       const y = 418 + i * 44;

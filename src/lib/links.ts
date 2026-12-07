@@ -1,3 +1,5 @@
+import type { ChainId } from "./chain/chains.ts";
+
 /** This app's own repository (the GitHub link in the sidebar and the mobile header). */
 export const REPO_URL = "https://github.com/bytegen-dev/replay";
 
@@ -33,3 +35,13 @@ export const DOC_PAGES = {
   connections: docsUrl("/cotrader/connections"),
   paper: docsUrl("/cotrader/paper-trading"),
 } as const;
+
+/** Bubblemaps' embeddable map: the id Bubblemaps gave this site for its embed (public: it is in the page's own markup), and the chains it draws, by the name it uses for each. */
+export const BUBBLEMAPS_PARTNER_ID = "QHOcIgiojGF5sCYInGwR";
+const BUBBLEMAPS_CHAIN: Partial<Record<ChainId, string>> = { solana: "solana", ethereum: "eth", base: "base", bnb: "bsc", arbitrum: "arbitrum" };
+
+/** The address of Bubblemaps' map for a token, or null on a chain it does not draw. */
+export function bubbleMapUrl(chain: ChainId, address: string): string | null {
+  const name = BUBBLEMAPS_CHAIN[chain];
+  return name ? `https://iframe.bubblemaps.io/map?address=${encodeURIComponent(address)}&chain=${name}&partnerId=${BUBBLEMAPS_PARTNER_ID}` : null;
+}

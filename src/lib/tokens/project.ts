@@ -1,6 +1,7 @@
 import { encodeBase58 } from "../base58.ts";
 import { httpsUrl } from "./search.ts";
 import { webUrl, type HeliusAsset } from "./metadata.ts";
+import { parseRugcheck, type Insiders } from "./rugcheck.ts";
 
 /**
  * What is known about a token beyond its market: who made it, what it says about itself, where its links go, and what its creator can still do with it. Nearly all of it is
@@ -28,6 +29,8 @@ export interface TokenProject {
   extensions: string[];
   /** The share of the supply in its ten biggest accounts, in percent. It counts liquidity pools and exchange wallets, which are often the biggest. Null when unknown. */
   top10HolderPercent: number | null;
+  /** Groups of linked wallets and flagged big holders, from RugCheck's free report. Null when it could not be read. */
+  insiders: Insiders | null;
   /** Plain-words signals worth knowing about, derived from the above. They are signals, not a verdict. */
   auditFlags: string[];
 }
@@ -93,21 +96,26 @@ export interface ProjectInputs {
   /** The program that owns the mint account, when known. */
   owner: string | null;
   largest: { amount?: unknown }[] | null;
+  /** RugCheck's report for the token, as it came (JSON), when it could be read. */
+  rugcheck?: unknown;
 }
 
 /** The signals worth knowing about a token, in plain words, from what is known of it. A signal is not a verdict: the CoTrader says what it means and what it cannot tell. */
-export function auditFlags(p: Pick<TokenProject, "mintAuthorityRenounced" | "freezeAuthorityRenounced" | "extensions" | "website" | "twitter" | "telegram" | "discord" | "github" | "top10HolderPercent">): string[] {
+export function auditFlags(p: Pick<TokenProject, "mintAuthorityRenounced" | "freezeAuthorityRenounced" | "extensions" | "website" | "twitter" | "telegram" | "discord" | "github" | "top10HolderPercent"> & { insiders?: Insiders | null }): string[] {
   const flags: string[] = [];
   if (p.mintAuthorityRenounced === false) flags.push("Mint authority is not given up: more of it can be created.");
   if (p.freezeAuthorityRenounced === false) flags.push("Freeze authority is set: holder accounts can be frozen.");
   for (const ext of p.extensions) if (EXTENSION_FLAGS[ext]) flags.push(EXTENSION_FLAGS[ext]);
   if (!p.website && !p.twitter && !p.telegram && !p.discord && !p.github) flags.push("No website or social links are listed.");
   if (p.top10HolderPercent !== null && p.top10HolderPercent >= 50) flags.push(`Its ten biggest accounts hold ${Math.round(p.top10HolderPercent)}% of the supply (pools and exchange wallets are counted).`);
+  const i = p.insiders;
+  if (i && i.networks > 0 && (i.heldPercent === null || i.heldPercent >= 5)) flags.push(`RugCheck found ${i.networks} group${i.networks === 1 ? "" : "s"} of linked wallets (${i.wallets} wallets)${i.heldPercent === null ? "" : `, holding ${Math.round(i.heldPercent)}% of the supply now`}.`);
+  if (i && i.flaggedTopHolders > 0) flags.push(`RugCheck flags ${i.flaggedTopHolders} of the biggest holders as insiders, ${Math.round(i.flaggedTopHoldersPercent)}% of the supply together.`);
   return flags;
 }
 
 /** The project facts for a token, from what each source gave. A source that gave nothing leaves its facts null; nothing here throws. */
-export function buildProject({ links, asset, account, owner, largest }: ProjectInputs): TokenProject {
+export function buildProject({ links, asset, account, owner, largest, rugcheck }: ProjectInputs): TokenProject {
   const link = (label: string) => links.find((l) => l.label === label)?.url ?? null;
   const github = link("GitHub") ?? links.map((l) => l.url).find((u) => /^https:\/\/(www\.)?github\.com\//i.test(u)) ?? null;
   const info = asset?.token_info;
@@ -134,8 +142,11 @@ export function buildProject({ links, asset, account, owner, largest }: ProjectI
     tokenProgram: program === TOKEN_2022_PROGRAM ? "token-2022" : program === TOKEN_PROGRAM ? "token" : null,
     extensions,
     top10HolderPercent: top10Percent(largest, account?.supply ?? (typeof info?.supply === "number" || typeof info?.supply === "string" ? safeBig(info.supply) : null)),
+    insiders: null,
     auditFlags: [],
   };
+  const supply = account?.supply ?? (typeof info?.supply === "number" || typeof info?.supply === "string" ? safeBig(info.supply) : null);
+  project.insiders = parseRugcheck(rugcheck, supply);
   project.auditFlags = auditFlags(project);
   return project;
 }

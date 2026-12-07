@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, LogOut } from "lucide-react";
+import { Database, KeyRound, LogOut } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Pill, Section } from "@/components/kit/kit";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -210,6 +210,14 @@ export function AdminPanel() {
         }
       >
         {settings ? settings.map((s) => <SettingRow key={s.name} s={s} canSave={canSave} onChanged={setSettings} />) : <div className="p-4"><Skeleton className="h-24 w-full" /></div>}
+      </Section>
+      <Section title="Backup" icon={Database}>
+        <div className="flex flex-col gap-3 px-4 py-4">
+          <p className="text-xs leading-relaxed text-muted-foreground">Download every table as one file you keep. Saved keys stay sealed in it, as in the database.</p>
+          <a href="/api/admin/backup" download className="cut-btn inline-flex h-10 w-fit items-center justify-center px-5 text-sm font-bold">
+            Download backup
+          </a>
+        </div>
       </Section>
       <p className="text-xs leading-relaxed text-muted-foreground">
         A value set here wins over the same name in the environment. Removing it goes back to the environment&apos;s. Saved keys are stored sealed, and a key is never shown again, only its last four characters.

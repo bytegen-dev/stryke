@@ -4,8 +4,13 @@ import type { Dropped, ReadHistory, Receive, Trade } from "../chain/types.ts";
 import { dayKey, evaluatePortfolio, type Alert, type Memory } from "../cotrader/rules.ts";
 import { priceAt } from "../prices/candles.ts";
 import type { PriceSeries } from "../prices/prices.ts";
+import { shortMint } from "../format.ts";
+import { REFRESH_SECONDS, trackedSet, watchHolders, type HolderState, type TopAccount } from "./holderWatch.ts";
 import { openPositions } from "./positions.ts";
 import type { PositionView, Watch, WatchState } from "./types.ts";
+
+/** The most tokens whose top holders are watched for one wallet (the biggest by value). */
+const MAX_HOLDER_TOKENS = 5;
 
 /** What the stablecoins are called in a deposit alert. */
 const STABLE_NAMES: Record<string, string> = { EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: "USDC", Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: "USDT" };
@@ -33,6 +38,11 @@ export interface CheckDeps {
   stable?: (wallet: string) => Promise<number | null>;
   /** Current dollar prices of many tokens at once on this chain (the chain's own coin included), for the ones it knows, with each token's ticker. Quick, so it is used first; `prices` is only asked about a token it does not know. */
   quotes?: (mints: string[]) => Promise<Map<string, { price: number; symbol: string }>>;
+  /** A token's biggest ordinary wallets and its supply, and what token accounts hold now. Optional: without it top holders are not watched. */
+  holders?: {
+    top: (mint: string) => Promise<{ supply: bigint; top: TopAccount[] } | null>;
+    balances: (accounts: string[]) => Promise<Record<string, bigint> | null>;
+  };
   /** Seconds since 1970. */
   now: () => number;
 }
@@ -186,6 +196,47 @@ export async function checkWallet(watch: Watch, deps: CheckDeps, opts: CheckOpti
       alerts.push({ key: `deposit:${d.signature}`, kind: "deposit", severity: "info", title: "Deposit received", body: `${what} arrived in this wallet.`, at: d.time });
     }
   }
+
+  // 9. Top holders: for the biggest few tokens held, whether one of the token's biggest wallets has let go of most of what it had. The first read only takes the snapshot. A read that fails
+  //    keeps what was known, so nothing is announced twice or lost.
+  const holders: Record<string, HolderState> = {};
+  if (deps.holders && watch.rules.holderAlerts !== false) {
+    const watched = view.filter((v) => v.value !== null).sort((a, b) => b.value! - a.value!).slice(0, MAX_HOLDER_TOKENS);
+    for (const v of watched) {
+      const before = watch.memory.holders?.[v.mint];
+      try {
+        if (Date.now() >= pricingUntil) throw new Error("out of time");
+        let state = before;
+        if (!state || now - state.at > REFRESH_SECONDS) {
+          const top = await deps.holders.top(v.mint);
+          if (top) state = trackedSet(top.top, top.supply, now, state);
+        }
+        if (!state) continue;
+        const accounts = Object.keys(state.tracked);
+        const balances = accounts.length > 0 ? await deps.holders.balances(accounts) : {};
+        if (!balances) throw new Error("balances unavailable");
+        const out = watchHolders(state, balances);
+        holders[v.mint] = out.state;
+        if (!baseline) {
+          const name = symbols.get(v.mint) ?? shortMint(v.mint);
+          for (const d of out.drops) {
+            alerts.push({
+              key: `holder:${v.mint}:${d.account}:${d.before}`,
+              kind: "holder-sell",
+              mint: v.mint,
+              severity: "warn",
+              title: "A top holder sold",
+              body: `A top holder of ${name} (${shortMint(d.owner)}) let go of ${Math.round(d.dropPercent)}% of its tokens, from ${d.sharePercentBefore.toFixed(1)}% to ${d.sharePercentNow.toFixed(1)}% of the supply. It may be a sale or a transfer.`,
+              at: now,
+            });
+          }
+        }
+      } catch {
+        if (before) holders[v.mint] = before;
+      }
+    }
+  }
+  memory.holders = holders;
 
   const newestSig = history.newestSig ?? watch.state?.newestSig ?? null;
   // A balance that cannot be read this time keeps the last one known, rather than showing nothing.

@@ -1,3 +1,4 @@
+import { CHAINS } from "../chain/chains.ts";
 import { httpsUrl } from "./search.ts";
 
 /** What the token page shows about a token, built from DexScreener's pools for it. The deepest pool decides the price, the rest are added up. */
@@ -50,6 +51,12 @@ export function capOf(own: unknown, all: unknown[]): number | null {
   return found.length ? found[Math.floor(found.length / 2)] : null;
 }
 
+/** Mobula's picture of an EVM token (the chain by DexScreener's name for it), for when the pools give none. Missing for Solana and for a chain it has no number for. */
+export function mobulaLogo(chainId: string, address: string): string | null {
+  const id = Object.values(CHAINS).find((c) => c.dexScreener === chainId)?.evmChainId;
+  return id && /^0x[0-9a-fA-F]{40}$/.test(address) ? `https://metadata.mobula.io/assets/logos/evm_${id}_${address.toLowerCase()}.webp` : null;
+}
+
 /** The token's details, or null when no pool for this mint on the chain was found. */
 export function buildTokenInfo(pairs: DexPair[] | null | undefined, mint: string, chainId = "solana"): TokenInfo | null {
   // EVM addresses are the same token whatever their letter case; Solana's are not.
@@ -75,7 +82,7 @@ export function buildTokenInfo(pairs: DexPair[] | null | undefined, mint: string
     mint,
     name: clip(deepest.baseToken?.name, 60) || clip(deepest.baseToken?.symbol, 20) || "Unknown",
     symbol: clip(deepest.baseToken?.symbol, 20),
-    logo: mine.map((p) => httpsUrl(p.info?.imageUrl)).find((u) => u) ?? null,
+    logo: mine.map((p) => httpsUrl(p.info?.imageUrl)).find((u) => u) ?? mobulaLogo(chainId, mint),
     priceUsd: Number.isFinite(price) && price > 0 ? price : null,
     change: { m5: num(deepest.priceChange?.m5), h1: num(deepest.priceChange?.h1), h6: num(deepest.priceChange?.h6), h24: num(deepest.priceChange?.h24) },
     // Market cap and fully diluted value are the deepest pool's, as DexScreener shows them (one odd pool can report a wildly different figure). When that pool gives none, the middle one across pools.
