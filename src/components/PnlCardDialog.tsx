@@ -419,6 +419,9 @@ function CardBody({ card }: { card: PnlCardData }) {
         <button type="button" onClick={() => void copy()} disabled={!ready || recording} aria-label={copied ? cm("copied") : moving ? t("copyFrame") : cm("copy")} className="inline-flex size-10 shrink-0 items-center justify-center gap-2 border border-border sm:h-11 sm:w-auto sm:px-3.5 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50 disabled:opacity-50 sm:px-5">
           {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} <span className="hidden sm:inline">{copied ? cm("copied") : moving ? t("copyFrame") : cm("copy")}</span>
         </button>
+        <button type="button" onClick={() => void share()} disabled={!ready || recording} aria-label={t("shareButton")} title={t("shareButton")} className="inline-flex size-10 shrink-0 items-center justify-center sm:size-11 border border-border transition-colors hover:border-primary/50 disabled:opacity-50">
+          <Share2 className="size-4" aria-hidden />
+        </button>
         {moving && (
           <Hint text={t("copyFrameHint")} className="inline-flex items-center no-underline">
             <CircleHelp className="size-4 text-muted-foreground" aria-label={t("whatCopyFrame")} />
@@ -548,10 +551,6 @@ function CardBody({ card }: { card: PnlCardData }) {
             </div>
           </PopoverContent>
         </Popover>
-        {/* At the right end of the row: an icon alone, named for screen readers and in its tooltip. */}
-        <button type="button" onClick={() => void share()} disabled={!ready || recording} aria-label={t("shareButton")} title={t("shareButton")} className="inline-flex size-10 shrink-0 items-center justify-center sm:size-11 border border-border transition-colors hover:border-primary/50 disabled:opacity-50">
-          <Share2 className="size-4" aria-hidden />
-        </button>
       </div>
     </div>
   );
