@@ -1,3 +1,4 @@
+import { chainOf as chainOfId, isChainId } from "../chain/chains.ts";
 import { buildBriefs } from "../tokens/batch.ts";
 import { cachedJson } from "../tokens/fetch.ts";
 import { buildTokenInfo, type DexPair, type TokenInfo } from "../tokens/info.ts";
@@ -23,12 +24,14 @@ export async function tokenNames(mints: string[]): Promise<Record<string, TokenN
   }
 }
 
-/** What DexScreener knows of one token (price, market cap, liquidity, volume, moves, age), or null when it has no pool for it. Never throws. */
-export async function tokenDetails(mint: string): Promise<TokenInfo | null> {
-  if (!isMint(mint)) return null;
+/** What DexScreener knows of one token on a chain (Solana unless named): price, market cap, liquidity, volume, moves, age. Null when it has no pool for it. Never throws. */
+export async function tokenDetails(mint: string, chain: string = "solana"): Promise<TokenInfo | null> {
+  if (!isChainId(chain)) return null;
+  const c = chainOfId(chain);
+  if (!c.dexScreener || !(chain === "solana" ? isMint(mint) : c.isAddress(mint))) return null;
   try {
-    const pairs = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/solana/${mint}`, 20_000);
-    return buildTokenInfo(Array.isArray(pairs) ? pairs : pairs.pairs, mint);
+    const pairs = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/${c.dexScreener}/${mint}`, 20_000);
+    return buildTokenInfo(Array.isArray(pairs) ? pairs : pairs.pairs, mint, c.dexScreener);
   } catch {
     return null;
   }
