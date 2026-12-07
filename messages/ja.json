@@ -115,6 +115,7 @@
       "get_paper_account": "デモ口座",
       "get_paper_perps": "デモのパーペチュアル",
       "get_perps": "実取引のパーペチュアル",
+      "get_copy_trading": "コピートレード",
       "get_perp_market": "パーペチュアルの市場データ",
       "analyze_market": "価格の推移",
       "get_news": "ニュース",

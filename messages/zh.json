@@ -115,6 +115,7 @@
       "get_paper_account": "你的模拟账户",
       "get_paper_perps": "你的模拟永续合约",
       "get_perps": "你的实盘永续合约",
+      "get_copy_trading": "你的跟单交易",
       "get_perp_market": "永续合约市场数据",
       "analyze_market": "价格历史",
       "get_news": "新闻",

@@ -11,6 +11,7 @@ import type { Headline } from "../news/cryptopanic.ts";
 import { analyze, INTERVALS, type Candle, type Interval } from "../perps/analysis.ts";
 import type { AccountView } from "../perps/paper.ts";
 import type { LiveAccountView } from "../perps/live.ts";
+import type { CopyEvent, CopySub } from "../copy/store.ts";
 import { tradeHistory } from "../watch/history.ts";
 import { toPublic } from "../watch/public.ts";
 import type { StoredAlert, Watch } from "../watch/types.ts";
@@ -51,6 +52,8 @@ export interface ToolContext {
    * be read (no EVM wallet).
    */
   livePerps?: () => Promise<{ account: LiveAccountView; ready: boolean; markets: Map<string, PerpMarket> }>;
+  /** The person's copy trading: the Hyperliquid traders they follow (live, demo or watch only) and what each copy did lately. Missing where it cannot be read. */
+  copies?: () => Promise<{ subs: CopySub[]; events: CopyEvent[] }>;
   /** Hyperliquid's markets alone, for market data. Missing where they cannot be read. */
   perpMarkets?: () => Promise<Map<string, PerpMarket>>;
   /** A market's recent candles, for working out indicators. Missing where they cannot be read. */
@@ -194,6 +197,12 @@ TOOLS.push({
 TOOLS.push({
   name: "get_perps",
   description: "The person's LIVE perps account on Hyperliquid: REAL money, traded from the Perps screen with their own EVM wallet. Separate from demo perps. Its account value, what is available, margin in use, whether trading is turned on, each open position (market, long or short, size, entry, current price, leverage, margin, liquidation price, unrealized result, return on margin, stop loss, take profits, funding paid) and the latest closed trades. Use it for any question about their real perps, and before suggesting a real perps order.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+});
+
+TOOLS.push({
+  name: "get_copy_trading",
+  description: "The person's COPY TRADING on Hyperliquid: the traders they follow and what each copy did. For each follow: the trader (name and address), the kind (live = trades their real wallet, demo = trades their practice account, watch = only tells them what the trader did), whether it is active or stopped, whether it asks them before each copy, whether it sends notifications, and its settings (how it sizes a copy, the amount, the leverage, the most margin one entry may use, markets it never opens). Then the latest things the traders did and what became of each: the market, what the trader did (for example Open Long), the price, the orders the copy asked for, and the outcome (done, watched, pending = waiting for the person to approve, skipped, declined, failed or expired) with the reason when there is one. Use it for any question about who they follow, how a copy is set, or why a copy did or did not happen. It only reads: you cannot follow, stop or change a copy. For the positions a demo copy opened use get_paper_perps, and for a live copy's positions use get_perps.",
   input_schema: { type: "object", properties: {}, additionalProperties: false },
 });
 
@@ -421,6 +430,34 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
           opened: iso(p.openedAt),
         })),
         latest_closed: a.history.slice(0, 5).map((h) => ({ symbol: h.symbol, side: h.side, entry_price: h.entryPx, exit_price: h.exitPx, leverage: h.leverage, result_usdc: round(h.pnl, 2), how: h.reason, closed: iso(h.closedAt) })),
+      };
+    }
+    if (name === "get_copy_trading") {
+      if (!ctx.copies) return { error: "Their copy trading cannot be read here." };
+      const { subs, events } = await ctx.copies();
+      const who = new Map(subs.map((x) => [x.id, x.leadName || shortMint(x.lead)]));
+      const orderWords = (o: CopyEvent["orders"][number]) => (o.action === "open" ? `open ${o.side} ${o.market}, margin ${round(o.margin, 2)} USDC at ${o.leverage}x` : `close ${round(o.fraction * 100, 0)}% of ${o.market}`);
+      return {
+        follows: subs.map((x) => ({
+          trader: x.leadName || shortMint(x.lead),
+          address: x.lead,
+          kind: x.mode,
+          status: x.status,
+          ...(x.mode === "live" ? { wallet: x.wallet } : {}),
+          ...(x.mode === "watch" ? {} : { asks_before_each_copy: x.confirm, sizing: x.settings.sizing, amount_usd: x.settings.amount, leverage: x.settings.leverage, max_entry_margin_usd: x.settings.maxEntry || null, never_opens: x.settings.skip }),
+          notifications: x.notify,
+          since: iso(Math.floor(x.createdAt / 1000)),
+        })),
+        latest: events.slice(0, 20).map((e) => ({
+          trader: who.get(e.subId) ?? "a trader you stopped following",
+          market: e.market,
+          trader_did: e.dir,
+          price: e.px,
+          orders: e.orders.map(orderWords),
+          outcome: e.status,
+          ...(e.note ? { reason: e.note } : {}),
+          when: iso(Math.floor(e.createdAt / 1000)),
+        })),
       };
     }
     if (name === "get_perps") {

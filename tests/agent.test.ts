@@ -58,13 +58,13 @@ test("the prompt names the agent, says it never trades with real money, allows a
 });
 
 test("no tool trades or changes anything: they read, and three suggest a trade that places nothing", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_holders", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "analyze_market", "get_news", "propose_paper_perp", "get_perps", "propose_perp"]);
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_holders", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "analyze_market", "get_news", "propose_paper_perp", "get_perps", "get_copy_trading", "propose_perp"]);
   assert.match(TOOLS[7].description, /places nothing/);
   assert.match(TOOLS[7].description, /approve it in their own wallet/);
   assert.match(TOOLS[12].description, /places nothing/);
   // The real-money one too: the person presses the button, never the CoTrader.
-  assert.match(TOOLS[14].description, /places nothing/);
-  assert.match(TOOLS[14].description, /REAL/);
+  assert.match(TOOLS[15].description, /places nothing/);
+  assert.match(TOOLS[15].description, /REAL/);
 });
 
 test("propose_paper_trade only hands a suggestion to the page: it checks it, names the token, and never places anything", async () => {
@@ -808,4 +808,20 @@ test("propose_paper_trade finds the chain of an 0x address and sends it with the
   assert.equal((proposed[0] as { chain?: string }).chain, "bnb");
   const none = JSON.parse(await runTool("propose_paper_trade", { side: "sell", mint: BNB_TOKEN, amount: "all" }, ctx({ propose: () => true, chainOf: async () => null })));
   assert.ok(none.error);
+});
+
+test("get_copy_trading shows the follows and what each copy did, and nothing about a trade it cannot make", async () => {
+  const lead = "0x1111111111111111111111111111111111111111";
+  const sub = { id: "s1", accountId: "acc", mode: "live" as const, wallet: "0x2222222222222222222222222222222222222222", lead, leadName: "Whale", settings: { sizing: "fixed" as const, amount: 50, leverage: 5, maxEntry: 100, skip: ["DOGE"] }, confirm: true, notify: true, status: "active" as const, cursorMs: 0, createdAt: 1_700_000_000_000 };
+  const ev = { id: "e1", subId: "s1", accountId: "acc", key: "k", market: "BTC", side: "B", dir: "Open Long", px: 65000, orders: [{ action: "open" as const, market: "BTC", side: "long" as const, margin: 50, leverage: 5 }], status: "pending" as const, note: "", createdAt: 1_700_000_100_000, resolvedAt: null };
+  const out = JSON.parse(await runTool("get_copy_trading", {}, ctx({ copies: async () => ({ subs: [sub], events: [ev] }) })));
+  assert.equal(out.follows[0].trader, "Whale");
+  assert.equal(out.follows[0].kind, "live");
+  assert.equal(out.follows[0].asks_before_each_copy, true);
+  assert.deepEqual(out.follows[0].never_opens, ["DOGE"]);
+  assert.equal(out.latest[0].trader, "Whale");
+  assert.equal(out.latest[0].outcome, "pending");
+  assert.match(out.latest[0].orders[0], /open long BTC, margin 50 USDC at 5x/);
+  assert.match(JSON.parse(await runTool("get_copy_trading", {}, ctx())).error, /cannot be read/);
+  assert.match(TOOLS.find((t) => t.name === "get_copy_trading")?.description ?? "", /you cannot follow, stop or change/);
 });

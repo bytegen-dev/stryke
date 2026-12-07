@@ -115,6 +115,7 @@
       "get_paper_account": "your demo account",
       "get_paper_perps": "your demo perps",
       "get_perps": "your live perps",
+      "get_copy_trading": "your copy trading",
       "get_perp_market": "perps market data",
       "analyze_market": "the price history",
       "get_news": "the news",
