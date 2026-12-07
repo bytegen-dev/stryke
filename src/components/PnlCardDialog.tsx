@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleHelp, Copy, Download, ImagePlus, Pause, Play, RotateCcw, Settings, Share2, Upload, X } from "lucide-react";
+import { Check, CircleHelp, Copy, Download, ImagePlus, Pause, Play, RotateCcw, Settings, Upload, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
@@ -17,7 +17,7 @@ import type { Unit } from "@/lib/cotrader/rules.ts";
 import { showMoney } from "@/lib/displayMoney.ts";
 import { loadBackground, MAX_BACKGROUND_SECONDS, shrinkPicture, type LoadedBackground } from "@/lib/pnlBackground.ts";
 import { BACKGROUND_TYPES, MAX_BACKGROUND_BYTES, MAX_BACKGROUNDS, type BackgroundMeta } from "@/lib/pnl/limits.ts";
-import { CARD_H, CARD_W, CARD_WORDS, DOODLE_LOOP_S, doodleOf, pctText, prepareCard, setCardWords, type PnlCardData } from "@/lib/pnlCard.ts";
+import { CARD_H, CARD_W, CARD_WORDS, DOODLE_LOOP_S, doodleOf, prepareCard, setCardWords, type PnlCardData } from "@/lib/pnlCard.ts";
 import { chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { ACCENTS } from "@/lib/settings.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -150,7 +150,6 @@ function CardBody({ card }: { card: PnlCardData }) {
   const cm = useTranslations("common");
   const [note, setNote] = useState<string | null>(null);
   /** A line of information (not a problem) under the card. */
-  const [hint, setHint] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   /** The doodles moving: off until the person presses play, and then Download saves a video. */
   const [playing, setPlaying] = useState(false);
@@ -206,7 +205,7 @@ function CardBody({ card }: { card: PnlCardData }) {
       alive = false;
       cancelAnimationFrame(raf);
     };
-  }, [card, hidePaper, hideValues, big, solid, gain, loss, accentAuto, deco, hideLogo, hideUser, hideFrame, hideDoodles, account, media, playing, currency, rates]);
+  }, [card, hidePaper, hideValues, big, solid, gain, loss, accentAuto, deco, hideLogo, hideUser, hideFrame, hideDoodles, account, media, playing, currency, rates, t]);
   // What the background holds is let go when it is replaced and when the dialog closes.
   useEffect(() => {
     return () => media?.dispose();
@@ -376,31 +375,6 @@ function CardBody({ card }: { card: PnlCardData }) {
    * Shares the card as a picture: through the device's own share sheet where it can send a file (phones, and some computers). Where it cannot, the picture is copied and X's
    * post window is opened, to paste it in. A moving card is shared as the frame it shows now.
    */
-  const share = async () => {
-    setNote(null);
-    setHint(null);
-    let popup: Window | null = null;
-    try {
-      const blob = await stillBlob();
-      if (!blob) throw new DOMException("tainted", "SecurityError");
-      const text = t("shareText", { symbol: card.symbol, pct: pctText(card.pct) });
-      const file = new File([blob], `stryke-pnl-${card.symbol.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "token"}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text });
-        return;
-      }
-      popup = window.open("about:blank", "_blank");
-      if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) throw new Error("unsupported");
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      if (popup) popup.location.href = `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
-      setHint(t("sharePaste"));
-    } catch (e) {
-      popup?.close();
-      if (e instanceof DOMException && e.name === "AbortError") return; // the person closed the share sheet
-      setNote(t("shareFailed"));
-    }
-  };
-
   return (
     <div className="flex flex-col gap-4">
       <div className="relative w-full border border-border" style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }}>
@@ -410,7 +384,6 @@ function CardBody({ card }: { card: PnlCardData }) {
         {failed && <p role="alert" className="absolute inset-0 grid place-items-center bg-card p-4 text-center text-sm text-muted-foreground">{t("drawFailed")}</p>}
       </div>
       {note && <p role="alert" className="text-sm font-bold text-destructive">{note}</p>}
-      {hint && <p role="status" className="text-sm text-muted-foreground">{hint}</p>}
       <div className="flex items-center gap-1.5 sm:gap-3">
         <button type="button" onClick={() => void download()} aria-label={recording ? t("savingVideo") : moving ? t("downloadVideo") : t("download")} disabled={!ready || recording} className="inline-flex size-10 shrink-0 items-center justify-center gap-2 border border-primary bg-primary sm:h-11 sm:w-auto sm:px-6 text-sm font-bold whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50">
           {recording ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} <span className="hidden sm:inline">{recording ? t("savingVideo") : moving ? t("downloadVideo") : t("download")}</span>
@@ -418,9 +391,6 @@ function CardBody({ card }: { card: PnlCardData }) {
         {/* On a phone the copy button is its icon alone, so the row stays on one line. */}
         <button type="button" onClick={() => void copy()} disabled={!ready || recording} aria-label={copied ? cm("copied") : moving ? t("copyFrame") : cm("copy")} className="inline-flex size-10 shrink-0 items-center justify-center gap-2 border border-border sm:h-11 sm:w-auto sm:px-3.5 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50 disabled:opacity-50 sm:px-5">
           {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} <span className="hidden sm:inline">{copied ? cm("copied") : moving ? t("copyFrame") : cm("copy")}</span>
-        </button>
-        <button type="button" onClick={() => void share()} disabled={!ready || recording} aria-label={t("shareButton")} title={t("shareButton")} className="inline-flex size-10 shrink-0 items-center justify-center sm:size-11 border border-border transition-colors hover:border-primary/50 disabled:opacity-50">
-          <Share2 className="size-4" aria-hidden />
         </button>
         {moving && (
           <Hint text={t("copyFrameHint")} className="inline-flex items-center no-underline">
