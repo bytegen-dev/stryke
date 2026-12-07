@@ -417,7 +417,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       const mine = ctx.watches.filter((w) => w.chain === chain).flatMap((w) => w.view.filter((v) => same(v.mint)).map((v) => ({ wallet: label(w), unit: w.unit, tokens: round(v.tokens, 2), cost: round(v.cost), value: round(v.value), gain_percent: round(v.gainPct, 1), received_free: v.free, opened: iso(v.openedAt) })));
       const project = ctx.project && chain === "solana" ? projectForTool(await ctx.project(mint, info).catch(() => null)) : undefined;
       if (!info) return { mint, chain, found: false, note: "The market data has no pool for this token (it may be dead or brand new).", ...(project ? { project } : {}), your_positions: mine };
-      const age = info.createdAt ? Math.max(0, Math.floor((Date.now() - info.createdAt) / 86_400_000)) : null;
+      const age = info.createdAt ? ageWords(Math.max(0, (Date.now() - info.createdAt) / 1000)) : null;
       return {
         mint,
         chain,
@@ -431,7 +431,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         change_percent: info.change,
         pools: info.pools,
         biggest_pool: info.topPool ? { exchange: info.topPool.dex, pair: info.topPool.pair } : null,
-        age_days: age,
+        age,
         ...(project ? { project } : {}),
         your_positions: mine,
       };
