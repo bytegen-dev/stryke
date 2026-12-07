@@ -1389,6 +1389,7 @@
     "searchBothHint": "搜索市场或交易员",
     "searchTradersGroup": "交易员",
     "searchNone": "没有与“{query}”匹配的市场或交易员。",
+    "searchEmpty": "输入市场代码，或交易员的名称或地址。",
     "settingsWallet": "钱包",
     "options": "选项",
     "hotRange": "最近 {minutes} 分钟",

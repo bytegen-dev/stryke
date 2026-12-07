@@ -1389,6 +1389,7 @@
     "searchBothHint": "マーケットまたはトレーダーを検索",
     "searchTradersGroup": "トレーダー",
     "searchNone": "「{query}」に一致するマーケットもトレーダーもありません。",
+    "searchEmpty": "マーケットのティッカー、またはトレーダーの名前かアドレスを入力してください。",
     "settingsWallet": "ウォレット",
     "options": "オプション",
     "hotRange": "直近{minutes}分",

@@ -1389,6 +1389,7 @@
     "searchBothHint": "Busca un mercado o trader",
     "searchTradersGroup": "Traders",
     "searchNone": "Ningún mercado ni trader coincide con “{query}”.",
+    "searchEmpty": "Escribe el ticker de un mercado, o el nombre o la dirección de un trader.",
     "settingsWallet": "Billetera",
     "options": "Opciones",
     "hotRange": "Últimos {minutes} min",
