@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollLock } from "@/components/useScrollLock";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import type { IconComponent } from "@/components/kit/kit";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -30,6 +31,7 @@ export function introSeen(key: string): boolean {
  */
 export function IntroDialog({ open, onClose, steps, label, finish, storageKey }: { open: boolean; onClose: () => void; steps: IntroStep[]; /** The dialog's name for screen readers. */ label: string; /** The last button's words. */ finish: string; storageKey: string }) {
   const t = useTranslations("intro");
+  useScrollLock(open);
   const [step, setStep] = useState(0);
   const last = step === steps.length - 1;
   const Visual = steps[step].visual;
