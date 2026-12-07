@@ -7,6 +7,7 @@ import { setPerpAlerts, usePerpAlerts, type PerpScope } from "@/components/perps
 import { useLivePerps } from "@/components/perps/useLivePerps";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { useSettings } from "@/components/SettingsProvider";
+import { useMe } from "@/components/useMe";
 import { ALERT_KINDS } from "@/lib/alertKinds.ts";
 import type { AccountView } from "@/lib/perps/paper.ts";
 import { paperPerpHref } from "@/lib/paper/link.ts";
@@ -19,19 +20,21 @@ function Check({ scope, account }: { scope: PerpScope; account: AccountView | nu
   const t = useTranslations("perps");
   const state = usePerpAlerts(scope);
   const { settings } = useSettings();
-  const latest = useRef({ state, settings });
+  const owner = useMe()?.account.id ?? null;
+  const latest = useRef({ state, settings, owner });
   useEffect(() => {
-    latest.current = { state, settings };
+    latest.current = { state, settings, owner };
   });
   useEffect(() => {
-    if (!account) return;
-    const { state: s, settings: set } = latest.current;
+    const { state: s, settings: set, owner: me } = latest.current;
+    if (!account || !me) return;
     const now = Math.floor(Date.now() / 1000);
     const watched = account.positions.map((p) => ({ id: p.id, symbol: p.symbol, side: p.side, openedAt: p.openedAt, markPx: p.markPx, liquidationPx: p.liquidationPx, stopPx: p.stopPx, roePct: p.roePct }));
     const out = evaluatePerps(watched, s.rules, s.fired, now);
     if (out.fired.length !== s.fired.length || out.fired.some((k, i) => k !== s.fired[i])) setPerpAlerts(scope, { fired: out.fired });
     // Each alert is kept for the Alerts screen and the bell, whether or not the pop-up is on. Its market's name leads to that market.
     addDemoFeed(
+      me,
       out.alerts.map((a) => {
         const p = account.positions.find((x) => a.key.startsWith(`${x.id}:`));
         const link = p ? (scope === "live" ? `/perps?market=${encodeURIComponent(p.market)}` : paperPerpHref(p.market)) : undefined;

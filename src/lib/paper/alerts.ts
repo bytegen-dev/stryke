@@ -10,6 +10,8 @@ export interface DemoAlertsState {
   /** The person closed the banner on the Demo screen. The switch stays in Settings. */
   hidden: boolean;
   rules: Rules;
+  /** The signed-in account `memory` belongs to: another account starts with none. */
+  owner: string | null;
   /** What has already fired, so a rule tells the person once for a position. */
   memory: Memory;
 }
@@ -17,7 +19,7 @@ export interface DemoAlertsState {
 /** What turning alerts on starts with, until the person sets their own numbers. */
 export const DEFAULT_DEMO_RULES: Rules = { stopAlertPct: 30, trims: [{ atGainPct: 100, sellPct: 50 }], giveBackPct: 40 };
 
-export const freshDemoAlerts = (): DemoAlertsState => ({ on: false, hidden: false, rules: DEFAULT_DEMO_RULES, memory: { positions: {}, day: null } });
+export const freshDemoAlerts = (): DemoAlertsState => ({ on: false, hidden: false, rules: DEFAULT_DEMO_RULES, owner: null, memory: { positions: {}, day: null } });
 
 /** The state from what a browser kept: anything that is not valid is replaced by the default, so a stale or edited value never breaks the screen. */
 export function readDemoAlerts(raw: string | null): DemoAlertsState {
@@ -33,7 +35,7 @@ export function readDemoAlerts(raw: string | null): DemoAlertsState {
         if (s && typeof s.peakValue === "number" && Array.isArray(s.fired)) positions[mint] = { peakValue: s.peakValue, fired: s.fired.filter((f) => typeof f === "string").slice(0, 50) };
       }
     }
-    return { on: j.on === true, hidden: j.hidden === true, rules: j.rules === undefined ? base.rules : parseRules(j.rules), memory: { positions, day: null } };
+    return { on: j.on === true, hidden: j.hidden === true, owner: typeof j.owner === "string" ? j.owner : null, rules: j.rules === undefined ? base.rules : parseRules(j.rules), memory: { positions, day: null } };
   } catch {
     return base;
   }

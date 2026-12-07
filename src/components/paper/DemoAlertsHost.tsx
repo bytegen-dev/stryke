@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSettings } from "@/components/SettingsProvider";
+import { useMe } from "@/components/useMe";
 import { setDemoAlerts, useDemoAlerts } from "@/components/paper/demoAlertsStore";
 import { addDemoFeed } from "@/components/paper/demoFeedStore";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
@@ -44,12 +45,15 @@ async function pricesFor(held: { mint: string; chain: string }[]): Promise<Recor
 function Watcher() {
   const { account, again } = usePaperAccount();
   const state = useDemoAlerts();
+  const owner = useMe()?.account.id ?? null;
   const { settings } = useSettings();
   const shown = useRef(settings);
   const latest = useRef(state);
+  const who = useRef(owner);
   useEffect(() => {
     shown.current = settings;
     latest.current = state;
+    who.current = owner;
   });
   const [prices, setPrices] = useState<Record<string, TokenBrief> | null>(null);
 
@@ -72,7 +76,8 @@ function Watcher() {
 
   // The prices are asked for again each time the account is read, which is once a minute.
   useEffect(() => {
-    if (!account || !prices) return;
+    const me = who.current;
+    if (!account || !prices || !me) return;
     const now = Math.floor(Date.now() / 1000);
     const positions = account.holdings.flatMap((h) => {
       const price = prices[h.mint]?.priceUsd ?? prices[h.mint.toLowerCase()]?.priceUsd ?? null;
@@ -80,11 +85,12 @@ function Watcher() {
       const brief = prices[h.mint] ?? prices[h.mint.toLowerCase()];
       return [{ mint: h.mint, symbol: brief?.symbol || shortMint(h.mint), cost: usd(h.cost), value: rawToWhole(h.amount, h.decimals) * price, openedAt: h.openedAt }];
     });
-    const { alerts, memory } = checkDemo(positions, latest.current.rules, latest.current.memory, now);
-    setDemoAlerts({ memory });
+    const { alerts, memory } = checkDemo(positions, latest.current.rules, latest.current.owner === me ? latest.current.memory : { positions: {}, day: null }, now);
+    setDemoAlerts({ memory, owner: me });
     // Every alert is kept for the Alerts screen and the bell, with the pop-up and the chime on or off.
     // The coin's name in each leads to its demo page.
     addDemoFeed(
+      me,
       alerts.map((a) => {
         const h = account.holdings.find((x) => x.mint === a.mint);
         return { ...a, title: `Demo: ${a.title}`, link: a.mint ? paperTokenHref(a.mint, undefined, h?.chain) : undefined };

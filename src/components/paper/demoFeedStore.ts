@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 
 /**
@@ -55,12 +55,12 @@ const save = (next: Feed) => {
   listeners.forEach((l) => l());
 };
 
-/** Adds what the rules just raised, newest first. The same alert (same key and time) is never added twice. */
-export function addDemoFeed(raised: { key: string; kind: StoredAlert["kind"]; mint?: string; severity: StoredAlert["severity"]; title: string; body: string; at: number; link?: string; ticker?: string }[]): void {
+/** Adds what the rules just raised for the signed-in account `owner`, newest first. The same alert (same key and time) is never added twice. */
+export function addDemoFeed(owner: string, raised: { key: string; kind: StoredAlert["kind"]; mint?: string; severity: StoredAlert["severity"]; title: string; body: string; at: number; link?: string; ticker?: string }[]): void {
   const feed = load();
   const fresh = raised.filter((r) => !feed.alerts.some((a) => a.key === r.key && a.at === r.at));
   if (fresh.length === 0) return;
-  const added = fresh.map((r, i): StoredAlert => ({ ...r, id: -(r.at * 1000 + ((feed.alerts.length + i) % 1000)), accountId: "demo", watchId: "demo", read: false }));
+  const added = fresh.map((r, i): StoredAlert => ({ ...r, id: -(r.at * 1000 + ((feed.alerts.length + i) % 1000)), accountId: owner, watchId: "demo", read: false }));
   save({ ...feed, alerts: [...added, ...feed.alerts].slice(0, MAX) });
 }
 
@@ -80,8 +80,9 @@ export const dismissDemoAlert = (id: number): void => {
   if (!feed.dismissed.includes(id)) save({ ...feed, dismissed: [...feed.dismissed, id].slice(-MAX) });
 };
 
-export function useDemoFeed(): Feed {
-  return useSyncExternalStore(
+/** The feed of one signed-in account. The browser keeps one list, so what another account raised here, or what was kept before alerts were tagged, is left out. */
+export function useDemoFeed(owner: string | null): Feed {
+  const all = useSyncExternalStore(
     (cb) => {
       listeners.add(cb);
       return () => listeners.delete(cb);
@@ -89,4 +90,5 @@ export function useDemoFeed(): Feed {
     load,
     () => EMPTY,
   );
+  return useMemo(() => ({ ...all, alerts: owner === null ? [] : all.alerts.filter((a) => a.accountId === owner) }), [all, owner]);
 }

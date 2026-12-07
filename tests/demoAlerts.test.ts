@@ -41,3 +41,9 @@ test("a stored value that is not valid gives the defaults", () => {
   assert.equal(s.hidden, false);
   assert.deepEqual(s.rules, {});
 });
+
+test("what has fired is kept for the account it was kept for", () => {
+  assert.equal(freshDemoAlerts().owner, null);
+  assert.equal(readDemoAlerts(JSON.stringify({ on: true, owner: "acc_1" })).owner, "acc_1");
+  assert.equal(readDemoAlerts(JSON.stringify({ on: true, owner: 5 })).owner, null);
+});

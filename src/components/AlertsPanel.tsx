@@ -160,7 +160,7 @@ export function AlertsPanel() {
   const t = useTranslations("alerts");
   const me = useMe();
   const { data, now, failed } = useWatchData(me !== undefined && me !== null);
-  const demo = useDemoFeed();
+  const demo = useDemoFeed(me?.account.id ?? null);
   // The demo account's alerts (kept in this browser) sit among the real ones, newest first.
   const params = useSearchParams();
   const wanted = Number(params.get("highlight"));
