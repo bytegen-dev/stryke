@@ -58,13 +58,13 @@ test("the prompt names the agent, says it never trades with real money, allows a
 });
 
 test("no tool trades or changes anything: they read, and three suggest a trade that places nothing", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_holders", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "analyze_market", "get_news", "propose_paper_perp", "get_perps", "get_copy_trading", "propose_perp"]);
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_holders", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "analyze_market", "get_news", "propose_paper_perp", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "propose_copy", "propose_perp"]);
   assert.match(TOOLS[7].description, /places nothing/);
   assert.match(TOOLS[7].description, /approve it in their own wallet/);
   assert.match(TOOLS[12].description, /places nothing/);
   // The real-money one too: the person presses the button, never the CoTrader.
-  assert.match(TOOLS[15].description, /places nothing/);
-  assert.match(TOOLS[15].description, /REAL/);
+  assert.match(TOOLS[18].description, /places nothing/);
+  assert.match(TOOLS[18].description, /REAL/);
 });
 
 test("propose_paper_trade only hands a suggestion to the page: it checks it, names the token, and never places anything", async () => {

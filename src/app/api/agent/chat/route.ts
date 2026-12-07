@@ -24,6 +24,8 @@ import { tradingKeyId } from "@/lib/perps/agents.ts";
 import { isEvmAddress } from "@/lib/perps/signed.ts";
 import { isAddressFor } from "@/lib/chain/chains.ts";
 import { byName, getMarkets } from "@/lib/perps/markets.ts";
+import { lookTrader } from "@/lib/server/traderLook.ts";
+import { topTraders } from "@/lib/server/traders.ts";
 import { getStores } from "@/lib/server/stores.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -89,6 +91,9 @@ export async function POST(request: Request) {
         return { account: await demoPerpsView(demoWallet ?? account.wallet, markets), markets };
       }),
       perpMarkets,
+      trader: lookTrader,
+      topTraders: async (window, sort, limit) => (await topTraders(window, sort, limit)).traders,
+      ...(isEvmAddress(body?.perpsWallet) ? { perpsWallet: body.perpsWallet.toLowerCase() } : {}),
       copies: once(async () => ({ subs: await getStores().copy.listSubs(account.id), events: await getStores().copy.listEvents(account.id, 20) })),
       candles: (coin, interval) => fetchCandles(coin, interval),
       news: (currency: string | null) => (newsConfigured() ? fetchHeadlines(currency) : fetchNews(currency)),
