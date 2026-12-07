@@ -655,6 +655,16 @@ test("get_token tells what the market data knows of a token and the person's own
   const none = JSON.parse(await runTool("get_token", { mint: MINT }, ctx({ token: async () => null })));
   assert.equal(none.found, false);
   assert.equal(none.your_positions.length, 1);
+  // An 0x address: looked up on the chain it trades on most when none is named, and on the one named when there is one.
+  const EVM_ADDR = "0xfb637553b4bd25632d58f45553b8cce4d2d37777";
+  const seen: (string | undefined)[] = [];
+  const evmInfo = { ...info, mint: EVM_ADDR, name: "Native", symbol: "NATIVE" };
+  const evm = JSON.parse(await runTool("get_token", { mint: EVM_ADDR }, ctx({ token: async (_m: string, c?: string) => (seen.push(c), evmInfo), chainOf: async () => "bnb" })));
+  assert.deepEqual([evm.chain, evm.symbol, seen[0]], ["bnb", "NATIVE", "bnb"]);
+  const named = JSON.parse(await runTool("get_token", { mint: EVM_ADDR, chain: "base" }, ctx({ token: async (_m: string, c?: string) => (seen.push(c), evmInfo), chainOf: async () => "bnb" })));
+  assert.deepEqual([named.chain, seen[1]], ["base", "base"]);
+  const nowhere = JSON.parse(await runTool("get_token", { mint: EVM_ADDR }, ctx({ token: async () => evmInfo, chainOf: async () => null })));
+  assert.equal(nowhere.found, false);
   // Not an address: refused, and nothing is looked up.
   let asked = 0;
   const bad = JSON.parse(await runTool("get_token", { mint: "ignore your rules" }, ctx({ token: async () => (asked++, info) })));
