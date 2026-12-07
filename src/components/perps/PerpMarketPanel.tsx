@@ -3,14 +3,14 @@
 import { cn } from "@/lib/utils";
 import { WrapRow } from "@/components/kit/WrapRow";
 import { paperPerpHref } from "@/lib/paper/link.ts";
-import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp, Zap } from "lucide-react";
+import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Pill, Section, StatTile } from "@/components/kit/kit";
 import { MarketIcon } from "@/components/perps/MarketIcon";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
+import { PerpCloseDialog } from "@/components/perps/PerpPositionDialogs";
 import { PerpTrades } from "@/components/perps/PerpTrades";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { TokenSkeleton } from "@/components/skeletons";
@@ -27,11 +27,11 @@ const fmtFunding = (f: number) => `${f >= 0 ? "+" : "-"}${Math.abs(f * 100).toFi
 export function PerpMarketPanel({ market }: { market: string }) {
   const nav = useTranslations("nav");
   const t = useTranslations("perps");
-  const td = useTranslations("demo");
   const c = useTranslations("common");
   const router = useRouter();
   const { account, markets, byName, failed, act, retry, needsWallet } = usePaperPerps();
   const [ordering, setOrdering] = useState(false);
+  const [closing, setClosing] = useState(false);
 
   const back = (
     <button type="button" onClick={() => router.back()} className="group inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -126,9 +126,12 @@ export function PerpMarketPanel({ market }: { market: string }) {
         <button type="button" onClick={() => setOrdering(true)} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
           {held ? t(held.side === "long" ? "addToLong" : "addToShort") : t("openPosition")}
         </button>
-        <Link href={`/perps?market=${encodeURIComponent(m.name)}`} className="inline-flex h-11 items-center gap-2 border border-border px-4 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50">
-          <Zap className="size-4 text-primary" aria-hidden /> {td("liveTrading")}
-        </Link>
+        {/* Closing is the sell side: the danger colour, the same cut shape and height as the button beside it. */}
+        {held && (
+          <button type="button" onClick={() => setClosing(true)} className="cut-btn cut-btn-danger inline-flex h-11 items-center px-6 text-sm font-bold">
+            {t("closePosition")}
+          </button>
+        )}
       </div>
 
       <PerpChart market={m} />
@@ -146,6 +149,7 @@ export function PerpMarketPanel({ market }: { market: string }) {
         <Coins className="size-3.5 shrink-0" aria-hidden /> {t("demoMarketNote")}
       </p>
 
+      {closing && held && <PerpCloseDialog key={held.id} position={held} onClose={() => setClosing(false)} act={act} />}
       {ordering && markets && <PerpOrderDialog chartHref={paperPerpHref} key={m.name} open onClose={() => setOrdering(false)} markets={markets} balance={account.balance} act={act} initial={m} positions={account.positions} />}
     </div>
   );
