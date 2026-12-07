@@ -12,7 +12,7 @@ import { open, seal, secretFromEnv } from "../src/lib/agent/secret.ts";
 import { adapt, defaultRect, EDGE, fit, MAX_W, MIN_H, MIN_W, parsePinned, parseRects, resize } from "../src/lib/agent/windows.ts";
 import { blocksLength, parseInline, parseMarkdown, plainDocument, plainText, truncateBlocks } from "../src/lib/agent/markdown.ts";
 import { createMemoryAgentStore, createSqlAgentStore, dayOf, MAX_AGENTS, type AgentStore } from "../src/lib/agent/store.ts";
-import { tradeDoneMessage } from "../src/lib/agent/paperTrade.ts";
+import { cleanProposal, readProposals, tradeDoneMessage } from "../src/lib/agent/paperTrade.ts";
 import { runTool, TOOLS, type ToolContext } from "../src/lib/agent/tools.ts";
 import type { Watch } from "../src/lib/watch/types.ts";
 import { memoryPostgres } from "./helpers/pg.ts";
@@ -784,4 +784,28 @@ test("an answer that ran out of room is cut back to its last whole sentence and 
   assert.equal(sent[2].max_tokens, 1024);
   assert.match(JSON.stringify(sent[2].messages), /Fast mode is on/);
   assert.doesNotMatch(JSON.stringify(sent[0].messages), /Fast mode is on/);
+});
+
+const BNB_TOKEN = "0xfb637553b4bd25632d58f45553b8cce4d2d37777";
+
+test("a demo trade can be suggested for a token on another chain, and keeps its chain", () => {
+  const sell = cleanProposal({ side: "sell", mint: BNB_TOKEN, amount: "all" }, { name: "Native", symbol: "NATIVE" }, "bnb");
+  assert.deepEqual(sell, { ok: true, proposal: { side: "sell", mint: BNB_TOKEN, chain: "bnb", symbol: "NATIVE", name: "Native", amount: "all" } });
+  // An 0x address with no chain found for it is not a token the demo can trade.
+  assert.equal(cleanProposal({ side: "sell", mint: BNB_TOKEN, amount: "all" }).ok, false);
+  // A Solana token has no chain written on it, as before.
+  const sol = cleanProposal({ side: "buy", mint: MINT, amount: "50" });
+  assert.equal(sol.ok && "chain" in sol.proposal, false);
+  // A saved proposal is shown again with its chain; an 0x address with no valid chain is left out.
+  assert.deepEqual(readProposals([{ side: "sell", mint: BNB_TOKEN, chain: "bnb", symbol: "NATIVE", name: "Native", amount: "all" }]).map((p) => ("chain" in p ? p.chain : null)), ["bnb"]);
+  assert.deepEqual(readProposals([{ side: "sell", mint: BNB_TOKEN, symbol: "NATIVE", name: "Native", amount: "all" }]), []);
+});
+
+test("propose_paper_trade finds the chain of an 0x address and sends it with the suggestion", async () => {
+  const proposed: unknown[] = [];
+  const out = JSON.parse(await runTool("propose_paper_trade", { side: "sell", mint: BNB_TOKEN, amount: "all" }, ctx({ propose: (p) => (proposed.push(p), true), chainOf: async () => "bnb" })));
+  assert.equal(out.suggested, true);
+  assert.equal((proposed[0] as { chain?: string }).chain, "bnb");
+  const none = JSON.parse(await runTool("propose_paper_trade", { side: "sell", mint: BNB_TOKEN, amount: "all" }, ctx({ propose: () => true, chainOf: async () => null })));
+  assert.ok(none.error);
 });
