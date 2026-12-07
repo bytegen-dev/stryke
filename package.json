@@ -1,5 +1,6 @@
 {
   "name": "replay-app",
+  "packageManager": "pnpm@12.4.2",
   "version": "0.1.0",
   "private": true,
   "scripts": {
