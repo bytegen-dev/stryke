@@ -20,7 +20,7 @@ import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { TokenLogo } from "@/components/TokenLogo";
-import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { entryPriceUsd, marketCapAt } from "@/lib/watch/entry.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
@@ -159,8 +159,8 @@ export function TradesPanel() {
   const chains = useMemo<ChainId[]>(() => [...new Set((wallets ?? []).map((w) => w.chain))], [wallets]);
   const { positions: allPositions, closed: allClosed } = useMemo(() => enrich(shown), [shown]);
   // Names, pictures and market caps are fetched for the rows that are on screen.
-  const visible = useMemo(() => [...allPositions.slice(0, count.positions).map((p) => p.mint), ...allClosed.slice(0, count.history).map((h) => h.mint)], [allPositions, allClosed, count]);
-  const briefs = useTokenBriefs(visible);
+  const visible = useMemo(() => [...allPositions.slice(0, count.positions), ...allClosed.slice(0, count.history)].map((r) => ({ mint: r.mint, chain: r.chain })), [allPositions, allClosed, count]);
+  const briefs = useDemoBriefs(visible, 0);
   const positions = useMemo(() => applyPositions(allPositions, view, briefs, nativeUsd), [allPositions, view, briefs, nativeUsd]);
   // What the list leaves out by default, said above it with a way to bring it back.
   const hiddenMine = view.showHidden ? 0 : hiddenCount(allPositions, view);

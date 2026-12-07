@@ -18,6 +18,7 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTrendingPrices } from "@/components/useTrendingPrices";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { useAgo } from "@/components/useAgo";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -180,7 +181,7 @@ function RecentTrades({ rows, now, several }: { rows: TradeRow[] | null | "faile
   const fmt = useMoney();
   const t = useTranslations("overview");
   const shown = Array.isArray(rows) ? rows.slice(0, 6) : [];
-  const briefs = useTokenBriefs(shown.map((r) => r.mint));
+  const briefs = useDemoBriefs(shown.map((r) => ({ mint: r.mint, chain: r.chain })), 0);
   return (
     <>
       {rows === null ? (

@@ -12,14 +12,14 @@ const of = (tokens: { mint: string; chain: ChainId }[], chain: ChainId) => [...n
 
 /**
  * Names, pictures and prices for the tokens in a demo account, which may be on any of the chains a demo account trades (Solana, Ethereum, Base, BNB Chain, Arbitrum). One
- * record for all of them, by address: a Solana mint and an EVM address never look alike.
+ * record for all of them, by address: a Solana mint and an EVM address never look alike. `refreshMs` is how often prices are read again (0 for a list that only needs names and pictures).
  */
-export function useDemoBriefs(tokens: { mint: string; chain: ChainId }[]): Record<string, TokenBrief> {
-  const solana = useTokenBriefs(of(tokens, "solana"), "solana", REFRESH_MS);
-  const ethereum = useTokenBriefs(of(tokens, "ethereum"), "ethereum", REFRESH_MS);
-  const base = useTokenBriefs(of(tokens, "base"), "base", REFRESH_MS);
-  const bnb = useTokenBriefs(of(tokens, "bnb"), "bnb", REFRESH_MS);
-  const arbitrum = useTokenBriefs(of(tokens, "arbitrum"), "arbitrum", REFRESH_MS);
+export function useDemoBriefs(tokens: { mint: string; chain: ChainId }[], refreshMs = REFRESH_MS): Record<string, TokenBrief> {
+  const solana = useTokenBriefs(of(tokens, "solana"), "solana", refreshMs);
+  const ethereum = useTokenBriefs(of(tokens, "ethereum"), "ethereum", refreshMs);
+  const base = useTokenBriefs(of(tokens, "base"), "base", refreshMs);
+  const bnb = useTokenBriefs(of(tokens, "bnb"), "bnb", refreshMs);
+  const arbitrum = useTokenBriefs(of(tokens, "arbitrum"), "arbitrum", refreshMs);
   return useMemo(() => {
     const out: Record<string, TokenBrief> = { ...solana };
     // An EVM address may come back in another case than the account keeps it.
