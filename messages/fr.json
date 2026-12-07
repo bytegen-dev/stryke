@@ -1515,7 +1515,7 @@
     "holdersFlow": "Investi {invested} · Vendu {sold}",
     "holdersFlowNoSale": "Investi {invested}",
     "bubbleMap": "Carte à bulles",
-    "bubbleMapTitle": "Carte à bulles du token par {source}"
+    "bubbleMapTitle": "Carte à bulles du token par InsightX"
   },
   "calls": {
     "noAddresses": "Aucune adresse de token n’a été trouvée dans cette discussion. Les calls sont repérés par l’adresse du token : une discussion qui ne cite que des tickers n’apparaîtra pas.",

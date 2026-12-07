@@ -1515,7 +1515,7 @@
     "holdersFlow": "投資額 {invested} · 売却額 {sold}",
     "holdersFlowNoSale": "投資額 {invested}",
     "bubbleMap": "バブルマップ",
-    "bubbleMapTitle": "{source}のトークンバブルマップ"
+    "bubbleMapTitle": "InsightXのトークンバブルマップ"
   },
   "calls": {
     "noAddresses": "そのチャットにトークンアドレスが見つかりませんでした。コールはトークンのアドレスで検出するため、ティッカー名だけのチャットは表示されません。",
