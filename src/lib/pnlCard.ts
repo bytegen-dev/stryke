@@ -51,6 +51,12 @@ const MARKS: Record<Doodle, string> = {
   elysium: "M21 11.937a9.4 9.4 0 0 1-.901 4.112c-.867 1.863-2.947 3.387-4.846 1.765-1.55-1.322-1.837-4.005-4.157-4.398-3.07-.361-3.145 3.092-5.15 3.482-2.236.44-2.978-3.206-2.945-4.862s.487-3.984 2.43-3.984c2.236 0 2.386 3.283 5.224 3.105 2.81-.186 2.86-3.602 4.696-5.064 1.585-1.264 3.448-.337 4.381 1.184.865 1.406 1.245 3.057 1.265 4.66zM24 0H0v24h24zM20 11.942a9 9 0 0 1-.8 3.795c-.772 1.72-2.62 3.127-4.309 1.63-1.377-1.22-1.632-3.698-3.695-4.06-2.729-.333-2.795 2.854-4.578 3.214-1.987.407-2.646-2.96-2.617-4.488.03-1.529.433-3.678 2.16-3.678 1.987 0 2.121 3.031 4.644 2.867 2.498-.172 2.542-3.325 4.174-4.675 1.408-1.166 3.065-.311 3.894 1.093.769 1.298 1.107 2.822 1.124 4.302zM0 0h24v24H0z",
 };
 
+/**
+ * A mark's outline for drawing. The icon set draws some marks (BNB Chain, Ethereum, Base, Robinhood, Hyperliquid's second mark) as a cut-out of a full 24 by 24 square, so the path
+ * holds that square too; filled that makes the mark, but outlined the square shows as a frame around it. The square is left out here.
+ */
+export const markOutline = (doodle: Doodle): string => MARKS[doodle].replace(/M0 0h24v24H0z|M24 0H0v24h24z/g, "");
+
 /** Where the doodles sit on the right of the card: centre, size in pixels, turn in degrees, and how strong. Fixed, so every card of a kind looks the same. */
 const DOODLES: { x: number; y: number; size: number; turn: number; a: number }[] = [
   { x: 930, y: 250, size: 230, turn: -14, a: 0.5 },
@@ -267,7 +273,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     // Doodles on the right: the chain's (or exchange's) mark drawn in the card's accent, a few sizes and turns, with sparkles between.
     const doodle = doodleOf(d);
     if (doodle && !o.hideDoodles) {
-      const shape = new Path2D(MARKS[doodle]);
+      const shape = new Path2D(markOutline(doodle));
       ctx.save();
       ctx.lineJoin = "round";
       ctx.lineCap = "round";

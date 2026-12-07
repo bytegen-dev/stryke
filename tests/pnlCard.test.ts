@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { heldFor, positionCard, pctText } from "../src/lib/pnlCard.ts";
+import { heldFor, markOutline, positionCard, pctText, type Doodle } from "../src/lib/pnlCard.ts";
 
 const base = { mint: "Mint1111111111111111111111111111111111111111", cost: 2, value: 3, gainPct: 50, openedAt: 100, unit: "SOL" };
 
@@ -26,4 +26,13 @@ test("the gain is written with its sign, and the hold time in words", () => {
   assert.equal(heldFor(100, null, 140), "40s");
   assert.equal(heldFor(0, 3 * 86400 + 4 * 3600, 0), "3d 4h");
   assert.equal(heldFor(0, 5 * 3600 + 12 * 60, 0), "5h 12m");
+});
+
+test("no doodle mark carries the icon set's full-square frame, which would be drawn as a border around it", () => {
+  const all: Doodle[] = ["solana", "hyperliquid", "ethereum", "base", "bnb", "arbitrum", "robinhood", "elysium"];
+  for (const d of all) {
+    const outline = markOutline(d);
+    assert.ok(outline.length > 50, `${d} has an outline`);
+    assert.doesNotMatch(outline, /M0 0h24v24H0z|M24 0H0v24h24z/, `${d} has no frame`);
+  }
 });
