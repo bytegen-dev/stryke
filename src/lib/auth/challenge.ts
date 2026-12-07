@@ -9,7 +9,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 export const CHALLENGE_SECONDS = 300;
 
 /** What a signed message is for. The purpose is part of the message and of the tag, so a signature made for one cannot be used for the other. */
-export type Purpose = "signin" | "watch" | "claim" | "sponsor";
+export type Purpose = "signin" | "watch" | "claim" | "sponsor" | "admin";
 
 const tag = (secret: string, purpose: Purpose, domain: string, address: string, random: string, expiresAt: number) =>
   createHmac("sha256", secret).update(`${purpose}|${domain}|${address}|${random}|${expiresAt}`).digest("base64url").slice(0, 22);
@@ -23,6 +23,7 @@ const LINES: Record<Purpose, { prefix: string; body: string }> = {
   signin: { prefix: "Sign in to", body: "Sign in to Stryke CoTrader. This only proves the wallet is yours: it sends no transaction and costs nothing." },
   watch: { prefix: "Prove wallet ownership to", body: "Prove this wallet is yours so Stryke CoTrader can watch it. It sends no transaction and costs nothing." },
   sponsor: { prefix: "Ask for a covered network fee from", body: "Ask Stryke CoTrader to cover the network fee of a transfer from this wallet. This message sends no transaction and costs nothing." },
+  admin: { prefix: "Sign in to the admin of", body: "Sign in to the Stryke CoTrader admin page with the admin wallet. It sends no transaction and costs nothing." },
   claim: { prefix: "Ask for test SOL from", body: "Ask Stryke CoTrader for test SOL for this wallet, to use on the test network. It sends no transaction and costs nothing." },
 };
 
