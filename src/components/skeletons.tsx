@@ -62,6 +62,61 @@ export function RowsSkeleton({ rows = 3, className }: { rows?: number; className
   );
 }
 
+/** The rows of the top traders list (PerpTraders), as it draws them: a rank, a picture and two lines, the profit with its gain pill, the three-dot button, ten to a page, then the page footer. */
+export function TraderRowsSkeleton({ rows = 10 }: { rows?: number }) {
+  return (
+    <>
+      <ul>
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/60 px-3 py-3 last:border-b-0 sm:gap-x-4 sm:px-4">
+            <Skeleton className="hidden h-3 w-6 shrink-0 sm:block" />
+            <div className="flex min-w-0 flex-1 basis-0 items-center gap-3 sm:basis-40 sm:gap-4">
+              <Skeleton className="size-9 shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-2/3" />
+              </div>
+            </div>
+            <div className="order-last flex basis-full items-center justify-between gap-3 pl-12 sm:order-none sm:basis-auto sm:justify-start sm:pl-0">
+              <div className="flex flex-col gap-2 sm:items-end">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-3 w-12" />
+              </div>
+              <Skeleton className="h-5 w-14" />
+            </div>
+            <Skeleton className="size-9 shrink-0" />
+          </li>
+        ))}
+      </ul>
+      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2">
+        <Skeleton className="h-9 w-16" />
+        <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-9 w-16" />
+      </div>
+    </>
+  );
+}
+
+/** The whole top traders box (PerpTraders): its taller header with the two selectors at the right, then the rows. */
+export function TradersSkeleton({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex flex-col border border-border bg-secondary", className)}>
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-4" />
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="size-4" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-8 w-28" />
+        </div>
+      </div>
+      <TraderRowsSkeleton />
+    </div>
+  );
+}
+
 /** A Section: a titled header, then rows. */
 export function SectionSkeleton({ rows = 3, titleWidth = "w-32", className }: { rows?: number; titleWidth?: string; className?: string }) {
   return (
@@ -298,7 +353,7 @@ export function PerpsSkeleton() {
       <TilesSkeleton count={4} />
       <SectionSkeleton rows={3} titleWidth="w-28" />
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <SectionSkeleton rows={5} titleWidth="w-44" className="lg:border-r-0" />
+        <TradersSkeleton className="lg:border-r-0" />
         <SectionSkeleton rows={5} titleWidth="w-28" />
       </div>
     </Status>
