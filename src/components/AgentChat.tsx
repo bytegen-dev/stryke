@@ -9,6 +9,7 @@ import { usePerpsWallet } from "@/lib/perps/wallet.ts";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
 import { useScrollLock } from "@/components/useScrollLock";
+import { clampY, DEFAULT_PLACE, DRAG_SLOP, FAB_KEY, nearestSide, readPlace, type FabPlace } from "@/lib/fabPlace.ts";
 import { pushToast } from "@/lib/toasts.ts";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -898,6 +899,10 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
  * and up to five can be pinned (one for each CoTrader). On a phone the dialog is a sheet. Each CoTrader keeps its conversation and its unsent message while the app is open.
  * Everything it knows comes from the server, which lets it only read.
  */
+/** The gap between the floating button and the edge of the screen, and the least height it may be dragged to (below the phone's top bar). */
+const FAB_GAP = () => (typeof window !== "undefined" && window.innerWidth >= 768 ? 24 : 16);
+const FAB_TOP = 64;
+
 export function AgentChat() {
   const [open, setOpen] = useState(false);
   // The dialog dims and blurs the page; the page does not scroll behind it. (A pinned chat does neither.)
@@ -910,6 +915,25 @@ export function AgentChat() {
   // The chats pinned to the screen, in the order they were last used: the last is on top.
   const [pinned, setPinned] = useState<string[]>([]);
   const [scrolled, setScrolled] = useState(false);
+  // The floating button can be dragged: it then goes to the nearer edge and stays there (kept in this browser).
+  const [place, setPlace] = useState<FabPlace>(DEFAULT_PLACE);
+  const [drag, setDrag] = useState<{ dx: number; dy: number; settling: boolean } | null>(null);
+  const fabBox = useRef<HTMLDivElement>(null);
+  const press = useRef<{ id: number; x: number; y: number; rect: DOMRect; moved: boolean } | null>(null);
+  const justDragged = useRef(false);
+  useEffect(() => {
+    const id = setTimeout(() => setPlace(readPlace(window.localStorage.getItem(FAB_KEY))), 0);
+    return () => clearTimeout(id);
+  }, []);
+  // A smaller window keeps the button on the screen.
+  useEffect(() => {
+    const keep = () => {
+      const h = fabBox.current?.offsetHeight ?? 56;
+      setPlace((p) => (p.y === null ? p : { ...p, y: clampY(p.y, h, window.innerHeight, FAB_TOP, FAB_GAP()) }));
+    };
+    window.addEventListener("resize", keep);
+    return () => window.removeEventListener("resize", keep);
+  }, []);
   const router = useRouter();
   const pathname = usePathname();
   const tc = useTranslations("chat");
@@ -1176,6 +1200,8 @@ export function AgentChat() {
 
   /** The box the chat grows out of and shrinks back into: the button that was clicked, else the corner where the button sits. */
   const cornerRect = () => {
+    const box = fabBox.current?.getBoundingClientRect();
+    if (box) return new DOMRect(place.side === "left" ? box.left : box.right - 56, box.bottom - 56, 56, 56);
     const edge = window.innerWidth >= 768 ? 24 : 16;
     return new DOMRect(window.innerWidth - edge - 56, window.innerHeight - edge - 56, 56, 56);
   };
@@ -1350,6 +1376,48 @@ export function AgentChat() {
   // Nor when the default CoTrader's chat is already on the screen, pinned. (Other chats on the screen do not hide it: it opens the default one.)
   // On the Account screen the button steps aside: it slides down and fades out (and back in when they leave), rather than vanishing.
   const away = pathname === "/account";
+  // Dragging the floating button: it follows the pointer, and on letting go slides to the nearer edge at the height it was let go.
+  const onFabDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 || drag) return;
+    press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, rect: (fabBox.current ?? e.currentTarget).getBoundingClientRect(), moved: false };
+  };
+  const onFabMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const p = press.current;
+    if (!p || p.id !== e.pointerId) return;
+    const dx = e.clientX - p.x;
+    const dy = e.clientY - p.y;
+    if (!p.moved) {
+      if (Math.hypot(dx, dy) < DRAG_SLOP) return;
+      p.moved = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    setDrag({ dx, dy, settling: false });
+  };
+  const onFabUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const p = press.current;
+    press.current = null;
+    if (!p || p.id !== e.pointerId || !p.moved) return;
+    justDragged.current = true;
+    setTimeout(() => (justDragged.current = false), 0);
+    const { rect } = p;
+    const side = nearestSide(rect.left + (e.clientX - p.x) + rect.width / 2, window.innerWidth);
+    const gap = FAB_GAP();
+    const top = clampY(rect.top + (e.clientY - p.y), rect.height, window.innerHeight, FAB_TOP, gap);
+    const toLeft = side === "left" ? gap : window.innerWidth - gap - rect.width;
+    setDrag({ dx: toLeft - rect.left, dy: top - rect.top, settling: true });
+    // Once it has slid into place the place is kept, and the movement is let go of at the same moment, so nothing jumps.
+    setTimeout(() => {
+      const next: FabPlace = { side, y: top };
+      setPlace(next);
+      setDrag(null);
+      try {
+        window.localStorage.setItem(FAB_KEY, JSON.stringify(next));
+      } catch {
+        // Not kept: the button is back where it started on the next visit.
+      }
+    }, 220);
+  };
+
   const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(fab.id)) && dockNow !== fab.id;
 
   const windowFor = (id: string, order: number) => {
@@ -1432,10 +1500,13 @@ export function AgentChat() {
       {showButton && (
         // The cut-corner button sets its own position, so the fixed place is the wrapper's.
         <div
+          ref={fabBox}
           inert={away}
           aria-hidden={away || undefined}
+          style={{ ...(place.y !== null ? { top: place.y, bottom: "auto" } : {}), ...(drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)`, transition: drag.settling ? "transform 200ms cubic-bezier(0.16, 1, 0.3, 1)" : "none" } : {}) }}
           className={cn(
-            "group/chat fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 transition-[opacity,translate,scale] duration-300 ease-out motion-reduce:transition-none md:bottom-6 md:right-6",
+            "group/chat fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 transition-[opacity,translate,scale] duration-300 ease-out motion-reduce:transition-none md:bottom-6",
+            place.side === "left" ? "left-4 md:left-6" : "right-4 md:right-6",
             away && "pointer-events-none translate-y-4 scale-95 opacity-0",
           )}
         >
@@ -1452,7 +1523,7 @@ export function AgentChat() {
           >
             <X className="size-3.5" aria-hidden />
           </button>
-          <button type="button" onClick={(e) => { origin.current = e.currentTarget.getBoundingClientRect(); if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(fab.id); }} aria-label={fabText} className={cn("cut-btn group flex items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+          <button type="button" onPointerDown={onFabDown} onPointerMove={onFabMove} onPointerUp={onFabUp} onPointerCancel={() => { press.current = null; setDrag(null); }} onClick={(e) => { if (justDragged.current) return; origin.current = e.currentTarget.getBoundingClientRect(); if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(fab.id); }} aria-label={fabText} className={cn("cut-btn group flex touch-none items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
             {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
             {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
                 clipped to the button's cut corners. */}
