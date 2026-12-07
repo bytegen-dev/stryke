@@ -19,6 +19,7 @@ import { PositionMenu } from "@/components/PositionMenu";
 import { PositionRows } from "@/components/PositionRows";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { TradeDialog, type TradeToken } from "@/components/TradeDialog";
+import { tokenHref } from "@/lib/tokens/href.ts";
 import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { SyncButton } from "@/components/SyncButton";
@@ -428,7 +429,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
                   return (
                     <PositionMenu
                       name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)}
-                      href={`/token/${p.mint}`}
+                      href={tokenHref(p.mint, p.chain)}
                       onShare={card ? () => setCard(card) : null}
                       whyNot={whyNot}
                       onTrade={(side) => setTrade({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", side })}

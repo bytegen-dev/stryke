@@ -20,6 +20,7 @@ import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { TokenLogo } from "@/components/TokenLogo";
+import { tokenHref } from "@/lib/tokens/href.ts";
 import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { entryPriceUsd, marketCapAt } from "@/lib/watch/entry.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
@@ -439,10 +440,10 @@ function MenuItem({ onClick, disabled, className, children }: { onClick: () => v
 }
 
 /** A token as a table cell: its picture, then its ticker (a link to its page) over its name. Without a name or ticker it shows the shortened address. */
-function TokenCell({ mint, brief }: { mint: string; brief: TokenBrief | undefined }) {
+function TokenCell({ mint, brief, chain }: { mint: string; brief: TokenBrief | undefined; chain?: string }) {
   const t = useTranslations("trades");
   return (
-    <Link href={`/token/${mint}`} title={t("openToken", { name: brief?.symbol || shortMint(mint) })} className="group/token flex min-w-0 items-center gap-2.5">
+    <Link href={tokenHref(mint, chain)} title={t("openToken", { name: brief?.symbol || shortMint(mint) })} className="group/token flex min-w-0 items-center gap-2.5">
       <TokenLogo from={[brief]} mint={mint} size={32} />
       <span className="flex min-w-0 flex-col">
         <span className="w-fit font-bold underline-offset-4 group-hover/token:text-primary group-hover/token:underline">{brief?.symbol || shortMint(mint)}</span>
@@ -518,7 +519,7 @@ function PositionsTable({ rows, slant, briefs, nativeUsd, now, fmt, several, act
             return (
               <TableRow key={`${p.wallet}-${p.mint}`} className="align-top odd:bg-muted/40 hover:bg-muted/60">
                 <TableCell className={firstCell}>
-                  <TokenCell mint={p.mint} brief={brief} />
+                  <TokenCell mint={p.mint} brief={brief} chain={p.chain} />
                 </TableCell>
                 <TableCell className="text-right whitespace-nowrap">{p.free ? <span className="text-muted-foreground">{t("receivedFree")}</span> : <PriceCell price={entry} mcap={marketCapAt(entry, brief)} />}</TableCell>
                 <TableCell className="text-right whitespace-nowrap">
@@ -624,7 +625,7 @@ function ClosedTable({ rows, slant, briefs, now, fmt, several, actions }: TableP
             return (
               <TableRow key={closedKey(c)} className={cn("align-top odd:bg-muted/40 hover:bg-muted/60", actions.isHidden(c) && "opacity-60")}>
                 <TableCell className={firstCell}>
-                  <TokenCell mint={c.mint} brief={brief} />
+                  <TokenCell mint={c.mint} brief={brief} chain={c.chain} />
                 </TableCell>
                 <TableCell className="text-right whitespace-nowrap tabular-nums">{c.invested > 0 ? fmt(c.invested, c.unit) : <span className="text-muted-foreground">{t("free")}</span>}</TableCell>
                 <TableCell className="text-right whitespace-nowrap font-bold tabular-nums">{fmt(c.received, c.unit)}</TableCell>
@@ -663,7 +664,7 @@ function PositionCards({ rows, slant, briefs, nativeUsd, now, fmt, several, acti
           <li key={`${p.wallet}-${p.mint}`} className="flex flex-col gap-2 border-b border-border/60 p-3 last:border-b-0">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <TokenCell mint={p.mint} brief={brief} />
+                <TokenCell mint={p.mint} brief={brief} chain={p.chain} />
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 {p.value === null ? <span className="text-sm text-muted-foreground">{t("deadTag")}</span> : <span className="font-bold tabular-nums">{fmt(p.value, p.unit)}</span>}
@@ -696,7 +697,7 @@ function ClosedCards({ rows, slant, briefs, now, fmt, several, actions }: TableP
           <li key={closedKey(c)} className={cn("flex flex-col gap-2 border-b border-border/60 p-3 last:border-b-0", actions.isHidden(c) && "opacity-60")}>
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <TokenCell mint={c.mint} brief={brief} />
+                <TokenCell mint={c.mint} brief={brief} chain={c.chain} />
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="font-bold tabular-nums">{fmt(c.received, c.unit)}</span>
