@@ -4,23 +4,23 @@ import { cleanName, createMemoryPnlStore, MAX_BACKGROUNDS } from "../src/lib/pnl
 
 const file = (name: string, n = 3) => ({ name, mime: "image/png", bytes: new Uint8Array(n).fill(7) });
 
-test("a background is kept for its account, the last used comes first, and nobody else can read it", async () => {
+test("a background is kept for its account, a new one replaces it, and nobody else can read it", async () => {
   const s = createMemoryPnlStore();
   const a = await s.add("acc1", file("one.png"));
   const b = await s.add("acc1", file("two.png"));
-  assert.deepEqual((await s.list("acc1")).map((m) => m.name), ["two.png", "one.png"]); // the newest one is the default
-  assert.equal(await s.use("acc1", a.id), true);
-  assert.deepEqual((await s.list("acc1")).map((m) => m.name), ["one.png", "two.png"]); // choosing one makes it the default
+  assert.deepEqual((await s.list("acc1")).map((m) => m.name), ["two.png"]); // an account keeps one: the new one took the place of the first
+  assert.equal(await s.get("acc1", a.id), null);
+  assert.equal(await s.use("acc1", b.id), true);
   assert.equal((await s.get("acc1", b.id))?.bytes.byteLength, 3);
   assert.equal(await s.get("acc2", b.id), null);
   assert.equal(await s.use("acc2", b.id), false);
   assert.equal(await s.remove("acc2", b.id), false);
   assert.deepEqual(await s.list("acc2"), []);
   assert.equal(await s.remove("acc1", b.id), true);
-  assert.equal((await s.list("acc1")).length, 1);
+  assert.equal((await s.list("acc1")).length, 0);
 });
 
-test("an account keeps its most recently used few, and a file name is made safe to keep", async () => {
+test("an account keeps only the newest background, and a file name is made safe to keep", async () => {
   const s = createMemoryPnlStore();
   for (let i = 0; i < MAX_BACKGROUNDS + 2; i++) await s.add("acc1", file(`bg${i}.png`));
   const names = (await s.list("acc1")).map((m) => m.name);
