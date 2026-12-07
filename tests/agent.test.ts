@@ -646,7 +646,7 @@ test("chat failures: on the shared model they point to connecting OpenRouter, on
 test("get_token tells what the market data knows of a token and the person's own position in it, and refuses what is not a token address", async () => {
   const info = { mint: MINT, name: "Wrapped SOL", symbol: "SOL", logo: null, priceUsd: 100, change: { m5: 0.2, h1: 1, h6: 2, h24: 3 }, marketCap: 1_500_000, fdv: 2_000_000, liquidityUsd: 900_000.4, volume24h: 12_345.6, pools: 3, topPool: { address: "P", dex: "raydium", pair: "SOL/USDC", url: null }, createdAt: Date.now() - 3 * 86_400_000, links: [] };
   const out = JSON.parse(await runTool("get_token", { mint: MINT }, ctx({ token: async () => info })));
-  assert.deepEqual([out.name, out.symbol, out.market_cap_usd, out.fully_diluted_value_usd, out.pools, out.age_days], ["Wrapped SOL", "SOL", 1_500_000, 2_000_000, 3, 3]);
+  assert.deepEqual([out.name, out.symbol, out.market_cap_usd, out.fully_diluted_value_usd, out.pools, out.age], ["Wrapped SOL", "SOL", 1_500_000, 2_000_000, 3, "3 days"]);
   assert.equal(out.liquidity_usd, 900_000);
   assert.deepEqual(out.biggest_pool, { exchange: "raydium", pair: "SOL/USDC" });
   assert.equal(out.your_positions.length, 1);
