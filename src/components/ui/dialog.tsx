@@ -42,9 +42,13 @@ function useEasedHeight() {
   }, [])
 }
 
-function DialogContent({ className, children, footer, header, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** What stays pinned at the top while the rest scrolls, with a line under it and a fade of what scrolls beneath. */ header?: React.ReactNode; /** Actions that stay pinned at the bottom while the rest scrolls: a line above them and a fade of what scrolls beneath. */ footer?: React.ReactNode }) {
-  // While a dialog is open the page behind stays still: a short one cannot scroll itself, so the wheel would otherwise move the page under it.
+/** Holds the page still for as long as it is on the screen. It goes inside the dialog's content, which exists only while the dialog is open: DialogContent itself is rendered (closed) wherever a dialog is, so the hold must not be taken there. */
+function ScrollLock() {
   useScrollLock(true)
+  return null
+}
+
+function DialogContent({ className, children, footer, header, ...props }: React.ComponentProps<typeof DialogPrimitive.Content> & { /** What stays pinned at the top while the rest scrolls, with a line under it and a fade of what scrolls beneath. */ header?: React.ReactNode; /** Actions that stay pinned at the bottom while the rest scrolls: a line above them and a fade of what scrolls beneath. */ footer?: React.ReactNode }) {
   const cm = useTranslations("common");
   const inner = useEasedHeight()
   // Whether the scrolling part has more above or below it: the fade under the pinned header and above the pinned footer shows only then.
@@ -79,6 +83,8 @@ function DialogContent({ className, children, footer, header, ...props }: React.
         )}
         {...props}
       >
+        {/* While a dialog is open the page behind stays still: a short one cannot scroll itself, so the wheel would otherwise move the page under it. */}
+        <ScrollLock />
         {/* The box keeps its own corners and edge (drawn by layers on the box itself, which must not scroll); a tall dialog scrolls inside it (by wheel, touch or keys; the
             bar itself is hidden), with the close button staying put. The padding (taken back by the negative margin, so nothing moves) is room
             for what is drawn outside a button's box: the edge of a cut-corner button is one pixel outside it, and its hover glow reaches about 20 pixels, and both
