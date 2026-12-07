@@ -1,5 +1,4 @@
-import { startFillFeed } from "./fillFeed.ts";
-import { runCopyPass } from "./copyWorker.ts";
+import { startCopyLoop } from "./copyLoop.ts";
 import { settleDemoPerps } from "./demoKeeper.ts";
 import { runCheck } from "./runCheck.ts";
 import { getStores } from "./stores.ts";
@@ -40,7 +39,6 @@ export async function runDueChecks(budgetMs: number): Promise<RunSummary | null>
 }
 
 const EVERY_MS = 60_000;
-const COPY_EVERY_MS = 2_000;
 
 /**
  * The scheduler for a server that stays running (your laptop, or a host such as Railway): one timer inside the app checks the due wallets every minute, with no browser
@@ -68,29 +66,7 @@ export function startScheduler(): void {
       busy = false;
     }
   };
-  // Copy trading is quick. Followed traders are looked at every two seconds, and the moment Hyperliquid reports a fill of one of them (a live feed, for the ten
-  // most followed) that trader is looked at at once, so a copy starts within a fraction of a second. Fills that arrive during a pass are looked at right after it.
-  let copying = false;
-  const woken = new Set<string>();
-  const copyTick = async (lead?: string) => {
-    if (lead) woken.add(lead);
-    if (copying) return;
-    copying = true;
-    try {
-      do {
-        const leads = lead || woken.size ? [...woken] : undefined;
-        woken.clear();
-        lead = undefined;
-        await runCopyPass(leads);
-      } while (woken.size > 0);
-    } catch (e) {
-      console.error("copy pass failed:", e instanceof Error ? e.message : "unknown error");
-    } finally {
-      copying = false;
-    }
-  };
-  setInterval(() => void copyTick(), COPY_EVERY_MS).unref?.();
-  startFillFeed({ followed: async () => (await getStores().copy.activeSubs()).map((s) => s.lead), onFill: (lead) => void copyTick(lead) });
+  startCopyLoop();
   setTimeout(() => void tick(), 10_000);
   setInterval(() => void tick(), EVERY_MS).unref?.();
 }
