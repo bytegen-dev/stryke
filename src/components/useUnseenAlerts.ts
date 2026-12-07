@@ -40,7 +40,7 @@ export function useUnseenAlerts(account: string | null): { alerts: StoredAlert[]
   const enabled = account !== null;
   const key = account === null ? null : keyFor(account);
   const pathname = usePathname();
-  const demo = useDemoFeed();
+  const demo = useDemoFeed(account);
   const demoCount = demo.alerts.length;
   const [alerts, setAlerts] = useState<StoredAlert[]>([]);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
