@@ -119,7 +119,7 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
   }, [view]);
 
   if (failed) return null;
-  const shell = "@container tex-hover relative flex h-full min-h-[6.75rem] flex-col overflow-hidden border border-border bg-secondary transition-colors duration-300 hover:border-primary/50";
+  const shell = "@container tex-hover corners relative flex h-full min-h-[6.75rem] flex-col border border-border bg-secondary transition-colors duration-300 hover:border-primary/50";
   if (!tokens) {
     return (
       <div className={cn(shell, "justify-between px-4 py-3")} role="status" aria-busy="true">
@@ -133,59 +133,62 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
 
   return (
     <div className={shell} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)} aria-roledescription="carousel" aria-label={td("hotTokens")}>
-      {tokens.map((t, i) => {
-        const brief = briefs[t.mint];
-        const active = i === index;
-        const leaving = i === view.prev;
-        const rise = (delay: number) => (active ? { className: "motion-safe:animate-[hot-row_480ms_cubic-bezier(0.2,0.7,0.2,1)_both]", style: { animationDelay: `${delay}ms` } } : { className: "", style: undefined });
-        const name = brief?.name || t.symbol;
-        const up = (t.change24h ?? 0) >= 0;
-        const label = t.symbol.length > 7 ? `${t.symbol.slice(0, 7)}…` : t.symbol;
-        return (
-          <div
-            key={t.mint}
-            aria-hidden={!active}
-            // `inert` keeps a slide that is out of sight out of the tab order and away from screen readers
-            inert={!active}
-            className={cn(
-              "absolute inset-0 flex flex-col justify-between px-4 pb-4 pt-3",
-              active ? "z-10 bg-secondary motion-safe:animate-[hot-in_720ms_cubic-bezier(0.6,0,0.2,1)_both]" : leaving ? "pointer-events-none z-0 motion-safe:animate-[hot-out_520ms_ease-in_100ms_both]" : "pointer-events-none invisible opacity-0",
-            )}
-          >
-            <Backdrop spark={t.spark} up={up} active={active} id={`${gradient}-${i}`} />
-            <div className={cn("relative flex items-center justify-between gap-3", rise(200).className)} style={rise(200).style}>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> <span className="hidden @[14rem]:inline">{td("hot")}</span>
-                <span className="sr-only @[14rem]:hidden">{td("hot")}</span>
+      {/* The slides and the sweep between them are clipped to the card by this layer, not by the card, so the corner marks can sit on its edge. Its own stacking context keeps them under the marks. */}
+      <div className="absolute inset-0 z-0 overflow-hidden">
+        {tokens.map((t, i) => {
+          const brief = briefs[t.mint];
+          const active = i === index;
+          const leaving = i === view.prev;
+          const rise = (delay: number) => (active ? { className: "motion-safe:animate-[hot-row_480ms_cubic-bezier(0.2,0.7,0.2,1)_both]", style: { animationDelay: `${delay}ms` } } : { className: "", style: undefined });
+          const name = brief?.name || t.symbol;
+          const up = (t.change24h ?? 0) >= 0;
+          const label = t.symbol.length > 7 ? `${t.symbol.slice(0, 7)}…` : t.symbol;
+          return (
+            <div
+              key={t.mint}
+              aria-hidden={!active}
+              // `inert` keeps a slide that is out of sight out of the tab order and away from screen readers
+              inert={!active}
+              className={cn(
+                "absolute inset-0 flex flex-col justify-between px-4 pb-4 pt-3",
+                active ? "z-10 bg-secondary motion-safe:animate-[hot-in_720ms_cubic-bezier(0.6,0,0.2,1)_both]" : leaving ? "pointer-events-none z-0 motion-safe:animate-[hot-out_520ms_ease-in_100ms_both]" : "pointer-events-none invisible opacity-0",
+              )}
+            >
+              <Backdrop spark={t.spark} up={up} active={active} id={`${gradient}-${i}`} />
+              <div className={cn("relative flex items-center justify-between gap-3", rise(200).className)} style={rise(200).style}>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Flame className="size-4 text-primary" strokeWidth={1.75} aria-hidden /> <span className="hidden @[14rem]:inline">{td("hot")}</span>
+                  <span className="sr-only @[14rem]:hidden">{td("hot")}</span>
+                </div>
+                {/* Price over market cap, top right. */}
+                <span className="font-heading text-base font-bold leading-none tabular-nums">{active ? <ScrambleText key={`price-${index}`} text={fmtPrice(t.priceUsd)} /> : fmtPrice(t.priceUsd)}</span>
               </div>
-              {/* Price over market cap, top right. */}
-              <span className="font-heading text-base font-bold leading-none tabular-nums">{active ? <ScrambleText key={`price-${index}`} text={fmtPrice(t.priceUsd)} /> : fmtPrice(t.priceUsd)}</span>
-            </div>
-            <div className={cn("relative flex items-center justify-between gap-3", rise(280).className)} style={rise(280).style}>
-              <div className="flex min-w-0 items-center gap-2">
-                {/* On a card too narrow for it, the picture and the word "Hot" give way to the name and the price. */}
-                <span className="hidden @[14rem]:inline-flex">
-                  <TokenLogo from={[t.logo, brief]} mint={t.mint} size={18} />
-                </span>
-                <span className="truncate text-sm font-bold">{active ? <ScrambleText key={`name-${index}`} text={name} /> : name}</span>
+              <div className={cn("relative flex items-center justify-between gap-3", rise(280).className)} style={rise(280).style}>
+                <div className="flex min-w-0 items-center gap-2">
+                  {/* On a card too narrow for it, the picture and the word "Hot" give way to the name and the price. */}
+                  <span className="hidden @[14rem]:inline-flex">
+                    <TokenLogo from={[t.logo, brief]} mint={t.mint} size={18} />
+                  </span>
+                  <span className="truncate text-sm font-bold">{active ? <ScrambleText key={`name-${index}`} text={name} /> : name}</span>
+                </div>
+                <span className="shrink-0 text-xs text-muted-foreground">MC {fmtCompactUsd(t.marketCap)}</span>
               </div>
-              <span className="shrink-0 text-xs text-muted-foreground">MC {fmtCompactUsd(t.marketCap)}</span>
+              <div className={cn("relative flex items-center justify-between gap-2", rise(360).className)} style={rise(360).style}>
+                {t.change24h !== null ? <span className={cn("text-xs font-bold tabular-nums", up ? "text-primary" : "text-destructive")}>{fmtChange(t.change24h)}</span> : <span />}
+                <button
+                  type="button"
+                  onClick={() => onTrade({ mint: t.mint, symbol: t.symbol, name, logo: brief?.logo ?? null })}
+                  className="inline-flex h-8 min-w-0 items-center border border-primary bg-primary px-3 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  <span className="truncate">Trade ${label}</span>
+                </button>
+              </div>
             </div>
-            <div className={cn("relative flex items-center justify-between gap-2", rise(360).className)} style={rise(360).style}>
-              {t.change24h !== null ? <span className={cn("text-xs font-bold tabular-nums", up ? "text-primary" : "text-destructive")}>{fmtChange(t.change24h)}</span> : <span />}
-              <button
-                type="button"
-                onClick={() => onTrade({ mint: t.mint, symbol: t.symbol, name, logo: brief?.logo ?? null })}
-                className="inline-flex h-8 min-w-0 items-center border border-primary bg-primary px-3 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90"
-              >
-                <span className="truncate">Trade ${label}</span>
-              </button>
-            </div>
-          </div>
-        );
-      })}
-      {/* The bright edge that rides in front of the new token as it is uncovered. */}
-      {view.prev >= 0 && <span key={view.index} aria-hidden className="pointer-events-none absolute inset-y-0 z-20 w-16 -skew-x-45 bg-[linear-gradient(to_left,var(--primary),color-mix(in_srgb,var(--primary)_28%,transparent)_3px,transparent)] motion-safe:animate-[hot-scan_720ms_cubic-bezier(0.6,0,0.2,1)_both] motion-reduce:hidden" />}
+          );
+        })}
+        {/* The bright edge that rides in front of the new token as it is uncovered. */}
+        {view.prev >= 0 && <span key={view.index} aria-hidden className="pointer-events-none absolute inset-y-0 z-20 w-16 -skew-x-45 bg-[linear-gradient(to_left,var(--primary),color-mix(in_srgb,var(--primary)_28%,transparent)_3px,transparent)] motion-safe:animate-[hot-scan_720ms_cubic-bezier(0.6,0,0.2,1)_both] motion-reduce:hidden" />}
+      </div>
       {tokens.length > 1 && (
         <div className="absolute inset-x-4 bottom-1 z-30 flex gap-1">
           {tokens.map((t, i) => (
