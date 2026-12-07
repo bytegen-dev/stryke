@@ -342,14 +342,19 @@ export function PaperSkeleton() {
   );
 }
 
-/** Perps (live and demo): the search bar with its options button, four tiles, the trades box, then the top traders box beside the hot markets box. */
-export function PerpsSkeleton() {
+/**
+ * Perps: the search bar with its options button, four tiles, the trades box, then the top traders box beside the hot markets box. The demo's search bar is the screen's own (above
+ * its panel, already there while the panel waits), so its panel asks for the skeleton `without` it; the live panel draws its own bar and keeps it.
+ */
+export function PerpsSkeleton({ search = true }: { search?: boolean }) {
   return (
     <Status className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <Skeleton className="h-10 min-w-0 flex-1 sm:max-w-sm" />
-        <Skeleton className="size-10 shrink-0 sm:w-28" />
-      </div>
+      {search && (
+        <div className="flex items-center justify-between gap-3">
+          <Skeleton className="h-10 min-w-0 flex-1 sm:max-w-sm" />
+          <Skeleton className="size-10 shrink-0 sm:w-28" />
+        </div>
+      )}
       <TilesSkeleton count={4} />
       <SectionSkeleton rows={3} titleWidth="w-28" />
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
