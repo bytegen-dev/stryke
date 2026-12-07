@@ -18,6 +18,7 @@ import { TokenLogo } from "@/components/TokenLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTrendingPrices } from "@/components/useTrendingPrices";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { tokenHref } from "@/lib/tokens/href.ts";
 import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { useAgo } from "@/components/useAgo";
 import type { Unit } from "@/lib/cotrader/rules.ts";
@@ -200,7 +201,7 @@ function RecentTrades({ rows, now, several }: { rows: TradeRow[] | null | "faile
               <li key={`${r.wallet}:${r.signature}:${r.mint}:${r.kind}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 py-3">
                 <TokenLogo from={[brief]} mint={r.mint} size={32} />
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <Link href={`/token/${r.mint}`} title={r.mint} className="w-fit truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{brief?.symbol || shortMint(r.mint)}</Link>
+                  <Link href={tokenHref(r.mint, r.chain)} title={r.mint} className="w-fit truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{brief?.symbol || shortMint(r.mint)}</Link>
                   <span className="truncate text-xs text-muted-foreground">
                     {KIND_WORD[r.kind]} &middot; {ago(r.time, now)}
                     {several && <> &middot; {r.walletName}</>}
