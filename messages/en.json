@@ -1389,6 +1389,7 @@
     "searchBothHint": "Search a market or trader",
     "searchTradersGroup": "Traders",
     "searchNone": "No market or trader matches “{query}”.",
+    "searchEmpty": "Type a market's ticker, or a trader's name or address.",
     "settingsWallet": "Wallet",
     "options": "Options",
     "hotRange": "Last {minutes} min",

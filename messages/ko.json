@@ -1389,6 +1389,7 @@
     "searchBothHint": "시장 또는 트레이더 검색",
     "searchTradersGroup": "트레이더",
     "searchNone": "“{query}”와 일치하는 시장이나 트레이더가 없습니다.",
+    "searchEmpty": "마켓 티커 또는 트레이더의 이름이나 주소를 입력하세요.",
     "settingsWallet": "지갑",
     "options": "옵션",
     "hotRange": "최근 {minutes}분",

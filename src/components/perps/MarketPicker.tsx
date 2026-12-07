@@ -84,7 +84,7 @@ export function MarketList({ markets, value, onPick, onPickTrader }: { markets: 
         />
       </div>
       <ul id="perp-market-options" role="listbox" className="max-h-72 overflow-y-auto py-1 [scrollbar-width:none]">
-        {total === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">{onPickTrader ? t("searchNone", { query: q }) : `No market matches “${q}”.`}</li>}
+        {total === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">{q === "" ? t(onPickTrader ? "searchEmpty" : "searchTicker") : onPickTrader ? t("searchNone", { query: q }) : `No market matches “${q}”.`}</li>}
         {items.map((m, i) => {
           const change = dayChange(m);
           return (
