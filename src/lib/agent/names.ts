@@ -36,6 +36,16 @@ export async function tokenDetails(mint: string): Promise<TokenInfo | null> {
 
 const projectMemory = new Map<string, { at: number; value: TokenProject }>();
 
+/** RugCheck's free public report for a token (no key), or null on any failure. It is public data about the token: nothing about the person is sent. */
+export async function rugcheckReport(mint: string): Promise<unknown> {
+  try {
+    const res = await fetch(`https://api.rugcheck.xyz/v1/tokens/${mint}/report`, { signal: AbortSignal.timeout(6_000), cache: "no-store" });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** One call to the mainnet RPC, or null on any failure. */
 async function rpc<T>(method: string, params: unknown[]): Promise<T | null> {
   try {
@@ -58,10 +68,11 @@ export async function tokenProject(mint: string, info: TokenInfo | null): Promis
   if (hit && Date.now() - hit.at < 60_000) return hit.value;
   try {
     const key = process.env.HELIUS_API_KEY;
-    const [assets, account, largest] = await Promise.all([
+    const [assets, account, largest, rugcheck] = await Promise.all([
       key ? fetchAssets([mint], key).catch(() => null) : Promise.resolve(null),
       rpc<{ value?: { owner?: string; data?: [string, string] } | null }>("getAccountInfo", [mint, { encoding: "base64", commitment: "confirmed" }]),
       rpc<{ value?: { amount?: string }[] }>("getTokenLargestAccounts", [mint, { commitment: "confirmed" }]),
+      rugcheckReport(mint),
     ]);
     const value = buildProject({
       links: info?.links ?? [],
@@ -69,6 +80,7 @@ export async function tokenProject(mint: string, info: TokenInfo | null): Promis
       account: parseMintAccount(account?.value?.data?.[0]),
       owner: account?.value?.owner ?? null,
       largest: largest?.value ?? null,
+      rugcheck,
     });
     if (projectMemory.size > 200) projectMemory.clear();
     projectMemory.set(mint, { at: Date.now(), value });

@@ -4,6 +4,7 @@ import type { ChainAdapter } from "../chain/adapter.ts";
 import { solanaAdapter } from "../chain/solana.ts";
 import { getPriceLookup } from "../prices/live.ts";
 import { fetchQuotes } from "../tokens/quotes.ts";
+import { balancesOf, topWallets } from "../server/holderWatch.ts";
 import type { CheckDeps } from "./check.ts";
 
 /** How long what was read about a wallet is shared, in milliseconds. Inside this window every sync, from any account, gets the same balances, prices and history, and the same clock. */
@@ -73,6 +74,7 @@ export function getCheckDeps(chainId: ChainId, budgetMs = 45_000): CheckDeps | n
     balance: (wallet) => shared(`native|${chain.id}|${wallet}`, () => adapter.nativeBalance(wallet)),
     stable: (wallet) => shared(`stable|${chain.id}|${wallet}`, () => adapter.stableBalance(wallet)),
     quotes: (mints) => shared(`quotes|${chain.id}|${[...new Set(mints)].sort().join(",")}`, () => fetchQuotes(chain, mints)),
+    ...(chain.id === "solana" ? { holders: { top: (mint: string) => topWallets(mint), balances: (accounts: string[]) => balancesOf(accounts) } } : {}),
     now: sharedNow,
   };
 }

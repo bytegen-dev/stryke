@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { heldFor, markOutline, positionCard, pctText, type Doodle } from "../src/lib/pnlCard.ts";
+import { heldFor, markOutline, positionCard, pctText, walletCard, type Doodle } from "../src/lib/pnlCard.ts";
 
 const base = { mint: "Mint1111111111111111111111111111111111111111", cost: 2, value: 3, gainPct: 50, openedAt: 100, unit: "SOL" };
 
@@ -35,4 +35,30 @@ test("no doodle mark carries the icon set's full-square frame, which would be dr
     assert.ok(outline.length > 50, `${d} has an outline`);
     assert.doesNotMatch(outline, /M0 0h24v24H0z|M24 0H0v24h24z/, `${d} has no frame`);
   }
+});
+
+test("a wallet's P&L card is its result against what it started at, named by the window, and shows only the percent when balances are hidden", () => {
+  const w = { label: "My wallet", address: "Wallet1111111111111111111111111111111111111", unit: "SOL" };
+  // Made 2 SOL over 7 days from a start of 8 SOL: up 25%, now worth 10.
+  const c = walletCard(w, { result: 2, base: 8, view: "window", range: "7d" }, { hide: false })!;
+  assert.equal(c.pct, 25);
+  assert.equal(c.symbol, "My wallet");
+  assert.equal(c.name, "Last 7 days");
+  assert.equal(c.put, 8);
+  assert.equal(c.worth, 10);
+  assert.deepEqual(c.labels, { put: "Started at", worth: "Now" });
+  const hidden = walletCard(w, { result: 2, base: 8, view: "window", range: "7d" }, { hide: true })!;
+  assert.equal(hidden.put, null);
+  assert.equal(hidden.worth, null);
+  // Open positions are measured against what they cost.
+  const open = walletCard(w, { result: -1, base: 4, view: "open", range: "24h" }, { hide: false })!;
+  assert.equal(open.pct, -25);
+  assert.equal(open.name, "Open positions");
+  assert.deepEqual(open.labels, { put: "Invested", worth: "Worth now" });
+});
+
+test("a wallet with nothing to measure the result against has no card", () => {
+  const w = { label: "My wallet", address: "Wallet1111111111111111111111111111111111111", unit: "SOL" };
+  assert.equal(walletCard(w, { result: 1, base: 0, view: "window", range: "24h" }, { hide: false }), null);
+  assert.equal(walletCard(w, { result: Number.NaN, base: 5, view: "window", range: "24h" }, { hide: false }), null);
 });
