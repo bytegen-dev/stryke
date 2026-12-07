@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ADMIN_COOKIE, ADMIN_MAX_AGE, adminConfigured, adminToken, checkAdminPassword, isAdmin } from "../src/lib/server/adminAuth.ts";
+import { ADMIN_COOKIE, ADMIN_MAX_AGE, ADMIN_PENDING_COOKIE, PENDING_MAX_AGE, adminConfigured, adminToken, checkAdminPassword, isAdmin, passwordDone, passwordToken } from "../src/lib/server/adminAuth.ts";
 import { configValue, configValues, createMemorySettingsStore, removeSetting, saveSetting, settingsStore, settingStatuses } from "../src/lib/server/appSettings.ts";
 
 const SECRET = "x".repeat(32);
-const env = (extra: Record<string, string> = {}) => ({ ADMIN_PASSWORD: "correct horse battery", AGENT_KEY_SECRET: SECRET, ...extra });
+const WALLET = "11111111111111111111111111111112";
+const env = (extra: Record<string, string> = {}) => ({ ADMIN_PASSWORD: "correct horse battery", ADMIN_WALLET: WALLET, AGENT_KEY_SECRET: SECRET, ...extra });
 const withCookie = (value: string) => new Request("https://example.test/api/admin/settings", { headers: { cookie: `${ADMIN_COOKIE}=${value}` } });
 
 test("admin: needs a long enough password, and only that password gets in", () => {
   assert.equal(adminConfigured({}), false);
   assert.equal(adminConfigured({ ADMIN_PASSWORD: "short" }), false);
   assert.equal(adminConfigured(env()), true);
+  assert.equal(adminConfigured(env({ ADMIN_WALLET: "" })), false);
+  assert.equal(adminConfigured(env({ ADMIN_WALLET: "not an address" })), false);
   assert.equal(checkAdminPassword("correct horse battery", env()), true);
   assert.equal(checkAdminPassword("correct horse batter", env()), false);
   assert.equal(checkAdminPassword(undefined, env()), false);
@@ -27,6 +30,19 @@ test("admin: a sign-in cookie is signed, expires, and stops working when the pas
   assert.equal(isAdmin(withCookie("garbage"), now, env()), false);
   assert.equal(isAdmin(new Request("https://example.test/"), now, env()), false);
   assert.equal(isAdmin(withCookie(token), now, {}), false);
+});
+
+test("admin: the password alone is not a sign-in, and each cookie only does its own job", () => {
+  const now = Date.now();
+  const pw = passwordToken(now, env());
+  const asAdmin = (v: string) => new Request("https://example.test/", { headers: { cookie: `${ADMIN_COOKIE}=${v}` } });
+  const asPending = (v: string) => new Request("https://example.test/", { headers: { cookie: `${ADMIN_PENDING_COOKIE}=${v}` } });
+  assert.equal(passwordDone(asPending(pw), now + 1000, env()), true);
+  assert.equal(isAdmin(asPending(pw), now + 1000, env()), false);
+  assert.equal(isAdmin(asAdmin(pw), now + 1000, env()), false); // a password cookie moved to the sign-in cookie does not work
+  assert.equal(passwordDone(asPending(adminToken(now, env())), now + 1000, env()), false);
+  assert.equal(passwordDone(asPending(pw), now + (PENDING_MAX_AGE + 5) * 1000, env()), false);
+  assert.equal(passwordDone(asPending(pw), now, env({ ADMIN_WALLET: "11111111111111111111111111111113" })), false);
 });
 
 test("settings: saved sealed, win over the environment, and removing goes back to it", async () => {
@@ -71,4 +87,18 @@ test("settings: refuses what it should", async () => {
   // A value sealed with another secret is not read back (it is as if it were not set).
   g.__replaySettingsCache = undefined;
   assert.deepEqual(await configValues({ ...env(), AGENT_KEY_SECRET: "y".repeat(32) }, Date.now() + 99_000), {});
+});
+
+import { verifyTurnstile } from "../src/lib/server/turnstile.ts";
+
+test("turnstile: only a pass Cloudflare confirms gets through", async () => {
+  const answer = (body: unknown, ok = true) => (async () => new Response(JSON.stringify(body), { status: ok ? 200 : 500 })) as unknown as typeof fetch;
+  const e = { TURNSTILE_SECRET_KEY: "secret" };
+  assert.equal(await verifyTurnstile("token", "1.2.3.4", e, answer({ success: true })), true);
+  assert.equal(await verifyTurnstile("token", null, e, answer({ success: false })), false);
+  assert.equal(await verifyTurnstile("token", null, e, answer({ success: true }, false)), false);
+  assert.equal(await verifyTurnstile("", null, e, answer({ success: true })), false);
+  assert.equal(await verifyTurnstile(undefined, null, e, answer({ success: true })), false);
+  assert.equal(await verifyTurnstile("token", null, {}, answer({ success: true })), false);
+  assert.equal(await verifyTurnstile("token", null, e, (async () => { throw new Error("down"); }) as unknown as typeof fetch), false);
 });
