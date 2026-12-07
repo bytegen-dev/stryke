@@ -65,3 +65,12 @@ test("ask first waits, then approving carries it out; late approval expires", as
   assert.equal((await approveEvent(late.d, "a", e2.id)).ok, false);
   assert.equal((await late.store.getEvent("a", e2.id))?.status, "expired");
 });
+
+test("a pass for one trader leaves the other traders alone", async () => {
+  const t = setup([fill({})]);
+  await sub(t.store, false);
+  assert.equal(await runCopyTick(t.d, ["0xsomeoneelse"]), 0);
+  assert.equal(t.ran.length, 0);
+  assert.equal(await runCopyTick(t.d, ["0xlead00"]), 1);
+  assert.equal(t.ran.length, 1);
+});

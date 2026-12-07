@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
+    "copy:worker": "node --env-file=.env --experimental-strip-types scripts/copy-worker.ts",
     "vapid": "web-push generate-vapid-keys",
     "paper:client": "node scripts/paper-client.mjs",
     "paper:key": "node --experimental-strip-types scripts/paper-key.ts",

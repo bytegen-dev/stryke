@@ -33,9 +33,9 @@ const label = (o: CopyOrder, m: Map<string, PerpMarket>) => {
   return o.action === "open" ? `open a ${sym} ${o.side}` : `close ${Math.round(o.fraction * 100)}% of ${sym}`;
 };
 
-/** One pass: handles every new fill of every followed trader. Returns how many events it recorded. */
-export async function runCopyTick(d: CopyDeps): Promise<number> {
-  const subs = await d.store.activeSubs();
+/** One pass: handles every new fill of every followed trader (or only of `only`, when a fill was just reported). Returns how many events it recorded. */
+export async function runCopyTick(d: CopyDeps, only?: string[]): Promise<number> {
+  const subs = (await d.store.activeSubs()).filter((s) => !only || only.includes(s.lead));
   if (subs.length === 0) return 0;
   const markets = await d.markets();
   const byLead = new Map<string, CopySub[]>();
@@ -205,9 +205,11 @@ export function realDeps(): CopyDeps {
 }
 
 /** One full pass for the scheduler: new fills, expired confirmations, practice-account settling. */
-export async function runCopyPass(): Promise<number> {
+export async function runCopyPass(only?: string[]): Promise<number> {
   const d = realDeps();
-  const n = await runCopyTick(d);
+  const n = await runCopyTick(d, only);
+  // A pass set off by one trader's fill only copies that trader; the housekeeping waits for the regular pass.
+  if (only) return n;
   await expireOld(d);
   await settleDemoCopies(d);
   return n;
