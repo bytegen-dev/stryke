@@ -8,6 +8,7 @@ import { resolvesPublic } from "@/lib/agent/endpoint.ts";
 import { cleanHistory, lastUserTurn } from "@/lib/agent/history.ts";
 import { tokenDetails, tokenNames, tokenProject } from "@/lib/agent/names.ts";
 import { floorHolders } from "@/lib/server/floorHolders.ts";
+import { chainOfAddress } from "@/lib/tokens/chainOf.ts";
 import { chatFailure } from "@/lib/agent/errors.ts";
 import { configEnv } from "@/lib/server/appSettings.ts";
 import { openAiCompatible, ProviderError, providerFromEnv, type ProviderConfig } from "@/lib/agent/provider.ts";
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
     // The Solana wallet whose demo account this device trades: only an address, so only a public account is read with it.
     const demoWallet = typeof body?.demoWallet === "string" && isAddressFor("solana", body.demoWallet) ? body.demoWallet : null;
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
-    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, project: tokenProject, holders: floorHolders, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
+    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, chainOf: chainOfAddress, project: tokenProject, holders: floorHolders, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
       // The perps of the demo account of the Solana wallet the person trades demo with on this device (or the account's own wallet), and Hyperliquid's markets: both read
       // once per reply, however many tools ask.
       perps: once(async () => {

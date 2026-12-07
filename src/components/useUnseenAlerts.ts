@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { dismissDemoAlert, markDemoSeen, useDemoFeed } from "@/components/paper/demoFeedStore";
+import { dismissDemoAlert, markDemoSeen, readDemoAlert, useDemoFeed } from "@/components/paper/demoFeedStore";
 import { newestAlertId, unseenAlerts } from "@/lib/watch/unseen.ts";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 
@@ -36,7 +36,7 @@ const readDismissed = (key: string): number[] => {
  * The latest alerts and how many of them the person has not looked at. Looking means opening the Alerts screen, or closing the small list in the header. It asks the
  * server every half minute while the page is in view; nothing is read before `enabled`. What has been looked at is kept in this browser.
  */
-export function useUnseenAlerts(account: string | null): { alerts: StoredAlert[]; unseen: StoredAlert[]; now: number; markSeen: () => void; dismiss: (id: number) => void } {
+export function useUnseenAlerts(account: string | null): { alerts: StoredAlert[]; unseen: StoredAlert[]; now: number; markSeen: () => void; dismiss: (id: number) => void; read: (id: number) => void } {
   const enabled = account !== null;
   const key = account === null ? null : keyFor(account);
   const pathname = usePathname();
@@ -153,11 +153,13 @@ export function useUnseenAlerts(account: string | null): { alerts: StoredAlert[]
   // The demo account's alerts (see demoFeedStore) sit among the real ones, newest first, and have their own place for what was looked at.
   const demoShown = demo.alerts.filter((a) => !demo.dismissed.includes(a.id));
   const byNewest = (a: StoredAlert, b: StoredAlert) => b.at - a.at;
-  const unseen = [...unseenAlerts(alerts, seenUpTo).filter((a) => !dismissed.includes(a.id)), ...demoShown.filter((a) => a.at > demo.seenAt)].sort(byNewest);
+  const unseen = [...unseenAlerts(alerts, seenUpTo).filter((a) => !dismissed.includes(a.id)), ...demoShown.filter((a) => a.at > demo.seenAt && !demo.read.includes(a.id))].sort(byNewest);
   const markAll = () => {
     markSeen();
     markDemoSeen();
   };
   const dismissAny = (id: number) => (id < 0 ? dismissDemoAlert(id) : dismiss(id));
-  return { alerts: [...alerts, ...demoShown].sort(byNewest), unseen, now, markSeen: markAll, dismiss: dismissAny };
+  // One alert looked at: it leaves the new ones (and the bell's count) but stays on the Alerts screen. A server alert is put away from the bell the same way a dismissed one is, which the screen does not hide.
+  const readAny = (id: number) => (id < 0 ? readDemoAlert(id) : dismiss(id));
+  return { alerts: [...alerts, ...demoShown].sort(byNewest), unseen, now, markSeen: markAll, dismiss: dismissAny, read: readAny };
 }
