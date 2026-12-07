@@ -57,4 +57,8 @@ export interface StoredAlert extends Alert {
   accountId: string;
   watchId: string;
   read: boolean;
+  /** Where the coin or market in the title leads, when it is not the token's own page (a demo trade's demo page, a perps market). Only alerts made in this browser have one. */
+  link?: string;
+  /** The name in the title that is that link, when the alert has no coin address to name it by (a perps market). */
+  ticker?: string;
 }

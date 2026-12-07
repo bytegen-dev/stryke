@@ -16,9 +16,11 @@ interface Feed {
   seenAt: number;
   /** Put away one at a time with their X. */
   dismissed: number[];
+  /** Looked at one at a time (the coin or market in the alert was opened): no longer new, but still on the Alerts screen. */
+  read: number[];
 }
 
-const EMPTY: Feed = { alerts: [], seenAt: 0, dismissed: [] };
+const EMPTY: Feed = { alerts: [], seenAt: 0, dismissed: [], read: [] };
 const listeners = new Set<() => void>();
 let current: Feed = EMPTY;
 let loaded = false;
@@ -33,6 +35,7 @@ const load = (): Feed => {
           alerts: j.alerts.filter((a) => a && typeof a.id === "number" && a.id < 0 && typeof a.title === "string" && typeof a.at === "number").slice(0, MAX),
           seenAt: typeof j.seenAt === "number" ? j.seenAt : 0,
           dismissed: Array.isArray(j.dismissed) ? j.dismissed.filter((x): x is number => typeof x === "number") : [],
+          read: Array.isArray(j.read) ? j.read.filter((x): x is number => typeof x === "number") : [],
         };
       }
     } catch {
@@ -53,7 +56,7 @@ const save = (next: Feed) => {
 };
 
 /** Adds what the rules just raised, newest first. The same alert (same key and time) is never added twice. */
-export function addDemoFeed(raised: { key: string; kind: StoredAlert["kind"]; mint?: string; severity: StoredAlert["severity"]; title: string; body: string; at: number }[]): void {
+export function addDemoFeed(raised: { key: string; kind: StoredAlert["kind"]; mint?: string; severity: StoredAlert["severity"]; title: string; body: string; at: number; link?: string; ticker?: string }[]): void {
   const feed = load();
   const fresh = raised.filter((r) => !feed.alerts.some((a) => a.key === r.key && a.at === r.at));
   if (fresh.length === 0) return;
@@ -65,6 +68,11 @@ export const markDemoSeen = (): void => {
   const feed = load();
   const newest = feed.alerts.reduce((m, a) => Math.max(m, a.at), 0);
   if (newest > feed.seenAt) save({ ...feed, seenAt: newest });
+};
+
+export const readDemoAlert = (id: number): void => {
+  const feed = load();
+  if (!feed.read.includes(id)) save({ ...feed, read: [...feed.read, id].slice(-MAX) });
 };
 
 export const dismissDemoAlert = (id: number): void => {

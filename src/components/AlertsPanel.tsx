@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useDemoFeed } from "@/components/paper/demoFeedStore";
 import { useFormatter, useTranslations } from "next-intl";
 import { AGENT_EVENT, analysisAsk, useDefaultAgent } from "@/components/AgentChat";
@@ -34,7 +36,7 @@ function dayLabel(at: number, now: number, t: (k: "today" | "yesterday") => stri
   return date(new Date(at * 1000));
 }
 
-function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; now: number; symbol?: string; onNavigate?: () => void; onDismiss?: (id: number) => void }) {
+function AlertRow({ a, now, symbol, lit, onNavigate, onDismiss, onOpen, onRead }: { a: StoredAlert; now: number; symbol?: string; /** Shown as found: the alert a link from the bell pointed at. */ lit?: boolean; onNavigate?: () => void; onDismiss?: (id: number) => void; /** Set where the row is a way to the Alerts screen (the bell): clicking the row goes there to this alert. */ onOpen?: (a: StoredAlert) => void; /** Called when the coin or market in the title is opened, so the alert counts as looked at. */ onRead?: (id: number) => void }) {
   const ago = useAgo();
   const agent = useDefaultAgent();
   const t = useTranslations("alerts");
@@ -43,7 +45,11 @@ function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; n
   // Old alerts store the coin's shortened address in the title. When we know its ticker, swap it in so the row reads "BONK is down 30%" instead of "7xK2…aB3d is down 30%".
   const title = symbol && a.mint ? a.title.replace(shortMint(a.mint), symbol) : a.title;
   return (
-    <li className="group/row relative flex gap-3 border-b border-border/60 px-4 py-3.5 last:border-b-0">
+    <li
+      id={`alert-${a.id}`}
+      onClick={onOpen ? () => onOpen(a) : undefined}
+      className={cn("group/row relative flex scroll-mt-24 gap-3 border-b border-border/60 px-4 py-3.5 transition-[background-color,box-shadow] duration-700 last:border-b-0", onOpen && "cursor-pointer hover:bg-background/40", lit && "bg-primary/10 shadow-[inset_0_0_0_1px_var(--primary)]")}
+    >
       <div className={cn("grid size-9 shrink-0 place-items-center border", TONE_BOX[tone])}>
         <kind.Icon className="size-4" strokeWidth={1.75} aria-hidden />
       </div>
@@ -51,12 +57,19 @@ function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; n
         <div className={cn("flex items-baseline justify-between gap-y-1", onDismiss ? "gap-x-8" : "flex-wrap gap-x-3")}>
           <div className={cn("flex items-center gap-2", onDismiss && "min-w-0 flex-wrap")}>
             <span className="text-sm font-bold">
-              {a.mint ? (() => {
-                // The coin's name in the title is a link to its page; the rest of the title stays as it is.
-                const name = symbol || shortMint(a.mint);
+              {a.mint || a.ticker ? (() => {
+                // The coin's (or market's) name in the title is a link to its page; the rest of the title stays as it is. An alert made by a demo trade leads to its demo page.
+                const name = a.ticker || symbol || shortMint(a.mint ?? "");
                 const at = title.indexOf(name);
                 const link = (text: string) => (
-                  <Link href={`/token/${a.mint}`} onClick={onNavigate} className="underline-offset-4 hover:underline focus-visible:underline">
+                  <Link
+                    href={a.link ?? `/token/${a.mint}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRead?.(a.id);
+                      onNavigate?.();
+                    }}
+                    className="underline-offset-4 hover:underline focus-visible:underline">
                     {text}
                   </Link>
                 );
@@ -76,7 +89,7 @@ function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; n
         <p className="text-sm leading-relaxed text-muted-foreground">{a.body}</p>
         {/* A new position can be put to the default CoTrader: it opens the chat and analyses the token. */}
         {a.kind === "opened" && a.mint && agent && (
-          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: agent.id, ask: analysisAsk(symbol || shortMint(a.mint!), a.mint!) } }))} className="w-fit text-sm font-bold text-primary underline-offset-4 hover:underline">
+          <button type="button" onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: agent.id, ask: analysisAsk(symbol || shortMint(a.mint!), a.mint!) } })); }} className="w-fit text-sm font-bold text-primary underline-offset-4 hover:underline">
             {t("ask", { name: agent.name })}
           </button>
         )}
@@ -86,7 +99,7 @@ function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; n
         <button
           type="button"
           aria-label={t("dismiss")}
-          onClick={() => onDismiss(a.id)}
+          onClick={(e) => { e.stopPropagation(); onDismiss(a.id); }}
           className="absolute top-3.5 right-3 grid size-5 -translate-x-2 place-items-center text-muted-foreground opacity-0 transition-[opacity,translate,color]! duration-200! ease-out! hover:text-foreground focus-visible:translate-x-0 focus-visible:opacity-100 group-hover/row:translate-x-0 group-hover/row:opacity-100 motion-reduce:transition-none! [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100"
         >
           <X className="size-3.5 shrink-0" aria-hidden />
@@ -97,7 +110,7 @@ function AlertRow({ a, now, symbol, onNavigate, onDismiss }: { a: StoredAlert; n
 }
 
 /** Alerts, newest first. Grouped by day on the Alerts screen; `flat` is a plain short list for the Overview. */
-export function AlertList({ alerts, now, empty, flat = false, onNavigate, onDismiss }: { alerts: StoredAlert[]; now: number; empty: React.ReactNode; flat?: boolean; onNavigate?: () => void; /** Gives each row an X that puts it away (the new-alerts list only). */ onDismiss?: (id: number) => void }) {
+export function AlertList({ alerts, now, empty, flat = false, litId, onNavigate, onDismiss, onOpen, onRead }: { alerts: StoredAlert[]; now: number; empty: React.ReactNode; flat?: boolean; onNavigate?: () => void; /** Gives each row an X that puts it away (the new-alerts list only). */ onDismiss?: (id: number) => void; litId?: number | null; onOpen?: (a: StoredAlert) => void; onRead?: (id: number) => void }) {
   const mints = alerts.map((a) => a.mint).filter((m): m is string => !!m);
   const briefs = useTokenBriefs(mints);
   const t = useTranslations("alerts");
@@ -114,7 +127,7 @@ export function AlertList({ alerts, now, empty, flat = false, onNavigate, onDism
     return (
       <ul>
         {alerts.map((a) => (
-          <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} onNavigate={onNavigate} onDismiss={onDismiss} />
+          <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} lit={a.id === litId} onNavigate={onNavigate} onDismiss={onDismiss} onOpen={onOpen} onRead={onRead} />
         ))}
       </ul>
     );
@@ -133,7 +146,7 @@ export function AlertList({ alerts, now, empty, flat = false, onNavigate, onDism
           <h3 className="border-b border-border/60 bg-background/40 px-4 py-2 text-xs font-bold text-muted-foreground">{g.label}</h3>
           <ul>
             {g.items.map((a) => (
-              <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} onNavigate={onNavigate} />
+              <AlertRow key={a.id} a={a} now={now} symbol={symbolOf(a.mint)} lit={a.id === litId} onNavigate={onNavigate} onRead={onRead} />
             ))}
           </ul>
         </div>
@@ -149,6 +162,23 @@ export function AlertsPanel() {
   const { data, now, failed } = useWatchData(me !== undefined && me !== null);
   const demo = useDemoFeed();
   // The demo account's alerts (kept in this browser) sit among the real ones, newest first.
+  const params = useSearchParams();
+  const wanted = Number(params.get("highlight"));
+  const [litId, setLitId] = useState<number | null>(null);
+  const ready = !!data;
+  // A link from the bell comes with the alert to show: scroll it to the middle once the list is on the page, light it for a few seconds and take the mark off the address.
+  useEffect(() => {
+    if (!ready || !Number.isFinite(wanted) || wanted === 0) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const timers = [
+      setTimeout(() => {
+        setLitId(wanted);
+        document.getElementById(`alert-${wanted}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 250),
+      setTimeout(() => setLitId(null), 3900),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, [ready, wanted]);
   const all = data ? [...data.alerts, ...demo.alerts.filter((a) => !demo.dismissed.includes(a.id))].sort((a, b) => b.at - a.at) : [];
 
   if (me === undefined) return <AlertsSkeleton />;
@@ -165,6 +195,7 @@ export function AlertsPanel() {
           <AlertList
             alerts={all}
             now={now}
+            litId={litId}
             empty={
               data.watches.length === 0 && all.length === 0 ? (
 t.rich("emptyNoWallet", { link: (chunks) => <Link href="/wallets?add=1" className="font-bold text-primary underline-offset-4 hover:underline">{chunks}</Link> })
