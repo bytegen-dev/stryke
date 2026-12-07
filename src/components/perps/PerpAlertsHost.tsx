@@ -30,8 +30,9 @@ function Check({ scope, account }: { scope: PerpScope; account: AccountView | nu
     if (!account || !me) return;
     const now = Math.floor(Date.now() / 1000);
     const watched = account.positions.map((p) => ({ id: p.id, symbol: p.symbol, side: p.side, openedAt: p.openedAt, markPx: p.markPx, liquidationPx: p.liquidationPx, stopPx: p.stopPx, roePct: p.roePct }));
-    const out = evaluatePerps(watched, s.rules, s.fired, now);
-    if (out.fired.length !== s.fired.length || out.fired.some((k, i) => k !== s.fired[i])) setPerpAlerts(scope, { fired: out.fired });
+    const before = s.owner === me ? s.fired : [];
+    const out = evaluatePerps(watched, s.rules, before, now);
+    if (s.owner !== me || out.fired.length !== before.length || out.fired.some((k, i) => k !== before[i])) setPerpAlerts(scope, { fired: out.fired, owner: me });
     // Each alert is kept for the Alerts screen and the bell, whether or not the pop-up is on. Its market's name leads to that market.
     addDemoFeed(
       me,
