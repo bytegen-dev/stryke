@@ -9,12 +9,14 @@ export type PerpScope = "demo" | "live";
 export interface PerpAlertsState {
   on: boolean;
   rules: PerpRules;
+  /** The signed-in account `fired` belongs to: another account starts with none. */
+  owner: string | null;
   /** What has already fired, so a rule tells the person once for a position. */
   fired: string[];
 }
 
 const KEYS: Record<PerpScope, string> = { demo: "replay-cotrader-perp-alerts-demo", live: "replay-cotrader-perp-alerts-live" };
-const fresh = (): PerpAlertsState => ({ on: false, rules: DEFAULT_PERP_RULES, fired: [] });
+const fresh = (): PerpAlertsState => ({ on: false, rules: DEFAULT_PERP_RULES, owner: null, fired: [] });
 const FRESH = fresh();
 const listeners = new Set<() => void>();
 const current: Partial<Record<PerpScope, PerpAlertsState>> = {};
@@ -26,7 +28,7 @@ export function readPerpAlerts(raw: string | null): PerpAlertsState {
   try {
     const j = JSON.parse(raw) as Partial<PerpAlertsState> | null;
     if (!j || typeof j !== "object") return base;
-    return { on: j.on === true, rules: j.rules === undefined ? base.rules : parsePerpRules(j.rules), fired: Array.isArray(j.fired) ? j.fired.filter((f): f is string => typeof f === "string").slice(0, 100) : [] };
+    return { on: j.on === true, owner: typeof j.owner === "string" ? j.owner : null, rules: j.rules === undefined ? base.rules : parsePerpRules(j.rules), fired: Array.isArray(j.fired) ? j.fired.filter((f): f is string => typeof f === "string").slice(0, 100) : [] };
   } catch {
     return base;
   }
