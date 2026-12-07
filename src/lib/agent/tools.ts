@@ -12,6 +12,10 @@ import { analyze, INTERVALS, type Candle, type Interval } from "../perps/analysi
 import type { AccountView } from "../perps/paper.ts";
 import type { LiveAccountView } from "../perps/live.ts";
 import type { CopyEvent, CopySub } from "../copy/store.ts";
+import { cleanCopyProposal } from "./copyProposal.ts";
+import type { Trader, TraderSort, Window } from "../perps/traders.ts";
+import { WINDOWS } from "../perps/traders.ts";
+import type { LiveFill, LivePosition } from "../perps/hyperliquid.ts";
 import { tradeHistory } from "../watch/history.ts";
 import { toPublic } from "../watch/public.ts";
 import type { StoredAlert, Watch } from "../watch/types.ts";
@@ -54,6 +58,12 @@ export interface ToolContext {
   livePerps?: () => Promise<{ account: LiveAccountView; ready: boolean; markets: Map<string, PerpMarket> }>;
   /** The person's copy trading: the Hyperliquid traders they follow (live, demo or watch only) and what each copy did lately. Missing where it cannot be read. */
   copies?: () => Promise<{ subs: CopySub[]; events: CopyEvent[] }>;
+  /** One Hyperliquid trader by address or name: their leaderboard numbers and what they hold and traded lately. Null when no trader matches. Missing where it cannot be read. */
+  trader?: (query: string) => Promise<TraderLook | null>;
+  /** The best traders on Hyperliquid's leaderboard for a window and sort. Missing where it cannot be read. */
+  topTraders?: (window: Window, sort: TraderSort, limit: number) => Promise<Trader[]>;
+  /** The EVM wallet the person trades perps with, when there is one: the wallet a live copy would trade for and that signs the change. */
+  perpsWallet?: string;
   /** Hyperliquid's markets alone, for market data. Missing where they cannot be read. */
   perpMarkets?: () => Promise<Map<string, PerpMarket>>;
   /** A market's recent candles, for working out indicators. Missing where they cannot be read. */
@@ -72,6 +82,13 @@ export interface PaperSnapshot {
   trades: number;
   positions: { mint: string; chain: string; tokens: number; costUsd: number; openedAt: number }[];
   perpsOpen: number;
+}
+
+/** What is known of one Hyperliquid trader: the leaderboard row, and what they hold and traded lately, read live. */
+export interface TraderLook {
+  trader: Trader;
+  positions: LivePosition[];
+  fills: LiveFill[];
 }
 
 export interface ToolDefinition {
@@ -207,6 +224,50 @@ TOOLS.push({
 });
 
 TOOLS.push({
+  name: "get_top_traders",
+  description: "The best Hyperliquid traders on its public leaderboard, to follow or to talk about: for each, the name (when they have one), the address, the account value, and their profit, return on the account and trading volume over the last day, week, month and all time. Choose the window and whether to rank by profit (pnl) or return (roi). Past results are not a promise: say so when you recommend one. Use it when the person asks who is worth following or what the best traders are doing.",
+  input_schema: {
+    type: "object",
+    properties: {
+      window: { type: "string", enum: ["day", "week", "month", "allTime"], description: "The period to rank by. Default month." },
+      sort: { type: "string", enum: ["pnl", "roi"], description: "Rank by profit or by return on the account. Default pnl." },
+      limit: { type: "number", description: "How many, at most 15. Default 8." },
+    },
+    additionalProperties: false,
+  },
+});
+
+TOOLS.push({
+  name: "get_trader",
+  description: "One Hyperliquid trader, by address or by the name they gave themselves: their leaderboard numbers (account value; profit, return and volume over a day, week, month and all time), the positions they hold now (market, long or short, size, entry, leverage, margin, liquidation price, unrealized result, return on margin) and their latest fills (market, what they did, price, size, result). Use it before suggesting to follow someone, and when the person asks how a trader is doing or what they are in.",
+  input_schema: { type: "object", properties: { trader: { type: "string", description: "The trader's address (0x…) or the name they gave themselves." } }, additionalProperties: false, required: ["trader"] },
+});
+
+TOOLS.push({
+  name: "propose_copy",
+  description: "Suggests one change to the person's copy trading for them to review: FOLLOW a trader, STOP following one, or EDIT a follow (switch it between copying at once and asking first, or its notifications). It changes nothing: the person is shown it in a dialog and has to agree there, and a copy that trades their own wallet (kind live) also has to be signed by that wallet before anything is made. Use it only when they ask you to or say yes to your offer. To follow, give the trader's address and the kind: live (trades their real wallet with real money: say so, and only when they asked for a real copy), demo (trades their practice account) or watch (only tells them what the trader does, copies nothing). For live or demo also give sizing (ratio: copy the trader's size scaled by amount over their account; fixed: put amount of margin in each trade), amount in dollars (at least 10), leverage (1 to 50) and, if they want, max_entry and markets to skip: ask for what they have not said, and never choose an amount or a leverage for them. To stop or edit, give the id of the follow from get_copy_trading. Read get_trader first when following, so you can say what the trader is in. Remind them a live copy is real money.",
+  input_schema: {
+    type: "object",
+    properties: {
+      action: { type: "string", enum: ["follow", "stop", "edit"] },
+      trader: { type: "string", description: "For follow: the trader's address (0x…)." },
+      trader_name: { type: "string", description: "For follow: the name the trader gave themselves, if they have one." },
+      kind: { type: "string", enum: ["live", "demo", "watch"], description: "For follow: live = real money on their wallet, demo = practice account, watch = only tells them what the trader does." },
+      sizing: { type: "string", enum: ["ratio", "fixed"] },
+      amount: { type: "number", description: "Dollars: ratio sizing sets this aside, scaled to the trader's account; fixed sizing puts this much margin into each trade. At least 10." },
+      leverage: { type: "number", description: "A whole number from 1 to 50." },
+      max_entry: { type: "number", description: "The most margin one copied entry may use, in dollars. Leave out to use the amount." },
+      skip: { type: "array", items: { type: "string" }, description: "Markets never to open." },
+      ask_first: { type: "boolean", description: "For follow or edit: ask the person before each copy (true) or copy at once (false)." },
+      notify: { type: "boolean", description: "For follow or edit: send a notification for each trade." },
+      id: { type: "string", description: "For stop or edit: the id of the follow, from get_copy_trading." },
+    },
+    additionalProperties: false,
+    required: ["action"],
+  },
+});
+
+TOOLS.push({
   name: "propose_perp",
   description: "Suggests one REAL perps order on the person's Hyperliquid account for them to review: opening a position (or adding to one on the same side), or closing all or part of one. It places nothing: the person is shown the order dialog, filled in, at the price of that moment, and nothing happens until they press its button. Only Hyperliquid's own crypto markets trade live (not stock markets). Use it only when the person asks for a real trade or says yes to your offer of one, with the market, direction, amount and leverage they want (ask if they have not said; never pick a leverage or an amount for them). Read get_perps first: trading must be turned on and the margin must fit what is available. Remind them it is real money.",
   input_schema: {
@@ -279,6 +340,12 @@ function projectForTool(p: TokenProject | null) {
 const MAX_RESULT_CHARS = 9000;
 const iso = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000).toISOString() : null);
 const round = (n: number | null | undefined, digits = 4) => (n === null || n === undefined || !Number.isFinite(n) ? null : Number(n.toFixed(digits)));
+
+/** One leaderboard trader as the tools show it. */
+function traderRow(t: Trader) {
+  const by = (r: Record<Window, number>, digits: number, scale = 1) => Object.fromEntries(WINDOWS.map((w) => [w, round(r[w] * scale, digits)]));
+  return { name: t.name || null, address: t.address, account_value_usd: round(t.accountValue, 0), profit_usd: by(t.pnl, 0), return_percent: by(t.roi, 1, 100), volume_usd: by(t.volume, 0) };
+}
 const clampInt = (x: unknown, fallback: number) => (typeof x === "number" && Number.isFinite(x) ? Math.min(25, Math.max(1, Math.floor(x))) : fallback);
 
 /** The watches a tool call is about: the one named by id, address or name, or all of them when none is named. */
@@ -459,6 +526,39 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
           when: iso(Math.floor(e.createdAt / 1000)),
         })),
       };
+    }
+    if (name === "get_top_traders") {
+      if (!ctx.topTraders) return { error: "The leaderboard cannot be read here." };
+      const window = WINDOWS.find((w) => w === args.window) ?? "month";
+      const sort: TraderSort = args.sort === "roi" ? "roi" : "pnl";
+      const limit = Math.min(15, Math.max(1, Math.round(Number(args.limit) || 8)));
+      const list = await ctx.topTraders(window, sort, limit);
+      return { ranked_by: `${sort === "roi" ? "return" : "profit"} over ${window}`, traders: list.map(traderRow) };
+    }
+    if (name === "get_trader") {
+      if (!ctx.trader) return { error: "Traders cannot be looked up here." };
+      const query = typeof args.trader === "string" ? args.trader.trim() : "";
+      if (!query) return { error: "Say which trader: an address (0x…) or a name." };
+      const look = await ctx.trader(query);
+      if (!look) return { error: "No trader on Hyperliquid's leaderboard matches that. Try the address." };
+      return {
+        ...traderRow(look.trader),
+        open_positions: look.positions.map((p) => ({ market: p.coin, side: p.side, size: p.size, entry_price: p.entryPx, leverage: p.leverage, margin_usdc: round(p.marginUsed, 2), liquidation_price: p.liquidationPx === null ? null : round(p.liquidationPx, 6), unrealized_result_usdc: round(p.unrealizedPnl, 2), return_on_margin_percent: round(p.roePct, 1) })),
+        latest_fills: look.fills.slice(0, 10).map((f) => ({ market: f.coin, what: f.dir, price: f.px, size: f.size, result_usdc: round(f.closedPnl, 2), when: iso(Math.floor(f.time / 1000)) })),
+      };
+    }
+    if (name === "propose_copy") {
+      if (!ctx.propose || !ctx.copies) return { error: "Copy trading changes cannot be suggested here." };
+      const { subs } = await ctx.copies();
+      const live = args.kind === "live";
+      if (args.action === "follow" && live && !ctx.perpsWallet) return { error: "A live copy trades an EVM wallet, and they have none to trade perps with yet. They can start on the Perps screen, or follow in demo or watch only." };
+      const cleaned = cleanCopyProposal(
+        { action: args.action, mode: args.kind, lead: args.trader, leadName: args.trader_name, wallet: live ? ctx.perpsWallet : "", sizing: args.sizing, amount: args.amount, leverage: args.leverage, maxEntry: args.max_entry, skip: args.skip, confirm: args.ask_first, notify: args.notify, subId: args.id },
+        subs,
+      );
+      if (!cleaned.ok) return { error: cleaned.error };
+      if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
+      return { suggested: true, note: "The person is being shown this to review. Nothing has changed: they decide in the dialog, and a live copy also has to be signed by their wallet. You cannot see whether they do. Say it is ready for them to review, and do not say it was done." };
     }
     if (name === "get_perps") {
       if (!ctx.livePerps) return { error: "Their live perps can't be read: they have no EVM wallet to trade perps with yet. Perps are on the Perps screen." };

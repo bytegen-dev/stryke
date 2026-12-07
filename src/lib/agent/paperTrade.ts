@@ -1,6 +1,7 @@
 import { shortMint } from "../format.ts";
 import { isChainId, type ChainId } from "../chain/chains.ts";
 import { isEvm, isMint } from "../tokens/search.ts";
+import { isCopyProposal, readCopyProposal, type CopyProposal } from "./copyProposal.ts";
 import { isPerpProposal, readPerpProposal, type PerpProposal } from "./perpTrade.ts";
 
 /**
@@ -50,14 +51,20 @@ export function cleanProposal(input: unknown, known?: { name: string; symbol: st
   return { ok: true, proposal: { side, mint, ...(isMint(mint) ? {} : { chain }), symbol, name: known?.name || symbol, amount } };
 }
 
-/** Any trade a CoTrader can suggest: a demo spot trade, or a demo perps one (marked `kind: "perp"`). */
-export type Proposal = PaperProposal | PerpProposal;
+/** Any suggestion a CoTrader can make: a demo spot trade, a perps order (marked `kind: "perp"`), or a change to copy trading (`kind: "copy"`). */
+export type Proposal = PaperProposal | PerpProposal | CopyProposal;
 
 /** What a saved proposal must look like to be shown again: anything else in a stored message is left out. */
 export function readProposals(value: unknown): Proposal[] {
   if (!Array.isArray(value)) return [];
   const out: Proposal[] = [];
   for (const v of value) {
+    if (isCopyProposal(v)) {
+      const copy = readCopyProposal(v);
+      if (copy) out.push(copy);
+      if (out.length >= MAX_PROPOSALS) break;
+      continue;
+    }
     if (isPerpProposal(v)) {
       const perp = readPerpProposal(v);
       if (perp) out.push(perp);

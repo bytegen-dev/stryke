@@ -6,11 +6,10 @@ import { isEvmAddress } from "@/lib/perps/signed.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { loadDemo } from "@/lib/server/copyWorker.ts";
-import { tradingKeyFor } from "@/lib/server/livePerps.ts";
+import { followTrader } from "@/lib/server/copyChange.ts";
 import { getStores } from "@/lib/server/stores.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
-const MAX_SUBS = 10;
 
 /**
  * Copy trading. A copy follows one Hyperliquid account and trades like it for the signed-in person, on the server, with the app closed.
@@ -43,13 +42,18 @@ export async function POST(request: Request) {
   if (mode === "live") {
     if (!isEvmAddress(body?.wallet)) return NextResponse.json({ error: "Choose an EVM wallet." }, { status: 400, headers: NO_STORE });
     wallet = body.wallet.toLowerCase();
-    if (wallet === lead.toLowerCase()) return NextResponse.json({ error: "That is your own wallet." }, { status: 400, headers: NO_STORE });
-    if (!(await tradingKeyFor(account.id, wallet))) return NextResponse.json({ error: "Turn on trading for this wallet first." }, { status: 409, headers: NO_STORE });
   }
-  const store = getStores().copy;
-  const mine = await store.listSubs(account.id);
-  if (mine.filter((x) => x.status === "active").length >= MAX_SUBS) return NextResponse.json({ error: `You can copy up to ${MAX_SUBS} traders at once.` }, { status: 400, headers: NO_STORE });
-  if (mine.some((x) => x.status === "active" && x.mode === mode && x.wallet === wallet && x.lead === lead.toLowerCase())) return NextResponse.json({ error: "You already copy this trader." }, { status: 409, headers: NO_STORE });
-  const sub = await store.addSub({ accountId: account.id, mode, wallet, lead: lead.toLowerCase(), leadName: typeof body?.leadName === "string" ? body.leadName.slice(0, 40) : "", settings: s.value, confirm: mode !== "watch" && body?.confirm === true, notify: body?.notify !== false, cursorMs: Date.now() });
+  const done = await followTrader(account.id, {
+    action: "follow",
+    mode,
+    lead: lead.toLowerCase(),
+    leadName: typeof body?.leadName === "string" ? body.leadName.slice(0, 40) : "",
+    wallet,
+    settings: s.value,
+    confirm: mode !== "watch" && body?.confirm === true,
+    notify: body?.notify !== false,
+  });
+  if (!done.ok) return NextResponse.json({ error: done.error }, { status: done.status, headers: NO_STORE });
+  const sub = done.sub;
   return NextResponse.json({ sub }, { status: 201, headers: NO_STORE });
 }
