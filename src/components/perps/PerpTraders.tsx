@@ -9,7 +9,7 @@ import { Segments } from "@/components/perps/Segments";
 import { TraderDialog } from "@/components/perps/TraderDialog";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { useMoney } from "@/components/SettingsProvider";
-import { RowsSkeleton } from "@/components/skeletons";
+import { TraderRowsSkeleton } from "@/components/skeletons";
 import { shortMint } from "@/lib/format.ts";
 import { WINDOWS, type Trader, type TraderSort, type Window } from "@/lib/perps/traders.ts";
 import { cn } from "@/lib/utils";
@@ -84,7 +84,7 @@ export function PerpTraders({ onCopy, onWatch, copying = [], watching = [], clas
           {t("tradersUnreadText")}
         </EmptyState>
       ) : !traders ? (
-        <RowsSkeleton rows={5} />
+        <TraderRowsSkeleton />
       ) : (
         <ul>
           {traders.slice(page * PAGE, page * PAGE + PAGE).map((tr, j) => {
