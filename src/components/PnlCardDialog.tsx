@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleHelp, Copy, Download, ImagePlus, Pause, Play, RotateCcw, Settings, Upload, X } from "lucide-react";
+import { Check, CircleHelp, Copy, Download, ImagePlus, Pause, Play, RotateCcw, Settings, Share2, Upload, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
@@ -17,7 +17,7 @@ import type { Unit } from "@/lib/cotrader/rules.ts";
 import { showMoney } from "@/lib/displayMoney.ts";
 import { loadBackground, MAX_BACKGROUND_SECONDS, shrinkPicture, type LoadedBackground } from "@/lib/pnlBackground.ts";
 import { BACKGROUND_TYPES, MAX_BACKGROUND_BYTES, MAX_BACKGROUNDS, type BackgroundMeta } from "@/lib/pnl/limits.ts";
-import { CARD_H, CARD_W, DOODLE_LOOP_S, doodleOf, prepareCard, type PnlCardData } from "@/lib/pnlCard.ts";
+import { CARD_H, CARD_W, DOODLE_LOOP_S, doodleOf, pctText, prepareCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { ACCENTS } from "@/lib/settings.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -149,6 +149,8 @@ function CardBody({ card }: { card: PnlCardData }) {
   const t = useTranslations("pnlCard");
   const cm = useTranslations("common");
   const [note, setNote] = useState<string | null>(null);
+  /** A line of information (not a problem) under the card. */
+  const [hint, setHint] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   /** The doodles moving: off until the person presses play, and then Download saves a video. */
   const [playing, setPlaying] = useState(false);
@@ -369,6 +371,35 @@ function CardBody({ card }: { card: PnlCardData }) {
     }
   };
 
+  /**
+   * Shares the card as a picture: through the device's own share sheet where it can send a file (phones, and some computers). Where it cannot, the picture is copied and X's
+   * post window is opened, to paste it in. A moving card is shared as the frame it shows now.
+   */
+  const share = async () => {
+    setNote(null);
+    setHint(null);
+    let popup: Window | null = null;
+    try {
+      const blob = await stillBlob();
+      if (!blob) throw new DOMException("tainted", "SecurityError");
+      const text = t("shareText", { symbol: card.symbol, pct: pctText(card.pct) });
+      const file = new File([blob], `stryke-pnl-${card.symbol.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "token"}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text });
+        return;
+      }
+      popup = window.open("about:blank", "_blank");
+      if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) throw new Error("unsupported");
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      if (popup) popup.location.href = `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+      setHint(t("sharePaste"));
+    } catch (e) {
+      popup?.close();
+      if (e instanceof DOMException && e.name === "AbortError") return; // the person closed the share sheet
+      setNote(t("shareFailed"));
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <div className="relative w-full border border-border" style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }}>
@@ -378,6 +409,7 @@ function CardBody({ card }: { card: PnlCardData }) {
         {failed && <p role="alert" className="absolute inset-0 grid place-items-center bg-card p-4 text-center text-sm text-muted-foreground">{t("drawFailed")}</p>}
       </div>
       {note && <p role="alert" className="text-sm font-bold text-destructive">{note}</p>}
+      {hint && <p role="status" className="text-sm text-muted-foreground">{hint}</p>}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-3">
         <button type="button" onClick={() => void download()} disabled={!ready || recording} className="inline-flex h-11 items-center gap-2 border border-primary bg-primary px-4 text-sm font-bold whitespace-nowrap text-primary-foreground sm:px-6 transition-opacity hover:opacity-90 disabled:opacity-50">
           {recording ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} {recording ? t("savingVideo") : moving ? t("downloadVideo") : t("download")}
@@ -515,6 +547,10 @@ function CardBody({ card }: { card: PnlCardData }) {
             </div>
           </PopoverContent>
         </Popover>
+        {/* At the right end of the row. On a phone it is its icon alone, so the row stays on one line. */}
+        <button type="button" onClick={() => void share()} disabled={!ready || recording} aria-label={t("shareButton")} title={t("shareButton")} className="inline-flex h-11 items-center gap-2 border border-border px-3.5 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50 disabled:opacity-50">
+          <Share2 className="size-4" aria-hidden /> <span className="hidden sm:inline">{t("shareButton")}</span>
+        </button>
       </div>
     </div>
   );
