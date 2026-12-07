@@ -1515,7 +1515,7 @@
     "holdersFlow": "投入 {invested} · 卖出 {sold}",
     "holdersFlowNoSale": "投入 {invested}",
     "bubbleMap": "气泡图",
-    "bubbleMapTitle": "来自 Bubblemaps 的代币气泡图"
+    "bubbleMapTitle": "来自 {source} 的代币气泡图"
   },
   "calls": {
     "noAddresses": "该聊天中未找到代币地址。喊单是按代币地址识别的，只提到代码的聊天不会显示。",
