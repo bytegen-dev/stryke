@@ -3,12 +3,14 @@ import { runCopyPass } from "@/lib/server/copyWorker.ts";
 import { safeEqual } from "@/lib/server/safeEqual.ts";
 
 export const maxDuration = 60;
-const BUDGET_MS = 50_000;
+/** How long one call keeps checking. Under 30 seconds, because outside schedulers such as cron-job.org give up on a request after 30. */
+const BUDGET_MS = 25_000;
 const EVERY_MS = 2_000;
 
 /**
  * Follows the traders people copy. Where the server stays running this is done by a timer every couple of seconds (lib/server/scheduler.ts); on a host that sleeps
- * (Vercel) call this every minute: it keeps checking every two seconds for most of the minute, so a trade is seen within seconds either way.
+ * (Vercel) call this every minute from a scheduler (Vercel cron or cron-job.org): each call keeps checking every two seconds for about 25 seconds, so a trade is
+ * seen within seconds, or at worst about 35 seconds late. A host that stays running has no such gap.
  *
  *   GET or POST   with   Authorization: Bearer <CRON_SECRET>
  */
