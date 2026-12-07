@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { paperPerpHref } from "@/lib/paper/link.ts";
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { ArrowDownToLine, ArrowUpFromLine, KeyRound, Landmark, Layers, Search, Settings, Target, Trophy, Wallet } from "lucide-react";
 import Link from "next/link";
@@ -38,6 +40,7 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
   const c = useTranslations("common");
   const pnlLabel = usePnlLabel();
   const { account, ready, available, markets, byName, failed, note, clearNote, act, turnOn, withdraw, retry, wallet, wallets, chooseWallet, known } = live;
+  const router = useRouter();
   const figure = useFigure();
   const [pnlView] = usePnlView();
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
@@ -191,11 +194,11 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
 
       <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">{t("realMoney")}</p>
 
-      <Modal open={searching && (onPickTrader ? true : ready && !!markets)} onClose={() => setSearching(false)} title={t(onPickTrader ? "searchBoth" : "searchMarket")} className="gap-4 sm:max-w-lg">
+      <Modal open={searching && (onPickTrader ? true : !!markets)} onClose={() => setSearching(false)} title={t(onPickTrader ? "searchBoth" : "searchMarket")} className="gap-4 sm:max-w-lg">
         <div className="border border-border">
           {(markets || onPickTrader) && (
             <MarketList
-              markets={ready && markets ? markets : []}
+              markets={markets ?? []}
               value={null}
               onPickTrader={
                 onPickTrader &&
@@ -206,7 +209,9 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
               }
               onPick={(m) => {
                 setSearching(false);
-                setOrderFor(m);
+                // Trading live needs a set-up wallet; without one the market opens on its demo page, to look at.
+                if (ready) setOrderFor(m);
+                else router.push(paperPerpHref(m.name));
               }}
             />
           )}

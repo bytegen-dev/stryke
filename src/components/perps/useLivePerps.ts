@@ -36,10 +36,8 @@ export function useLivePerps() {
     if (!replayChecked || !wallet) return;
     const mine = ++seq.current;
     try {
-      const [a, m] = await Promise.all([fetch(`/api/perps/live?wallet=${wallet}`, { cache: "no-store" }), fetch("/api/perps/markets", { cache: "no-store" })]);
+      const a = await fetch(`/api/perps/live?wallet=${wallet}`, { cache: "no-store" });
       const aj = (await a.json().catch(() => null)) as { account?: LiveAccountView; ready?: boolean; available?: boolean } | null;
-      const mj = (await m.json().catch(() => null)) as { markets?: PerpMarket[] } | null;
-      if (m.ok && mj?.markets) setMarkets(mj.markets);
       if (mine !== seq.current) return;
       if (a.ok && aj?.account) {
         setAccount(aj.account);
@@ -51,6 +49,25 @@ export function useLivePerps() {
       if (mine === seq.current) setFailed(true);
     }
   }, [replayChecked, wallet]);
+
+  // The markets are public, so they are read whether or not a wallet is set up (the search window lists them either way).
+  useEffect(() => {
+    const read = async () => {
+      try {
+        const m = await fetch("/api/perps/markets", { cache: "no-store" });
+        const mj = (await m.json().catch(() => null)) as { markets?: PerpMarket[] } | null;
+        if (m.ok && mj?.markets) setMarkets(mj.markets);
+      } catch {
+        // The next read tries again.
+      }
+    };
+    const first = setTimeout(() => void read(), 0);
+    const id = setInterval(() => document.visibilityState === "visible" && void read(), EVERY_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, []);
 
   // Another wallet chosen: its own account is read, and the last one's is not shown meanwhile.
   const shown = useRef(wallet);
