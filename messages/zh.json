@@ -968,7 +968,24 @@
     "deleteNamed": "删除 {name}",
     "using": "正在使用 {file}（未保存）",
     "importMedia": "导入图片、GIF 或视频",
-    "limits": "视频或 GIF 最长 {seconds} 秒。最多保存 1.5 MB。"
+    "limits": "视频或 GIF 最长 {seconds} 秒。最多保存 1.5 MB。",
+    "word": {
+      "Return": "回报",
+      "P&L": "盈亏",
+      "Invested": "投入",
+      "Position": "仓位",
+      "Sold for": "卖出金额",
+      "Worth now": "当前价值",
+      "Started at": "起始",
+      "Now": "现在",
+      "Open positions": "未平仓位",
+      "Last 24 hours": "过去24小时",
+      "Last 7 days": "过去7天",
+      "Last 30 days": "过去30天",
+      "Demo trade": "模拟交易",
+      "Long": "做多",
+      "Short": "做空"
+    }
   },
   "agents": {
     "tone": {

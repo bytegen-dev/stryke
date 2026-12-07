@@ -968,7 +968,24 @@
     "deleteNamed": "Delete {name}",
     "using": "Using {file} (not saved)",
     "importMedia": "Import a picture, GIF or video",
-    "limits": "A video or GIF up to {seconds} seconds. Up to 1.5 MB is saved."
+    "limits": "A video or GIF up to {seconds} seconds. Up to 1.5 MB is saved.",
+    "word": {
+      "Return": "Return",
+      "P&L": "P&L",
+      "Invested": "Invested",
+      "Position": "Position",
+      "Sold for": "Sold for",
+      "Worth now": "Worth now",
+      "Started at": "Started at",
+      "Now": "Now",
+      "Open positions": "Open positions",
+      "Last 24 hours": "Last 24 hours",
+      "Last 7 days": "Last 7 days",
+      "Last 30 days": "Last 30 days",
+      "Demo trade": "Demo trade",
+      "Long": "Long",
+      "Short": "Short"
+    }
   },
   "agents": {
     "tone": {

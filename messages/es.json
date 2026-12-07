@@ -968,7 +968,24 @@
     "deleteNamed": "Eliminar {name}",
     "using": "Usando {file} (sin guardar)",
     "importMedia": "Importar una imagen, GIF o vídeo",
-    "limits": "Un vídeo o GIF de hasta {seconds} segundos. Se guardan hasta 1.5 MB."
+    "limits": "Un vídeo o GIF de hasta {seconds} segundos. Se guardan hasta 1.5 MB.",
+    "word": {
+      "Return": "Rentabilidad",
+      "P&L": "P&G",
+      "Invested": "Invertido",
+      "Position": "Posición",
+      "Sold for": "Vendido por",
+      "Worth now": "Vale ahora",
+      "Started at": "Inicio",
+      "Now": "Ahora",
+      "Open positions": "Posiciones abiertas",
+      "Last 24 hours": "Últimas 24 horas",
+      "Last 7 days": "Últimos 7 días",
+      "Last 30 days": "Últimos 30 días",
+      "Demo trade": "Operación demo",
+      "Long": "Largo",
+      "Short": "Corto"
+    }
   },
   "agents": {
     "tone": {

@@ -17,7 +17,7 @@ import type { Unit } from "@/lib/cotrader/rules.ts";
 import { showMoney } from "@/lib/displayMoney.ts";
 import { loadBackground, MAX_BACKGROUND_SECONDS, shrinkPicture, type LoadedBackground } from "@/lib/pnlBackground.ts";
 import { BACKGROUND_TYPES, MAX_BACKGROUND_BYTES, MAX_BACKGROUNDS, type BackgroundMeta } from "@/lib/pnl/limits.ts";
-import { CARD_H, CARD_W, DOODLE_LOOP_S, doodleOf, pctText, prepareCard, type PnlCardData } from "@/lib/pnlCard.ts";
+import { CARD_H, CARD_W, CARD_WORDS, DOODLE_LOOP_S, doodleOf, pctText, prepareCard, setCardWords, type PnlCardData } from "@/lib/pnlCard.ts";
 import { chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import { ACCENTS } from "@/lib/settings.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -187,6 +187,7 @@ function CardBody({ card }: { card: PnlCardData }) {
     let alive = true;
     let raf = 0;
     const who = account && !hideUser ? { name: account.displayName || shortMint(account.wallet), picture: facePicture(account.avatar, face.current) } : null;
+    setCardWords(Object.fromEntries(CARD_WORDS.map((w) => [w, t(`word.${w}`)])));
     void prepareCard(el, card, { hidePaper, hideValues, big, solid, gain, loss, accent: accentAuto ? undefined : deco, hideLogo, hideFrame, hideDoodles, shine: playing && !media?.animated, who, format: (n, u) => showMoney(n, { unit: u as Unit, currency, rates }) }).then(
       (painter) => {
         if (!alive) return;
@@ -410,12 +411,12 @@ function CardBody({ card }: { card: PnlCardData }) {
       </div>
       {note && <p role="alert" className="text-sm font-bold text-destructive">{note}</p>}
       {hint && <p role="status" className="text-sm text-muted-foreground">{hint}</p>}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-3">
-        <button type="button" onClick={() => void download()} disabled={!ready || recording} className="inline-flex h-11 items-center gap-2 border border-primary bg-primary px-4 text-sm font-bold whitespace-nowrap text-primary-foreground sm:px-6 transition-opacity hover:opacity-90 disabled:opacity-50">
-          {recording ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} {recording ? t("savingVideo") : moving ? t("downloadVideo") : t("download")}
+      <div className="flex items-center gap-1.5 sm:gap-3">
+        <button type="button" onClick={() => void download()} aria-label={recording ? t("savingVideo") : moving ? t("downloadVideo") : t("download")} disabled={!ready || recording} className="inline-flex size-10 shrink-0 items-center justify-center gap-2 border border-primary bg-primary sm:h-11 sm:w-auto sm:px-6 text-sm font-bold whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50">
+          {recording ? <MarkLoader className="size-4" /> : <Download className="size-4" aria-hidden />} <span className="hidden sm:inline">{recording ? t("savingVideo") : moving ? t("downloadVideo") : t("download")}</span>
         </button>
         {/* On a phone the copy button is its icon alone, so the row stays on one line. */}
-        <button type="button" onClick={() => void copy()} disabled={!ready || recording} aria-label={copied ? cm("copied") : moving ? t("copyFrame") : cm("copy")} className="inline-flex h-11 items-center gap-2 border border-border px-3.5 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50 disabled:opacity-50 sm:px-5">
+        <button type="button" onClick={() => void copy()} disabled={!ready || recording} aria-label={copied ? cm("copied") : moving ? t("copyFrame") : cm("copy")} className="inline-flex size-10 shrink-0 items-center justify-center gap-2 border border-border sm:h-11 sm:w-auto sm:px-3.5 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50 disabled:opacity-50 sm:px-5">
           {copied ? <Check className="size-4 text-primary" aria-hidden /> : <Copy className="size-4" aria-hidden />} <span className="hidden sm:inline">{copied ? cm("copied") : moving ? t("copyFrame") : cm("copy")}</span>
         </button>
         {moving && (
@@ -425,12 +426,12 @@ function CardBody({ card }: { card: PnlCardData }) {
         )}
         {/* How the card looks: its currency, whether it says it is a paper trade, and a picture, GIF or video of their own behind it. */}
         {/* Sets the doodles moving; while they move, Download saves a video of one run. */}
-        <button type="button" onClick={() => setPlaying((p) => !p)} aria-pressed={playing} aria-label={playing ? t("stopMovement") : t("playDoodles")} title={playing ? t("stop") : t("playTitle")} disabled={recording} className="ml-auto grid size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary disabled:opacity-50">
+        <button type="button" onClick={() => setPlaying((p) => !p)} aria-pressed={playing} aria-label={playing ? t("stopMovement") : t("playDoodles")} title={playing ? t("stop") : t("playTitle")} disabled={recording} className="ml-auto grid size-10 shrink-0 sm:size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary disabled:opacity-50">
           {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
         </button>
         <Popover open={options} onOpenChange={setOptions}>
           <PopoverTrigger asChild>
-            <button type="button" aria-label={t("settings")} title={t("settings")} className="grid size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-expanded:border-primary/50">
+            <button type="button" aria-label={t("settings")} title={t("settings")} className="grid size-10 shrink-0 sm:size-11 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground aria-expanded:border-primary/50">
               <Settings className="size-4" aria-hidden />
             </button>
           </PopoverTrigger>
@@ -547,9 +548,9 @@ function CardBody({ card }: { card: PnlCardData }) {
             </div>
           </PopoverContent>
         </Popover>
-        {/* At the right end of the row. On a phone it is its icon alone, so the row stays on one line. */}
-        <button type="button" onClick={() => void share()} disabled={!ready || recording} aria-label={t("shareButton")} title={t("shareButton")} className="inline-flex h-11 items-center gap-2 border border-border px-3.5 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50 disabled:opacity-50">
-          <Share2 className="size-4" aria-hidden /> <span className="hidden sm:inline">{t("shareButton")}</span>
+        {/* At the right end of the row: an icon alone, named for screen readers and in its tooltip. */}
+        <button type="button" onClick={() => void share()} disabled={!ready || recording} aria-label={t("shareButton")} title={t("shareButton")} className="inline-flex size-10 shrink-0 items-center justify-center sm:size-11 border border-border transition-colors hover:border-primary/50 disabled:opacity-50">
+          <Share2 className="size-4" aria-hidden />
         </button>
       </div>
     </div>

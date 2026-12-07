@@ -101,6 +101,16 @@ export function positionCard(
 }
 
 /** The windows a wallet's P&L is read over, as the card names them. */
+/** The card is drawn on a canvas, so its words are set here by the screen that shows it (from next-intl), keyed by the English text. Without them the English shows. */
+const WORDS: Record<string, string> = {};
+export const CARD_WORDS = ["Return", "P&L", "Invested", "Position", "Sold for", "Worth now", "Started at", "Now", "Open positions", "Last 24 hours", "Last 7 days", "Last 30 days", "Demo trade", "Long", "Short"] as const;
+export function setCardWords(words: Record<string, string>) {
+  for (const k of Object.keys(WORDS)) delete WORDS[k];
+  Object.assign(WORDS, words);
+}
+/** A word on the card in the person's language. A name like "Long 5x" has its first word translated. */
+const word = (text: string): string => WORDS[text] ?? text.replace(/^(Long|Short)(?= )/, (m) => WORDS[m] ?? m);
+
 const RANGE_NAME: Record<string, string> = { "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days" };
 
 /**
@@ -382,7 +392,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     if (d.paper && !o.hidePaper) {
       ctx.textAlign = "right";
       ctx.fillStyle = INK.muted;
-      ctx.fillText("Demo trade", CARD_W - pad - 30, 104);
+      ctx.fillText(word("Demo trade"), CARD_W - pad - 30, 104);
       ctx.textAlign = "left";
     }
 
@@ -429,7 +439,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     if (named) {
       ctx.fillStyle = INK.muted;
       ctx.font = `400 24px ${body}`;
-      ctx.fillText(d.name.slice(0, 34), tx, ty + 68);
+      ctx.fillText(word(d.name).slice(0, 34), tx, ty + 68);
     }
 
     // The result in a filled block of its colour (the accent for a gain, red for a loss): the percent or the amount, whichever the person chose (the amount only where
@@ -505,9 +515,9 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
     // worth or was sold for.
     const stats: { label: string; value: string; tint?: boolean }[] = [];
     if (net !== null && amountText !== null) {
-      stats.push(bigIsAmount ? { label: "Return", value: pctText(d.pct), tint: true } : { label: "P&L", value: amountText, tint: true });
-      stats.push({ label: d.labels?.put ?? "Invested", value: f(d.put!, d.unit) });
-      stats.push({ label: d.labels?.worth ?? (d.kind === "closed" ? "Sold for" : "Position"), value: f(d.worth!, d.unit) });
+      stats.push(bigIsAmount ? { label: word("Return"), value: pctText(d.pct), tint: true } : { label: word("P&L"), value: amountText, tint: true });
+      stats.push({ label: word(d.labels?.put ?? "Invested"), value: f(d.put!, d.unit) });
+      stats.push({ label: word(d.labels?.worth ?? (d.kind === "closed" ? "Sold for" : "Position")), value: f(d.worth!, d.unit) });
     }
     stats.slice(0, 4).forEach(({ label, value, tint }, i) => {
       const y = 418 + i * 44;

@@ -968,7 +968,24 @@
     "deleteNamed": "{name} 삭제",
     "using": "{file} 사용 중(저장 안 됨)",
     "importMedia": "그림, GIF 또는 동영상 가져오기",
-    "limits": "동영상이나 GIF는 {seconds}초까지. 1.5MB까지 저장됩니다."
+    "limits": "동영상이나 GIF는 {seconds}초까지. 1.5MB까지 저장됩니다.",
+    "word": {
+      "Return": "수익률",
+      "P&L": "손익",
+      "Invested": "투자금",
+      "Position": "포지션",
+      "Sold for": "매도 금액",
+      "Worth now": "현재 가치",
+      "Started at": "시작 시",
+      "Now": "현재",
+      "Open positions": "보유 포지션",
+      "Last 24 hours": "최근 24시간",
+      "Last 7 days": "최근 7일",
+      "Last 30 days": "최근 30일",
+      "Demo trade": "데모 거래",
+      "Long": "롱",
+      "Short": "숏"
+    }
   },
   "agents": {
     "tone": {

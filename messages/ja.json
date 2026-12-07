@@ -968,7 +968,24 @@
     "deleteNamed": "{name}を削除",
     "using": "{file}を使用中（未保存）",
     "importMedia": "画像、GIF、動画をインポート",
-    "limits": "動画またはGIFは{seconds}秒まで。1.5 MBまで保存されます。"
+    "limits": "動画またはGIFは{seconds}秒まで。1.5 MBまで保存されます。",
+    "word": {
+      "Return": "リターン",
+      "P&L": "損益",
+      "Invested": "投資額",
+      "Position": "ポジション",
+      "Sold for": "売却額",
+      "Worth now": "現在の価値",
+      "Started at": "開始時",
+      "Now": "現在",
+      "Open positions": "オープンポジション",
+      "Last 24 hours": "過去24時間",
+      "Last 7 days": "過去7日間",
+      "Last 30 days": "過去30日間",
+      "Demo trade": "デモ取引",
+      "Long": "ロング",
+      "Short": "ショート"
+    }
   },
   "agents": {
     "tone": {
