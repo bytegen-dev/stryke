@@ -915,6 +915,19 @@ export function AgentChat() {
   // The chats pinned to the screen, in the order they were last used: the last is on top.
   const [pinned, setPinned] = useState<string[]>([]);
   const [scrolled, setScrolled] = useState(false);
+  // On a phone the button is folded to its picture from the start: its words take room from a small screen. (They still show when it is hovered or focused.)
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(max-width: 767px)");
+    const read = () => setPhone(q.matches);
+    const id = setTimeout(read, 0);
+    q.addEventListener("change", read);
+    return () => {
+      clearTimeout(id);
+      q.removeEventListener("change", read);
+    };
+  }, []);
+  const folded = scrolled || phone;
   // The floating button can be dragged: it then goes to the nearer edge and stays there (kept in this browser).
   const [place, setPlace] = useState<FabPlace>(DEFAULT_PLACE);
   const [drag, setDrag] = useState<{ dx: number; dy: number; settling: boolean } | null>(null);
@@ -1523,22 +1536,22 @@ export function AgentChat() {
           >
             <X className="size-3.5" aria-hidden />
           </button>
-          <button type="button" onPointerDown={onFabDown} onPointerMove={onFabMove} onPointerUp={onFabUp} onPointerCancel={() => { press.current = null; setDrag(null); }} onClick={(e) => { if (justDragged.current) return; origin.current = e.currentTarget.getBoundingClientRect(); if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(fab.id); }} aria-label={fabText} className={cn("cut-btn group flex touch-none items-center transition-[padding] duration-300 motion-reduce:transition-none", scrolled ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+          <button type="button" onPointerDown={onFabDown} onPointerMove={onFabMove} onPointerUp={onFabUp} onPointerCancel={() => { press.current = null; setDrag(null); }} onClick={(e) => { if (justDragged.current) return; origin.current = e.currentTarget.getBoundingClientRect(); if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(fab.id); }} aria-label={fabText} className={cn("cut-btn group flex touch-none items-center transition-[padding] duration-300 motion-reduce:transition-none", folded ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
             {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
             {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
                 clipped to the button's cut corners. */}
-            <span aria-hidden className={cn("fab-fx pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 [clip-path:polygon(0_0,calc(100%-var(--cut-in))_0,100%_var(--cut-in),100%_100%,var(--cut-in)_100%,0_calc(100%-var(--cut-in)))]", scrolled ? "opacity-0" : "opacity-100 group-hover:opacity-0 group-focus-visible:opacity-0")} />
+            <span aria-hidden className={cn("fab-fx pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 [clip-path:polygon(0_0,calc(100%-var(--cut-in))_0,100%_var(--cut-in),100%_100%,var(--cut-in)_100%,0_calc(100%-var(--cut-in)))]", folded ? "opacity-0" : "opacity-100 group-hover:opacity-0 group-focus-visible:opacity-0")} />
             {/* The picture sits in a 1px frame in the border colour, cut at its bottom-left corner (and its top-right while the button is folded to just the picture). The frame
                 and the picture are cut on parallel diagonals, the picture's a little inside the frame's, so the frame shows as a border along the diagonal as well as the straight
                 sides, where a border on the image itself would stop at the cut. While the button is open, the picture's cut is 8.66px, not the button's 11px: the picture's corner is 4px in from the button's on both axes, which
                 would leave the two slants 4 x 1.41 = 5.66px apart; trimming the cut brings them to 4px, the same as the top, left and bottom. It fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin
                 when it opens. */}
-            <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%_-_var(--tr))_0,100%_var(--tr),100%_100%,var(--bl)_100%,0_calc(100%_-_var(--bl)))] motion-reduce:transition-none", scrolled ? "size-[54px] [--tr:11px] [--tri:10.4px] [--bl:11px] [--bli:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-hover:[--tri:0px] group-hover:[--bl:8.66px] group-hover:[--bli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px] group-focus-visible:[--tri:0px] group-focus-visible:[--bl:8.66px] group-focus-visible:[--bli:8.07px]" : "size-[46px] [--tr:0px] [--tri:0px] [--bl:8.66px] [--bli:8.07px]")}>
+            <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%_-_var(--tr))_0,100%_var(--tr),100%_100%,var(--bl)_100%,0_calc(100%_-_var(--bl)))] motion-reduce:transition-none", folded ? "size-[54px] [--tr:11px] [--tri:10.4px] [--bl:11px] [--bli:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-hover:[--tri:0px] group-hover:[--bl:8.66px] group-hover:[--bli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px] group-focus-visible:[--tri:0px] group-focus-visible:[--bl:8.66px] group-focus-visible:[--bli:8.07px]" : "size-[46px] [--tr:0px] [--tri:0px] [--bl:8.66px] [--bli:8.07px]")}>
               <span className="block size-full [clip-path:polygon(0_0,calc(100%_-_var(--tri))_0,100%_var(--tri),100%_100%,var(--bli)_100%,0_calc(100%_-_var(--bli)))]">
                 <AgentLogo logo={fab.logo} size={52} fill className="border-0" />
               </span>
             </span>
-            <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", scrolled ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>{fabText}</span>
+            <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", folded ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>{fabText}</span>
           </button>
         </div>
       )}
