@@ -89,6 +89,7 @@ export async function POST(request: Request) {
         return { account: await demoPerpsView(demoWallet ?? account.wallet, markets), markets };
       }),
       perpMarkets,
+      copies: once(async () => ({ subs: await getStores().copy.listSubs(account.id), events: await getStores().copy.listEvents(account.id, 20) })),
       candles: (coin, interval) => fetchCandles(coin, interval),
       news: (currency: string | null) => (newsConfigured() ? fetchHeadlines(currency) : fetchNews(currency)),
       // Live perps on Hyperliquid for that same wallet (real money), and whether trading is turned on for it here. None without an EVM wallet.
