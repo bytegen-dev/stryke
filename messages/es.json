@@ -1515,7 +1515,7 @@
     "holdersFlow": "Invertido {invested} · Vendido {sold}",
     "holdersFlowNoSale": "Invertido {invested}",
     "bubbleMap": "Mapa de burbujas",
-    "bubbleMapTitle": "Mapa de burbujas del token de {source}"
+    "bubbleMapTitle": "Mapa de burbujas del token de InsightX"
   },
   "calls": {
     "noAddresses": "No se encontraron direcciones de tokens en ese chat. Los calls se detectan por la dirección del token, así que un chat que solo nombra tickers no aparecerá.",

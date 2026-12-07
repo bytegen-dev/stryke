@@ -1515,7 +1515,7 @@
     "holdersFlow": "투자 {invested} · 매도 {sold}",
     "holdersFlowNoSale": "투자 {invested}",
     "bubbleMap": "버블 맵",
-    "bubbleMapTitle": "{source}의 토큰 버블 맵"
+    "bubbleMapTitle": "InsightX의 토큰 버블 맵"
   },
   "calls": {
     "noAddresses": "그 채팅에서 토큰 주소를 찾지 못했습니다. 콜은 토큰 주소로 찾기 때문에 티커만 언급한 채팅은 표시되지 않습니다.",

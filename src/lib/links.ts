@@ -36,22 +36,12 @@ export const DOC_PAGES = {
   paper: docsUrl("/cotrader/paper-trading"),
 } as const;
 
-/** Bubblemaps' embeddable map: the id Bubblemaps gave this site for its embed (public: it is in the page's own markup), and the chains it draws, by the name it uses for each. */
-export const BUBBLEMAPS_PARTNER_ID = "QHOcIgiojGF5sCYInGwR";
-const BUBBLEMAPS_CHAIN: Partial<Record<ChainId, string>> = { solana: "solana", ethereum: "eth", base: "base", bnb: "bsc", arbitrum: "arbitrum" };
-
-/** InsightX's embeddable map (Atlas): the embed id InsightX gave this site (public: it is in the page's own markup). Only Solana is used: its names for other chains are not known here. */
+/** InsightX's embeddable map (Atlas): the embed id InsightX gave this site (public: it is in the page's own markup), and the chains it draws, by the name it uses for each. */
 export const INSIGHTX_EMBED_ID = "PVv38vqwDQVJ11";
+const INSIGHTX_CHAIN: Partial<Record<ChainId, string>> = { solana: "sol", ethereum: "eth", base: "base", bnb: "bsc", arbitrum: "arb" };
 
-/** The map to show for a token: InsightX's on Solana, Bubblemaps' on the other chains it draws (null where neither does), with the name of who draws it. */
-export function bubbleMap(chain: ChainId, address: string): { src: string; source: "InsightX" | "Bubblemaps" } | null {
-  if (chain === "solana") return { src: `https://embed.insightx.network/atlas/sol/${encodeURIComponent(address)}?embed_id=${INSIGHTX_EMBED_ID}`, source: "InsightX" };
-  const src = bubbleMapUrl(chain, address);
-  return src ? { src, source: "Bubblemaps" } : null;
-}
-
-/** The address of Bubblemaps' map for a token, or null on a chain it does not draw. */
+/** The address of InsightX's map for a token, or null on a chain it does not draw. */
 export function bubbleMapUrl(chain: ChainId, address: string): string | null {
-  const name = BUBBLEMAPS_CHAIN[chain];
-  return name ? `https://iframe.bubblemaps.io/map?address=${encodeURIComponent(address)}&chain=${name}&partnerId=${BUBBLEMAPS_PARTNER_ID}` : null;
+  const name = INSIGHTX_CHAIN[chain];
+  return name ? `https://embed.insightx.network/atlas/${name}/${encodeURIComponent(address)}?embed_id=${INSIGHTX_EMBED_ID}` : null;
 }
