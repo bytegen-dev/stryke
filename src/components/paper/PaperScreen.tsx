@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { Search } from "lucide-react";
+import { Search, Settings } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Tabs } from "@/components/kit/Tabs";
@@ -10,6 +10,7 @@ import { DemoAlertsBanner } from "@/components/paper/DemoAlertsBanner";
 import { PaperGuide } from "@/components/paper/PaperGuide";
 import { PaperPanel } from "@/components/paper/PaperPanel";
 import { PaperSearchButton } from "@/components/paper/PaperSearchButton";
+import { PerpsSettingsDialog } from "@/components/perps/PerpsSettingsDialog";
 import { PerpsPanel } from "@/components/perps/PerpsPanel";
 import { PageHeader } from "@/components/shell/PageHeader";
 
@@ -30,6 +31,8 @@ export function PaperScreen() {
   const [searching, setSearching] = useState(false);
   /** The guide to demo trading: opens by itself the first time, and from "How it works". */
   const [guiding, setGuiding] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const perps = useTranslations("perps");
   const choose = (next: Tab) => router.replace(next === "spot" ? path : `${path}?tab=perps`, { scroll: false });
   return (
     <div className="flex flex-col gap-8">
@@ -42,13 +45,25 @@ export function PaperScreen() {
         {tab === "spot" ? (
           <PaperSearchButton className="w-full sm:max-w-md" />
         ) : (
-          // The same search box as on Spot (PaperSearchButton): choosing a market opens the order for it.
-          <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-hover inline-flex h-11 w-full max-w-full shrink-0 items-center gap-2 px-4 text-sm font-normal text-muted-foreground transition-colors [--cut:11px] hover:text-foreground sm:max-w-md">
-            <Search className="size-4 transition-colors group-hover:text-primary" aria-hidden /> {t("searchMarketOrCommodity")}
-          </button>
+          // The same search box as on Spot (PaperSearchButton): choosing a market opens the order for it. Perps settings sit at the right of the same row.
+          <div className="flex items-center justify-between gap-3">
+            <div className="relative min-w-0 flex-1 sm:max-w-md">
+              <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-hover inline-flex h-11 w-full items-center gap-2 pl-5 pr-14 text-sm font-normal text-muted-foreground transition-colors [--cut:11px] hover:text-foreground sm:pr-4">
+                <Search className="size-4 shrink-0 transition-colors group-hover:text-primary" aria-hidden /> <span className="truncate">{perps("searchBoth")}</span>
+              </button>
+              {/* On a phone the settings button sits inside the search box, at its right end. */}
+              <button type="button" onClick={() => setSettingsOpen(true)} aria-label={perps("settingsOpen")} className="group absolute top-1.5 right-3 z-10 grid size-8 place-items-center text-muted-foreground transition-colors hover:text-foreground sm:hidden">
+                <Settings className="size-4 transition-transform duration-300 group-hover:rotate-90" aria-hidden />
+              </button>
+            </div>
+            <button type="button" onClick={() => setSettingsOpen(true)} aria-label={perps("settingsOpen")} className="group hidden h-10 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 sm:inline-flex">
+              <Settings className="size-4 transition-transform duration-300 group-hover:rotate-90" aria-hidden /> {perps("options")}
+            </button>
+          </div>
         )}
         {tab === "spot" ? <PaperPanel /> : <PerpsPanel searching={searching} setSearching={setSearching} />}
       </div>
+      <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <PaperGuide open={guiding} setOpen={setGuiding} />
     </div>
   );

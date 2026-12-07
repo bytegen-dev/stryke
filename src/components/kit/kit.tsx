@@ -1,10 +1,11 @@
 import { gainText } from "@/lib/gain.ts";
-import { ArrowLeftRight, BellRing, Crosshair, LineChart, MessagesSquare, Radar, Search, Wallet } from "lucide-react";
+import { ArrowLeftRight, BellRing, Crosshair, Info, LineChart, MessagesSquare, Radar, Search, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { FitText } from "@/components/kit/FitText";
 import { Marquee } from "@/components/kit/Marquee";
+import { Hint } from "@/components/Hint";
 import { cn } from "@/lib/utils";
 
 type Tone = "good" | "bad" | "warn" | "muted";
@@ -98,12 +99,17 @@ export function SplitStatTile({ top, bottom }: { top: Half; bottom: Half }) {
 }
 
 /** A box with a titled header, for a group of related things. */
-export function Section({ icon: Icon, title, action, children, className, headerClassName, id }: { icon?: IconComponent; title: string; action?: ReactNode; children: ReactNode; className?: string; /** For the header row, such as a height to share with the box beside it. */ headerClassName?: string; /** An anchor, so a link can scroll to this box and light it. */ id?: string }) {
+export function Section({ icon: Icon, title, info, action, children, className, headerClassName, id }: { icon?: IconComponent; title: string; /** An explanation, shown in a tooltip from an info icon beside the title. */ info?: string; action?: ReactNode; children: ReactNode; className?: string; /** For the header row, such as a height to share with the box beside it. */ headerClassName?: string; /** An anchor, so a link can scroll to this box and light it. */ id?: string }) {
   return (
     <section id={id} aria-label={title} className={cn("flex flex-col border border-border bg-secondary", className)}>
       <div className={cn("flex items-center justify-between gap-3 border-b border-border px-4 py-3", headerClassName)}>
         <h2 className="flex items-center gap-2 text-base font-bold">
           {Icon && <Icon className="size-4 text-primary" strokeWidth={1.75} aria-hidden />} {title}
+          {info && (
+            <Hint text={info} className="inline-flex items-center font-normal text-muted-foreground no-underline hover:text-foreground">
+              <Info className="size-4" aria-label={info} />
+            </Hint>
+          )}
         </h2>
         {action}
       </div>

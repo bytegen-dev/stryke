@@ -59,6 +59,8 @@ Look at Replay first, every time, for anything that looks or behaves like a dial
 - Layouts must work at phone width: 16px side gutters, no sideways page scroll.
 - Anything pinned to the height of the screen (the sidebar, the drawer, a dialog) must scroll when the screen is short, with its scrollbar hidden, and keep its last items reachable. Check it on a short screen, not only a tall one.
 
+- A box's explanation is not a line of text under its header: it is a tooltip behind a small info icon (`Info`) beside the title (`Section`'s `info` prop). The headers of boxes that sit side by side share one height (`headerClassName`).
+
 ## Think like the person using it
 
 - This is for traders, not for developers or AI agents. Before adding any card, message or control, ask what the person wants to do right now. If nothing is asked of them, show nothing: a prompt appears only while there is something to do (turn on notifications) and goes away once done.

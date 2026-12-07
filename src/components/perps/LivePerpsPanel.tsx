@@ -1,7 +1,7 @@
 "use client";
 
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
-import { ArrowDownToLine, ArrowUpFromLine, BellRing, KeyRound, Landmark, Layers, Target, Trophy, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, KeyRound, Landmark, Layers, Search, Settings, Target, Trophy, Wallet } from "lucide-react";
 import Link from "next/link";
 import { HyperliquidIcon } from "@/components/BrandIcons";
 import { useTranslations } from "next-intl";
@@ -10,11 +10,12 @@ import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { LiveDepositDialog, LiveWithdrawDialog } from "@/components/perps/LiveFundsDialogs";
+import type { Trader } from "@/lib/perps/traders.ts";
 import { MarketList } from "@/components/perps/MarketPicker";
+import { PerpsSettingsDialog } from "@/components/perps/PerpsSettingsDialog";
 import { PerpRulesDialog } from "@/components/perps/PerpRulesDialog";
 import { usePerpAlerts } from "@/components/perps/perpAlertsStore";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
-import { PerpsWalletPicker } from "@/components/perps/PerpsWalletPicker";
 import { PerpTrades } from "@/components/perps/PerpTrades";
 import type { useLivePerps } from "@/components/perps/useLivePerps";
 import { useFigure } from "@/components/SettingsProvider";
@@ -32,7 +33,7 @@ const quiet = "inline-flex h-10 items-center gap-2 border border-border px-3 tex
  * result, margin in use and what is available, and the open positions and finished trades, with the same order, close and SL & TP dialogs as paper perps. A position
  * starts from the market search at the top of the screen (`searching`).
  */
-export function LivePerpsPanel({ live, searching, setSearching }: { live: ReturnType<typeof useLivePerps>; searching: boolean; setSearching: (on: boolean) => void }) {
+export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: { live: ReturnType<typeof useLivePerps>; searching: boolean; setSearching: (on: boolean) => void; onPickTrader?: (t: Trader) => void }) {
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const pnlLabel = usePnlLabel();
@@ -54,6 +55,7 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   const [depositing, setDepositing] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [ruling, setRuling] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const alertsOn = usePerpAlerts("live").on;
   const [turning, setTurning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,18 +103,18 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <PerpsWalletPicker wallet={wallet} wallets={wallets} onChoose={chooseWallet} label={t("liveWallet")} note={t("liveWalletNote")} className="w-fit min-w-0" />
-        <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={() => setRuling(true)} aria-label={alertsOn ? t("rulesOn") : t("rulesOff")} className={quiet}>
-            <BellRing className={cn("size-4", alertsOn && "text-primary")} aria-hidden /> <span className="hidden sm:inline">{t("rules")}</span>
+        {/* Markets (once a wallet is set up) and, always, traders. On a phone the settings button sits inside the search box, at its right end. */}
+        <div className="relative min-w-0 flex-1 sm:max-w-sm">
+          <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-hover inline-flex h-10 w-full items-center gap-2 pl-5 pr-14 text-sm font-normal text-muted-foreground transition-colors [--cut:11px] hover:text-foreground sm:pr-4">
+            <Search className="size-4 shrink-0 transition-colors group-hover:text-primary" aria-hidden /> <span className="truncate">{t("searchBoth")}</span>
           </button>
-          <button type="button" onClick={() => setDepositing(true)} aria-label={c("deposit")} className={quiet}>
-            <ArrowDownToLine className="size-4" aria-hidden /> <span className="hidden sm:inline">{c("deposit")}</span>
-          </button>
-          <button type="button" onClick={() => setWithdrawing(true)} disabled={!(account.withdrawable > 1)} aria-label={c("withdraw")} className={quiet}>
-            <ArrowUpFromLine className="size-4" aria-hidden /> <span className="hidden sm:inline">{c("withdraw")}</span>
+          <button type="button" onClick={() => setSettingsOpen(true)} aria-label={t("settingsOpen")} className="group absolute top-1 right-3 z-10 grid size-8 place-items-center text-muted-foreground transition-colors hover:text-foreground sm:hidden">
+            <Settings className="size-4 transition-transform duration-300 group-hover:rotate-90" aria-hidden />
           </button>
         </div>
+        <button type="button" onClick={() => setSettingsOpen(true)} aria-label={t("settingsOpen")} className={cn(quiet, "group hidden shrink-0 sm:inline-flex")}>
+          <Settings className="size-4 transition-transform duration-300 group-hover:rotate-90" aria-hidden /> {t("options")}
+        </button>
       </div>
 
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
@@ -126,6 +128,15 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
           tone={winRate === null ? undefined : winRate >= 0.5 ? "good" : "bad"}
           hint={winRate === null ? t("noneFinished") : t("winsOf", { wins, total })}
         />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => setDepositing(true)} className={cn(quiet, "h-11 px-4")}>
+          <ArrowDownToLine className="size-4" aria-hidden /> {c("deposit")}
+        </button>
+        <button type="button" onClick={() => setWithdrawing(true)} disabled={!(account.withdrawable > 1)} className={cn(quiet, "h-11 px-4")}>
+          <ArrowUpFromLine className="size-4" aria-hidden /> {c("withdraw")}
+        </button>
       </div>
 
       {!ready && (
@@ -180,12 +191,19 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
 
       <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">{t("realMoney")}</p>
 
-      <Modal open={searching && ready && !!markets} onClose={() => setSearching(false)} title={t("searchMarket")} className="gap-4 sm:max-w-lg">
+      <Modal open={searching && (onPickTrader ? true : ready && !!markets)} onClose={() => setSearching(false)} title={t(onPickTrader ? "searchBoth" : "searchMarket")} className="gap-4 sm:max-w-lg">
         <div className="border border-border">
-          {markets && (
+          {(markets || onPickTrader) && (
             <MarketList
-              markets={markets}
+              markets={ready && markets ? markets : []}
               value={null}
+              onPickTrader={
+                onPickTrader &&
+                ((tr) => {
+                  setSearching(false);
+                  onPickTrader(tr);
+                })
+              }
               onPick={(m) => {
                 setSearching(false);
                 setOrderFor(m);
@@ -195,6 +213,7 @@ export function LivePerpsPanel({ live, searching, setSearching }: { live: Return
         </div>
       </Modal>
       {orderFor && markets && <PerpOrderDialog key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.withdrawable} act={act} initial={orderFor} positions={account.positions} />}
+      <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} wallet={wallet} wallets={wallets} onChooseWallet={chooseWallet} rulesOn={alertsOn} onOpenRules={() => { setSettingsOpen(false); setRuling(true); }} />
       <PerpRulesDialog scope="live" open={ruling} onClose={() => setRuling(false)} />
       {depositing && <LiveDepositDialog open onClose={() => setDepositing(false)} wallet={wallet} label={label} />}
       {withdrawing && <LiveWithdrawDialog open onClose={() => setWithdrawing(false)} available={account.withdrawable} label={label} withdraw={withdraw} />}

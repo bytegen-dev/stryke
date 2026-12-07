@@ -1,4 +1,5 @@
 import { createMemoryAgentStore, createSqlAgentStore, type AgentStore } from "../agent/store.ts";
+import { createMemoryCopyStore, createSqlCopyStore, type CopyStore } from "../copy/store.ts";
 import { createMemoryAccountStore, createSqlAccountStore, type AccountStore } from "../accounts/store.ts";
 import { createMemoryLedger, type Ledger } from "../credits/ledger.ts";
 import { createSqlLedger } from "../credits/sqlLedger.ts";
@@ -17,6 +18,7 @@ export interface Stores {
   agent: AgentStore;
   pnl: PnlStore;
   tradingKeys: TradingKeyStore;
+  copy: CopyStore;
 }
 
 /**
@@ -26,7 +28,7 @@ export interface Stores {
 export function getStores(): Stores {
   const g = globalThis as { __replayStores?: Stores };
   // A set built before a store was added (the dev server keeps it across edits) is built again.
-  if (g.__replayStores?.tradingKeys) return g.__replayStores;
+  if (g.__replayStores?.copy) return g.__replayStores;
   const query = neonQuery() ?? localQuery();
-  return (g.__replayStores = query ? { accounts: createSqlAccountStore(query), ledger: createSqlLedger(query), watches: createSqlWatchStore(query), push: createSqlPushStore(query), agent: createSqlAgentStore(query), pnl: createSqlPnlStore(query), tradingKeys: createSqlTradingKeyStore(query) } : { accounts: createMemoryAccountStore(), ledger: createMemoryLedger(), watches: createMemoryWatchStore(), push: createMemoryPushStore(), agent: createMemoryAgentStore(), pnl: createMemoryPnlStore(), tradingKeys: createMemoryTradingKeyStore() });
+  return (g.__replayStores = query ? { accounts: createSqlAccountStore(query), ledger: createSqlLedger(query), watches: createSqlWatchStore(query), push: createSqlPushStore(query), agent: createSqlAgentStore(query), pnl: createSqlPnlStore(query), tradingKeys: createSqlTradingKeyStore(query), copy: createSqlCopyStore(query) } : { accounts: createMemoryAccountStore(), ledger: createMemoryLedger(), watches: createMemoryWatchStore(), push: createMemoryPushStore(), agent: createMemoryAgentStore(), pnl: createMemoryPnlStore(), tradingKeys: createMemoryTradingKeyStore(), copy: createMemoryCopyStore() });
 }

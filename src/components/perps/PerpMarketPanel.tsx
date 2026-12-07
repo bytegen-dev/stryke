@@ -11,6 +11,7 @@ import { Pill, Section, StatTile } from "@/components/kit/kit";
 import { MarketIcon } from "@/components/perps/MarketIcon";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpCloseDialog } from "@/components/perps/PerpPositionDialogs";
+import { MarketFlow } from "@/components/perps/MarketFlow";
 import { PerpTrades } from "@/components/perps/PerpTrades";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { TokenSkeleton } from "@/components/skeletons";
@@ -142,6 +143,8 @@ export function PerpMarketPanel({ market }: { market: string }) {
         <StatTile icon={Percent} label={t("funding")} value={fmtFunding(m.fundingHourly)} hint={m.fundingHourly >= 0 ? t("fundingLongs") : t("fundingShorts")} />
         <StatTile icon={Gauge} label={t("leverage")} value={t("upToLev", { x: m.maxLeverage })} />
       </dl>
+
+      <MarketFlow market={m.name} volumeUsd={m.dayVolumeUsd} />
 
       <PerpTrades account={account} markets={markets} byName={byName} act={act} market={m.name} empty={{ text: t("emptyMarket", { symbol: m.symbol }), action: <button type="button" onClick={() => setOrdering(true)} className="inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("openPosition")}</button> }} />
 

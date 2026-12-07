@@ -11,6 +11,7 @@ import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { DemoFooter } from "@/components/paper/DemoFooter";
 import { WalletChoice } from "@/components/paper/WalletChoice";
+import { CopyTrading } from "@/components/perps/CopyTrading";
 import { MarketList } from "@/components/perps/MarketPicker";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpTrades } from "@/components/perps/PerpTrades";
@@ -18,6 +19,7 @@ import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { useFigure, useMoney } from "@/components/SettingsProvider";
 import { PerpsSkeleton } from "@/components/skeletons";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
+import type { Trader } from "@/lib/perps/traders.ts";
 import { PAPER_PERPS_START, winRateOf } from "@/lib/perps/paper.ts";
 
 const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
@@ -41,6 +43,8 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
   /** The market an order is being opened for, once one is chosen from the search. */
   const router = useRouter();
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
+  /** A trader found in search, whose details open at once. */
+  const [picked, setPicked] = useState<Trader | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,14 +98,20 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
         empty={{ text: t("emptyDemo"), action: markets && <button type="button" onClick={() => setSearching(true)} className={link}>{t("openPosition")}</button> }}
       />
 
+      <CopyTrading mode="demo" openTrader={picked} onTraderClosed={() => setPicked(null)} />
+
       <DemoFooter liveHref="/perps" address={account.address ?? ""} opened={opened} tradeCount={account.tradeCount ?? 0n} onChooseWallet={() => setChoosing(true)} onReset={account.positions.length > 0 || account.history.length > 0 ? () => setResetting(true) : undefined} />
 
-      <Modal open={searching && !!markets} onClose={() => setSearching(false)} title={t("searchMarketCommodity")} className="gap-4 sm:max-w-lg">
+      <Modal open={searching && !!markets} onClose={() => setSearching(false)} title={t("searchBoth")} className="gap-4 sm:max-w-lg">
         <div className="border border-border">
           {markets && (
             <MarketList
               markets={markets}
               value={null}
+              onPickTrader={(tr) => {
+                setSearching(false);
+                setPicked(tr);
+              }}
               onPick={(m) => {
                 // A market found in search opens its page, to look at before trading; the order dialog is opened from there.
                 setSearching(false);
