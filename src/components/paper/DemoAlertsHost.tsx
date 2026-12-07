@@ -7,6 +7,7 @@ import { addDemoFeed } from "@/components/paper/demoFeedStore";
 import { usePaperAccount } from "@/components/paper/usePaperAccount";
 import { ALERT_KINDS } from "@/lib/alertKinds.ts";
 import { checkDemo } from "@/lib/paper/alerts.ts";
+import { paperTokenHref } from "@/lib/paper/link.ts";
 import { rawToWhole } from "@/lib/paper/trade.ts";
 import { usd } from "@/lib/paper/program.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -82,7 +83,13 @@ function Watcher() {
     const { alerts, memory } = checkDemo(positions, latest.current.rules, latest.current.memory, now);
     setDemoAlerts({ memory });
     // Every alert is kept for the Alerts screen and the bell, with the pop-up and the chime on or off.
-    addDemoFeed(alerts.map((a) => ({ ...a, title: `Demo: ${a.title}` })));
+    // The coin's name in each leads to its demo page.
+    addDemoFeed(
+      alerts.map((a) => {
+        const h = account.holdings.find((x) => x.mint === a.mint);
+        return { ...a, title: `Demo: ${a.title}`, link: a.mint ? paperTokenHref(a.mint, undefined, h?.chain) : undefined };
+      }),
+    );
     if (alerts.length === 0 || !shown.current.popups) return;
     for (const a of alerts.slice(0, 3)) {
       const kind = ALERT_KINDS[a.kind];
