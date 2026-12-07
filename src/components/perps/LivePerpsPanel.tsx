@@ -1,7 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { paperPerpHref } from "@/lib/paper/link.ts";
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { ArrowDownToLine, ArrowUpFromLine, KeyRound, Landmark, Layers, Search, Settings, Target, Trophy, Wallet } from "lucide-react";
 import Link from "next/link";
@@ -40,7 +38,6 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
   const c = useTranslations("common");
   const pnlLabel = usePnlLabel();
   const { account, ready, available, markets, byName, failed, note, clearNote, act, turnOn, withdraw, retry, wallet, wallets, chooseWallet, known } = live;
-  const router = useRouter();
   const figure = useFigure();
   const [pnlView] = usePnlView();
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
@@ -143,7 +140,7 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
       </div>
 
       {!ready && (
-        <Section title={t("setUp")} icon={KeyRound}>
+        <Section id="perps-setup" title={t("setUp")} icon={KeyRound}>
           {!available ? (
             <p className="px-4 py-4 text-sm text-muted-foreground">{t("tradingOff")}</p>
           ) : (
@@ -209,9 +206,9 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
               }
               onPick={(m) => {
                 setSearching(false);
-                // Trading live needs a set-up wallet; without one the market opens on its demo page, to look at.
+                // Trading live needs a trading key: until the wallet has one, the steps to get it are what to look at (never the demo, which is another place).
                 if (ready) setOrderFor(m);
-                else router.push(paperPerpHref(m.name));
+                else setTimeout(() => document.getElementById("perps-setup")?.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
               }}
             />
           )}
