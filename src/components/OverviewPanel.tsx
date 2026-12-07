@@ -19,7 +19,7 @@ import { PositionMenu } from "@/components/PositionMenu";
 import { PositionRows } from "@/components/PositionRows";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { TradeDialog, type TradeToken } from "@/components/TradeDialog";
-import { useTokenBriefs } from "@/components/useTokenBriefs";
+import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { SyncButton } from "@/components/SyncButton";
 import { SignInGate } from "@/components/SignInGate";
@@ -314,7 +314,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   // Dead tokens (no recent price) are left out of the Overview; the Trades screen can show them.
   const live = everyPosition.filter((p) => p.value !== null);
   const positions = live.filter((p) => !isDust(p, nativeUsd));
-  const briefs = useTokenBriefs(positions.slice(0, SHOWN).map((p) => p.mint));
+  const briefs = useDemoBriefs(positions.slice(0, SHOWN).map((p) => ({ mint: p.mint, chain: p.chain })), 0);
   const deadHidden = everyPosition.length - live.length;
   const dustHidden = live.length - positions.length;
   /** How many tokens are left out (dead or dust), for the note under an empty list. */
