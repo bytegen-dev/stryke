@@ -1,5 +1,6 @@
 import { shortMint } from "../format.ts";
-import { isMint } from "../tokens/search.ts";
+import { isChainId, type ChainId } from "../chain/chains.ts";
+import { isEvm, isMint } from "../tokens/search.ts";
 import { isPerpProposal, readPerpProposal, type PerpProposal } from "./perpTrade.ts";
 
 /**
@@ -10,6 +11,8 @@ export interface PaperProposal {
   side: "buy" | "sell";
   /** The token's mainnet address. */
   mint: string;
+  /** The chain it trades on; left out for Solana. */
+  chain?: ChainId;
   /** For showing. */
   symbol: string;
   name: string;
@@ -24,12 +27,13 @@ export const MAX_PROPOSED_BUY_USD = 10_000;
 export type Cleaned = { ok: true; proposal: PaperProposal } | { ok: false; error: string };
 
 /** A proposal from what the model sent, or a plain sentence for the model saying what is wrong. Never throws. */
-export function cleanProposal(input: unknown, known?: { name: string; symbol: string }): Cleaned {
+export function cleanProposal(input: unknown, known?: { name: string; symbol: string }, chain: ChainId = "solana"): Cleaned {
   const a = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const side = a.side === "buy" || a.side === "sell" ? a.side : null;
   if (!side) return { ok: false, error: 'side must be "buy" or "sell".' };
   const mint = typeof a.mint === "string" ? a.mint.trim() : "";
-  if (!isMint(mint)) return { ok: false, error: "Give the token's address (get_positions or get_token has it)." };
+  // A Solana address, or an 0x address on the chain it was found on.
+  if (!isMint(mint) && !(isEvm(mint) && chain !== "solana")) return { ok: false, error: "Give the token's address (get_paper_account or get_token has it)." };
 
   let amount: string;
   if (side === "sell" && typeof a.amount === "string" && a.amount.trim().toLowerCase() === "all") amount = "all";
@@ -43,7 +47,7 @@ export function cleanProposal(input: unknown, known?: { name: string; symbol: st
     if (Number(amount) <= 0) return { ok: false, error: "That amount is too small." };
   }
   const symbol = known?.symbol || shortMint(mint);
-  return { ok: true, proposal: { side, mint, symbol, name: known?.name || symbol, amount } };
+  return { ok: true, proposal: { side, mint, ...(isMint(mint) ? {} : { chain }), symbol, name: known?.name || symbol, amount } };
 }
 
 /** Any trade a CoTrader can suggest: a demo spot trade, or a demo perps one (marked `kind: "perp"`). */
@@ -61,8 +65,10 @@ export function readProposals(value: unknown): Proposal[] {
       continue;
     }
     const p = v as Partial<PaperProposal> | null;
-    if (!p || typeof p.mint !== "string" || typeof p.amount !== "string" || (p.side !== "buy" && p.side !== "sell") || !isMint(p.mint)) continue;
-    out.push({ side: p.side, mint: p.mint, symbol: typeof p.symbol === "string" ? p.symbol.slice(0, 24) : shortMint(p.mint), name: typeof p.name === "string" ? p.name.slice(0, 60) : "", amount: p.amount.slice(0, 24) });
+    if (!p || typeof p.mint !== "string" || typeof p.amount !== "string" || (p.side !== "buy" && p.side !== "sell")) continue;
+    const chain = typeof p.chain === "string" && isChainId(p.chain) && p.chain !== "solana" ? p.chain : null;
+    if (!(chain ? isEvm(p.mint) : isMint(p.mint))) continue;
+    out.push({ side: p.side, mint: p.mint, ...(chain ? { chain } : {}), symbol: typeof p.symbol === "string" ? p.symbol.slice(0, 24) : shortMint(p.mint), name: typeof p.name === "string" ? p.name.slice(0, 60) : "", amount: p.amount.slice(0, 24) });
     if (out.length >= MAX_PROPOSALS) break;
   }
   return out;

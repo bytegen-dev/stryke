@@ -133,12 +133,13 @@ TOOLS.push({
 
 TOOLS.push({
   name: "propose_paper_trade",
-  description: "Suggests one demo (practice) spot trade on Solana for the person to review, in dollars. It places nothing: the person is shown it in the chat and must approve it in their own wallet, at the price of that moment. Use it only when the person asks you to make a demo trade or says yes to your offer of one, with the token and the amount they want (ask if they have not said). Never for real money.",
+  description: "Suggests one demo (practice) spot trade, on Solana or on Ethereum, Base, BNB Chain or Arbitrum, for the person to review, in dollars. It places nothing: the person is shown it in the chat and must approve it in their own wallet, at the price of that moment. Use it only when the person asks you to make a demo trade or says yes to your offer of one, with the token and the amount they want (ask if they have not said). Never for real money.",
   input_schema: {
     type: "object",
     properties: {
       side: { type: "string", enum: ["buy", "sell"], description: "buy or sell." },
       mint: { type: "string", description: "The token's address." },
+      chain: { type: "string", enum: ["solana", "ethereum", "base", "bnb", "arbitrum"], description: "The chain it trades on, as get_paper_account gives it for a holding. Leave out for a Solana address; for an 0x address it is found if left out." },
       amount: { type: "string", description: 'For a buy: the dollars to spend, for example "500". For a sell: how many whole tokens to sell, or "all".' },
     },
     additionalProperties: false,
@@ -382,8 +383,16 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
     if (name === "propose_paper_trade") {
       if (!ctx.propose) return { error: "Demo trades cannot be suggested here." };
       const mint = typeof args.mint === "string" ? args.mint.trim() : "";
-      const known = isMint(mint) ? (await ctx.names([mint]).catch(() => ({}) as Record<string, TokenName>))[mint] : undefined;
-      const cleaned = cleanProposal(args, known);
+      const asked = typeof args.chain === "string" ? args.chain.trim().toLowerCase() : "";
+      // A Solana address, or an 0x address on the chain named or, when none is, the one it trades on most.
+      const chain = isMint(mint) ? "solana" : isEvm(mint) ? (isChainId(asked) && asked !== "solana" ? asked : ctx.chainOf ? await ctx.chainOf(mint) : null) : "solana";
+      if (!chain) return { error: "No trading pool was found for this address on any chain the app reads, so it cannot be traded in the demo." };
+      const known = isMint(mint)
+        ? (await ctx.names([mint]).catch(() => ({}) as Record<string, TokenName>))[mint]
+        : ctx.token
+          ? await ctx.token(mint, chain).then((i) => (i ? { name: i.name, symbol: i.symbol } : undefined)).catch(() => undefined)
+          : undefined;
+      const cleaned = cleanProposal(args, known, isChainId(chain) ? chain : "solana");
       if (!cleaned.ok) return { error: cleaned.error };
       if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
       return { suggested: true, note: "The person is being shown this to review. Nothing has been placed: they approve it in their own wallet, and you cannot see whether they do. Say it is ready for them to review, and do not say it was placed." };

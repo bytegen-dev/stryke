@@ -63,13 +63,14 @@ export function PaperTradeHost() {
       signer={signer}
       initial={{ mint: proposal.mint, symbol: proposal.symbol, name: proposal.name, logo: null }}
       initialAmount={proposal.amount}
+      chain={proposal.chain}
     />
   );
 }
 
 /** The P&L card of a sell, from the account as it was before it: what the sold tokens had cost (at the average cost) against the dollars they fetched. */
 function sellCard(before: PaperAccountView, p: PaperProposal, r: { tokens: number; usd: number }, hide = false): PnlCardData | null {
-  const h = before.holdings.find((l) => l.mint === p.mint && l.chain === "solana");
+  const h = before.holdings.find((l) => l.mint === p.mint && l.chain === (p.chain ?? "solana"));
   if (!h) return null;
   const decimals = h.decimals;
   const held = h.amount;
