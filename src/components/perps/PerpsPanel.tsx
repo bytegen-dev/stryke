@@ -50,7 +50,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
 
   if (needsWallet || choosing) return <WalletChoice hasSigner={!needsWallet} onDone={() => setChoosing(false)} />;
   if (!account) {
-    if (!failed) return <PerpsSkeleton />;
+    if (!failed) return <PerpsSkeleton search={false} />;
     return (
       <Section title={t("title")} icon={CandlestickChart}>
         <EmptyState icon={CandlestickChart} title={t("demoUnread")} action={<button type="button" onClick={retry} className={link}>{c("tryAgain")}</button>}>
