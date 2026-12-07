@@ -1,3 +1,4 @@
+import { runCopyPass } from "./copyWorker.ts";
 import { settleDemoPerps } from "./demoKeeper.ts";
 import { runCheck } from "./runCheck.ts";
 import { getStores } from "./stores.ts";
@@ -38,6 +39,7 @@ export async function runDueChecks(budgetMs: number): Promise<RunSummary | null>
 }
 
 const EVERY_MS = 60_000;
+const COPY_EVERY_MS = 2_000;
 
 /**
  * The scheduler for a server that stays running (your laptop, or a host such as Railway): one timer inside the app checks the due wallets every minute, with no browser
@@ -65,6 +67,20 @@ export function startScheduler(): void {
       busy = false;
     }
   };
+  // Copy trading is quick: followed traders are looked at every two seconds, apart from the minute's checks.
+  let copying = false;
+  const copyTick = async () => {
+    if (copying) return;
+    copying = true;
+    try {
+      await runCopyPass();
+    } catch (e) {
+      console.error("copy pass failed:", e instanceof Error ? e.message : "unknown error");
+    } finally {
+      copying = false;
+    }
+  };
+  setInterval(() => void copyTick(), COPY_EVERY_MS).unref?.();
   setTimeout(() => void tick(), 10_000);
   setInterval(() => void tick(), EVERY_MS).unref?.();
 }

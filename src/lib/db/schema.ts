@@ -200,6 +200,46 @@ export const SCHEMA: string[] = [
     approved    boolean NOT NULL DEFAULT false,
     updated_at  timestamptz NOT NULL DEFAULT now()
   )`,
+  // Copy trading: who each account follows, what each followed fill came to, and the practice account kept here for demo copies (state is the paper perps account as JSON).
+  `CREATE TABLE IF NOT EXISTS copy_subs (
+    id          text PRIMARY KEY,
+    account_id  text NOT NULL,
+    mode        text NOT NULL,
+    wallet      text NOT NULL DEFAULT '',
+    lead        text NOT NULL,
+    lead_name   text NOT NULL DEFAULT '',
+    settings    text NOT NULL,
+    confirm     boolean NOT NULL DEFAULT false,
+    status      text NOT NULL DEFAULT 'active',
+    cursor_ms   bigint NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    stopped_at  timestamptz
+  )`,
+  `ALTER TABLE copy_subs ADD COLUMN IF NOT EXISTS notify boolean NOT NULL DEFAULT true`,
+  `CREATE INDEX IF NOT EXISTS copy_subs_account_idx ON copy_subs (account_id)`,
+  `CREATE INDEX IF NOT EXISTS copy_subs_active_idx ON copy_subs (status) WHERE status = 'active'`,
+  `CREATE TABLE IF NOT EXISTS copy_events (
+    id          text PRIMARY KEY,
+    sub_id      text NOT NULL,
+    account_id  text NOT NULL,
+    key         text NOT NULL,
+    market      text NOT NULL,
+    side        text NOT NULL,
+    dir         text NOT NULL,
+    px          double precision NOT NULL,
+    orders      text NOT NULL,
+    status      text NOT NULL,
+    note        text NOT NULL DEFAULT '',
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    resolved_at timestamptz,
+    UNIQUE (sub_id, key)
+  )`,
+  `CREATE INDEX IF NOT EXISTS copy_events_account_idx ON copy_events (account_id, created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS copy_demo (
+    account_id  text PRIMARY KEY,
+    state       text NOT NULL,
+    updated_at  timestamptz NOT NULL DEFAULT now()
+  )`,
   // Sign-in messages carry a nonce that works once: it is recorded here when used, until it would have expired anyway.
   `CREATE TABLE IF NOT EXISTS auth_nonces (
     nonce       text PRIMARY KEY,

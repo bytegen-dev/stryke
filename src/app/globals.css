@@ -740,6 +740,21 @@ html[data-motion="reduce"] .figures-loop {
   .stagger-in > :nth-child(n + 8) {
     animation-delay: calc(var(--stagger-base, 0ms) + 420ms);
   }
+  /* A list changing page: the rows slide out one after another, then the next ones rise in, each a little after the one above (--i is the row's place). */
+  .row-in {
+    animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 35ms);
+  }
+  .row-out {
+    animation: row-out 0.16s ease-in both;
+    animation-delay: calc(var(--i, 0) * 15ms);
+  }
+  @keyframes row-out {
+    to {
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+  }
   .pop-in {
     animation: pop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
   }

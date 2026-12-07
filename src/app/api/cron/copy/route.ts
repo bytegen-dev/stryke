@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { runCopyPass } from "@/lib/server/copyWorker.ts";
+import { safeEqual } from "@/lib/server/safeEqual.ts";
+
+export const maxDuration = 60;
+const BUDGET_MS = 50_000;
+const EVERY_MS = 2_000;
+
+/**
+ * Follows the traders people copy. Where the server stays running this is done by a timer every couple of seconds (lib/server/scheduler.ts); on a host that sleeps
+ * (Vercel) call this every minute: it keeps checking every two seconds for most of the minute, so a trade is seen within seconds either way.
+ *
+ *   GET or POST   with   Authorization: Bearer <CRON_SECRET>
+ */
+async function run(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return NextResponse.json({ error: "The scheduler isn't set up." }, { status: 503 });
+  if (!safeEqual(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
+  const started = Date.now();
+  let handled = 0;
+  let passes = 0;
+  while (Date.now() - started < BUDGET_MS) {
+    const t = Date.now();
+    handled += await runCopyPass().catch((e) => {
+      console.error("copy pass failed:", e instanceof Error ? e.message : "unknown error");
+      return 0;
+    });
+    passes++;
+    const wait = EVERY_MS - (Date.now() - t);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  }
+  return NextResponse.json({ passes, handled }, { headers: { "cache-control": "no-store" } });
+}
+
+export const GET = run;
+export const POST = run;

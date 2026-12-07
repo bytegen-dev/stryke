@@ -1,5 +1,6 @@
 "use client";
 
+import { Coins } from "lucide-react";
 import { TokenIcon } from "@web3icons/react/dynamic";
 import { useEffect, useState } from "react";
 import { marketIcon } from "@/lib/perps/markets.ts";
@@ -13,22 +14,28 @@ const knownTokens = () => (known ??= import("@web3icons/react/dynamicIconImports
  * icon for, and every market on another exchange (stocks such as "xyz:TSLA", whose tickers can clash with a coin's), uses the icon Hyperliquid's own app shows. Until it
  * is known which, the circle stays empty, so nothing swaps in front of the person.
  */
-export function MarketIcon({ market, symbol, size }: { market: string; symbol: string; size: number }) {
+export function MarketIcon({ market: rawMarket, symbol: rawSymbol, size }: { market: string; symbol: string; size: number }) {
+  // A spot pair ("PURR/USDC") shows its first coin; an unnamed spot market ("@162") has no icon to find, so it gets a plain coin.
+  const market = rawMarket.includes("/") ? rawMarket.split("/")[0] : rawMarket;
+  const symbol = rawSymbol.includes("/") ? rawSymbol.split("/")[0] : rawSymbol;
+  const unnamed = market.startsWith("@");
+  const [broken, setBroken] = useState(false);
   const crypto = !market.includes(":");
-  const [has, setHas] = useState<boolean | null>(crypto ? null : false);
+  const [has, setHas] = useState<boolean | null>(crypto && !unnamed ? null : false);
   useEffect(() => {
-    if (!crypto) return;
+    if (!crypto || unnamed) return;
     let alive = true;
     void knownTokens().then((set) => alive && setHas(set.has(`Token${symbol.toUpperCase()}`)));
     return () => {
       alive = false;
     };
-  }, [crypto, symbol]);
+  }, [crypto, unnamed, symbol]);
   // eslint-disable-next-line @next/next/no-img-element -- Hyperliquid's own icon for the market, nothing for the image optimiser to do
-  const hyperliquid = <img src={marketIcon(market)} alt="" width={size} height={size} referrerPolicy="no-referrer" className="size-full object-cover" />;
+  const hyperliquid = <img src={marketIcon(market)} alt="" width={size} height={size} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="size-full object-cover" />;
+  const plain = <Coins className="text-muted-foreground" style={{ width: size * 0.6, height: size * 0.6 }} strokeWidth={1.75} />;
   return (
-    <span aria-hidden data-market-icon={market} className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-background/60" style={{ width: size, height: size }}>
-      {has === null ? null : has ? <TokenIcon symbol={symbol} variant="branded" size={size} fallback={hyperliquid} /> : hyperliquid}
+    <span aria-hidden data-market-icon={market} className={`grid shrink-0 place-items-center overflow-hidden rounded-full ${has ? "bg-white/90" : "bg-background/60"}`} style={{ width: size, height: size }}>
+      {unnamed || broken ? plain : has === null ? null : has ? <TokenIcon symbol={symbol} variant="branded" size={size} fallback={hyperliquid} /> : hyperliquid}
     </span>
   );
 }

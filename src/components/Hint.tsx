@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * A few words with a tooltip: it opens on hover or focus, and a tap or click toggles it, so it works by touch too (the browser's own `title`
  * tooltip is slow to appear and never shows on a phone). The dotted underline says there is more to see.
  */
-export function Hint({ text, children, className, oneLine = false }: { text: string; children: React.ReactNode; className?: string; /** Keeps the tooltip on one line (it is otherwise at most 16rem wide and wraps), for a short line that reads badly broken, such as a date range. It still stays inside the screen. */ oneLine?: boolean }) {
+export function Hint({ text, children, className, oneLine = false, skipFocus = false }: { text: string; children: React.ReactNode; className?: string; /** Keeps it out of the tab order, for inside a dialog, which focuses its first tabbable element and would open the tooltip by itself. */ skipFocus?: boolean; /** Keeps the tooltip on one line (it is otherwise at most 16rem wide and wraps), for a short line that reads badly broken, such as a date range. It still stays inside the screen. */ oneLine?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <TooltipProvider delayDuration={100}>
@@ -16,6 +16,7 @@ export function Hint({ text, children, className, oneLine = false }: { text: str
         <TooltipTrigger asChild>
           <button
             type="button"
+            tabIndex={skipFocus ? -1 : undefined}
             onClick={(e) => {
               e.preventDefault(); // stops the tooltip's own click-to-close, so a tap toggles it
               setOpen((o) => !o);

@@ -2,7 +2,10 @@
 
 import { ChevronDown, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { WalletAvatar } from "@/components/kit/WalletAvatar";
+import { shortMint } from "@/lib/format.ts";
+import type { Trader } from "@/lib/perps/traders.ts";
 import { MarketIcon } from "@/components/perps/MarketIcon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
@@ -22,12 +25,30 @@ export function filterMarkets(markets: PerpMarket[], query: string): PerpMarket[
 }
 
 /** The searchable list of markets, on its own: inside the picker's dropdown, and in the market search window at the top of the Perps tab. */
-export function MarketList({ markets, value, onPick }: { markets: PerpMarket[]; value: string | null; onPick: (m: PerpMarket) => void }) {
+export function MarketList({ markets, value, onPick, onPickTrader }: { markets: PerpMarket[]; value: string | null; onPick: (m: PerpMarket) => void; /** When given, the box also finds traders by name or address. */ onPickTrader?: (t: Trader) => void }) {
   const t = useTranslations("perps");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const items = useMemo(() => filterMarkets(markets, query).slice(0, 80), [markets, query]);
-  const at = Math.min(active, Math.max(0, items.length - 1));
+  const [found, setFound] = useState<{ q: string; traders: Trader[] }>({ q: "", traders: [] });
+  const q = query.trim();
+  useEffect(() => {
+    if (!onPickTrader || q.length < 2) return;
+    let alive = true;
+    const id = setTimeout(() => {
+      fetch(`/api/perps/trader-search?q=${encodeURIComponent(q)}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { traders: Trader[] } | null) => alive && j && setFound({ q, traders: j.traders }))
+        .catch(() => {});
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [q, onPickTrader]);
+  const traders = onPickTrader && found.q === q ? found.traders : [];
+  const total = items.length + traders.length;
+  const at = Math.min(active, Math.max(0, total - 1));
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3">
@@ -42,17 +63,18 @@ export function MarketList({ markets, value, onPick }: { markets: PerpMarket[]; 
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
               e.preventDefault();
-              setActive(Math.min(at + 1, items.length - 1));
+              setActive(Math.min(at + 1, total - 1));
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
               setActive(Math.max(at - 1, 0));
             } else if (e.key === "Enter") {
               e.preventDefault();
-              if (items[at]) onPick(items[at]);
+              if (at < items.length) onPick(items[at]);
+              else if (traders[at - items.length]) onPickTrader?.(traders[at - items.length]);
             }
           }}
-          placeholder={t("searchTicker")}
-          aria-label={t("searchMarkets")}
+          placeholder={onPickTrader ? t("searchBothHint") : t("searchTicker")}
+          aria-label={onPickTrader ? t("searchBoth") : t("searchMarkets")}
           role="combobox"
           aria-expanded
           aria-controls="perp-market-options"
@@ -62,7 +84,7 @@ export function MarketList({ markets, value, onPick }: { markets: PerpMarket[]; 
         />
       </div>
       <ul id="perp-market-options" role="listbox" className="max-h-72 overflow-y-auto py-1 [scrollbar-width:none]">
-        {items.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">No market matches “{query.trim()}”.</li>}
+        {total === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">{onPickTrader ? t("searchNone", { query: q }) : `No market matches “${q}”.`}</li>}
         {items.map((m, i) => {
           const change = dayChange(m);
           return (
@@ -84,6 +106,26 @@ export function MarketList({ markets, value, onPick }: { markets: PerpMarket[]; 
               </span>
               <span className="tabular-nums">{fmtPrice(m.markPx)}</span>
               <span className={cn("w-16 text-right text-xs tabular-nums", change === null ? "text-muted-foreground" : change >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(change)}</span>
+            </li>
+          );
+        })}
+        {traders.length > 0 && (
+          <li role="presentation" className="px-3 pb-1 pt-3 text-xs font-bold text-muted-foreground">{t("searchTradersGroup")}</li>
+        )}
+        {traders.map((tr, j) => {
+          const i = items.length + j;
+          return (
+            <li
+              key={tr.address}
+              role="option"
+              aria-selected={false}
+              onMouseEnter={() => setActive(i)}
+              onClick={() => onPickTrader?.(tr)}
+              className={cn("flex cursor-pointer items-center gap-3 px-3 py-2 text-sm", i === at && "bg-secondary")}
+            >
+              <WalletAvatar address={tr.address} size={20} />
+              <span className="min-w-0 flex-1 truncate font-bold">{tr.name || shortMint(tr.address)}</span>
+              {tr.name && <span className="shrink-0 text-xs text-muted-foreground">{shortMint(tr.address)}</span>}
             </li>
           );
         })}
