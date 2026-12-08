@@ -8,7 +8,11 @@ import { BotIcon } from "@/components/kit/BotIcon";
 import { CandleView, useChartTheme } from "@/components/CandleView";
 import { Section } from "@/components/kit/kit";
 import { ChartLoading } from "@/components/skeletons";
+import { fmtSize } from "@/components/perps/PerpOrderDialog";
+import { useMoney } from "@/components/SettingsProvider";
+import { perpFills } from "@/lib/fillRows.ts";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
+import type { ClosedPerp, PerpPosition } from "@/lib/perps/paper.ts";
 import { tradingViewSymbol, tradingViewUrl } from "@/lib/perps/tradingView.ts";
 import { bareName } from "@/lib/perps/venueNames.ts";
 
@@ -16,11 +20,13 @@ import { bareName } from "@/lib/perps/venueNames.ts";
  * A perps market's candlestick chart from Hyperliquid's candles, which can be zoomed and dragged, with a square on the candle of each of the trader's own buys (green, under it)
  * and sells (red, over it). When the candles can't be read it falls back to TradingView's embedded chart (which takes nothing from us).
  */
-export function PerpChart({ market, open, closed }: { market: PerpMarket; /** The trader's open positions on this market. */ open: { side: "long" | "short"; openedAt: number }[]; /** Their finished trades on it. */ closed: { side: "long" | "short"; openedAt: number; closedAt: number }[] }) {
+export function PerpChart({ market, open, closed }: { market: PerpMarket; /** The trader's open positions on this market. */ open: PerpPosition[]; /** Their finished trades on it. */ closed: ClosedPerp[] }) {
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const tk = useTranslations("token");
   const theme = useChartTheme();
+  const money = useMoney();
+  const fills = perpFills(open, closed, (w) => t(w), money, fmtSize);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
@@ -41,7 +47,7 @@ export function PerpChart({ market, open, closed }: { market: PerpMarket; /** Th
           <iframe key={`${symbol}-${theme}`} src={tradingViewUrl(symbol, theme)} title={t("chartTitle", { symbol: market.symbol })} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
         </div>
       ) : (
-        <CandleView url={(r) => `/api/perps/markets/${encodeURIComponent(bareName(market.name))}/chart?range=${r}`} price={market.markPx} open={open} closed={closed} onFail={() => setFailed(true)} />
+        <CandleView url={(r) => `/api/perps/markets/${encodeURIComponent(bareName(market.name))}/chart?range=${r}`} price={market.markPx} open={fills.open} closed={fills.closed} onFail={() => setFailed(true)} />
       )}
     </Section>
   );

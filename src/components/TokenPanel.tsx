@@ -22,12 +22,13 @@ import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TradeDialog } from "@/components/TradeDialog";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
-import { useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { useMe } from "@/components/useMe";
 import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
 import { useAgo } from "@/components/useAgo";
+import { compactCount, tokenFills } from "@/lib/fillRows.ts";
 import { shortMint } from "@/lib/format.ts";
 import { paperPerpHref, paperTokenHref } from "@/lib/paper/link.ts";
 import { matchPerpMarket } from "@/lib/perps/match.ts";
@@ -141,6 +142,8 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
   const ago = useAgo();
   const tk = useTranslations("token");
   const cm = useTranslations("common");
+  const pf = useTranslations("perps");
+  const money = useMoney();
   const onSolana = chain === "solana";
   const c = chainOf(chain);
   /** The token's details on its chain: Solana's need no chain named. */
@@ -317,10 +320,13 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
         const chartProps = { address: mint, chain, pool: t.topPool?.address, price: t.priceUsd ?? 0, extra: ask, fallback };
         if (paper) return <PaperTokenChart key={`${chain}:${mint}`} {...chartProps} />;
         // The squares: each open position's first buy and each finished trade's first buy and closing sell, on the wallets watched on this chain (tokens that arrived free are no buy).
-        const fills = {
-          open: solWallets.flatMap((w) => w.view.filter((p) => same(p.mint) && !p.free).map((p) => ({ side: "long" as const, openedAt: p.openedAt }))),
-          closed: trades && trades !== "failed" ? trades.closed.filter((x) => x.chain === chain && same(x.mint) && x.invested > 0).map((x) => ({ side: "long" as const, openedAt: x.openedAt, closedAt: x.closedAt })) : [],
-        };
+        const fills = tokenFills(
+          solWallets.flatMap((w) => w.view.filter((p) => same(p.mint) && !p.free).map((p) => ({ openedAt: p.openedAt, cost: p.cost, tokens: p.tokens, unit: w.unit }))),
+          trades && trades !== "failed" ? trades.closed.filter((x) => x.chain === chain && same(x.mint) && x.invested > 0) : [],
+          (w) => pf(w),
+          money,
+          compactCount,
+        );
         return <TokenChart key={`${chain}:${mint}`} {...chartProps} fills={fills} />;
       })()}
 

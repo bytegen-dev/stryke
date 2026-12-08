@@ -1,10 +1,12 @@
 "use client";
 
-import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type Time, type UTCTimestamp } from "lightweight-charts";
-import { useTranslations } from "next-intl";
+import { CandlestickSeries, ColorType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { Minus, Plus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartLoading } from "@/components/skeletons";
-import { tradeMarkers, type FillMarker } from "@/lib/perps/tradeMarkers.ts";
+import { BUY, FillsPrimitive, SELL } from "@/components/fillsPrimitive";
+import { tradeMarkers, type Closed, type FillMarker, type Opened } from "@/lib/perps/tradeMarkers.ts";
 import { RANGES, type Candle, type Range } from "@/lib/tokens/chart.ts";
 import { cn } from "@/lib/utils";
 
@@ -23,9 +25,17 @@ export function useChartTheme(): "light" | "dark" {
   return theme;
 }
 
-/** How many decimals a price is drawn with: two from a dollar up, else enough for four significant digits. */
-const markerList = (fills: FillMarker[]) => fills.map((f) => ({ time: f.time as UTCTimestamp, position: f.side === "buy" ? ("belowBar" as const) : ("aboveBar" as const), color: f.side === "buy" ? UP : DOWN, shape: "square" as const, size: 2 }));
+/** The small square a buy (green, plus) or a sell (red, minus) is drawn as, for the legend and the tooltip. */
+function FillMark({ side }: { side: "buy" | "sell" }) {
+  const Icon = side === "buy" ? Plus : Minus;
+  return (
+    <span className="grid size-4 shrink-0 place-items-center text-[#0b0f10]" style={{ background: side === "buy" ? BUY : SELL }} aria-hidden>
+      <Icon className="size-3" strokeWidth={3} />
+    </span>
+  );
+}
 
+/** How many decimals a price is drawn with: two from a dollar up, else enough for four significant digits. */
 const decimalsFor = (mag: number) => (mag >= 0 ? 2 : Math.min(12, 3 - mag));
 
 /**
@@ -33,7 +43,7 @@ const decimalsFor = (mag: number) => (mag >= 0 ? 2 : Math.min(12, 3 - mag));
  * buys (green, under it) and sells (red, over it). `url` is asked for each range and answers `{ points: Candle[] }`. When there are no candles to draw, `onFail` is called and
  * the caller shows something else. `price` only sets how many decimals are drawn.
  */
-export function CandleView({ url, price, open, closed, onFail }: { url: (range: Range) => string; price: number; /** The trader's open positions here. */ open: { side: "long" | "short"; openedAt: number }[]; /** Their finished trades here. */ closed: { side: "long" | "short"; openedAt: number; closedAt: number }[]; onFail: () => void }) {
+export function CandleView({ url, price, open, closed, onFail }: { url: (range: Range) => string; price: number; /** The trader's open positions here. */ open: Opened[]; /** Their finished trades here. */ closed: Closed[]; onFail: () => void }) {
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const theme = useChartTheme();
@@ -43,15 +53,20 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
   const link = url(range);
   const points = loaded?.link === link ? loaded.list : null;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const chart = useRef<{ api: IChartApi; series: ISeriesApi<"Candlestick">; markers: ISeriesMarkersPluginApi<Time>; fitted: boolean } | null>(null);
+  const chart = useRef<{ api: IChartApi; series: ISeriesApi<"Candlestick">; fills: FillsPrimitive; fitted: boolean } | null>(null);
+  const locale = useLocale();
+  /** The fill the pointer is on, with where, for its tooltip. */
+  const [tip, setTip] = useState<{ x: number; y: number; fill: FillMarker } | null>(null);
   // Dragging back past the oldest candle asks for the ones before it, until there are none.
   const older = useRef({ loading: false, done: false, armed: false });
   const latest = useRef<Candle[] | null>(null);
   const latestFills = useRef<FillMarker[]>([]);
+  const latestCloses = useRef<Map<number, number>>(new Map());
   // The squares are kept under one key, so the chart is drawn again only when they change: a new list each time an account is read must not reset what the person zoomed to.
   const fillList = points ? tradeMarkers(open, closed, points.map((p) => p.x)) : [];
-  const fillKey = fillList.map((f) => `${f.time}${f.side}`).join(",");
+  const fillKey = fillList.map((f) => `${f.time}:${f.at}:${f.side}:${f.price}:${f.rows.map((r) => r.value).join("|")}`).join(",");
   const fills = useMemo(() => fillList, [fillKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const closes = useMemo(() => new Map((points ?? []).map((p) => [Math.floor(p.x / 1000), p.y])), [points]);
   // Likewise the price's size, not the price: it changes every few seconds.
   const mag = price > 0 ? Math.floor(Math.log10(price)) : 0;
 
@@ -69,6 +84,7 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
   useEffect(() => {
     latest.current = points;
     latestFills.current = fills;
+    latestCloses.current = closes;
   });
 
   // A range, read from the start: the newest candles.
@@ -110,7 +126,10 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
       wickDownColor: DOWN,
       priceFormat: { type: "custom", formatter: (p: number) => p.toFixed(decimals), minMove: 10 ** -decimals },
     });
-    chart.current = { api, series, markers: createSeriesMarkers(series, []), fitted: false };
+    const fillsLayer = new FillsPrimitive();
+    series.attachPrimitive(fillsLayer);
+    chart.current = { api, series, fills: fillsLayer, fitted: false };
+    api.subscribeCrosshairMove((param) => setTip(param.point ? fillsLayer.hit(param.point.x, param.point.y) : null));
     api.timeScale().subscribeVisibleLogicalRangeChange((r) => {
       const state = older.current;
       const oldest = latest.current?.[0];
@@ -132,7 +151,7 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
     });
     // A chart made again (another range, theme or size of price) gets what has been read at once.
     if (latest.current) paint(chart.current, latest.current);
-    chart.current.markers.setMarkers(markerList(latestFills.current));
+    fillsLayer.set(latestFills.current, latestCloses.current);
     return () => {
       chart.current = null;
       api.remove();
@@ -144,8 +163,8 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
   }, [points]);
 
   useEffect(() => {
-    chart.current?.markers.setMarkers(markerList(fills));
-  }, [fills]);
+    chart.current?.fills.set(fills, closes);
+  }, [fills, closes]);
 
   return (
     <div className="flex flex-col gap-2 px-2 pb-2 pt-3">
@@ -158,13 +177,36 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
           ))}
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          {fills.some((x) => x.side === "buy") && <span className="inline-flex items-center gap-1.5"><span className="size-2.5" style={{ background: UP }} aria-hidden />{t("fillBuy")}</span>}
-          {fills.some((x) => x.side === "sell") && <span className="inline-flex items-center gap-1.5"><span className="size-2.5" style={{ background: DOWN }} aria-hidden />{t("fillSell")}</span>}
+          {fills.some((x) => x.side === "buy") && <span className="inline-flex items-center gap-1.5"><FillMark side="buy" />{t("fillBuy")}</span>}
+          {fills.some((x) => x.side === "sell") && <span className="inline-flex items-center gap-1.5"><FillMark side="sell" />{t("fillSell")}</span>}
         </div>
       </div>
       <div className="relative h-[26rem] w-full">
         {!points && <ChartLoading className="absolute inset-0 h-full w-full" />}
         <div ref={setHost} className="size-full" />
+        {tip && (
+          <div
+            role="tooltip"
+            className="pointer-events-none absolute z-10 w-56 border border-border bg-popover p-3 text-xs"
+            style={{ left: Math.max(4, Math.min(tip.x + 14, (host?.clientWidth ?? 0) - 228)), top: Math.max(4, tip.y - 20) }}
+          >
+            <p className="mb-2 flex items-center gap-2 text-sm font-bold">
+              <FillMark side={tip.fill.side} /> {tip.fill.rows.find((r) => !r.label)?.value ?? (tip.fill.side === "buy" ? t("fillBuy") : t("fillSell"))}
+            </p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              {[
+                { label: t("fillTime"), value: new Date(tip.fill.at * 1000).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }) },
+                ...(tip.fill.price === null ? [] : [{ label: t("fillPrice"), value: tip.fill.price.toFixed(decimalsFor(mag)) }]),
+                ...tip.fill.rows.filter((r) => r.label),
+              ].map((r) => (
+                <div key={r.label} className="contents">
+                  <dt className="text-muted-foreground">{r.label}</dt>
+                  <dd className="text-right font-bold tabular-nums">{r.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
       </div>
     </div>
   );

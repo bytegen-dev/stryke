@@ -6,14 +6,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CandleView } from "@/components/CandleView";
 import { Section } from "@/components/kit/kit";
 import { ChartLoading } from "@/components/skeletons";
+import type { Closed, Opened } from "@/lib/perps/tradeMarkers.ts";
 import { tradingViewUrl } from "@/lib/perps/tradingView.ts";
 
 
 export interface Fills {
   /** The trader's open positions in the token. */
-  open: { side: "long" | "short"; openedAt: number }[];
+  open: Opened[];
   /** Their finished trades in it. */
-  closed: { side: "long" | "short"; openedAt: number; closedAt: number }[];
+  closed: Closed[];
 }
 
 /**
