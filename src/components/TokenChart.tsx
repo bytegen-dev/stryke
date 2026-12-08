@@ -3,16 +3,39 @@
 import { TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
+import { CandleView } from "@/components/CandleView";
 import { Section } from "@/components/kit/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { tradingViewUrl } from "@/lib/perps/tradingView.ts";
 
 
+export interface Fills {
+  /** The trader's open positions in the token. */
+  open: { side: "long" | "short"; openedAt: number }[];
+  /** Their finished trades in it. */
+  closed: { side: "long" | "short"; openedAt: number; closedAt: number }[];
+}
+
+/**
+ * A token's candlestick chart, which can be zoomed and dragged, with a square on the candle of each of the trader's own buys and sells. A token with no candles to draw (a new
+ * one, or one on a chain the history doesn't cover) shows TradingView's chart instead, and then `fallback`.
+ */
+export function TokenChart({ address, chain, pool, price, fills, fallback, extra }: { address: string; chain: string; pool?: string; /** The token's price, which sets how many decimals the chart draws. */ price: number; fills: Fills; fallback: ReactNode; extra?: ReactNode }) {
+  const cm = useTranslations("common");
+  const [failed, setFailed] = useState(false);
+  if (failed) return <TokenEmbedChart address={address} chain={chain} pool={pool} fallback={fallback} extra={extra} />;
+  return (
+    <Section title={cm("price")} icon={TrendingUp} action={extra}>
+      <CandleView url={(r) => `/api/tokens/${address}/chart?range=${r}${chain === "solana" ? "" : `&chain=${chain}`}`} price={price} open={fills.open} closed={fills.closed} onFail={() => setFailed(true)} />
+    </Section>
+  );
+}
+
 /**
  * A token's chart from TradingView, which can be zoomed, dragged and drawn on. TradingView is asked for the token by its address; a token it does not list (a new one,
  * or one on a chain it doesn't cover) shows `fallback` instead, once that is known.
  */
-export function TokenChart({ address, chain, pool, fallback, extra }: { address: string; chain: string; /** The token's busiest pool, which TradingView is asked for when the token's own address finds nothing. */ pool?: string; fallback: ReactNode; /** A link shown at the right of the header. */ extra?: ReactNode }) {
+function TokenEmbedChart({ address, chain, pool, fallback, extra }: { address: string; chain: string; /** The token's busiest pool, which TradingView is asked for when the token's own address finds nothing. */ pool?: string; fallback: ReactNode; /** A link shown at the right of the header. */ extra?: ReactNode }) {
   const tk = useTranslations("token");
   const cm = useTranslations("common");
   const pp = useTranslations("perps");

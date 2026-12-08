@@ -26,15 +26,21 @@ export interface ChartPoint {
   y: number;
 }
 
-/** GeckoTerminal answers `[seconds, open, high, low, close, volume]` newest first. These become points, oldest first, dropping anything that is not a real price. */
-export function parseOhlcv(json: unknown): ChartPoint[] {
+/**
+ * GeckoTerminal answers `[seconds, open, high, low, close, volume]` newest first. These become candles, oldest first, dropping anything that is not a real price. An open,
+ * high or low that is not a price is taken to be the close, and the high and low always cover the open and the close.
+ */
+export function parseOhlcv(json: unknown): Candle[] {
   const list = (json as { data?: { attributes?: { ohlcv_list?: unknown } } } | null)?.data?.attributes?.ohlcv_list;
   if (!Array.isArray(list)) return [];
-  const out: ChartPoint[] = [];
+  const out: Candle[] = [];
+  const price = (v: unknown, close: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : close);
   for (const row of list) {
     if (!Array.isArray(row)) continue;
-    const [t, , , , close] = row as unknown[];
-    if (typeof t === "number" && typeof close === "number" && Number.isFinite(close) && close > 0) out.push({ x: t * 1000, y: close });
+    const [t, open, high, low, close] = row as unknown[];
+    if (typeof t !== "number" || typeof close !== "number" || !Number.isFinite(close) || close <= 0) continue;
+    const o = price(open, close);
+    out.push({ x: t * 1000, y: close, o, h: Math.max(price(high, close), o, close), l: Math.min(price(low, close), o, close) });
   }
   return out.sort((a, b) => a.x - b.x);
 }

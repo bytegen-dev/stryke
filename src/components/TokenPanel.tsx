@@ -11,6 +11,8 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { LineChart, DOWN, UP } from "@/components/LineChart";
 import { TokenChart } from "@/components/TokenChart";
+import { PaperTokenChart } from "@/components/paper/PaperTokenChart";
+import { useTradesFeed } from "@/components/OverviewExtras";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { Pill, Section, StatTile } from "@/components/kit/kit";
 import { TokenSkeleton } from "@/components/skeletons";
@@ -162,6 +164,8 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
   const { settings } = useSettings();
   const [card, setCard] = useState<PnlCardData | null>(null);
   const { data, now } = useWatchData(Boolean(me));
+  // The finished trades, for the squares on the chart (the demo page reads its own).
+  const [trades] = useTradesFeed(Boolean(me) && !paper);
   const [tries, setTries] = useState(0);
   // Hyperliquid's perps markets, read once, to tell whether this token has one.
   const [perps, setPerps] = useState<PerpMarket[] | null>(null);
@@ -311,7 +315,17 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
       {!paper && swap && onSolana && <TradeDialog key={`${swap}-${chosen?.wallet ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: chosen?.wallet }} startSide={swap} solUsd={nativeUsd("SOL")} />}
       {!paper && swap && !onSolana && <EvmTradeDialog key={`${swap}-${evmTrader ?? ""}`} open onClose={() => setSwap(null)} onDone={() => undefined} token={{ mint: t.mint, symbol: t.symbol, name: t.name, wallet: evmTrader }} chain={chain} startSide={swap} nativeUsd={nativeUsd(c.native.symbol)} />}
 
-      <TokenChart address={mint} chain={chain} pool={t.topPool?.address} extra={ask} fallback={t.topPool ? <DexChart pool={t.topPool.address} network={c.dexScreener ?? "solana"} action={ask} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null} />
+      {(() => {
+        const fallback = t.topPool ? <DexChart pool={t.topPool.address} network={c.dexScreener ?? "solana"} action={ask} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null;
+        const chartProps = { address: mint, chain, pool: t.topPool?.address, price: t.priceUsd ?? 0, extra: ask, fallback };
+        if (paper) return <PaperTokenChart key={`${chain}:${mint}`} {...chartProps} />;
+        // The squares: each open position's first buy and each finished trade's first buy and closing sell, on the wallets watched on this chain (tokens that arrived free are no buy).
+        const fills = {
+          open: solWallets.flatMap((w) => w.view.filter((p) => same(p.mint) && !p.free).map((p) => ({ side: "long" as const, openedAt: p.openedAt }))),
+          closed: trades && trades !== "failed" ? trades.closed.filter((x) => x.chain === chain && same(x.mint) && x.invested > 0).map((x) => ({ side: "long" as const, openedAt: x.openedAt, closedAt: x.closedAt })) : [],
+        };
+        return <TokenChart key={`${chain}:${mint}`} {...chartProps} fills={fills} />;
+      })()}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Layers} label={tk("marketCap")} value={fmtCompactUsd(t.marketCap)} hint={t.fdv ? tk("fdv", { value: fmtCompactUsd(t.fdv) }) : undefined} />
