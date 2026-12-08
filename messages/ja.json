@@ -1423,6 +1423,8 @@
     "settingsDiscard": "破棄",
     "jupWallet": "Jupiterのウォレット",
     "jupWalletNote": "Jupiterでの注文はこのウォレットで承認します。",
+    "phoenixWallet": "デモのウォレット",
+    "phoenixWalletNote": "デモ口座(現物とパーペチュアル)はこのウォレットのものです。",
     "addWalletLink": "別のウォレットを追加",
     "liveRulesTextJup": "実際のJupiterポジションを見守ります。ルールに当てはまると一度だけ知らせ、代わりに決済することはありません。",
     "demoRulesTextJup": "Jupiterのデモポジションを見守ります。ルールに当てはまると一度だけ知らせ、代わりに決済することはありません。",

@@ -1423,6 +1423,8 @@
     "settingsDiscard": "Descartar",
     "jupWallet": "Wallet de Jupiter",
     "jupWalletNote": "Las órdenes en Jupiter las confirma esta wallet.",
+    "phoenixWallet": "Wallet de la demo",
+    "phoenixWalletNote": "La cuenta demo, spot y perps, pertenece a esta wallet.",
     "addWalletLink": "Añadir otra wallet",
     "liveRulesTextJup": "Vigilan tus posiciones reales en Jupiter. Te avisan una vez cuando una cumple una regla y nunca cierran nada por ti.",
     "demoRulesTextJup": "Vigilan tus posiciones demo en Jupiter. Te avisan una vez cuando una cumple una regla y nunca cierran nada por ti.",
