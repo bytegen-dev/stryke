@@ -11,9 +11,9 @@ import { chainOf, isChainId } from "@/lib/chain/chains.ts";
 /**
  * A token's price history for a range (1D, 7D, 30D or 1Y), as candles from its deepest pool. Solana unless `chain` names another.
  *
- *   GET /api/tokens/<mint>/chart?range=7D[&chain=base]   ->   { range, points: [{ x: ms, y: close, o, h, l }], change: percent | null }
+ *   GET /api/tokens/<mint>/chart?range=7D[&chain=base][&before=ms]   ->   { range, points: [{ x: ms, y: close, o, h, l }], change: percent | null }
  *
- * 400 a bad address, chain or range, 404 no pool (or no history for that chain), 429 too many, 502 the data source is unavailable. An empty `points` means the pool has no candles for that range (a new token).
+ * `before` asks for the candles that opened before that time (milliseconds), for dragging the chart back. 400 a bad address, chain or range, 404 no pool (or no history for that chain), 429 too many, 502 the data source is unavailable. An empty `points` means the pool has no candles for that range (a new token).
  */
 export async function GET(request: Request, ctx: { params: Promise<{ mint: string }> }) {
   const { mint } = await ctx.params;
@@ -31,7 +31,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ mint: strin
     const pool = buildTokenInfo(Array.isArray(d) ? d : d.pairs, mint, chain.dexScreener)?.topPool;
     if (!pool) return NextResponse.json({ error: "No trading pool was found for this token." }, { status: 404 });
     const s = RANGE_SPEC[range];
-    const url = `https://api.geckoterminal.com/api/v2/networks/${chain.gecko}/pools/${encodeURIComponent(pool.address)}/ohlcv/${s.timeframe}?aggregate=${s.aggregate}&limit=${s.limit}&currency=usd`;
+    const asked = Number(params.get("before"));
+    const older = Number.isFinite(asked) && asked > 0 ? `&before_timestamp=${Math.floor(asked / 1000)}` : "";
+    const url = `https://api.geckoterminal.com/api/v2/networks/${chain.gecko}/pools/${encodeURIComponent(pool.address)}/ohlcv/${s.timeframe}?aggregate=${s.aggregate}&limit=${s.limit}&currency=usd${older}`;
     const points = parseOhlcv(await cachedJson(url, range === "1D" ? 60_000 : 300_000));
     return NextResponse.json({ range, points, change: changeOver(points) }, { headers: { "cache-control": "no-store" } });
   } catch {
