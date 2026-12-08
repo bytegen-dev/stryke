@@ -2360,6 +2360,9 @@
     "liveMax": "Máx.",
     "liveShort": "Esta wallet no tiene tanto USDC.",
     "demoLabel": "Demo",
-    "positionWorth": "Vale ahora"
+    "positionWorth": "Vale ahora",
+    "confirmBuyTitle": "Confirma tu compra",
+    "confirmSellTitle": "Confirma tu venta",
+    "confirmPractice": "Es una operación de práctica con dinero de prueba."
   }
 }

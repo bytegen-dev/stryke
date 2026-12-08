@@ -2360,6 +2360,9 @@
     "liveMax": "최대",
     "liveShort": "이 지갑의 USDC가 부족합니다.",
     "demoLabel": "데모",
-    "positionWorth": "현재 가치"
+    "positionWorth": "현재 가치",
+    "confirmBuyTitle": "구매 확인",
+    "confirmSellTitle": "판매 확인",
+    "confirmPractice": "테스트 자금으로 하는 연습 거래입니다."
   }
 }

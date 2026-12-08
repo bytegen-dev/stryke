@@ -2360,6 +2360,9 @@
     "liveMax": "最大",
     "liveShort": "此钱包的 USDC 不足。",
     "demoLabel": "演示",
-    "positionWorth": "当前价值"
+    "positionWorth": "当前价值",
+    "confirmBuyTitle": "确认买入",
+    "confirmSellTitle": "确认卖出",
+    "confirmPractice": "这是使用测试资金的练习交易。"
   }
 }

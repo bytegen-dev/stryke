@@ -2360,6 +2360,9 @@
     "liveMax": "最大",
     "liveShort": "このウォレットのUSDCが足りません。",
     "demoLabel": "デモ",
-    "positionWorth": "現在の価値"
+    "positionWorth": "現在の価値",
+    "confirmBuyTitle": "購入を確認",
+    "confirmSellTitle": "売却を確認",
+    "confirmPractice": "テスト用のお金で行う練習取引です。"
   }
 }
