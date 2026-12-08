@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Segmented } from "@/components/CandleView";
 import { Hint } from "@/components/Hint";
+import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Section } from "@/components/kit/kit";
 import type { usePredict } from "@/components/predict/usePredict";
@@ -32,6 +33,7 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [getting, setGetting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const pool = useMemo(() => poolAt(market, now), [market, now]);
   const state = stateOf(market, now);
   const open = state === "open" || state === "soon";
@@ -60,6 +62,7 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
 
   const submit = async () => {
     if (!valid || !open || busy) return;
+    setConfirming(false);
     reset();
     try {
       if (buy) {
@@ -111,7 +114,9 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
   return (
     <Section title={t("tradeTitle")} info={t("tradeInfo")}>
       <div className="flex flex-col gap-4 p-4">
-        <Segmented label={t("modeLabel")} value={mode} onChange={(v) => set(() => { setMode(v); setAmount(""); })} options={[{ value: "buy", label: t("buy") }, { value: "sell", label: t("sell") }]} />
+        <div className="self-start">
+          <Segmented label={t("modeLabel")} value={mode} onChange={(v) => set(() => { setMode(v); setAmount(""); })} options={[{ value: "buy", label: t("buy") }, { value: "sell", label: t("sell") }]} />
+        </div>
         <div role="radiogroup" aria-label={t("sideLabel")} className="grid grid-cols-2 gap-2">
           {(["yes", "no"] as const).map((s) => {
             const p = s === "yes" ? chance : 1 - chance;
@@ -160,7 +165,7 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
           )}
           <Row label={<Hint text={t("impactInfo")}>{t("chanceMoves")}</Hint>} value={valid && !tooMuch ? `${pct(chance)} → ${pct(after)}` : pct(chance)} tone={impact > 0.1 ? "bad" : undefined} />
         </dl>
-        <button type="button" onClick={() => void submit()} disabled={!valid || !open || tooMuch || noFunds || needWallet || busy || (mode === "sell" && held <= 0)} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap px-6 text-sm font-bold disabled:opacity-50">
+        <button type="button" onClick={() => setConfirming(true)} disabled={!valid || !open || tooMuch || noFunds || needWallet || busy || (mode === "sell" && held <= 0)} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap px-6 text-sm font-bold disabled:opacity-50">
           {busy && <MarkLoader className="size-4" />}
           {!open ? t("marketClosed") : mode === "buy" ? t("buyAction", { side: sideName }) : t("sellAction", { side: sideName })}
         </button>
@@ -173,6 +178,28 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
         {problem && <p role="alert" className="text-xs font-bold text-destructive">{problem}</p>}
         {done && <p role="status" className="text-xs font-bold text-primary">{done}</p>}
       </div>
+      <Modal open={confirming} onClose={() => setConfirming(false)} title={mode === "buy" ? t("confirmBuyTitle") : t("confirmSellTitle")}>
+        <div className="flex flex-col gap-4">
+          <dl className="flex flex-col gap-2 border border-border bg-background/40 p-3 text-sm">
+            <Row label={sideName} value={cents(price)} />
+            {mode === "buy" ? (
+              <>
+                <Row label={t("toSpend")} value={money(n, "USD")} />
+                <Row label={t("sharesGet")} value={buy ? buy.shares.toFixed(2) : "-"} />
+                <Row label={t("payoutIf", { side: sideName })} value={buy ? money(buy.payout, "USD") : "-"} tone="good" />
+              </>
+            ) : (
+              <>
+                <Row label={t("sharesToSell")} value={n.toFixed(2)} />
+                <Row label={t("youGet")} value={out ? money(out.proceeds, "USD") : "-"} tone="good" />
+              </>
+            )}
+          </dl>
+          <p className="text-sm text-muted-foreground text-pretty">{t("confirmPractice")}</p>
+          <button type="button" onClick={() => void submit()} className="cut-btn cut-btn-solid inline-flex h-11 w-full items-center justify-center gap-2 text-sm font-bold">{cm("confirm")}</button>
+          <button type="button" onClick={() => setConfirming(false)} className="w-fit self-center text-sm font-bold underline underline-offset-4 hover:text-primary">{cm("cancel")}</button>
+        </div>
+      </Modal>
     </Section>
   );
 }

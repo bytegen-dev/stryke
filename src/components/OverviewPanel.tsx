@@ -13,6 +13,7 @@ import { CyclingIcon } from "@/components/kit/CyclingIcon";
 import { EmptyState, Pill, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
 import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { useJupiterWallet } from "@/components/perps/useJupiterWallet";
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
@@ -32,6 +33,7 @@ import { usePerpsWallet } from "@/lib/perps/wallet.ts";
 import { HyperliquidIcon } from "@/components/BrandIcons";
 import type { LiveAccountView } from "@/lib/perps/live.ts";
 import type { PerpPnl } from "@/lib/perps/hyperliquid.ts";
+import type { LivePosition as PredictPosition } from "@/lib/predict/live.ts";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAgo } from "@/components/useAgo";
 import type { Agent } from "@/lib/agent/profile.ts";
@@ -282,6 +284,31 @@ function usePerpsSummary(): PerpsSummary {
   return keptHere ?? fresh;
 }
 
+/** The open live prediction positions (Polymarket, through Jupiter) of the Solana wallet trades are made from: how many, and what they are up or down, in dollars. Null until read or when there are none. */
+function usePredictSummary(): { open: number; unrealized: number; value: number } | null {
+  const { address } = useJupiterWallet();
+  const [read, setRead] = useState<{ wallet: string; summary: { open: number; unrealized: number; value: number } | null } | null>(null);
+  useEffect(() => {
+    if (!address) return;
+    let alive = true;
+    const load = () =>
+      fetch(`/api/predict/live/positions?wallet=${address}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { positions?: PredictPosition[] } | null) => {
+          if (!alive || !j?.positions) return;
+          setRead({ wallet: address, summary: j.positions.length > 0 ? { open: j.positions.length, unrealized: j.positions.reduce((sum, p) => sum + p.pnl, 0), value: j.positions.reduce((sum, p) => sum + p.value, 0) } : null });
+        })
+        .catch(() => {});
+    void load();
+    const id = window.setInterval(() => document.visibilityState === "visible" && void load(), 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [address]);
+  return read && read.wallet === address ? read.summary : null;
+}
+
 /** Live perps at a glance: the account value, and its open positions with their unrealized result. A login with no EVM wallet is pointed at the Perps screen. */
 function PerpsTile({ summary }: { summary: PerpsSummary }) {
   const figure = useFigure();
@@ -301,6 +328,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const figure = useFigure();
   const [pnlRange] = usePnlRange();
   const perps = usePerpsSummary();
+  const predict = usePredictSummary();
   const { settings, rates } = useSettings();
   const nativeUsd = useNativeUsd();
   const hasWallets = data.watches.length > 0;
@@ -354,14 +382,19 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   // What the open tokens are worth over what they cost, in the shared unit, and the open perps positions' result (in dollars).
   const unrealizedSpot = positions.filter((p) => !p.free && counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit((p.value ?? 0) - p.cost, p.unit) ?? 0), 0);
   const unrealizedPerps = typeof perps === "object" && perps ? (toUnit(perps.unrealized, "USD") ?? 0) : 0;
-  const total = open ? unrealizedSpot + unrealizedPerps : pnl + (perpsPnl ?? 0);
+  // Open prediction positions count in the unrealized view (what they are up or down now); their settled results are not read by window yet.
+  const unrealizedPredict = predict ? (toUnit(predict.unrealized, "USD") ?? 0) : 0;
+  const total = open ? unrealizedSpot + unrealizedPerps + unrealizedPredict : pnl + (perpsPnl ?? 0);
   const pnlFigure = figure(total, unit);
   /** When the wallets were last read, for the Spot tile. */
   const syncedNote = lastChecked === null ? t("readingWallets") : t("synced", { when: ago(lastChecked, now) });
   const sign = (n: number, u: Unit) => `${n > 0 ? "+" : ""}${figure(n, u).main}`;
-  const pnlSplit = open ? (typeof perps === "object" && perps && perps.unrealized !== 0 ? t("split", { spot: sign(unrealizedSpot, unit), perps: sign(perps.unrealized, "USD") }) : null) : perpsPnlUsd !== 0 ? t("split", { spot: sign(pnl, unit), perps: sign(perpsPnlUsd, "USD") }) : null;
+  const pnlSplitBase = open ? (typeof perps === "object" && perps && perps.unrealized !== 0 ? t("split", { spot: sign(unrealizedSpot, unit), perps: sign(perps.unrealized, "USD") }) : null) : perpsPnlUsd !== 0 ? t("split", { spot: sign(pnl, unit), perps: sign(perpsPnlUsd, "USD") }) : null;
+  const pnlSplit = open && predict && predict.unrealized !== 0 ? [pnlSplitBase ?? t("splitSpot", { spot: sign(unrealizedSpot, unit) }), t("splitPredict", { amount: sign(predict.unrealized, "USD") })].join(" · ") : pnlSplitBase;
   const coins = positions.filter((p) => counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
-  const portfolioFigure = figure(balance + coins, unit);
+  // What open prediction positions are worth now counts too, so a buy moves money from the wallet's USDC into a position instead of making it disappear.
+  const predictValue = predict ? (toUnit(predict.value, "USD") ?? 0) : 0;
+  const portfolioFigure = figure(balance + coins + predictValue, unit);
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
   const portfolioSub = (sameUnit && unit !== "USD" && settings.second === NATIVE && !settings.hideBalances ? nativeAndStable(balance + coins, stable, nativeUsd(unit), unit) : null) ?? portfolioFigure.sub;
 
@@ -375,18 +408,20 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label={t("spot")} href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.length, max: data.max }), syncedNote].filter(Boolean).join(" · ")} />
+        <StatTile icon={Wallet} label={t("spot")} href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.filter((w) => !data.free?.includes(w.wallet)).length, max: data.max }), predictValue > 0 ? t("inPredictions", { amount: fmt(predictValue, unit) }) : null, syncedNote].filter(Boolean).join(" · ")} />
         <PerpsTile summary={perps} />
         <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <PnlSwitch /> : undefined} controls={hasWallets ? <div className="h-5">{!open && <PnlToggle />}</div> : undefined} controlsBelow corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : t("noPrice")} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit].filter(Boolean).join(" · ")} />
         <SplitStatTile top={{ icon: Bot, label: t("agents"), value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: t("alerts24h"), value: alertsToday, href: "/alerts" }} />
       </dl>
 
       {/* Trending tokens as one bar across the page; its heading turns into a search. */}
-      <TrendingSection />
+      <div className="order-3 lg:order-none">
+        <TrendingSection />
+      </div>
 
-      {/* Open positions and the CoTraders are one box on a wide screen, side by side with a line between. On a phone they are separate boxes, one under the other with space between. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-0 lg:border lg:border-border lg:bg-secondary">
-        <Section className="lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
+      {/* Open positions and the CoTraders are one box on a wide screen, side by side with a line between. On a phone they are separate boxes in the page's own order: the CoTraders, then trending tokens, then open positions. */}
+      <div className="contents lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-0 lg:border lg:border-border lg:bg-secondary">
+        <Section className="order-4 lg:order-none lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
           <AnimatedHeight center={!hasWallets || positions.length === 0}>
           {!hasWallets ? (
             <EmptyState icon={CyclingIcon} title={t("noWallet")} action={<Link href="/wallets?add=1" className="text-sm font-bold text-primary underline underline-offset-4">{t("addWallet")}</Link>}>
@@ -454,9 +489,9 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
           </AnimatedHeight>
         </Section>
 
-        <div className="order-first flex flex-col gap-6 lg:order-none lg:gap-0 lg:border-l lg:border-border">
-          <AgentsAndAlerts className="lg:border-0" agents={agents} alerts={data.alerts} now={now} />
-          {hasWallets && <NearRulesSection className="lg:border-0 lg:border-t" items={near} hasRules={hasRules} />}
+        <div className="contents lg:flex lg:flex-col lg:border-l lg:border-border">
+          <AgentsAndAlerts className="order-2 lg:order-none lg:border-0" agents={agents} alerts={data.alerts} now={now} />
+          {hasWallets && <NearRulesSection className="order-5 lg:order-none lg:border-0 lg:border-t" items={near} hasRules={hasRules} />}
         </div>
       </div>
 

@@ -1,14 +1,14 @@
 "use client";
 
 import { UserAvatar } from "@/components/UserAvatar";
-import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical, Target } from "lucide-react";
+import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AgentChat } from "@/components/AgentChat";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
-import { GithubIcon, XIcon } from "@/components/BrandIcons";
+import { GithubIcon, PolymarketIcon, XIcon } from "@/components/BrandIcons";
 import { PerpsNavLogo } from "@/components/perps/PerpsLogo";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
 import { ShellSkeleton } from "@/components/skeletons";
@@ -43,7 +43,7 @@ const PAGES: { href: string; id: string; label: string; Icon: IconComponent; mot
   { href: "/wallets", id: "wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", id: "trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/perps", id: "perps", label: "Perps", Icon: PerpsNavLogo, motion: "ico-bob" },
-  { href: "/predict", id: "predict", label: "Predict", Icon: Target, motion: "ico-pop" },
+  { href: "/predict", id: "predict", label: "Predict", Icon: PolymarketIcon, motion: "ico-pop" },
   { href: "/demo", id: "demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
   { href: "/alerts", id: "alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", id: "calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },

@@ -14,7 +14,7 @@ import { priceSigner } from "../paper/signer.ts";
 import { perpQuoteArgs } from "../paper/tx.ts";
 import type { PerpMarket } from "../perps/markets.ts";
 import { getVenueMarkets } from "../perps/venues.ts";
-import { solanaEndpoint } from "../chain/solanaRpc.ts";
+import { solanaEndpoint, solanaScanEndpoint } from "../chain/solanaRpc.ts";
 
 export { dueMarkets };
 
@@ -49,7 +49,7 @@ async function openAccounts(rpcUrl: string): Promise<PaperAccountView[]> {
  */
 export async function settleDemoPerps(budgetMs: number): Promise<{ accounts: number; settles: number; failed: number }> {
   const url = solanaEndpoint("devnet");
-  const [accounts, markets] = await Promise.all([openAccounts(url), getVenueMarkets().then((v) => v.all)]);
+  const [accounts, markets] = await Promise.all([openAccounts(solanaScanEndpoint("devnet")), getVenueMarkets().then((v) => v.all)]);
   return { accounts: accounts.length, ...(await settleAccounts(accounts as (PaperAccountView & { trader: string })[], markets, budgetMs)) };
 }
 

@@ -28,6 +28,7 @@ import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, t
 import { motionReduced } from "@/lib/settings.ts";
 import { cn } from "@/lib/utils";
 import { ProposalCard } from "@/components/paper/ProposalCard";
+import { useJupiterWallet } from "@/components/perps/useJupiterWallet";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import type { PnlCardData } from "@/lib/pnlCard.ts";
 import { PAPER_TRADE_DONE_EVENT, PROPOSAL_RESULT_EVENT } from "@/lib/paper/events.ts";
@@ -213,6 +214,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
   const { evmWallets, paperSigner } = useSigningWallet();
   const demoWallet = paperSigner?.address ?? null;
   const [perpsWallet] = usePerpsWallet(evmWallets);
+  const { address: liveWallet } = useJupiterWallet();
   const [replyTo, setReplyTo] = useState<Quote | null>(null);
   const [away, setAway] = useState(false);
   // The message just copied (its place in the conversation), for the check mark that says so.
@@ -315,7 +317,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(fast ? { fast: true } : {}), ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(fast ? { fast: true } : {}), ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), ...(liveWallet ? { liveWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
       type Answer = { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
       let j: Answer;
       if (res.ok && res.body && (res.headers.get("content-type") ?? "").includes("ndjson")) {
@@ -1587,7 +1589,7 @@ export function AgentChat() {
                 when it opens. */}
             <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%_-_var(--tr))_0,100%_var(--tr),100%_100%,var(--bl)_100%,0_calc(100%_-_var(--bl)))] motion-reduce:transition-none", folded ? "size-[54px] [--tr:11px] [--tri:10.4px] [--bl:11px] [--bli:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-hover:[--tri:0px] group-hover:[--bl:8.66px] group-hover:[--bli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px] group-focus-visible:[--tri:0px] group-focus-visible:[--bl:8.66px] group-focus-visible:[--bli:8.07px]" : "size-[46px] [--tr:0px] [--tri:0px] [--bl:8.66px] [--bli:8.07px]")}>
               <span className="block size-full [clip-path:polygon(0_0,calc(100%_-_var(--tri))_0,100%_var(--tri),100%_100%,var(--bli)_100%,0_calc(100%_-_var(--bli)))]">
-                <AgentLogo logo={fab.logo} size={52} fill className="border-0" />
+                <AgentLogo logo={fab.logo} size={52} fill always className="border-0" />
               </span>
             </span>
             <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", folded ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>{fabText}</span>

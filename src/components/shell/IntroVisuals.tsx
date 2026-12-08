@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, Store, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownToLine, Ban, ExternalLink, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, Store, Target, Trophy, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
@@ -191,6 +191,76 @@ export function PaperExitsVisual() {
   );
 }
 
+
+/** Predict, step 1: a yes or no question, with a chance the market puts on it. */
+export function PredictQuestionVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Target} label={t("vPrQuestion")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <div className={cn("flex w-full max-w-[260px] flex-col gap-2 border border-border bg-card px-3 py-3", reveal(p >= 2))}>
+        <div className="flex items-baseline justify-between text-xs font-bold tabular-nums">
+          <span className="text-primary">{t("vPrYes")}</span>
+          <span className="text-accent">{t("vPrNo")}</span>
+        </div>
+        <div className="flex h-1.5 w-full gap-px" aria-hidden>
+          <span className="bg-primary transition-[width] duration-700 ease-out" style={{ width: p >= 3 ? "62%" : "50%" }} />
+          <span className="flex-1 bg-accent/70" />
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+/** Predict, step 2: you pick a side, and a share pays $1 if that side is right. */
+export function PredictPayoutVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Coins} label={t("vPrBuy")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={Target} label={t("vPrWait")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Trophy} label={t("vPrPays")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Predict, step 3: sell any time at the price of the day, or hold until the question is decided. */
+export function PredictExitVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650]);
+  return (
+    <Stage>
+      <div className="w-full max-w-[300px]">
+        <div className="mx-auto w-full max-w-[210px]">
+          <Node icon={Layers} label={t("vPrShares")} visible={p >= 1} highlighted />
+        </div>
+        <Fork visible={p >= 2} />
+        <div className="-mt-px grid grid-cols-2 gap-3">
+          <Branch icon={TrendingUp} label={t("vPrSell")} visible={p >= 2} />
+          <Branch icon={Trophy} label={t("vPrHold")} visible={p >= 2} />
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+/** A link in an intro step, to a page outside the app. */
+function IntroLink({ link, className }: { link: { label: string; href: string }; className?: string }) {
+  const t = useTranslations("shell");
+  return (
+    <a href={link.href} target="_blank" rel="noopener noreferrer" className={cn("inline-flex items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-4 hover:opacity-80", className)}>
+      {link.label}
+      <ExternalLink className="size-3.5" aria-hidden />
+      <span className="sr-only">{t("newTabSr")}</span>
+    </a>
+  );
+}
+
 /** The welcome: the mark (or the icon of what the intro is about) turns in, then the words follow one after the other. */
 /** Live perps, step 1: USDC goes from the wallet on Arbitrum, through Hyperliquid's bridge, into its own Hyperliquid account. */
 export function PerpsDepositVisual() {
@@ -259,7 +329,7 @@ export function PerpsOverviewVisual() {
   );
 }
 
-export function Welcome({ title, text, icon: Icon }: { title: string; text: string; icon?: IconComponent }) {
+export function Welcome({ title, text, icon: Icon, link }: { title: string; text: string; icon?: IconComponent; link?: { label: string; href: string } }) {
   const p = usePhase([480, 780]);
   return (
     <>
@@ -274,12 +344,13 @@ export function Welcome({ title, text, icon: Icon }: { title: string; text: stri
         {title}
       </h2>
       <p className={cn("mt-3 max-w-lg text-[15px] leading-relaxed text-muted-foreground", reveal(p >= 2))}>{text}</p>
+      {link && <IntroLink link={link} className={cn("mt-3", reveal(p >= 2))} />}
     </>
   );
 }
 
 /** A step's words: the title, then the description. */
-export function StepText({ title, text }: { title: string; text: string }) {
+export function StepText({ title, text, link }: { title: string; text: string; link?: { label: string; href: string } }) {
   const p = usePhase([120, 420]);
   return (
     <div className="md:self-start md:text-left">
@@ -287,6 +358,7 @@ export function StepText({ title, text }: { title: string; text: string }) {
         {title}
       </h2>
       <p className={cn("mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-muted-foreground md:mx-0", reveal(p >= 2))}>{text}</p>
+      {link && <IntroLink link={link} className={cn("mt-3", reveal(p >= 2))} />}
     </div>
   );
 }

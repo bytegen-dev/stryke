@@ -9,6 +9,7 @@ export interface WatchData {
   watches: PublicWatch[];
   alerts: StoredAlert[];
   max: number;
+  free?: string[];
 }
 
 /** What the account watches and the alerts raised, read when `enabled` and again every minute while the page is in view. It reads only; checking the wallets is the Watch page's, the scheduler's and the webhook's job. */

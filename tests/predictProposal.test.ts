@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanPredictProposal, describePredictProposal, readPredictProposal } from "../src/lib/agent/predictProposal.ts";
+import { cleanLivePredictProposal, cleanPredictProposal, describePredictProposal, readPredictProposal } from "../src/lib/agent/predictProposal.ts";
 import { readProposals } from "../src/lib/agent/paperTrade.ts";
 import { runTool } from "../src/lib/agent/tools.ts";
 import { SAMPLE_MARKETS, stateOf } from "../src/lib/predict/markets.ts";
@@ -39,4 +39,22 @@ test("the tools list the markets and suggest a trade", async () => {
   assert.equal(proposed.length, 1);
   const bad = JSON.parse(await runTool("propose_predict_trade", { market: "nope", side: "yes", amount: 25 }, ctx)) as { error?: string };
   assert.ok(bad.error);
+});
+
+const liveEvent = { id: "e1", title: "Fed in December?", category: "economics", provider: "polymarket", image: null, close: now + 1000, volume: 1000, marketCount: 1, markets: [{ id: "POLY-1", title: "No change", yes: 0.9, no: 0.1, volume: 10 }] };
+
+test("a live suggestion is cleaned against the live markets, the smallest order and the cap", () => {
+  const ok = cleanLivePredictProposal({ market: "POLY-1", side: "no", amount: "$25" }, [liveEvent], 100);
+  assert.ok(ok.ok);
+  if (ok.ok) assert.deepEqual([ok.proposal.live, ok.proposal.side, ok.proposal.amount, ok.proposal.question], [true, "no", 25, "Fed in December?: No change"]);
+  assert.equal(cleanLivePredictProposal({ market: "nope", side: "yes", amount: 10 }, [liveEvent], 100).ok, false);
+  assert.equal(cleanLivePredictProposal({ market: "POLY-1", side: "yes", amount: 4 }, [liveEvent], 100).ok, false);
+  assert.equal(cleanLivePredictProposal({ market: "POLY-1", side: "yes", amount: 101 }, [liveEvent], 100).ok, false);
+  assert.equal(cleanLivePredictProposal({ market: "POLY-1", side: "up", amount: 10 }, [liveEvent], 100).ok, false);
+});
+
+test("a saved live suggestion keeps its flag and says it is real USDC", () => {
+  const p = { kind: "predict", market: "POLY-1", question: "Q?", side: "yes", amount: 10, live: true };
+  assert.deepEqual(readPredictProposal(p), p);
+  assert.match(describePredictProposal(p as never), /real USDC/);
 });

@@ -26,6 +26,12 @@ export function solanaEndpoints(cluster: SolanaCluster): string[] {
   ].filter((u): u is string => !!u);
 }
 
+/**
+ * Where to ask for a scan of a program's accounts (getProgramAccounts). Alchemy's free plan refuses these with a 400, so on devnet a scan goes to PAPER_RPC_URL when set and
+ * otherwise to the public endpoint, which answers a scan with strict filters; mainnet keeps its first place.
+ */
+export const solanaScanEndpoint = (cluster: SolanaCluster): string => (cluster === "devnet" ? process.env.PAPER_RPC_URL || PUBLIC.devnet : solanaEndpoint(cluster));
+
 /** The first place to ask, for a client that takes one address (the paper relayer's kit RPC). */
 export const solanaEndpoint = (cluster: SolanaCluster): string => solanaEndpoints(cluster)[0];
 
