@@ -2369,6 +2369,7 @@
     "confirmPractice": "Es una operación de práctica con dinero de prueba.",
     "alertLoss": "Predicción con {pct} % de pérdida",
     "alertGain": "Predicción con {pct} % de ganancia",
-    "alertClaim": "Predicción lista para cobrar"
+    "alertClaim": "Predicción lista para cobrar",
+    "noHistory": "Este mercado aún no tiene historial de precios."
   }
 }

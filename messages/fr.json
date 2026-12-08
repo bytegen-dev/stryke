@@ -2369,6 +2369,7 @@
     "confirmPractice": "C'est un échange d'entraînement avec de l'argent de test.",
     "alertLoss": "Prédiction en baisse de {pct} %",
     "alertGain": "Prédiction en hausse de {pct} %",
-    "alertClaim": "Prédiction prête à encaisser"
+    "alertClaim": "Prédiction prête à encaisser",
+    "noHistory": "Ce marché n'a pas encore d'historique de prix."
   }
 }
