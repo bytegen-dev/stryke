@@ -33,18 +33,20 @@ export function parseCandles(json: unknown): Candle[] {
 /** How long one range's candles are kept for everyone: a minute for a day, five minutes for longer. */
 const ttl = (range: Range) => (range === "1D" ? 60_000 : 300_000);
 
-/** A market's candles for a range, read at most once per range and market every minute or five for the whole process. Throws when Hyperliquid cannot be reached. */
-export async function getCandles(market: string, range: Range, now: number = Date.now(), fetcher: typeof fetch = fetch): Promise<Candle[]> {
+/** A market's candles for a range (those before `before`, milliseconds, when it is given), read at most once per range and market every minute or five for the whole process. Throws when Hyperliquid cannot be reached. */
+export async function getCandles(market: string, range: Range, now: number = Date.now(), fetcher: typeof fetch = fetch, before?: number): Promise<Candle[]> {
   const g = globalThis as { __perpCandles?: Map<string, { at: number; points: Candle[] }> };
   const cache = (g.__perpCandles ??= new Map());
-  const key = `${market}|${range}`;
+  const key = `${market}|${range}|${before ?? ""}`;
   const hit = cache.get(key);
   if (hit && now - hit.at < ttl(range)) return hit.points;
   const s = CANDLE_SPEC[range];
+  // Older candles, for the chart to be dragged back into: those that opened before `before`.
+  const end = before === undefined ? now : before - 1;
   const res = await fetcher(HYPERLIQUID_INFO_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ type: "candleSnapshot", req: { coin: market, interval: s.interval, startTime: now - s.span, endTime: now } }),
+    body: JSON.stringify({ type: "candleSnapshot", req: { coin: market, interval: s.interval, startTime: end - s.span, endTime: end } }),
     signal: AbortSignal.timeout(8_000),
     cache: "no-store",
   });
