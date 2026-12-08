@@ -15,8 +15,7 @@ import { PaperTokenChart } from "@/components/paper/PaperTokenChart";
 import { useTradesFeed } from "@/components/OverviewExtras";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { Pill, Section, StatTile } from "@/components/kit/kit";
-import { TokenSkeleton } from "@/components/skeletons";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ChartLoading, TokenSkeleton } from "@/components/skeletons";
 import { PositionRows } from "@/components/PositionRows";
 import { TokenLogo } from "@/components/TokenLogo";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
@@ -68,7 +67,6 @@ const toneOf = (n: number | null) => (n === null ? "muted" : n >= 0 ? "good" : "
 function DexChart({ pool, network = "solana", action }: { pool: string; network?: string; /** Shown at the right of the header. */ action?: ReactNode }) {
   const tk = useTranslations("token");
   const cm = useTranslations("common");
-  const pp = useTranslations("perps");
   const [loaded, setLoaded] = useState(false);
   // The chart follows the app's light or dark theme (read once the page is in the browser).
   const [theme, setTheme] = useState("dark");
@@ -80,7 +78,7 @@ function DexChart({ pool, network = "solana", action }: { pool: string; network?
   return (
     <Section title={cm("price")} icon={TrendingUp} action={action}>
       <div className="relative h-[28rem] w-full">
-        {!loaded && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={pp("loadingChart")} />}
+        {!loaded && <ChartLoading className="absolute inset-0 h-full w-full" />}
         <iframe key={theme} src={src} title={tk("dexChartTitle")} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
       </div>
     </Section>
@@ -91,7 +89,6 @@ function DexChart({ pool, network = "solana", action }: { pool: string; network?
 export function PriceChart({ src, symbol, empty }: { src: string; symbol: string; /** What an empty range says after "No price history yet". */ empty?: string }) {
   const tk = useTranslations("token");
   const cm = useTranslations("common");
-  const pp = useTranslations("perps");
   const [range, setRange] = useState<Range>("1D");
   const [chart, setChart] = useState<Load<{ points: ChartPoint[]; change: number | null }>>({ state: "loading" });
 
@@ -120,7 +117,7 @@ export function PriceChart({ src, symbol, empty }: { src: string; symbol: string
             </button>
           ))}
         </div>
-        {chart.state === "loading" && <Skeleton className="h-72 w-full" role="status" aria-label={pp("loadingChart")} />}
+        {chart.state === "loading" && <ChartLoading className="h-72 w-full" />}
         {chart.state === "ok" && points.length < 2 && <p className="grid h-72 place-items-center text-center text-sm text-muted-foreground">{tk("noHistory", { range })} {empty ?? tk("emptyNew")}</p>}
         {chart.state === "ok" && points.length >= 2 && (
           <LineChart series={[{ key: "price", label: symbol || cm("price"), points, area: true, color: (change ?? 0) >= 0 ? UP : DOWN }]} yFormat={fmtPrice} zeroBaseline={false} withClock={range === "1D" || range === "7D"} height={288} ariaLabel={tk("priceAria", { symbol: symbol || tk("tokenWord"), range })} />

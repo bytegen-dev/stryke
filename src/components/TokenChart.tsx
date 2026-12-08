@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { CandleView } from "@/components/CandleView";
 import { Section } from "@/components/kit/kit";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ChartLoading } from "@/components/skeletons";
 import { tradingViewUrl } from "@/lib/perps/tradingView.ts";
 
 
@@ -38,7 +38,6 @@ export function TokenChart({ address, chain, pool, price, fills, fallback, extra
 function TokenEmbedChart({ address, chain, pool, fallback, extra }: { address: string; chain: string; /** The token's busiest pool, which TradingView is asked for when the token's own address finds nothing. */ pool?: string; fallback: ReactNode; /** A link shown at the right of the header. */ extra?: ReactNode }) {
   const tk = useTranslations("token");
   const cm = useTranslations("common");
-  const pp = useTranslations("perps");
   const [found, setFound] = useState<{ key: string; symbol: string | null } | null>(null);
   const [loaded, setLoaded] = useState(false);
   // The chart follows the app's light or dark theme (read once the page is in the browser).
@@ -73,7 +72,7 @@ function TokenEmbedChart({ address, chain, pool, fallback, extra }: { address: s
       action={extra}
     >
       <div className="relative h-[28rem] w-full">
-        {(!symbol || !loaded) && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={pp("loadingChart")} />}
+        {(!symbol || !loaded) && <ChartLoading className="absolute inset-0 h-full w-full" />}
         {symbol && <iframe key={`${symbol}-${theme}`} src={tradingViewUrl(symbol, theme)} title={tk("tvChartTitle")} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />}
       </div>
     </Section>
