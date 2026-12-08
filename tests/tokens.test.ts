@@ -68,7 +68,7 @@ test("token details come from the deepest pool, add up the rest, and keep only h
 
 test("candles become points oldest first, and bad rows are dropped", () => {
   const pts = parseOhlcv({ data: { attributes: { ohlcv_list: [[200, 1, 2, 0.5, 1.5, 9], [100, 1, 1, 1, 1, 1], [300, 0, 0, 0, 0, 0], ["x", 1, 1, 1, 1], "junk"] } } });
-  assert.deepEqual(pts, [{ x: 100_000, y: 1 }, { x: 200_000, y: 1.5 }]);
+  assert.deepEqual(pts, [{ x: 100_000, y: 1, o: 1, h: 1, l: 1 }, { x: 200_000, y: 1.5, o: 1, h: 2, l: 0.5 }]);
   assert.deepEqual(parseOhlcv(null), []);
   assert.equal(changeOver(pts), 50);
   assert.equal(changeOver([pts[0]]), null);

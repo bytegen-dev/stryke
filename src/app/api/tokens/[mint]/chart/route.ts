@@ -6,26 +6,32 @@ import { changeOver, isRange, parseOhlcv, RANGE_SPEC } from "@/lib/tokens/chart.
 import { cachedJson } from "@/lib/tokens/fetch.ts";
 import { buildTokenInfo, type DexPair } from "@/lib/tokens/info.ts";
 import { isMint } from "@/lib/tokens/search.ts";
+import { chainOf, isChainId } from "@/lib/chain/chains.ts";
 
 /**
- * A token's price history for a range (1D, 7D, 30D or 1Y), from its deepest pool.
+ * A token's price history for a range (1D, 7D, 30D or 1Y), as candles from its deepest pool. Solana unless `chain` names another.
  *
- *   GET /api/tokens/<mint>/chart?range=7D   ->   { range, points: [{ x: ms, y: usd }], change: percent | null }
+ *   GET /api/tokens/<mint>/chart?range=7D[&chain=base]   ->   { range, points: [{ x: ms, y: close, o, h, l }], change: percent | null }
  *
- * 400 a bad address or range, 404 no pool, 429 too many, 502 the data source is unavailable. An empty `points` means the pool has no candles for that range (a new token).
+ * 400 a bad address, chain or range, 404 no pool (or no history for that chain), 429 too many, 502 the data source is unavailable. An empty `points` means the pool has no candles for that range (a new token).
  */
 export async function GET(request: Request, ctx: { params: Promise<{ mint: string }> }) {
   const { mint } = await ctx.params;
-  const range = new URL(request.url).searchParams.get("range") ?? "1D";
-  if (!isMint(mint) || !isRange(range)) return NextResponse.json({ error: "That isn't a Solana token address, or a range we have." }, { status: 400 });
+  const params = new URL(request.url).searchParams;
+  const range = params.get("range") ?? "1D";
+  const asked = params.get("chain") ?? "solana";
+  if (!isChainId(asked) || !isRange(range)) return NextResponse.json({ error: "That isn't a chain or a range we have." }, { status: 400 });
+  const chain = chainOf(asked);
+  if (asked === "solana" ? !isMint(mint) : !chain.isAddress(mint)) return NextResponse.json({ error: `That isn't a ${chain.label} token address.` }, { status: 400 });
+  if (!chain.dexScreener || !chain.gecko) return NextResponse.json({ error: `The price history isn't available on ${chain.label} yet.` }, { status: 404 });
   const limit = await hitRateLimit(`token-chart:${hashSecret(callerIp(request)).slice(0, 16)}`, 60, 60);
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: { "retry-after": String(limit.resetSeconds) } });
   try {
-    const d = await cachedJson<{ pairs?: DexPair[] | null }>(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, 20_000);
-    const pool = buildTokenInfo(d.pairs, mint)?.topPool;
+    const d = await cachedJson<DexPair[] | { pairs?: DexPair[] | null }>(`https://api.dexscreener.com/tokens/v1/${chain.dexScreener}/${mint}`, 20_000);
+    const pool = buildTokenInfo(Array.isArray(d) ? d : d.pairs, mint, chain.dexScreener)?.topPool;
     if (!pool) return NextResponse.json({ error: "No trading pool was found for this token." }, { status: 404 });
     const s = RANGE_SPEC[range];
-    const url = `https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(pool.address)}/ohlcv/${s.timeframe}?aggregate=${s.aggregate}&limit=${s.limit}&currency=usd`;
+    const url = `https://api.geckoterminal.com/api/v2/networks/${chain.gecko}/pools/${encodeURIComponent(pool.address)}/ohlcv/${s.timeframe}?aggregate=${s.aggregate}&limit=${s.limit}&currency=usd`;
     const points = parseOhlcv(await cachedJson(url, range === "1D" ? 60_000 : 300_000));
     return NextResponse.json({ range, points, change: changeOver(points) }, { headers: { "cache-control": "no-store" } });
   } catch {
