@@ -228,7 +228,7 @@
   },
   "pages": {
     "overviewIntro": "Votre portefeuille, vos positions, vos alertes et vos CoTraders au même endroit.",
-    "walletsIntro": "Les portefeuilles avec lesquels vous tradez ou que vous souhaitez suivre, et vos règles pour chacun.",
+    "walletsIntro": "Vos wallets Stryke sont ajoutés automatiquement et ne comptent pas parmi les trois wallets que vous pouvez ajouter. Suivez n'importe quel autre wallet pour voir ses positions et définir des règles.",
     "tradesIntro": "Ce que vos portefeuilles détiennent maintenant, et les trades qu'ils ont terminés.",
     "alertsIntro": "Chaque fois qu'une de vos règles est atteinte, ou qu'un portefeuille suivi ouvre une nouvelle position, cela arrive ici une fois.",
     "agentsIntro": "Créez votre CoTrader, nommez-le, choisissez sa façon de parler et interrogez-le sur vos portefeuilles.",
@@ -251,7 +251,9 @@
     "spot": "Spot",
     "perpsIntroJup": "Prends une position longue ou courte sur SOL, ETH et BTC avec de l’effet de levier,\navec de l’argent réel depuis ton propre wallet.",
     "predictIntro": "Achetez et vendez oui ou non sur des questions crypto, avec des dollars d'entraînement.",
-    "predictLiveIntro": "Des marchés de prédiction en direct de Polymarket, aux prix du moment."
+    "predictLiveIntro": "Des marchés de prédiction en direct de Polymarket, aux prix du moment.",
+    "walletsDefaultNote": "Définir un wallet par défaut le garde par défaut dans toute l'application.",
+    "walletsManage": "Gérer vos wallets dans les paramètres du compte"
   },
   "signin": {
     "title": "Se connecter à Stryke",

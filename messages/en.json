@@ -228,7 +228,7 @@
   },
   "pages": {
     "overviewIntro": "Your portfolio, positions, alerts and CoTraders in one place.",
-    "walletsIntro": "The wallets you trade with or wish to track, and your rules for each.",
+    "walletsIntro": "Your Stryke wallets are added for you and don't count toward the three wallets you can add. Watch any other wallet to see its positions and set rules for it.",
     "tradesIntro": "What your wallets hold now, and the trades they have finished.",
     "alertsIntro": "Each time one of your rules is met, or a watched wallet opens a new position, it lands here once.",
     "agentsIntro": "Create your CoTrader, name it, choose how it speaks, and ask it about your wallets.",
@@ -251,7 +251,9 @@
     "spot": "Spot",
     "perpsIntroJup": "Go long or short on SOL, ETH and BTC with leverage,\nwith real money from your own wallet.",
     "predictIntro": "Buy and sell yes or no on crypto questions, with practice dollars.",
-    "predictLiveIntro": "Live prediction markets from Polymarket, with prices as they are now."
+    "predictLiveIntro": "Live prediction markets from Polymarket, with prices as they are now.",
+    "walletsDefaultNote": "Setting a wallet as your default keeps it as your default everywhere in the app.",
+    "walletsManage": "Manage your wallets in account settings"
   },
   "signin": {
     "title": "Sign in to Stryke",

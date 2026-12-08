@@ -7,6 +7,7 @@ import { getStores } from "@/lib/server/stores.ts";
 import { syncWebhookNow } from "@/lib/server/webhook.ts";
 import { proveWallet } from "@/lib/watch/proof.ts";
 import { DEFAULT_RULES } from "@/lib/watch/rules.ts";
+import { watchStrykeWallet } from "@/lib/watch/own.ts";
 import { MAX_WATCHES } from "@/lib/watch/store.ts";
 import { cleanWalletName } from "@/lib/watch/name.ts";
 import { toPublic } from "@/lib/watch/public.ts";
@@ -18,8 +19,13 @@ export async function GET(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
   const { watches } = getStores();
-  const [list, alerts] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 50)]);
-  return NextResponse.json({ watches: list.map((w) => toPublic(w)), alerts, max: MAX_WATCHES }, { headers: NO_STORE });
+  let [list, alerts] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 50)]);
+  // The Stryke wallet is always watched, and never counts toward the most a person may add.
+  if (!list.some((w) => w.wallet === account.wallet && w.chain === DEFAULT_CHAIN) && (await watchStrykeWallet(watches, account.id, account.wallet))) {
+    list = await watches.list(account.id);
+    after(syncWebhookNow);
+  }
+  return NextResponse.json({ watches: list.map((w) => toPublic(w)), alerts, max: MAX_WATCHES, free: [account.wallet] }, { headers: NO_STORE });
 }
 
 /**
@@ -51,7 +57,7 @@ export async function POST(request: Request) {
   }
   if (!isAddressFor(chain, wallet)) return NextResponse.json({ error: `That doesn't look like a ${chainOf(chain).label} wallet address.` }, { status: 400, headers: NO_STORE });
   const unit: Unit = chainOf(chain).native.symbol;
-  const added = await getStores().watches.add(account.id, chain, wallet, DEFAULT_RULES, unit);
+  const added = await getStores().watches.add(account.id, chain, wallet, DEFAULT_RULES, unit, [account.wallet]);
   if (!added.ok) return NextResponse.json({ error: added.reason === "exists" ? "You are already watching that wallet." : `You can watch up to ${MAX_WATCHES} wallets.` }, { status: 409, headers: NO_STORE });
   const name = typeof body?.name === "string" ? cleanWalletName(body.name) : "";
   if (name) {

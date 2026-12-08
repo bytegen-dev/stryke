@@ -228,7 +228,7 @@
   },
   "pages": {
     "overviewIntro": "你的投资组合、持仓、提醒和 CoTrader，尽在一处。",
-    "walletsIntro": "你用于交易或想要追踪的钱包，以及为每个钱包设定的规则。",
+    "walletsIntro": "你的 Stryke 钱包会自动添加，不计入你可添加的三个钱包。关注其他任何钱包即可查看其持仓并为其设置规则。",
     "tradesIntro": "你的钱包当前持有的资产，以及已完成的交易。",
     "alertsIntro": "每当你的某条规则被触发，或被关注的钱包开了新仓，都会在这里出现一次。",
     "agentsIntro": "创建你的 CoTrader，为它命名，选择它的说话方式，并向它询问你的钱包情况。",
@@ -251,7 +251,9 @@
     "spot": "现货",
     "perpsIntroJup": "用杠杆做多或做空 SOL、ETH 和 BTC，\n使用你自己钱包里的真实资金。",
     "predictIntro": "用练习美元对加密问题买入或卖出“是”或“否”。",
-    "predictLiveIntro": "来自 Polymarket 的实时预测市场，价格为当前价格。"
+    "predictLiveIntro": "来自 Polymarket 的实时预测市场，价格为当前价格。",
+    "walletsDefaultNote": "将某个钱包设为默认后，它会在整个应用中一直作为默认钱包。",
+    "walletsManage": "在账户设置中管理你的钱包"
   },
   "signin": {
     "title": "登录 Stryke",

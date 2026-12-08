@@ -54,6 +54,8 @@ interface Data {
   watches: PublicWatch[];
   alerts: unknown[];
   max: number;
+  /** Wallets that do not count toward the most (the Stryke wallet). */
+  free?: string[];
 }
 
 const VIEW_KEY = "replay:watch-view";
@@ -246,13 +248,13 @@ export function WatchPanel() {
               <Tooltip>
                 {/* A disabled button gets no pointer events, so the tooltip hangs on the span around it. */}
                 <TooltipTrigger asChild>
-                  <span tabIndex={data.watches.length >= data.max ? 0 : -1} className="inline-flex w-full shrink-0 sm:w-auto">
-                    <button type="button" onClick={() => setAdding(true)} disabled={data.watches.length >= data.max} className="cut-btn cut-btn-solid inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 px-5 text-sm font-bold disabled:pointer-events-none disabled:opacity-50 sm:w-auto">
+                  <span tabIndex={data.watches.filter((w) => !data.free?.includes(w.wallet)).length >= data.max ? 0 : -1} className="inline-flex w-full shrink-0 sm:w-auto">
+                    <button type="button" onClick={() => setAdding(true)} disabled={data.watches.filter((w) => !data.free?.includes(w.wallet)).length >= data.max} className="cut-btn cut-btn-solid inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 px-5 text-sm font-bold disabled:pointer-events-none disabled:opacity-50 sm:w-auto">
                       <Plus className="size-4" aria-hidden /> {t("add")}
                     </button>
                   </span>
                 </TooltipTrigger>
-                {data.watches.length >= data.max && <TooltipContent side="bottom">You can watch up to {data.max} wallets</TooltipContent>}
+                {data.watches.filter((w) => !data.free?.includes(w.wallet)).length >= data.max && <TooltipContent side="bottom">You can watch up to {data.max} wallets</TooltipContent>}
               </Tooltip>
             </TooltipProvider>
           </div>

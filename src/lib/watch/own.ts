@@ -10,7 +10,7 @@ import type { WatchStore } from "./store.ts";
  */
 export async function watchStrykeWallet(watches: WatchStore, accountId: string, wallet: string): Promise<boolean> {
   try {
-    const added = await watches.add(accountId, DEFAULT_CHAIN, wallet, DEFAULT_RULES, "SOL" satisfies Unit);
+    const added = await watches.add(accountId, DEFAULT_CHAIN, wallet, DEFAULT_RULES, "SOL" satisfies Unit, [wallet]);
     if (!added.ok) return false;
     await watches.update(accountId, added.watch.id, { name: REPLAY_WALLET_NAME });
     return true;
