@@ -190,7 +190,7 @@ export function openPosition(acc: PaperPerpsAccount, order: OpenOrder, market: P
   if (size <= 0 || notional < MIN_NOTIONAL) return fail(`Minimum position size is $${MIN_NOTIONAL}.`);
   // The margin actually used is what the rounded size needs, so nothing is left behind the position by rounding.
   const margin = notional / order.leverage;
-  const fee = notional * TAKER_FEE;
+  const fee = notional * (market.takerFee ?? TAKER_FEE);
   if (margin + fee > acc.balance + 1e-9) return fail("Not enough balance, including the fee.");
 
   if (held) return addTo(acc, held, { size, px, margin, fee });
@@ -266,7 +266,7 @@ export function setExits(acc: PaperPerpsAccount, id: string, exits: { stopPx?: n
 }
 
 /** Closes `size` of a position at `px` (all of it when size is its whole size), paying the closing fee. */
-function closeSome(acc: PaperPerpsAccount, p: PerpPosition, size: number, px: number, now: number, reason: CloseReason): PaperPerpsAccount {
+function closeSome(acc: PaperPerpsAccount, p: PerpPosition, size: number, px: number, now: number, reason: CloseReason, feeRate = TAKER_FEE): PaperPerpsAccount {
   const all = size >= p.size - 1e-12;
   const q = all ? p.size : size;
   const share = q / p.size;
@@ -281,7 +281,7 @@ function closeSome(acc: PaperPerpsAccount, p: PerpPosition, size: number, px: nu
     back = 0;
     closeFee = 0;
   } else {
-    closeFee = q * px * TAKER_FEE;
+    closeFee = q * px * feeRate;
     back = Math.max(0, margin + unrealized({ side: p.side, size: q, entryPx: p.entryPx }, px) - closeFee);
   }
   const closed: ClosedPerp = {
@@ -324,8 +324,8 @@ export function closePosition(acc: PaperPerpsAccount, id: string, fraction: numb
   if (size <= 0) return fail("That is less than the smallest size this market trades.");
   const remaining = p.size - size;
   // A part close must leave something that can still be traded; otherwise close it all.
-  if (remaining > 0 && remaining * px < MIN_NOTIONAL) return { ok: true, value: closeSome(acc, p, p.size, px, now, "close") };
-  return { ok: true, value: closeSome(acc, p, size, px, now, "close") };
+  if (remaining > 0 && remaining * px < MIN_NOTIONAL) return { ok: true, value: closeSome(acc, p, p.size, px, now, "close", market.takerFee) };
+  return { ok: true, value: closeSome(acc, p, size, px, now, "close", market.takerFee) };
 }
 
 /** What happened to a position while settling. */
@@ -365,12 +365,12 @@ export function settle(acc: PaperPerpsAccount, markets: Map<string, PerpMarket>,
 
     // Liquidated when what is behind it falls to the maintenance margin.
     if (p.margin + unrealized(p, mark) <= p.size * mark * p.maintenanceRate) {
-      account = closeSome(account, p, p.size, mark, now, "liquidated");
+      account = closeSome(account, p, p.size, mark, now, "liquidated", m.takerFee);
       event("liquidated", mark);
       continue;
     }
     if (p.stopPx !== null && (p.side === "long" ? mark <= p.stopPx : mark >= p.stopPx)) {
-      account = closeSome(account, p, p.size, fillPrice(m, p.side === "long" ? "sell" : "buy"), now, "stop");
+      account = closeSome(account, p, p.size, fillPrice(m, p.side === "long" ? "sell" : "buy"), now, "stop", m.takerFee);
       event("stop", mark);
       continue;
     }
@@ -383,7 +383,7 @@ export function settle(acc: PaperPerpsAccount, markets: Map<string, PerpMarket>,
       let size = Math.min(p.size, roundDown(p.sizeAtOpen * t.fraction, m.szDecimals));
       if (size <= 0) continue;
       if ((p.size - size) * px < MIN_NOTIONAL) size = p.size;
-      account = closeSome(account, p, size, px, now, "trim");
+      account = closeSome(account, p, size, px, now, "trim", m.takerFee);
       event("trim", mark);
       const left = account.positions.find((x) => x.id === p.id);
       if (!left) break;
@@ -396,6 +396,8 @@ export function settle(acc: PaperPerpsAccount, markets: Map<string, PerpMarket>,
 
 export interface PositionView extends PerpPosition {
   markPx: number | null;
+  /** The fee rate a close pays on this market. */
+  closeFeeRate?: number;
   liquidationPx: number | null;
   /** Gain or loss on the price move, before fees still to pay. Null when the market can't be priced. */
   unrealizedPnl: number | null;
@@ -416,12 +418,18 @@ export interface AccountView {
   tradeCount?: bigint;
 }
 
+/** What closing a position now would come to: the price move and funding, less the fee paid to open and the fee to close. Null when the market can't be priced. */
+export function netPnl(p: Pick<PositionView, "margin" | "marginIn" | "openFee" | "size" | "markPx" | "unrealizedPnl" | "closeFeeRate">): number | null {
+  if (p.unrealizedPnl === null || p.markPx === null) return null;
+  return p.margin + p.unrealizedPnl - p.size * p.markPx * (p.closeFeeRate ?? TAKER_FEE) - p.marginIn - p.openFee;
+}
+
 /** The account as the screen shows it, at the markets' current prices. */
 export function viewAccount(acc: PaperPerpsAccount, markets: Map<string, PerpMarket>): AccountView {
   const positions = acc.positions.map((p): PositionView => {
     const m = markets.get(p.market);
     const u = m ? unrealized(p, m.markPx) : null;
-    return { ...p, markPx: m?.markPx ?? null, liquidationPx: liquidationPx(p), unrealizedPnl: u, roePct: u === null ? null : (u / p.marginIn) * 100 };
+    return { ...p, markPx: m?.markPx ?? null, closeFeeRate: m?.takerFee ?? TAKER_FEE, liquidationPx: liquidationPx(p), unrealizedPnl: u, roePct: u === null ? null : (u / p.marginIn) * 100 };
   });
   const equity = acc.balance + positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
   return { balance: acc.balance, equity, totalPnl: equity - PAPER_PERPS_START, positions, history: acc.history, startedAt: acc.startedAt, address: acc.address, tradeCount: acc.tradeCount };

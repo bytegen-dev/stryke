@@ -8,7 +8,8 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import { AgentChat } from "@/components/AgentChat";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
-import { GithubIcon, HyperliquidIcon, XIcon } from "@/components/BrandIcons";
+import { GithubIcon, XIcon } from "@/components/BrandIcons";
+import { PerpsNavLogo } from "@/components/perps/PerpsLogo";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
 import { ShellSkeleton } from "@/components/skeletons";
 import { SignInScreen } from "@/components/SignInScreen";
@@ -40,7 +41,7 @@ const PAGES: { href: string; id: string; label: string; Icon: IconComponent; mot
   { href: "/agents", id: "agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
   { href: "/wallets", id: "wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", id: "trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
-  { href: "/perps", id: "perps", label: "Perps", Icon: HyperliquidIcon, motion: "ico-bob" },
+  { href: "/perps", id: "perps", label: "Perps", Icon: PerpsNavLogo, motion: "ico-bob" },
   { href: "/demo", id: "demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
   { href: "/alerts", id: "alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", id: "calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },

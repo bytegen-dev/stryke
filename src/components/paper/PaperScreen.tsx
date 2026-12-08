@@ -63,7 +63,7 @@ export function PaperScreen() {
         )}
         {tab === "spot" ? <PaperPanel /> : <PerpsPanel searching={searching} setSearching={setSearching} />}
       </div>
-      <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} mode="demo" />
       <PaperGuide open={guiding} setOpen={setGuiding} />
     </div>
   );

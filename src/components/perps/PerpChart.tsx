@@ -1,31 +1,81 @@
 "use client";
 
+import { AreaSeries, ColorType, createChart, LineStyle, type IChartApi, type UTCTimestamp } from "lightweight-charts";
 import { TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT } from "@/components/AgentChat";
 import { BotIcon } from "@/components/kit/BotIcon";
 import { Section } from "@/components/kit/kit";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
+import type { TradeLines } from "@/lib/perps/tradeLines.ts";
 import { tradingViewSymbol, tradingViewUrl } from "@/lib/perps/tradingView.ts";
+import { bareName } from "@/lib/perps/venueNames.ts";
+import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
+
+const UP = "#3ddc97";
+const DOWN = "#f0616d";
 
 /**
- * A perps market's chart: TradingView's, which can be zoomed, dragged and drawn on.
+ * A perps market's chart from Hyperliquid's candles, with the trader's average entry and average exit on this market drawn across it. When the candles can't be read it falls back
+ * to TradingView's embedded chart (which can be zoomed and drawn on, but takes no lines from us).
  */
-export function PerpChart({ market }: { market: PerpMarket }) {
+export function PerpChart({ market, lines }: { market: PerpMarket; lines: TradeLines }) {
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const tk = useTranslations("token");
-  const [loaded, setLoaded] = useState(false);
-  // The chart follows the app's light or dark theme (read once the page is in the browser).
+  const [range, setRange] = useState<Range>("1D");
+  const [points, setPoints] = useState<ChartPoint[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const host = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(false);
+
   useEffect(() => {
     const id = setTimeout(() => setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark"), 0);
     return () => clearTimeout(id);
   }, []);
-  const symbol = tradingViewSymbol(market);
 
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/perps/markets/${encodeURIComponent(bareName(market.name))}/chart?range=${range}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j: { points: ChartPoint[] }) => {
+        if (!alive) return;
+        setFailed(j.points.length < 2);
+        setPoints(j.points);
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [market.name, range]);
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !points || failed) return;
+    const light = theme === "light";
+    const chart: IChartApi = createChart(el, {
+      autoSize: true,
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: light ? "#3a4a46" : "#9fb3ad", fontFamily: "JetBrains Mono, monospace", attributionLogo: false },
+      grid: { vertLines: { visible: false }, horzLines: { color: light ? "#0001" : "#ffffff0d" } },
+      rightPriceScale: { borderVisible: false },
+      timeScale: { borderVisible: false, timeVisible: range === "1D" || range === "7D" },
+      crosshair: { mode: 0 },
+    });
+    const up = points[points.length - 1].y >= points[0].y;
+    const color = up ? UP : DOWN;
+    const series = chart.addSeries(AreaSeries, { lineColor: color, topColor: `${color}55`, bottomColor: `${color}00`, lineWidth: 2, priceFormat: { type: "price", precision: market.markPx < 1 ? 5 : 2, minMove: market.markPx < 1 ? 0.00001 : 0.01 } });
+    series.setData(points.map((p) => ({ time: Math.floor(p.x / 1000) as UTCTimestamp, value: p.y })));
+    if (lines.entry) series.createPriceLine({ price: lines.entry, color: "#5ab0ff", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: t("avgEntryLine") });
+    if (lines.exit) series.createPriceLine({ price: lines.exit, color: "#f5b942", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: t("avgExitLine") });
+    chart.timeScale().fitContent();
+    return () => chart.remove();
+  }, [points, failed, theme, range, lines.entry, lines.exit, market.markPx, t]);
+
+  const symbol = tradingViewSymbol(market);
   return (
     <Section
       title={c("price")}
@@ -36,10 +86,32 @@ export function PerpChart({ market }: { market: PerpMarket }) {
         </button>
       }
     >
-      <div className="relative h-[28rem] w-full">
-        {!loaded && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={t("loadingChart")} />}
-        <iframe key={`${symbol}-${theme}`} src={tradingViewUrl(symbol, theme)} title={t("chartTitle", { symbol: market.symbol })} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
-      </div>
+      {failed ? (
+        <div className="relative h-[28rem] w-full">
+          {!loaded && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={t("loadingChart")} />}
+          <iframe key={`${symbol}-${theme}`} src={tradingViewUrl(symbol, theme)} title={t("chartTitle", { symbol: market.symbol })} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 px-2 pb-2 pt-3">
+          <div className="flex items-center justify-between gap-3 px-2">
+            <div className="flex gap-1" role="group" aria-label={c("price")}>
+              {RANGES.map((r) => (
+                <button key={r} type="button" onClick={() => setRange(r)} aria-pressed={range === r} className={cn("h-8 px-3 text-xs font-bold transition-colors", range === r ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground")}>
+                  {r}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              {lines.entry && <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: "#5ab0ff" }} aria-hidden />{t("avgEntryLine")}</span>}
+              {lines.exit && <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: "#f5b942" }} aria-hidden />{t("avgExitLine")}</span>}
+            </div>
+          </div>
+          <div className="relative h-[26rem] w-full">
+            {!points && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={t("loadingChart")} />}
+            <div ref={host} className="size-full" />
+          </div>
+        </div>
+      )}
     </Section>
   );
 }

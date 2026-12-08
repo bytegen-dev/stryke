@@ -3,6 +3,7 @@
 import { FlaskConical } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
+import { ProviderChoice } from "@/components/perps/ProviderChoice";
 import { IntroDialog, type IntroStep, introSeen } from "@/components/shell/IntroDialog";
 import { PaperExitsVisual, PaperLeverageVisual, PaperMoneyVisual, PaperSpotVisual } from "@/components/shell/IntroVisuals";
 import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
@@ -25,6 +26,9 @@ const PARTS: Pick<IntroStep, "icon" | "visual">[] = [
   },
   {
     visual: PaperExitsVisual,
+  },
+  {
+    visual: ProviderChoice,
   },
 ];
 

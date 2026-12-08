@@ -8,7 +8,7 @@ import { MarkLoader } from "@/components/MarkLoader";
 import { ExitFields, useExits } from "@/components/perps/ExitFields";
 import { fmtSize } from "@/components/perps/PerpOrderDialog";
 import { useMoney } from "@/components/SettingsProvider";
-import { TAKER_FEE, type PositionView } from "@/lib/perps/paper.ts";
+import { netPnl, TAKER_FEE, type PositionView } from "@/lib/perps/paper.ts";
 import type { PerpAction } from "@/lib/perps/signed.ts";
 import { fmtPrice } from "@/lib/tokens/format.ts";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,9 @@ export function PerpCloseDialog({ position: p, onClose, act, startShare = 1 }: {
   const [share, setShare] = useState(startShare);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const result = p.unrealizedPnl === null || p.markPx === null ? null : share * p.unrealizedPnl - share * p.size * p.markPx * TAKER_FEE;
+  const closeFee = p.markPx === null ? null : share * p.size * p.markPx * (p.closeFeeRate ?? TAKER_FEE);
+  const whole = netPnl(p);
+  const result = whole === null ? null : whole * share;
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -54,6 +56,7 @@ export function PerpCloseDialog({ position: p, onClose, act, startShare = 1 }: {
         <dl className="flex flex-col gap-1.5 border border-border bg-background/40 p-3 text-sm">
           <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">{t("size")}</dt><dd className="font-bold tabular-nums">{fmtSize(p.size * share)} {p.symbol}</dd></div>
           <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">{t("estPrice")}</dt><dd className="tabular-nums">{fmtPrice(p.markPx)}</dd></div>
+          <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">{t("fee")}</dt><dd className="tabular-nums">{closeFee === null ? t("na") : fmt(closeFee, "USD")}</dd></div>
           <div className="flex items-center justify-between gap-3">
             <dt className="text-muted-foreground">{t("estPnl")}</dt>
             <dd className={cn("font-bold tabular-nums", result !== null && (result >= 0 ? "text-primary" : "text-destructive"))}>{result === null ? t("na") : `${result >= 0 ? "+" : ""}${fmt(result, "USD")}`}</dd>

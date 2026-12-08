@@ -87,7 +87,7 @@ async function perpFor(o: { action: PerpPriceAction; trader: string; number: big
   const px = BigInt(Math.round(o.px * PRICE_SCALE));
   const fundingHourly = BigInt(Math.round((o.funding ?? 0) * PRICE_SCALE));
   const expiresAt = BigInt(Math.floor(Date.now() / 1000) + 60);
-  const fields = { market: "BTC", action: o.action, fillPx: px, markPx: px, oraclePx: px, fundingHourly, maxLeverage: 40, szDecimals: 5 };
+  const fields = { market: "BTC", action: o.action, fillPx: px, markPx: px, oraclePx: px, fundingHourly, maxLeverage: 40, szDecimals: 5, feePpm: 450 };
   const message = buildPerpMessage({ ...fields, programId: PAPER_PROGRAM_ID, trader: o.trader, number: o.number, expiresAt });
   return { ...fields, expiresAt: Number(expiresAt), signer: priceSigner.address, signature: await priceSigner.sign(message), message };
 }

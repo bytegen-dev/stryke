@@ -38,6 +38,8 @@ export interface PerpFields {
   fundingHourly: bigint;
   maxLeverage: number;
   szDecimals: number;
+  /** The taker fee of the venue the prices come from, in millionths (Hyperliquid's is 450). */
+  feePpm: number;
   /** The account's trade count (the person's orders) or keeper count (a settle). */
   number: bigint;
   expiresAt: bigint;
@@ -46,7 +48,7 @@ export interface PerpFields {
 const SPOT_DOMAIN = new TextEncoder().encode("stryke-demo-spot-v1");
 const PERP_DOMAIN = new TextEncoder().encode("stryke-demo-perp-v1");
 export const SPOT_MESSAGE_LENGTH = 141;
-export const PERP_MESSAGE_LENGTH = 166;
+export const PERP_MESSAGE_LENGTH = 170;
 
 function key(name: string, value: string): Uint8Array {
   const bytes = decodeBase58(value);
@@ -66,6 +68,10 @@ function writer(length: number) {
     },
     u8(n: number) {
       out[at++] = n;
+    },
+    u32(n: number) {
+      view.setUint32(at, n, true);
+      at += 4;
     },
     u64(n: bigint) {
       view.setBigUint64(at, n, true);
@@ -108,6 +114,7 @@ export function buildPerpMessage(q: PerpFields): Uint8Array {
   w.i64(q.fundingHourly);
   w.u8(q.maxLeverage);
   w.u8(q.szDecimals);
+  w.u32(q.feePpm);
   w.u64(q.number);
   w.i64(q.expiresAt);
   return w.out;

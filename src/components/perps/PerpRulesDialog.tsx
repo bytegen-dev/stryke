@@ -96,16 +96,17 @@ function PerpRulesForm({ scope, rules, onSaved }: { scope: PerpScope; rules: Per
 export function PerpRulesDialog({ scope, open, onClose }: { scope: PerpScope; open: boolean; onClose: () => void }) {
   const t = useTranslations("perps");
   const { on, rules } = usePerpAlerts(scope);
-  const live = scope === "live";
+  const live = scope === "live" || scope === "jupLive";
+  const jup = scope === "jupLive" || scope === "jupDemo";
   return (
     <Modal open={open} onClose={onClose} title={live ? t("liveRules") : t("demoRules")} className="sm:max-w-2xl">
       <p className="text-sm leading-relaxed text-muted-foreground">
-        {live ? t("liveRulesText") : t("demoRulesText")}
+        {jup ? t(live ? "liveRulesTextJup" : "demoRulesTextJup") : live ? t("liveRulesText") : t("demoRulesText")}
       </p>
       <div className="flex items-center justify-between gap-4 border border-border bg-secondary px-4 py-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-sm font-bold">Alerts {on ? "on" : "off"}</span>
-          <span className="text-xs text-muted-foreground">{t("checkedOpen")}</span>
+          <span className="text-xs text-muted-foreground">{t(jup ? "checkedPage" : "checkedOpen")}</span>
         </div>
         <Toggle on={on} onChange={(next) => setPerpAlerts(scope, { on: next, ...(next && Object.keys(rules).length === 0 ? { rules: DEFAULT_PERP_RULES } : {}) })} label={live ? (on ? t("liveAlertsOn") : t("liveAlertsOff")) : on ? t("demoAlertsOn") : t("demoAlertsOff")} />
       </div>

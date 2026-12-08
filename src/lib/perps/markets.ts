@@ -36,6 +36,8 @@ export interface PerpMarket {
   dayVolumeUsd: number;
   /** Open interest in dollars, at the mark price. */
   openInterestUsd: number;
+  /** The fee on a market order as a fraction of its value, when it is not the default (Jupiter's is lower). */
+  takerFee?: number;
 }
 
 const num = (v: unknown): number | null => {

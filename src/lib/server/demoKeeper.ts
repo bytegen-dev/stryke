@@ -11,7 +11,8 @@ import { PAPER_PROGRAM_ID } from "../paper/program.ts";
 import { relayer } from "../paper/relayer.ts";
 import { priceSigner } from "../paper/signer.ts";
 import { perpQuoteArgs } from "../paper/tx.ts";
-import { byName, getMarkets, type PerpMarket } from "../perps/markets.ts";
+import type { PerpMarket } from "../perps/markets.ts";
+import { getVenueMarkets } from "../perps/venues.ts";
 import { settle } from "../perps/paper.ts";
 import { solanaEndpoint } from "../chain/solanaRpc.ts";
 
@@ -69,7 +70,7 @@ export async function settleDemoPerps(budgetMs: number): Promise<{ accounts: num
   if (!signer || !payer) return { accounts: 0, settles: 0, failed: 0 };
   const started = Date.now();
   const url = solanaEndpoint("devnet");
-  const [accounts, markets] = await Promise.all([openAccounts(url), getMarkets().then(byName)]);
+  const [accounts, markets] = await Promise.all([openAccounts(url), getVenueMarkets().then((v) => v.all)]);
   const rpc = createSolanaRpc(url);
   const [config] = await findConfigPda({ programAddress });
   const now = Math.floor(Date.now() / 1000);
@@ -84,7 +85,7 @@ export async function settleDemoPerps(budgetMs: number): Promise<{ accounts: num
       const p = view.perps.find((x) => x.market === name)!;
       const signed = signPerpPrice({ market: markets.get(name)!, action: "settle", closingSide: p.side === "long" ? "sell" : "buy", trader: view.trader, number: view.keeperCount + BigInt(i), signer, ttl: 60 });
       if (!signed) return;
-      const price = { market: name, action: "settle" as const, fillPx: BigInt(signed.fillPx), markPx: BigInt(signed.markPx), oraclePx: BigInt(signed.oraclePx), fundingHourly: BigInt(signed.fundingHourly), maxLeverage: signed.maxLeverage, szDecimals: signed.szDecimals, expiresAt: signed.expiresAt, signer: signed.signer, signature: Buffer.from(signed.signature, "base64"), message: Buffer.from(signed.message, "base64") };
+      const price = { market: name, action: "settle" as const, fillPx: BigInt(signed.fillPx), markPx: BigInt(signed.markPx), oraclePx: BigInt(signed.oraclePx), fundingHourly: BigInt(signed.fundingHourly), maxLeverage: signed.maxLeverage, szDecimals: signed.szDecimals, feePpm: signed.feePpm, expiresAt: signed.expiresAt, signer: signed.signer, signature: Buffer.from(signed.signature, "base64"), message: Buffer.from(signed.message, "base64") };
       instructions.push(ed25519Instruction(price), getKeeperSettlePerpInstruction({ payer, demoAccount: address(view.address), config, instructions: INSTRUCTIONS_SYSVAR, quote: perpQuoteArgs(price) }, { programAddress }));
     });
     if (!instructions.length) continue;

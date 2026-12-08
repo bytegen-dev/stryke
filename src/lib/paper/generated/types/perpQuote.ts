@@ -6,7 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
-import { combineCodec, fixDecoderSize, fixEncoderSize, getBytesDecoder, getBytesEncoder, getI64Decoder, getI64Encoder, getStructDecoder, getStructEncoder, getU64Decoder, getU64Encoder, getU8Decoder, getU8Encoder, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type ReadonlyUint8Array } from '@solana/kit';
+import { combineCodec, fixDecoderSize, fixEncoderSize, getBytesDecoder, getBytesEncoder, getI64Decoder, getI64Encoder, getStructDecoder, getStructEncoder, getU32Decoder, getU32Encoder, getU64Decoder, getU64Encoder, getU8Decoder, getU8Encoder, type FixedSizeCodec, type FixedSizeDecoder, type FixedSizeEncoder, type ReadonlyUint8Array } from '@solana/kit';
 
 /** A perp market's prices from Hyperliquid at one moment, as the instruction is given them. The server signs these fields (with the trader, the action and a number). */
 export type PerpQuote = { 
@@ -19,7 +19,7 @@ markPx: bigint;
 /** The oracle price: funding is counted on it. */
 oraclePx: bigint; 
 /** The hourly funding rate, with 12 decimals: positive when longs pay. */
-fundingHourly: bigint; maxLeverage: number; szDecimals: number; expiresAt: bigint;  };
+fundingHourly: bigint; maxLeverage: number; szDecimals: number; feePpm: number; expiresAt: bigint;  };
 
 export type PerpQuoteArgs = { 
 /** Hyperliquid's name for the market, in UTF-8, padded with zeros. */
@@ -31,14 +31,14 @@ markPx: number | bigint;
 /** The oracle price: funding is counted on it. */
 oraclePx: number | bigint; 
 /** The hourly funding rate, with 12 decimals: positive when longs pay. */
-fundingHourly: number | bigint; maxLeverage: number; szDecimals: number; expiresAt: number | bigint;  };
+fundingHourly: number | bigint; maxLeverage: number; szDecimals: number; feePpm: number; expiresAt: number | bigint;  };
 
 export function getPerpQuoteEncoder(): FixedSizeEncoder<PerpQuoteArgs> {
-    return getStructEncoder([['market', fixEncoderSize(getBytesEncoder(), 32)], ['fillPx', getU64Encoder()], ['markPx', getU64Encoder()], ['oraclePx', getU64Encoder()], ['fundingHourly', getI64Encoder()], ['maxLeverage', getU8Encoder()], ['szDecimals', getU8Encoder()], ['expiresAt', getI64Encoder()]]);
+    return getStructEncoder([['market', fixEncoderSize(getBytesEncoder(), 32)], ['fillPx', getU64Encoder()], ['markPx', getU64Encoder()], ['oraclePx', getU64Encoder()], ['fundingHourly', getI64Encoder()], ['maxLeverage', getU8Encoder()], ['szDecimals', getU8Encoder()], ['feePpm', getU32Encoder()], ['expiresAt', getI64Encoder()]]);
 }
 
 export function getPerpQuoteDecoder(): FixedSizeDecoder<PerpQuote> {
-    return getStructDecoder([['market', fixDecoderSize(getBytesDecoder(), 32)], ['fillPx', getU64Decoder()], ['markPx', getU64Decoder()], ['oraclePx', getU64Decoder()], ['fundingHourly', getI64Decoder()], ['maxLeverage', getU8Decoder()], ['szDecimals', getU8Decoder()], ['expiresAt', getI64Decoder()]]);
+    return getStructDecoder([['market', fixDecoderSize(getBytesDecoder(), 32)], ['fillPx', getU64Decoder()], ['markPx', getU64Decoder()], ['oraclePx', getU64Decoder()], ['fundingHourly', getI64Decoder()], ['maxLeverage', getU8Decoder()], ['szDecimals', getU8Decoder()], ['feePpm', getU32Decoder()], ['expiresAt', getI64Decoder()]]);
 }
 
 export function getPerpQuoteCodec(): FixedSizeCodec<PerpQuoteArgs, PerpQuote> {

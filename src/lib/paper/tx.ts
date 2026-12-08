@@ -54,7 +54,7 @@ export async function buildTradeTx(o: { trader: string; side: PaperSide; amount:
 }
 
 /** A perp price as the instruction takes it. */
-export const perpQuoteArgs = (p: SignedPerpPrice) => ({ market: marketBytes(p.market), fillPx: p.fillPx, markPx: p.markPx, oraclePx: p.oraclePx, fundingHourly: p.fundingHourly, maxLeverage: p.maxLeverage, szDecimals: p.szDecimals, expiresAt: BigInt(p.expiresAt) });
+export const perpQuoteArgs = (p: SignedPerpPrice) => ({ market: marketBytes(p.market), fillPx: p.fillPx, markPx: p.markPx, oraclePx: p.oraclePx, fundingHourly: p.fundingHourly, maxLeverage: p.maxLeverage, szDecimals: p.szDecimals, feePpm: p.feePpm, expiresAt: BigInt(p.expiresAt) });
 
 const pxUnits = (px: number) => BigInt(Math.round(px * PRICE_SCALE));
 const trimArgs = (trims: { px: number; fraction: number }[] | null | undefined) => (trims ?? []).map((t) => ({ px: pxUnits(t.px), fractionBps: Math.round(t.fraction * 10_000) }));

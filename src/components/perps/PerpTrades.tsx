@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useAgo } from "@/components/useAgo";
 import { paperPerpHref } from "@/lib/paper/link.ts";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
-import type { AccountView, ClosedPerp, PositionView } from "@/lib/perps/paper.ts";
+import { netPnl, type AccountView, type ClosedPerp, type PositionView } from "@/lib/perps/paper.ts";
 import { type PnlCardData } from "@/lib/pnlCard.ts";
 import type { PerpAction } from "@/lib/perps/signed.ts";
 import { fmtPrice } from "@/lib/tokens/format.ts";
@@ -124,14 +124,14 @@ export function PerpTrades({ account, markets, byName, act, market, empty, linkM
               <SidePill side={p.side} leverage={p.leverage} />
             </span>
             <div className="flex flex-col items-end gap-1 sm:row-span-2">
-              {p.unrealizedPnl === null ? <span className="text-muted-foreground">{t("na")}</span> : <Signed amount={p.unrealizedPnl} />}
+              {netPnl(p) === null ? <span className="text-muted-foreground">{t("na")}</span> : <Signed amount={netPnl(p)!} />}
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                {t("marginAmt", { amount: fmt(p.marginIn, "USD") })} <PctPill pct={p.roePct} />
+                {t("marginAmt", { amount: fmt(p.marginIn, "USD") })} <PctPill pct={netPnl(p) === null ? null : (netPnl(p)! / p.marginIn) * 100} />
               </span>
             </div>
             <span className="flex items-center gap-2 sm:row-span-2">
               {rowMenu(p)}
-              <ShareButton disabled={p.unrealizedPnl === null} onClick={() => setCard(perpCard(p, p.unrealizedPnl, null, settings.hideBalances))} />
+              <ShareButton disabled={p.unrealizedPnl === null} onClick={() => setCard(perpCard(p, netPnl(p), null, settings.hideBalances))} />
             </span>
             {/* The details on one line, under the name: the whole width of the row on a phone, beside the result on wider screens. Pointing at the row slides it along. */}
             <Marquee onHover className="col-span-3 min-w-0 text-xs leading-relaxed text-muted-foreground sm:col-span-1">

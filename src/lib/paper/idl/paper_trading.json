@@ -1435,6 +1435,13 @@
             "type": "u8"
           },
           {
+            "name": "fee_ppm",
+            "docs": [
+              "The taker fee of the venue the price comes from (Hyperliquid, Jupiter, Phoenix), in millionths. The price signer signs it with the rest, so it is part of the audit trail."
+            ],
+            "type": "u32"
+          },
+          {
             "name": "expires_at",
             "type": "i64"
           }
@@ -1971,6 +1978,14 @@
       "name": "VAULT_SEED",
       "type": "bytes",
       "value": "[118, 97, 117, 108, 116]"
+    },
+    {
+      "name": "MAX_FEE_PPM",
+      "docs": [
+        "The most a signed quote may charge as a taker fee, in millionths: 1%."
+      ],
+      "type": "u32",
+      "value": "10000"
     }
   ]
 }

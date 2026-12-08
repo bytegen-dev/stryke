@@ -261,7 +261,7 @@ pub fn market(name: &str) -> [u8; 32] {
 
 /// Prices for a BTC-like market (40x at most, 5 size decimals), all at `fill` but the mark, with no funding, good for a minute.
 pub fn perp_quote(name: &str, fill: f64, mark: f64) -> PerpQuote {
-    PerpQuote { market: market(name), fill_px: px(fill), mark_px: px(mark), oracle_px: px(mark), funding_hourly: 0, max_leverage: 40, sz_decimals: 5, expires_at: NOW + 60 }
+    PerpQuote { market: market(name), fill_px: px(fill), mark_px: px(mark), oracle_px: px(mark), funding_hourly: 0, max_leverage: 40, sz_decimals: 5, fee_ppm: 450, expires_at: NOW + 60 }
 }
 
 fn perp_accounts(trader: &Pubkey) -> Vec<anchor_lang::solana_program::instruction::AccountMeta> {

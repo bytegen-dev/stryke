@@ -1,6 +1,7 @@
 "use client";
 
-import { HyperliquidIcon } from "@/components/BrandIcons";
+import { PerpsLogo } from "@/components/perps/PerpsLogo";
+import { ProviderChoice } from "@/components/perps/ProviderChoice";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { IntroDialog, type IntroStep, introSeen } from "@/components/shell/IntroDialog";
@@ -12,7 +13,7 @@ const KEY = "stryke:perps-guided";
 /** What each step shows beside its words; the words are in the language files (`intro`). */
 const PARTS: Pick<IntroStep, "icon" | "visual">[] = [
   {
-    icon: HyperliquidIcon,
+    icon: PerpsLogo,
   },
   {
     visual: PerpsDepositVisual,
@@ -25,6 +26,9 @@ const PARTS: Pick<IntroStep, "icon" | "visual">[] = [
   },
   {
     visual: PerpsCoTraderVisual,
+  },
+  {
+    visual: ProviderChoice,
   },
 ];
 

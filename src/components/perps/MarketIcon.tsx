@@ -16,7 +16,9 @@ const knownTokens = () => (known ??= import("@web3icons/react/dynamicIconImports
  */
 export function MarketIcon({ market: rawMarket, symbol: rawSymbol, size }: { market: string; symbol: string; size: number }) {
   // A spot pair ("PURR/USDC") shows its first coin; an unnamed spot market ("@162") has no icon to find, so it gets a plain coin.
-  const market = rawMarket.includes("/") ? rawMarket.split("/")[0] : rawMarket;
+  const named = rawMarket.includes("/") ? rawMarket.split("/")[0] : rawMarket;
+  // A market on the shared demo account carries its provider before a colon ("jup:SOL", "phx:SOL"); its icon is the coin's.
+  const market = named.replace(/^(jup|phx):/, "");
   const symbol = rawSymbol.includes("/") ? rawSymbol.split("/")[0] : rawSymbol;
   const unnamed = market.startsWith("@");
   const [broken, setBroken] = useState(false);
@@ -34,7 +36,7 @@ export function MarketIcon({ market: rawMarket, symbol: rawSymbol, size }: { mar
   const hyperliquid = <img src={marketIcon(market)} alt="" width={size} height={size} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="size-full object-cover" />;
   const plain = <Coins className="text-muted-foreground" style={{ width: size * 0.6, height: size * 0.6 }} strokeWidth={1.75} />;
   return (
-    <span aria-hidden data-market-icon={market} className={`grid shrink-0 place-items-center overflow-hidden rounded-full ${has ? "bg-white/90" : "bg-background/60"}`} style={{ width: size, height: size }}>
+    <span aria-hidden data-market-icon={named} className={`grid shrink-0 place-items-center overflow-hidden rounded-full ${has ? "bg-white/90" : "bg-background/60"}`} style={{ width: size, height: size }}>
       {unnamed || broken ? plain : has === null ? null : has ? <TokenIcon symbol={symbol} variant="branded" size={size} fallback={hyperliquid} /> : hyperliquid}
     </span>
   );

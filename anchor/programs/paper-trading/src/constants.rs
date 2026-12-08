@@ -39,6 +39,10 @@ pub const MAX_TRIMS: u32 = 4_u32;
 #[constant]
 pub const TAKER_FEE_PPM: u64 = 450_u64;
 
+/// The most a signed quote may charge as a taker fee, in millionths: 1%. The price signer sets the venue's real fee, and this stops a mistake from charging more.
+#[constant]
+pub const MAX_FEE_PPM: u32 = 10_000_u32;
+
 /// Hyperliquid refuses orders worth less than $10.
 #[constant]
 pub const MIN_NOTIONAL: u64 = 10_000_000_u64;

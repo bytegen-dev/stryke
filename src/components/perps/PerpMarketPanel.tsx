@@ -3,19 +3,24 @@
 import { cn } from "@/lib/utils";
 import { WrapRow } from "@/components/kit/WrapRow";
 import { paperPerpHref } from "@/lib/paper/link.ts";
-import { ArrowLeft, Coins, FlaskConical, Gauge, Layers, Percent, Search, TrendingUp } from "lucide-react";
+import { ArrowLeft, Ban, Coins, FlaskConical, Gauge, Layers, Percent, Search, Settings, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Pill, Section, StatTile } from "@/components/kit/kit";
 import { MarketIcon } from "@/components/perps/MarketIcon";
+import { PerpsSettingsDialog } from "@/components/perps/PerpsSettingsDialog";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpCloseDialog } from "@/components/perps/PerpPositionDialogs";
 import { MarketFlow } from "@/components/perps/MarketFlow";
+import { JupiterSplit, JupiterStatTiles, useJupiterStats } from "@/components/perps/JupiterStats";
 import { PerpTrades } from "@/components/perps/PerpTrades";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
+import { bareName, chainName, venueOf, type Venue } from "@/lib/perps/venueNames.ts";
+import { usePerpProvider } from "@/components/perps/usePerpProvider";
 import { TokenSkeleton } from "@/components/skeletons";
 import { PerpChart } from "@/components/perps/PerpChart";
+import { tradeLines } from "@/lib/perps/tradeLines.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 
 /** Funding for an hour as a percent with its sign, to four decimals: "+0.0013%". */
@@ -26,18 +31,41 @@ const fmtFunding = (f: number) => `${f >= 0 ? "+" : "-"}${Math.abs(f * 100).toFi
  * funding and highest leverage, one button to open (or add to) a position, and your positions and finished trades on it.
  */
 export function PerpMarketPanel({ market }: { market: string }) {
+  const { provider } = usePerpProvider();
+  const venue: Venue = provider === "jupiter" || provider === "phoenix" ? provider : "hyperliquid";
+  // A name that already carries a provider's prefix keeps it; a plain one is the chosen provider's market.
+  const named = /^(jup|phx):/.test(market) ? market : chainName(venue, market);
+  return <VenueMarket market={named} venue={venueOf(named)} />;
+}
+
+type Source = ReturnType<typeof usePaperPerps>;
+
+/** One market on the shared on-chain demo account, priced by its provider. */
+function VenueMarket({ market, venue }: { market: string; venue: Venue }) {
+  return <MarketView market={market} source={usePaperPerps(venue)} jupiter={venue === "jupiter"} venue={venue} />;
+}
+
+function MarketView({ market, source, jupiter = false, venue = "hyperliquid" }: { market: string; source: Source; jupiter?: boolean; venue?: Venue }) {
   const nav = useTranslations("nav");
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const router = useRouter();
-  const { account, markets, byName, failed, act, retry, needsWallet } = usePaperPerps();
+  const { account, markets, byName, failed, act, retry, needsWallet } = source;
   const [ordering, setOrdering] = useState(false);
   const [closing, setClosing] = useState(false);
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const jupStats = useJupiterStats(jupiter ? bareName(market) : "");
   const back = (
-    <button type="button" onClick={() => router.back()} className="group inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
-      <ArrowLeft className="size-4 transition-transform duration-200 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1" aria-hidden /> {c("back")}
-    </button>
+    <div className="flex items-center justify-between gap-3">
+      <button type="button" onClick={() => router.back()} className="group inline-flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+        <ArrowLeft className="size-4 transition-transform duration-200 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1" aria-hidden /> {c("back")}
+      </button>
+      <button type="button" onClick={() => setSettingsOpen(true)} aria-label={t("settingsOpen")} className="group inline-flex h-10 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+        <Settings className="size-4 transition-transform duration-300 group-hover:rotate-90" aria-hidden /> <span className="hidden sm:inline">{t("options")}</span>
+      </button>
+      <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} mode="demo" />
+    </div>
   );
 
   const m = byName.get(market) ?? null;
@@ -64,12 +92,35 @@ export function PerpMarketPanel({ market }: { market: string }) {
   }
   if (!m || !account) {
     const missing = Boolean(markets) && !m;
+    if (missing) {
+      const symbol = market.includes(":") ? market.split(":")[1] : market;
+      const providerName = venue === "jupiter" ? "Jupiter" : venue === "phoenix" ? "Phoenix" : "Hyperliquid";
+      return (
+        <div className="flex flex-col gap-6">
+          {back}
+          <section aria-label={t("unavailableTitle", { symbol, provider: providerName })} className="relative flex flex-col items-center gap-5 overflow-hidden border border-dashed border-border bg-secondary px-6 py-12 text-center">
+            <div className="relative">
+              <div className="opacity-40 grayscale"><MarketIcon market={market} symbol={symbol} size={72} /></div>
+              <span className="absolute -right-2 -bottom-2 grid size-8 place-items-center border border-destructive/60 bg-background text-destructive"><Ban className="size-4" aria-hidden /></span>
+            </div>
+            <div className="flex max-w-md flex-col gap-2">
+              <h1 className="font-heading text-2xl font-medium tracking-tight text-balance">{t("unavailableTitle", { symbol, provider: providerName })}</h1>
+              <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{t("unavailableText", { symbol, provider: providerName })}</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <button type="button" onClick={() => setSettingsOpen(true)} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">{t("changeProvider")}</button>
+              <button type="button" onClick={() => router.push("/demo?tab=perps")} className="inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("browseMarkets", { provider: providerName })}</button>
+            </div>
+          </section>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col gap-6">
         {back}
         <Section title={missing ? t("noMarket") : t("loadFailed")} icon={Search}>
           <div className="flex flex-col items-start gap-3 p-4">
-            <p className="text-sm leading-relaxed text-muted-foreground">{missing ? t("noMarketText") : t("pricesUnread")}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{missing ? t(jupiter ? "noMarketTextJup" : "noMarketText") : t(jupiter ? "pricesUnreadJup" : "pricesUnread")}</p>
             {!missing && (
               <button type="button" onClick={retry} className="cut-btn cut-btn-solid inline-flex h-10 items-center px-5 text-sm font-bold">
                 {c("tryAgain")}
@@ -101,8 +152,28 @@ export function PerpMarketPanel({ market }: { market: string }) {
               </span>
             </div>
             <span className="text-sm text-muted-foreground">
-              {t.rich("perpsOn", {
-                x: m.maxLeverage,
+              {venue === "phoenix"
+                ? t.rich("perpsOnPhx", {
+                    x: m.maxLeverage,
+                    phx: () => (
+                      <a href="https://app.phoenix.trade" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 transition-colors hover:text-foreground">
+                        Phoenix
+                      </a>
+                    ),
+                    max: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+                  })
+                : jupiter
+                ? t.rich("perpsOnJup", {
+                    x: m.maxLeverage,
+                    jup: () => (
+                      <a href="https://jup.ag/perps" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 transition-colors hover:text-foreground">
+                        Jupiter
+                      </a>
+                    ),
+                    max: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+                  })
+                : t.rich("perpsOn", {
+                    x: m.maxLeverage,
                 hl: () => (
                   <a href={`https://app.hyperliquid.xyz/trade/${encodeURIComponent(m.name).replace(/%3A/g, ":")}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 transition-colors hover:text-foreground">
                     HL
@@ -135,21 +206,23 @@ export function PerpMarketPanel({ market }: { market: string }) {
         )}
       </div>
 
-      <PerpChart market={m} />
+      <PerpChart market={m} lines={tradeLines(account.positions.filter((p) => p.market === m.name), account.history.filter((h) => h.market === m.name))} />
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={TrendingUp} label={t("vol24")} value={fmtCompactUsd(m.dayVolumeUsd)} />
-        <StatTile icon={Layers} label={t("openInterest")} value={fmtCompactUsd(m.openInterestUsd)} />
-        <StatTile icon={Percent} label={t("funding")} value={fmtFunding(m.fundingHourly)} hint={m.fundingHourly >= 0 ? t("fundingLongs") : t("fundingShorts")} />
+        {!jupiter && <StatTile icon={TrendingUp} label={t("vol24")} value={fmtCompactUsd(m.dayVolumeUsd)} />}
+        {!jupiter && <StatTile icon={Layers} label={t("openInterest")} value={fmtCompactUsd(m.openInterestUsd)} />}
+        {!jupiter && <StatTile icon={Percent} label={t("funding")} value={fmtFunding(m.fundingHourly)} hint={m.fundingHourly >= 0 ? t("fundingLongs") : t("fundingShorts")} />}
+        {jupiter && <JupiterStatTiles stats={jupStats} />}
         <StatTile icon={Gauge} label={t("leverage")} value={t("upToLev", { x: m.maxLeverage })} />
       </dl>
 
-      <MarketFlow market={m.name} volumeUsd={m.dayVolumeUsd} />
+      {venue === "hyperliquid" && <MarketFlow market={m.name} volumeUsd={m.dayVolumeUsd} />}
+      {jupiter && <JupiterSplit stats={jupStats} />}
 
       <PerpTrades account={account} markets={markets} byName={byName} act={act} market={m.name} empty={{ text: t("emptyMarket", { symbol: m.symbol }), action: <button type="button" onClick={() => setOrdering(true)} className="inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("openPosition")}</button> }} />
 
       <p className="flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
-        <Coins className="size-3.5 shrink-0" aria-hidden /> {t("demoMarketNote")}
+        <Coins className="size-3.5 shrink-0" aria-hidden /> {t(venue === "phoenix" ? "demoMarketNotePhx" : jupiter ? "demoMarketNoteJup" : "demoMarketNote")}
       </p>
 
       {closing && held && <PerpCloseDialog key={held.id} position={held} onClose={() => setClosing(false)} act={act} />}

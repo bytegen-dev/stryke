@@ -13,8 +13,6 @@ import { LiveDepositDialog, LiveWithdrawDialog } from "@/components/perps/LiveFu
 import type { Trader } from "@/lib/perps/traders.ts";
 import { MarketList } from "@/components/perps/MarketPicker";
 import { PerpsSettingsDialog } from "@/components/perps/PerpsSettingsDialog";
-import { PerpRulesDialog } from "@/components/perps/PerpRulesDialog";
-import { usePerpAlerts } from "@/components/perps/perpAlertsStore";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpTrades } from "@/components/perps/PerpTrades";
 import type { useLivePerps } from "@/components/perps/useLivePerps";
@@ -37,7 +35,7 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const pnlLabel = usePnlLabel();
-  const { account, ready, available, markets, byName, failed, note, clearNote, act, turnOn, withdraw, retry, wallet, wallets, chooseWallet, known } = live;
+  const { account, ready, available, markets, byName, failed, note, clearNote, act, turnOn, withdraw, retry, wallet, wallets, known } = live;
   const figure = useFigure();
   const [pnlView] = usePnlView();
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
@@ -54,9 +52,7 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
   }, [ready, markets]);
   const [depositing, setDepositing] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
-  const [ruling, setRuling] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const alertsOn = usePerpAlerts("live").on;
   const [turning, setTurning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -215,8 +211,7 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
         </div>
       </Modal>
       {orderFor && markets && <PerpOrderDialog key={orderFor.name} open onClose={() => setOrderFor(null)} markets={markets} balance={account.withdrawable} act={act} initial={orderFor} positions={account.positions} />}
-      <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} wallet={wallet} wallets={wallets} onChooseWallet={chooseWallet} rulesOn={alertsOn} onOpenRules={() => { setSettingsOpen(false); setRuling(true); }} />
-      <PerpRulesDialog scope="live" open={ruling} onClose={() => setRuling(false)} />
+      <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} mode="live" />
       {depositing && <LiveDepositDialog open onClose={() => setDepositing(false)} wallet={wallet} label={label} />}
       {withdrawing && <LiveWithdrawDialog open onClose={() => setWithdrawing(false)} available={account.withdrawable} label={label} withdraw={withdraw} />}
     </div>
@@ -224,7 +219,7 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
 }
 
 /** One step of getting set up: its number (a tick once done), what it is, one sentence, and what to do. */
-function Step({ n, done, icon: Icon, title, action, children }: { n: number; done: boolean; icon: typeof Wallet; title: string; action?: React.ReactNode; children: React.ReactNode }) {
+export function Step({ n, done, icon: Icon, title, action, children }: { n: number; done: boolean; icon: typeof Wallet; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   const t = useTranslations("perps");
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border/60 px-4 py-4 last:border-b-0">

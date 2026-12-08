@@ -16,9 +16,10 @@ import { playChime } from "@/lib/sound.ts";
 import { pushToast } from "@/lib/toasts.ts";
 
 /** Checks an account's open positions against its rules each time the account is read, and tells the person when one meets a rule. */
-function Check({ scope, account }: { scope: PerpScope; account: AccountView | null }) {
+export function PerpAlertsCheck({ scope, account }: { scope: PerpScope; account: AccountView | null }) {
   const t = useTranslations("perps");
   const state = usePerpAlerts(scope);
+  const live = scope === "live" || scope === "jupLive";
   const { settings } = useSettings();
   const owner = useMe()?.account.id ?? null;
   const latest = useRef({ state, settings, owner });
@@ -38,26 +39,26 @@ function Check({ scope, account }: { scope: PerpScope; account: AccountView | nu
       me,
       out.alerts.map((a) => {
         const p = account.positions.find((x) => a.key.startsWith(`${x.id}:`));
-        const link = p ? (scope === "live" ? `/perps?market=${encodeURIComponent(p.market)}` : paperPerpHref(p.market)) : undefined;
-        return { ...a, title: t(scope === "live" ? "liveAlert" : "demoAlert", { title: a.title }), link, ticker: p?.symbol };
+        const link = p ? (live ? `/perps?market=${encodeURIComponent(p.market)}` : paperPerpHref(p.market)) : undefined;
+        return { ...a, title: t(live ? "liveAlert" : "demoAlert", { title: a.title }), link, ticker: p?.symbol };
       }),
     );
     if (out.alerts.length === 0 || !set.popups) return;
-    const href = scope === "live" ? "/perps" : "/demo?tab=perps";
+    const href = live ? "/perps" : "/demo?tab=perps";
     for (const a of out.alerts.slice(0, 3)) {
-      pushToast({ id: `perp-alert:${scope}:${a.key}`, title: t(scope === "live" ? "liveAlert" : "demoAlert", { title: a.title }), body: a.body, tone: a.severity === "alert" ? "bad" : ALERT_KINDS[a.kind].tone, kind: a.kind, href, silent: true });
+      pushToast({ id: `perp-alert:${scope}:${a.key}`, title: t(live ? "liveAlert" : "demoAlert", { title: a.title }), body: a.body, tone: a.severity === "alert" ? "bad" : ALERT_KINDS[a.kind].tone, kind: a.kind, href, silent: true });
     }
     if (set.sound) void playChime(out.alerts.some((a) => a.severity === "alert") ? "bad" : "warn", set.volume);
-  }, [account, scope, t]);
+  }, [account, scope, live, t]);
   return null;
 }
 
 function Demo() {
-  return <Check scope="demo" account={usePaperPerps().account} />;
+  return <PerpAlertsCheck scope="demo" account={usePaperPerps().account} />;
 }
 
 function Live() {
-  return <Check scope="live" account={useLivePerps().account} />;
+  return <PerpAlertsCheck scope="live" account={useLivePerps().account} />;
 }
 
 /** Looks at the perps accounts for the rules their owner turned on. Each part is only mounted while its alerts are on, so nothing is read for a switch that is off. */
