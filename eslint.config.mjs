@@ -17,6 +17,7 @@ const eslintConfig = defineConfig([
     ".agents/**",
     // Generated from the program's IDL by `pnpm paper:client`; regenerate it instead of editing.
     "src/lib/paper/generated/**",
+    "src/lib/predict/generated/**",
     // The Anchor program's own workspace (Rust).
     "anchor/**",
   ]),

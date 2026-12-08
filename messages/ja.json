@@ -2263,6 +2263,19 @@
     "tabYourPosition": "あなたのポジション",
     "howDecided": "決め方：",
     "resolverNote": "Stryke が終了時刻に、上記の情報源をもとに結果を決めます。",
-    "noPositionHere": "このマーケットでは何も保有していません。"
+    "noPositionHere": "このマーケットでは何も保有していません。",
+    "needSol": "このウォレットにはネットワーク手数料用のテスト SOL が少し必要です。",
+    "priceMoved": "署名中に価格が動きました。もう一度お試しください。",
+    "declined": "ウォレットが取引を拒否しました。何も使われていません。",
+    "tradeFailed": "取引が完了しませんでした。pUSD とテスト SOL を確認して、もう一度お試しください。",
+    "gotPusd": "テスト pUSD {amount} をウォレットに追加しました。",
+    "pusdOff": "テスト pUSD は現在利用できません。",
+    "youHavePusd": "pUSD の残高 {amount}",
+    "notEnoughPusd": "pUSD は {amount} しかありません。",
+    "connectToTrade": "このマーケットを取引するにはウォレットを接続してください。",
+    "gettingPusd": "pUSD を取得中",
+    "getPusd": "テスト pUSD を受け取る",
+    "solNotice": "ここで取引するにはネットワーク手数料用のテスト SOL が少し必要ですが、もうほとんどありません。",
+    "solGet": "テスト SOL を受け取る"
   }
 }

@@ -16,7 +16,7 @@ import type { SignedPerpPrice, SignedPrice } from "./signedPrice.ts";
 export const PAPER_CHAIN = "solana:devnet";
 const programAddress = address(PAPER_PROGRAM_ID);
 
-async function compile(feePayer: Address, instructions: Instruction[]): Promise<Uint8Array> {
+export async function compile(feePayer: Address, instructions: Instruction[]): Promise<Uint8Array> {
   const rpc = createSolanaRpc(PAPER_RPC);
   const { value: latest } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
   const message = pipe(

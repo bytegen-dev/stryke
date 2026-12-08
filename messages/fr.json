@@ -2263,6 +2263,19 @@
     "tabYourPosition": "Votre position",
     "howDecided": "Comment c'est décidé :",
     "resolverNote": "Stryke décide du résultat à l'heure de fin, d'après la source ci-dessus.",
-    "noPositionHere": "Vous ne détenez rien sur ce marché."
+    "noPositionHere": "Vous ne détenez rien sur ce marché.",
+    "needSol": "Ce portefeuille a besoin d'un peu de SOL de test pour les frais du réseau.",
+    "priceMoved": "Le prix a bougé pendant la signature. Réessayez.",
+    "declined": "Le portefeuille a refusé l'échange. Rien n'a été dépensé.",
+    "tradeFailed": "L'échange n'a pas abouti. Vérifiez votre pUSD et vos SOL de test, puis réessayez.",
+    "gotPusd": "{amount} de pUSD de test ajoutés à votre portefeuille.",
+    "pusdOff": "Le pUSD de test n'est pas disponible pour le moment.",
+    "youHavePusd": "Vous avez {amount} pUSD",
+    "notEnoughPusd": "Vous n'avez que {amount} pUSD.",
+    "connectToTrade": "Connectez un portefeuille pour échanger sur ce marché.",
+    "gettingPusd": "Récupération du pUSD",
+    "getPusd": "Obtenir du pUSD de test",
+    "solNotice": "Échanger ici demande un peu de SOL de test pour les frais du réseau, et il n'en reste presque plus.",
+    "solGet": "Obtenir des SOL de test"
   }
 }

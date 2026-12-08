@@ -2263,6 +2263,19 @@
     "tabYourPosition": "Your position",
     "howDecided": "How it is decided:",
     "resolverNote": "Stryke decides the outcome at the end time, from the source above.",
-    "noPositionHere": "You hold nothing in this market."
+    "noPositionHere": "You hold nothing in this market.",
+    "needSol": "This wallet needs a little test SOL for the network fee.",
+    "priceMoved": "The price moved while you were signing. Try again.",
+    "declined": "The wallet declined the trade. Nothing was spent.",
+    "tradeFailed": "The trade didn't go through. Check your pUSD and test SOL, then try again.",
+    "gotPusd": "Added {amount} of test pUSD to your wallet.",
+    "pusdOff": "Test pUSD isn't available right now.",
+    "youHavePusd": "You have {amount} pUSD",
+    "notEnoughPusd": "You only have {amount} pUSD.",
+    "connectToTrade": "Connect a wallet to trade this market.",
+    "gettingPusd": "Getting pUSD",
+    "getPusd": "Get test pUSD",
+    "solNotice": "Trading here needs a little test SOL for the network fee, and it is nearly out.",
+    "solGet": "Get test SOL"
   }
 }

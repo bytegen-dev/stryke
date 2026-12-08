@@ -2263,6 +2263,19 @@
     "tabYourPosition": "你的持仓",
     "howDecided": "裁定方式：",
     "resolverNote": "Stryke 在结束时间根据上述来源裁定结果。",
-    "noPositionHere": "你在这个市场没有持仓。"
+    "noPositionHere": "你在这个市场没有持仓。",
+    "needSol": "这个钱包需要一点测试 SOL 来支付网络费用。",
+    "priceMoved": "你签名时价格发生了变动。请再试一次。",
+    "declined": "钱包拒绝了这笔交易，没有花费任何资金。",
+    "tradeFailed": "交易没有成功。请检查你的 pUSD 和测试 SOL，然后再试一次。",
+    "gotPusd": "已向你的钱包添加 {amount} 测试 pUSD。",
+    "pusdOff": "测试 pUSD 暂时不可用。",
+    "youHavePusd": "你有 {amount} pUSD",
+    "notEnoughPusd": "你只有 {amount} pUSD。",
+    "connectToTrade": "连接钱包后才能交易这个市场。",
+    "gettingPusd": "正在获取 pUSD",
+    "getPusd": "获取测试 pUSD",
+    "solNotice": "在这里交易需要一点测试 SOL 来支付网络费用，而它快用完了。",
+    "solGet": "获取测试 SOL"
   }
 }

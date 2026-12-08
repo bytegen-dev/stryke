@@ -10,12 +10,12 @@ import { EmptyState, Pill, Section, StatTile } from "@/components/kit/kit";
 import { Tabs } from "@/components/kit/Tabs";
 import { OddsBar } from "@/components/predict/OddsBar";
 import { TradeBox } from "@/components/predict/TradeBox";
-import { usePredictPositions } from "@/components/predict/usePredictPositions";
+import { PredictSolNotice } from "@/components/predict/PredictSolNotice";
+import { usePredict } from "@/components/predict/usePredict";
 import { MarketSkeleton } from "@/components/skeletons";
 import { useMoney } from "@/components/SettingsProvider";
 import { useAgo } from "@/components/useAgo";
-import { chanceHistory, marketById, poolAt, stateOf } from "@/lib/predict/markets.ts";
-import { quoteSell } from "@/lib/predict/pmamm.ts";
+import { chanceHistory, stateOf } from "@/lib/predict/markets.ts";
 
 type Range = "1d" | "1w" | "all";
 type Tab = "about" | "position";
@@ -25,12 +25,12 @@ export function MarketScreen({ id }: { id: string }) {
   const t = useTranslations("predict");
   const money = useMoney();
   const ago = useAgo();
-  const { positions, ready } = usePredictPositions();
   // Only used once the positions are read (the skeleton shows until then), so the server's clock never reaches the page.
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   const [range, setRange] = useState<Range>("all");
   const [tab, setTab] = useState<Tab>("about");
-  const market = marketById(id);
+  const predict = usePredict(now);
+  const market = predict.markets.find((m) => m.id === id) ?? null;
   const series = useMemo(() => {
     if (!market) return [];
     const all = chanceHistory(market, now);
@@ -38,7 +38,7 @@ export function MarketScreen({ id }: { id: string }) {
     const cut = all.filter((p) => p.x >= from * 1000);
     return cut.length >= 2 ? cut : all.slice(-2);
   }, [market, now, range]);
-  if (!ready) return <MarketSkeleton />;
+  if (!predict.ready) return <MarketSkeleton />;
   if (!market) {
     return (
       <EmptyState icon={Percent} title={t("notFound")} action={<Link href="/predict" className="inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("allMarkets")}</Link>}>
@@ -48,12 +48,13 @@ export function MarketScreen({ id }: { id: string }) {
   }
   const state = stateOf(market, now);
   const yes = Math.round(market.chance * 100);
-  const mine = positions.filter((p) => p.marketId === market.id);
+  const mine = predict.holdings.filter((h) => h.marketId === market.id);
   return (
     <div className="flex flex-col gap-6">
       <Link href="/predict" className="inline-flex w-fit items-center gap-2 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> {t("allMarkets")}
       </Link>
+      {market.chain && <PredictSolNotice />}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="border border-border bg-background/60 px-2 py-0.5 text-xs font-bold text-muted-foreground">{market.subject}</span>
@@ -76,7 +77,7 @@ export function MarketScreen({ id }: { id: string }) {
           </Section>
           {/* On a phone the trade box comes right after the chart; on a wide screen it sits beside the chart and the details. */}
           <div className="self-start lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            <TradeBox market={market} now={now} />
+            <TradeBox market={market} now={now} predict={predict} />
           </div>
           <div className="flex min-w-0 flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-3">
@@ -99,7 +100,7 @@ export function MarketScreen({ id }: { id: string }) {
                   <li key={p.side} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                     <Pill tone={p.side === "yes" ? "good" : "muted"}>{p.side === "yes" ? t("yes") : t("no")}</Pill>
                     <span className="text-muted-foreground">{t("positionLine", { shares: p.shares.toFixed(2), cost: money(p.cost, "USD") })}</span>
-                    <span className="font-bold tabular-nums">{money(quoteSell(poolAt(market, now), p.side, p.shares).proceeds, "USD")}</span>
+                    <span className="font-bold tabular-nums">{money(p.worth, "USD")}</span>
                   </li>
                 ))}
               </ul>
