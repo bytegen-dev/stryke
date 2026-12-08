@@ -6,7 +6,7 @@ import { paperPerpHref } from "@/lib/paper/link.ts";
 import { ArrowLeft, Ban, Coins, FlaskConical, Gauge, Layers, Percent, Search, Settings, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pill, Section, StatTile } from "@/components/kit/kit";
 import { MarketIcon } from "@/components/perps/MarketIcon";
 import { PerpsSettingsDialog } from "@/components/perps/PerpsSettingsDialog";
@@ -31,9 +31,18 @@ const fmtFunding = (f: number) => `${f >= 0 ? "+" : "-"}${Math.abs(f * 100).toFi
  */
 export function PerpMarketPanel({ market }: { market: string }) {
   const { provider } = usePerpProvider();
+  const router = useRouter();
   const venue: Venue = provider === "jupiter" || provider === "phoenix" ? provider : "hyperliquid";
-  // A name that already carries a provider's prefix keeps it; a plain one is the chosen provider's market.
-  const named = /^(jup|phx):/.test(market) ? market : chainName(venue, market);
+  // A link to a market that names its provider ("jup:BTC") opens on that provider, whatever is chosen. But once the person changes the provider while on the page, the page
+  // follows their choice: the same market on the provider they picked.
+  const [landed] = useState(provider);
+  const [followed, setFollowed] = useState(false);
+  if (provider !== landed && !followed) setFollowed(true);
+  const named = !followed && /^(jup|phx):/.test(market) ? market : chainName(venue, bareName(market));
+  // The address follows too, so a reload shows the same page.
+  useEffect(() => {
+    if (followed && named !== market) router.replace(paperPerpHref(named));
+  }, [followed, named, market, router]);
   return <VenueMarket market={named} venue={venueOf(named)} />;
 }
 
