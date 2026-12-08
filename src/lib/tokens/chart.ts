@@ -12,6 +12,13 @@ export const RANGE_SPEC: Record<Range, { timeframe: "minute" | "hour" | "day"; a
   "1Y": { timeframe: "day", aggregate: 1, limit: 365 },
 };
 
+/** A candle: the close is `y`, with the open and the high and low of the same stretch. */
+export interface Candle extends ChartPoint {
+  o: number;
+  h: number;
+  l: number;
+}
+
 export interface ChartPoint {
   /** Milliseconds since 1970. */
   x: number;

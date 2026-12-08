@@ -1,6 +1,6 @@
 /** A perps market's price history from Hyperliquid's candles, for the same ranges as a token's chart. */
 
-import type { ChartPoint, Range } from "../tokens/chart.ts";
+import type { Candle, Range } from "../tokens/chart.ts";
 import { HYPERLIQUID_INFO_URL } from "./markets.ts";
 
 const HOUR = 3_600_000;
@@ -12,14 +12,20 @@ export const CANDLE_SPEC: Record<Range, { interval: string; span: number }> = {
   "1Y": { interval: "1d", span: 365 * 24 * HOUR },
 };
 
-/** Hyperliquid answers candles as `{ t: open ms, c: close as text, ... }`, oldest first. These become points, dropping anything that is not a real price. */
-export function parseCandles(json: unknown): ChartPoint[] {
+/**
+ * Hyperliquid answers candles as `{ t: open ms, o, h, l, c as text, ... }`, oldest first. These become candles, dropping anything that is not a real price. An open, high or low
+ * that is missing or not a price is taken to be the close, so a candle is never drawn from a made-up number; the high and low always cover the open and the close.
+ */
+export function parseCandles(json: unknown): Candle[] {
   if (!Array.isArray(json)) return [];
-  const out: ChartPoint[] = [];
+  const out: Candle[] = [];
   for (const row of json) {
-    const t = (row as { t?: unknown })?.t;
-    const c = Number((row as { c?: unknown })?.c);
-    if (typeof t === "number" && Number.isFinite(c) && c > 0) out.push({ x: t, y: c });
+    const r = row as { t?: unknown; o?: unknown; h?: unknown; l?: unknown; c?: unknown } | null;
+    const c = Number(r?.c);
+    if (typeof r?.t !== "number" || !Number.isFinite(c) || c <= 0) continue;
+    const price = (v: unknown) => (v !== undefined && v !== null && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : c);
+    const o = price(r.o);
+    out.push({ x: r.t, y: c, o, h: Math.max(price(r.h), o, c), l: Math.min(price(r.l), o, c) });
   }
   return out.sort((a, b) => a.x - b.x);
 }
@@ -28,8 +34,8 @@ export function parseCandles(json: unknown): ChartPoint[] {
 const ttl = (range: Range) => (range === "1D" ? 60_000 : 300_000);
 
 /** A market's candles for a range, read at most once per range and market every minute or five for the whole process. Throws when Hyperliquid cannot be reached. */
-export async function getCandles(market: string, range: Range, now: number = Date.now(), fetcher: typeof fetch = fetch): Promise<ChartPoint[]> {
-  const g = globalThis as { __perpCandles?: Map<string, { at: number; points: ChartPoint[] }> };
+export async function getCandles(market: string, range: Range, now: number = Date.now(), fetcher: typeof fetch = fetch): Promise<Candle[]> {
+  const g = globalThis as { __perpCandles?: Map<string, { at: number; points: Candle[] }> };
   const cache = (g.__perpCandles ??= new Map());
   const key = `${market}|${range}`;
   const hit = cache.get(key);
