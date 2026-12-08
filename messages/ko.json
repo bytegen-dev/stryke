@@ -1423,6 +1423,8 @@
     "settingsDiscard": "취소",
     "jupWallet": "Jupiter 지갑",
     "jupWalletNote": "Jupiter 주문은 이 지갑으로 승인합니다.",
+    "phoenixWallet": "데모 지갑",
+    "phoenixWalletNote": "데모 계정(현물과 무기한 선물)은 이 지갑의 것입니다.",
     "addWalletLink": "다른 지갑 추가",
     "liveRulesTextJup": "실제 Jupiter 포지션을 지켜봅니다. 규칙에 맞으면 한 번 알려 주고, 대신 청산하지는 않습니다.",
     "demoRulesTextJup": "Jupiter 데모 포지션을 지켜봅니다. 규칙에 맞으면 한 번 알려 주고, 대신 청산하지는 않습니다.",

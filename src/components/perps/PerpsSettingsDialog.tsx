@@ -52,7 +52,7 @@ function SettingsBody({ mode, onClose, onRules }: { mode: "live" | "demo"; onClo
   const pv = useTranslations("providers");
   const { provider, choose: setProvider } = usePerpProvider();
   const jup = useJupiterWallet();
-  const { evmWallets } = useSigningWallet();
+  const { evmWallets, paperSigner, replayAddress, signerFor, adopt, disconnect } = useSigningWallet();
   const [wallet, chooseWallet] = usePerpsWallet(evmWallets);
   const wallets = evmWallets;
   const [picking, setPicking] = useState(false);
@@ -64,12 +64,22 @@ function SettingsBody({ mode, onClose, onRules }: { mode: "live" | "demo"; onClo
   const rules = usePerpAlerts(rulesScope);
   const [solPick, setSolDraft] = useState<string | null>(null);
   const solDraft = solPick ?? jup.address;
+  // Phoenix's demo is the on-chain demo account of the wallet that signs for the app, so choosing the wallet here is choosing that one.
+  const [phxPick, setPhxDraft] = useState<string | null>(null);
+  const phxNow = paperSigner?.address ?? null;
+  const phxDraft = phxPick ?? phxNow;
+  const phxChanged = draft === "phoenix" && phxDraft !== null && phxDraft !== phxNow;
   const current = PROVIDERS.find((p) => p.id === draft) ?? PROVIDERS[0];
-  const changed = draft !== provider || (evmDraft ?? null) !== (wallet ?? null) || solDraft !== jup.address;
+  const changed = draft !== provider || (evmDraft ?? null) !== (wallet ?? null) || solDraft !== jup.address || phxChanged;
   const save = () => {
     if (draft !== provider) setProvider(draft);
     if (evmDraft && evmDraft !== wallet) chooseWallet(evmDraft);
     if (solDraft && solDraft !== jup.address) jup.choose(solDraft);
+    if (phxChanged && phxDraft) {
+      const s = phxDraft === replayAddress ? null : signerFor(phxDraft);
+      if (s) adopt(s);
+      else disconnect();
+    }
     onClose();
   };
   const solName = (a: string) => jup.options.find((o) => o.address === a)?.name ?? "";
@@ -110,6 +120,25 @@ function SettingsBody({ mode, onClose, onRules }: { mode: "live" | "demo"; onClo
               nameOf={solName}
               label={t("jupWallet")}
               note={t("jupWalletNote")}
+              className="h-10 w-44 bg-background/60" hideAddress
+              footer={
+                <Link href="/wallets" className="mt-1 flex h-10 w-full items-center gap-2 border-t border-border px-2.5 text-sm font-bold transition-colors hover:bg-secondary">
+                  <Plus className="size-4 shrink-0" aria-hidden /> {t("addWalletLink")}
+                </Link>
+              }
+            />
+          </div>
+        )}
+        {draft === "phoenix" && phxDraft && (
+          <div className="flex items-center justify-between gap-4 border-b border-border/60 px-4 py-4 last:border-b-0">
+            <span className="text-sm font-bold">{t("settingsWallet")}</span>
+            <PerpsWalletPicker
+              wallet={phxDraft}
+              wallets={jup.options.map((o) => o.address)}
+              onChoose={setPhxDraft}
+              nameOf={solName}
+              label={t("phoenixWallet")}
+              note={t("phoenixWalletNote")}
               className="h-10 w-44 bg-background/60" hideAddress
               footer={
                 <Link href="/wallets" className="mt-1 flex h-10 w-full items-center gap-2 border-t border-border px-2.5 text-sm font-bold transition-colors hover:bg-secondary">

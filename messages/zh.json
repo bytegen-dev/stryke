@@ -1423,6 +1423,8 @@
     "settingsDiscard": "放弃",
     "jupWallet": "Jupiter 钱包",
     "jupWalletNote": "Jupiter 上的订单由这个钱包确认。",
+    "phoenixWallet": "演示钱包",
+    "phoenixWalletNote": "演示账户(现货和永续)属于这个钱包。",
     "addWalletLink": "添加其他钱包",
     "liveRulesTextJup": "这些规则会盯着你真实的 Jupiter 持仓。满足规则时只提醒一次，绝不会替你平仓。",
     "demoRulesTextJup": "这些规则会盯着你的 Jupiter 演示持仓。满足规则时只提醒一次，绝不会替你平仓。",
