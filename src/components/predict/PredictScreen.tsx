@@ -8,13 +8,12 @@ import { Segmented } from "@/components/CandleView";
 import { EmptyState, GainPill, Pill, Section, StatTile } from "@/components/kit/kit";
 import { Tabs } from "@/components/kit/Tabs";
 import { MarketCard } from "@/components/predict/MarketCard";
-import { usePredictPositions } from "@/components/predict/usePredictPositions";
+import { usePredict, type Holding } from "@/components/predict/usePredict";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { PredictSkeleton } from "@/components/skeletons";
 import { useMoney } from "@/components/SettingsProvider";
 import { Input } from "@/components/ui/input";
-import { marketById, poolAt, SAMPLE_MARKETS, type PredictMarket } from "@/lib/predict/markets.ts";
-import { quoteSell } from "@/lib/predict/pmamm.ts";
+import type { PredictMarket } from "@/lib/predict/markets.ts";
 
 type View = "markets" | "positions";
 type Category = "all" | PredictMarket["category"];
@@ -24,11 +23,11 @@ export function PredictScreen() {
   const t = useTranslations("predict");
   const nav = useTranslations("nav");
   const pages = useTranslations("pages");
-  const { positions, ready } = usePredictPositions();
   const [view, setView] = useState<View>("markets");
   // Only used once the positions are read (the skeleton shows until then), so the server's clock never reaches the page.
   const [now] = useState(() => Math.floor(Date.now() / 1000));
-  if (!ready) return <PredictSkeleton />;
+  const predict = usePredict(now);
+  if (!predict.ready) return <PredictSkeleton />;
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title={nav("predict")}>{pages("predictIntro")}</PageHeader>
@@ -39,23 +38,23 @@ export function PredictScreen() {
           onChange={setView}
           tabs={[
             { id: "markets", label: t("tabMarkets") },
-            { id: "positions", label: <>{t("tabPositions")}{positions.length > 0 && <span className="border border-border px-1.5 text-[10px] tabular-nums">{positions.length}</span>}</> },
+            { id: "positions", label: <>{t("tabPositions")}{predict.holdings.length > 0 && <span className="border border-border px-1.5 text-[10px] tabular-nums">{predict.holdings.length}</span>}</> },
           ]}
         />
-        {view === "markets" ? <Markets now={now} /> : <Positions now={now} goMarkets={() => setView("markets")} />}
+        {view === "markets" ? <Markets now={now} markets={predict.markets} /> : <Positions holdings={predict.holdings} markets={predict.markets} goMarkets={() => setView("markets")} />}
       </div>
     </div>
   );
 }
 
-function Markets({ now }: { now: number }) {
+function Markets({ now, markets }: { now: number; markets: PredictMarket[] }) {
   const t = useTranslations("predict");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("all");
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return SAMPLE_MARKETS.filter((m) => (category === "all" || m.category === category) && (!q || m.question.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q)));
-  }, [query, category]);
+    return markets.filter((m) => (category === "all" || m.category === category) && (!q || m.question.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q)));
+  }, [markets, query, category]);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -84,10 +83,13 @@ function Markets({ now }: { now: number }) {
   );
 }
 
-function Positions({ now, goMarkets }: { now: number; goMarkets: () => void }) {
+function Positions({ holdings, markets, goMarkets }: { holdings: Holding[]; markets: PredictMarket[]; goMarkets: () => void }) {
   const t = useTranslations("predict");
   const money = useMoney();
-  const rows = positions_(usePredictPositions().positions, now);
+  const rows = holdings.flatMap((h) => {
+    const m = markets.find((x) => x.id === h.marketId);
+    return m ? [{ ...h, question: m.question }] : [];
+  });
   const cost = rows.reduce((s, r) => s + r.cost, 0);
   const worth = rows.reduce((s, r) => s + r.worth, 0);
   if (rows.length === 0) {
@@ -123,13 +125,4 @@ function Positions({ now, goMarkets }: { now: number; goMarkets: () => void }) {
       </Section>
     </div>
   );
-}
-
-/** Each position with its market's question and what it would fetch if sold now. */
-function positions_(list: ReturnType<typeof usePredictPositions>["positions"], now: number) {
-  return list.flatMap((p) => {
-    const m = marketById(p.marketId);
-    if (!m) return [];
-    return [{ ...p, question: m.question, worth: quoteSell(poolAt(m, now), p.side, p.shares).proceeds }];
-  });
 }

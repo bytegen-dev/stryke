@@ -2263,6 +2263,19 @@
     "tabYourPosition": "Tu posición",
     "howDecided": "Cómo se decide:",
     "resolverNote": "Stryke decide el resultado a la hora final, según la fuente indicada arriba.",
-    "noPositionHere": "No tienes nada en este mercado."
+    "noPositionHere": "No tienes nada en este mercado.",
+    "needSol": "Esta cartera necesita un poco de SOL de prueba para la comisión de red.",
+    "priceMoved": "El precio se movió mientras firmabas. Inténtalo de nuevo.",
+    "declined": "La cartera rechazó la operación. No se gastó nada.",
+    "tradeFailed": "La operación no se completó. Revisa tu pUSD y tus SOL de prueba e inténtalo de nuevo.",
+    "gotPusd": "Se añadieron {amount} de pUSD de prueba a tu cartera.",
+    "pusdOff": "El pUSD de prueba no está disponible ahora.",
+    "youHavePusd": "Tienes {amount} pUSD",
+    "notEnoughPusd": "Solo tienes {amount} pUSD.",
+    "connectToTrade": "Conecta una cartera para operar en este mercado.",
+    "gettingPusd": "Obteniendo pUSD",
+    "getPusd": "Obtener pUSD de prueba",
+    "solNotice": "Operar aquí necesita un poco de SOL de prueba para la comisión de red, y casi no queda.",
+    "solGet": "Obtener SOL de prueba"
   }
 }

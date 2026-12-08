@@ -13,6 +13,7 @@
     "copy:worker": "node --env-file=.env --experimental-strip-types scripts/copy-worker.ts",
     "vapid": "web-push generate-vapid-keys",
     "paper:client": "node scripts/paper-client.mjs",
+    "predict:client": "node scripts/predict-client.mjs",
     "paper:key": "node --experimental-strip-types scripts/paper-key.ts",
     "prepare": "husky",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
