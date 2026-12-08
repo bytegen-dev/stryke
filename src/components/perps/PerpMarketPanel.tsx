@@ -14,6 +14,7 @@ import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpCloseDialog } from "@/components/perps/PerpPositionDialogs";
 import { MarketFlow } from "@/components/perps/MarketFlow";
 import { JupiterSplit, JupiterStatTiles, useJupiterStats } from "@/components/perps/JupiterStats";
+import { TestSolNotice } from "@/components/perps/TestSolNotice";
 import { PerpTrades } from "@/components/perps/PerpTrades";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { bareName, chainName, venueOf, type Venue } from "@/lib/perps/venueNames.ts";
@@ -137,6 +138,7 @@ function MarketView({ market, source, jupiter = false, venue = "hyperliquid" }: 
   return (
     <div className="flex flex-col gap-6">
       {back}
+      <TestSolNotice />
 
       <WrapRow
         main={

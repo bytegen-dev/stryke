@@ -15,6 +15,7 @@ import { CopyTrading } from "@/components/perps/CopyTrading";
 import { JupiterTraders } from "@/components/perps/JupiterTraders";
 import { MarketList } from "@/components/perps/MarketPicker";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
+import { TestSolNotice } from "@/components/perps/TestSolNotice";
 import { PerpTrades } from "@/components/perps/PerpTrades";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { useJupiterDemo } from "@/components/perps/useJupiterDemo";
@@ -117,6 +118,7 @@ function PerpsView({ searching, setSearching, source, jupiter = false, venue = "
 
   return (
     <div className="flex flex-col gap-6">
+      <TestSolNotice />
       {jupiter && alerts.on && <PerpAlertsCheck scope="jupDemo" account={account} />}
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label={t("perpsBalance")} value={figure(account.balance, "USD").main} hint={t("cashFor")} />
