@@ -1,3 +1,5 @@
+"use client";
+
 /* eslint-disable @next/next/no-img-element -- the picture is a small data URL the person chose, so there is nothing to optimise */
 import { useEffect, useState } from "react";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
