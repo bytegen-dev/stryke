@@ -4,7 +4,8 @@ import { createMemoryCopyStore } from "../src/lib/copy/store.ts";
 import type { CopySettings } from "../src/lib/perps/copy.ts";
 import type { LiveFill } from "../src/lib/perps/hyperliquid.ts";
 import type { PerpMarket } from "../src/lib/perps/markets.ts";
-import { approveEvent, runCopyTick, type CopyDeps } from "../src/lib/server/copyWorker.ts";
+import { newAccount, openPosition, parseAccount } from "../src/lib/perps/paper.ts";
+import { approveEvent, runCopyTick, settleDemoCopies, type CopyDeps } from "../src/lib/server/copyWorker.ts";
 
 const btc = { name: "BTC", symbol: "BTC", maxLeverage: 40 } as PerpMarket;
 const S: CopySettings = { sizing: "ratio", amount: 5_000, leverage: 10, maxEntry: 1_000, skip: [] };
@@ -101,4 +102,26 @@ test("adds that a copy carries out are not each announced", async () => {
   await runCopyTick(t.d);
   assert.equal(t.ran.length, 2);
   assert.equal(t.pushed.length, 1);
+});
+
+test("the background settler liquidates a Jupiter demo account on Jupiter's prices, and leaves it alone when it can't read them", async () => {
+  const mk = (px: number): PerpMarket => ({ ...btc, symbol: "BTC", szDecimals: 5, maxLeverage: 250, markPx: px, oraclePx: px, midPx: px, buyPx: px, sellPx: px, fundingHourly: 0, takerFee: 0.0006, prevDayPx: null, dayVolumeUsd: 0, openInterestUsd: 0, dex: "jupiter" }) as PerpMarket;
+  const now = Math.floor(Date.now() / 1000);
+  const opened = openPosition(newAccount(now), { market: "BTC", side: "long", margin: 1_500, leverage: 250 }, mk(47_565), now);
+  assert.equal(opened.ok, true);
+  if (!opened.ok) return;
+  const run = async (jupiterMarkets?: () => Promise<Map<string, PerpMarket>>) => {
+    const t = setup([]);
+    await t.store.putDemo("jup:acc", JSON.stringify(opened.value.account));
+    await settleDemoCopies({ ...t.d, now: () => now * 1000, jupiterMarkets });
+    return parseAccount(JSON.parse((await t.store.getDemo("jup:acc"))!))!;
+  };
+  // Below its liquidation price: closed as liquidated.
+  const after = await run(async () => new Map([["BTC", mk(47_420)]]));
+  assert.equal(after.positions.length, 0);
+  assert.equal(after.history[0].reason, "liquidated");
+  // Above it, Jupiter unreachable, or no Jupiter prices given: still open.
+  assert.equal((await run(async () => new Map([["BTC", mk(47_565)]]))).positions.length, 1);
+  assert.equal((await run(async () => Promise.reject(new Error("down")))).positions.length, 1);
+  assert.equal((await run()).positions.length, 1);
 });

@@ -14,6 +14,9 @@ import { demoOrderMessage } from "@/lib/perps/demoSign.ts";
 import { parseAction, type PerpAction } from "@/lib/perps/signed.ts";
 
 const EVERY_MS = 10_000;
+/** While a position is within this share of its liquidation price, the account is read this often, since a price can cross it between two reads. */
+const NEAR = 0.03;
+const NEAR_EVERY_MS = 3_000;
 const toBase64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 
 /**
@@ -76,15 +79,21 @@ export function useJupiterDemo(enabled = true) {
     }
   }, [signer, me]);
 
+  // Read faster while something is close to being liquidated (the server settles it on each read).
+  const near = Boolean(account?.positions.some((p) => p.liquidationPx !== null && p.markPx !== null && Math.abs(p.markPx - p.liquidationPx) / p.markPx <= NEAR));
   useEffect(() => {
     if (!enabled) return;
     const first = setTimeout(() => void call(), 0);
-    const id = setInterval(() => document.visibilityState === "visible" && void call(), EVERY_MS);
+    const id = setInterval(() => document.visibilityState === "visible" && void call(), near ? NEAR_EVERY_MS : EVERY_MS);
+    // Coming back to the tab reads it at once, rather than showing the prices from when it was left.
+    const back = () => document.visibilityState === "visible" && void call();
+    document.addEventListener("visibilitychange", back);
     return () => {
       clearTimeout(first);
       clearInterval(id);
+      document.removeEventListener("visibilitychange", back);
     };
-  }, [enabled, call]);
+  }, [enabled, call, near]);
 
   const byName = useMemo(() => new Map((markets ?? []).map((m) => [m.name, m])), [markets]);
   const act = useCallback((action: PerpAction) => call(action), [call]);
