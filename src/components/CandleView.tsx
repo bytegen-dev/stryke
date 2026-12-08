@@ -17,6 +17,8 @@ const DOWN = "#f0616d";
 /** The colours of the average entry and exit lines. */
 const ENTRY = "#5ab0ff";
 const EXIT = "#f5b942";
+/** The liquidation line is the loss colour, dotted. */
+const LIQ = DOWN;
 /** The most candles kept while the chart is dragged back. */
 const MAX_CANDLES = 6000;
 
@@ -41,15 +43,16 @@ function FillMark({ side }: { side: "buy" | "sell" }) {
 }
 
 /** Draws the two average lines on a chart (taking away the ones drawn before), each at its price times `k`. */
-function drawLines(on: { series: ISeriesApi<"Candlestick">; lines: IPriceLine[] } | null, lines: TradeLines | undefined, k: number, entryTitle: string, exitTitle: string) {
+function drawLines(on: { series: ISeriesApi<"Candlestick">; lines: IPriceLine[] } | null, lines: TradeLines | undefined, k: number, entryTitle: string, exitTitle: string, liqTitle: string) {
   if (!on) return;
   on.lines.forEach((l) => on.series.removePriceLine(l));
   on.lines = [];
-  const add = (price: number | null | undefined, color: string, title: string) => {
-    if (price && price > 0) on.lines.push(on.series.createPriceLine({ price: price * k, color, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title }));
+  const add = (price: number | null | undefined, color: string, title: string, style = LineStyle.Dashed) => {
+    if (price && price > 0) on.lines.push(on.series.createPriceLine({ price: price * k, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }));
   };
   add(lines?.entry, ENTRY, entryTitle);
   add(lines?.exit, EXIT, exitTitle);
+  add(lines?.liq, LIQ, liqTitle, LineStyle.Dotted);
 }
 
 /** How many decimals a price is drawn with: two from a dollar up, else enough for four significant digits. */
@@ -92,7 +95,7 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
   const closes = useMemo(() => new Map((points ?? []).map((p) => [Math.floor(p.x / 1000), p.y * k])), [points, k]);
   // The squares at the market cap or the price, as chosen.
   const shown = useMemo(() => fills.map((f) => (f.price === null ? f : { ...f, price: f.price * k })), [fills, k]);
-  const lineKey = `${lines?.entry ?? ""}:${lines?.exit ?? ""}`;
+  const lineKey = `${lines?.entry ?? ""}:${lines?.exit ?? ""}:${lines?.liq ?? ""}`;
   // Likewise the price's size, not the price: it changes every few seconds.
   const mag = price > 0 ? Math.floor(Math.log10(price)) : 0;
 
@@ -179,7 +182,7 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
     // A chart made again (another range, theme or size of price) gets what has been read at once.
     if (latest.current) paint(chart.current, latest.current);
     fillsLayer.set(latestFills.current, latestCloses.current);
-    drawLines(chart.current, latestLines.current.lines, latestLines.current.k, t("avgEntryLine"), t("avgExitLine"));
+    drawLines(chart.current, latestLines.current.lines, latestLines.current.k, t("avgEntryLine"), t("avgExitLine"), t("liqLine"));
     return () => {
       chart.current = null;
       api.remove();
@@ -198,7 +201,7 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
 
   // The lines follow the latest trade: a new trade replaces them, and they are drawn again at the market cap when that is shown.
   useEffect(() => {
-    drawLines(chart.current, lines, k, t("avgEntryLine"), t("avgExitLine"));
+    drawLines(chart.current, lines, k, t("avgEntryLine"), t("avgExitLine"), t("liqLine"));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `lineKey` stands for `lines`
   }, [lineKey, k]);
 
@@ -224,6 +227,7 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {lines?.entry ? <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: ENTRY }} aria-hidden />{t("avgEntryLine")}</span> : null}
           {lines?.exit ? <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: EXIT }} aria-hidden />{t("avgExitLine")}</span> : null}
+          {lines?.liq ? <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: LIQ }} aria-hidden />{t("liqLine")}</span> : null}
           {fills.some((x) => x.side === "buy") && <span className="inline-flex items-center gap-1.5"><FillMark side="buy" />{t("fillBuy")}</span>}
           {fills.some((x) => x.side === "sell") && <span className="inline-flex items-center gap-1.5"><FillMark side="sell" />{t("fillSell")}</span>}
         </div>

@@ -1450,6 +1450,7 @@
     "fillSell": "매도",
     "avgEntryLine": "평균 진입가",
     "avgExitLine": "평균 청산가",
+    "liqLine": "강제 청산가",
     "chartMcap": "시가총액",
     "fillTime": "시간",
     "fillPrice": "가격",

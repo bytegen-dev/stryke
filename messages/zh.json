@@ -1450,6 +1450,7 @@
     "fillSell": "卖出",
     "avgEntryLine": "平均入场价",
     "avgExitLine": "平均出场价",
+    "liqLine": "强平价",
     "chartMcap": "市值",
     "fillTime": "时间",
     "fillPrice": "价格",
