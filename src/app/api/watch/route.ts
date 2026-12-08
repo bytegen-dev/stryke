@@ -19,7 +19,8 @@ export async function GET(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
   const { watches } = getStores();
-  let [list, alerts] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 50)]);
+  const [first, alerts] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 50)]);
+  let list = first;
   // The Stryke wallet is always watched, and never counts toward the most a person may add.
   if (!list.some((w) => w.wallet === account.wallet && w.chain === DEFAULT_CHAIN) && (await watchStrykeWallet(watches, account.id, account.wallet))) {
     list = await watches.list(account.id);
