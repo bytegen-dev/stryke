@@ -840,3 +840,28 @@ test("Cadet's pictures are accepted as a logo, and nothing else of that shape", 
   for (const n of [1, 2, 3]) assert.equal(cleanLogo(`cadet:${n}`), `cadet:${n}`);
   for (const bad of ["cadet:0", "cadet:4", "cadet:", "cadet:2/../x"]) assert.equal(cleanLogo(bad), "");
 });
+
+test("a suggested trade's result is kept on its answer, once for each suggestion, and shown again with the saved chat", async () => {
+  const { createMemoryAgentStore } = await import("../src/lib/agent/store.ts");
+  const { proposalKey, readResults } = await import("../src/lib/agent/paperTrade.ts");
+  const store = createMemoryAgentStore();
+  const a = (await store.create("acct1", DEFAULT_PROFILE))!;
+  const buy = { side: "buy" as const, mint: "So11111111111111111111111111111111111111112", symbol: "SOL", name: "Wrapped SOL", amount: "5" };
+  const sell = { ...buy, side: "sell" as const };
+  await store.addMessages("acct1", a.id, [{ role: "assistant", content: "two ideas", proposals: [buy, sell], at: 1 }]);
+  assert.equal(await store.settleProposal("acct1", a.id, sell, "declined"), true);
+  assert.equal(await store.settleProposal("acct1", a.id, buy, "placed"), true);
+  assert.deepEqual((await store.messages("acct1", a.id))[0].results, ["placed", "declined"]);
+  // Each result is kept once: the same suggestion again finds no answer still waiting on it, and neither does another account's or one never made.
+  assert.equal(await store.settleProposal("acct1", a.id, buy, "declined"), false);
+  assert.equal(await store.settleProposal("acct2", a.id, buy, "placed"), false);
+  assert.equal(await store.settleProposal("acct1", a.id, { ...buy, amount: "9" }, "placed"), false);
+  // The same suggestion made in a later answer is settled on that one, not the first.
+  await store.addMessages("acct1", a.id, [{ role: "assistant", content: "again", proposals: [buy], at: 2 }]);
+  assert.equal(await store.settleProposal("acct1", a.id, buy, "declined"), true);
+  assert.deepEqual((await store.messages("acct1", a.id)).map((t) => t.results), [["placed", "declined"], ["declined"]]);
+  // A suggestion is named the same before and after it has been cleaned, and stored results are read safely.
+  assert.equal(proposalKey({ ...buy, extra: "x" }), proposalKey(buy));
+  assert.deepEqual(readResults(["placed", "nope", 3], 4), ["placed", null, null, null]);
+  assert.deepEqual(readResults("x", 2), [null, null]);
+});

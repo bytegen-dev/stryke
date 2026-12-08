@@ -54,6 +54,18 @@ export function cleanProposal(input: unknown, known?: { name: string; symbol: st
 /** Any suggestion a CoTrader can make: a demo spot trade, a perps order (marked `kind: "perp"`), or a change to copy trading (`kind: "copy"`). */
 export type Proposal = PaperProposal | PerpProposal | CopyProposal;
 
+/** How one suggested trade ended: the person placed it, or closed its review without placing it. */
+export type ProposalResult = "placed" | "declined";
+
+/** What names a suggestion across a reload: its cleaned form as text, so the card, the review and the saved message agree on it. */
+export const proposalKey = (p: unknown): string => JSON.stringify(readProposals([p])[0] ?? p);
+
+/** The results saved for an answer's suggestions, one place for each of them (null while it is still waiting). Anything else in a stored value is left out. */
+export function readResults(value: unknown, count: number): (ProposalResult | null)[] {
+  const list = Array.isArray(value) ? value : [];
+  return Array.from({ length: count }, (_, i) => (list[i] === "placed" || list[i] === "declined" ? list[i] : null));
+}
+
 /** What a saved proposal must look like to be shown again: anything else in a stored message is left out. */
 export function readProposals(value: unknown): Proposal[] {
   if (!Array.isArray(value)) return [];

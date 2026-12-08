@@ -1,12 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShieldAlert, UserRoundPlus } from "lucide-react";
 import { Modal } from "@/components/kit/Modal";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import type { CopyProposal } from "@/lib/agent/copyProposal.ts";
-import { COPY_CHANGE_EVENT, PAPER_TRADE_DONE_EVENT } from "@/lib/paper/events.ts";
+import { COPY_CHANGE_EVENT, PAPER_TRADE_DONE_EVENT, PROPOSAL_RESULT_EVENT } from "@/lib/paper/events.ts";
 import type { TypedData } from "@/lib/perps/hyperliquid.ts";
 import { EvmCancelled } from "@/lib/wallet/evm.ts";
 
@@ -34,8 +34,14 @@ export function CopyChangeHost() {
   return <Review key={open.key} proposal={open.proposal} agentId={open.agentId} onClose={() => setOpen(null)} />;
 }
 
-function Review({ proposal, agentId, onClose }: Omit<Opened, "key"> & { onClose: () => void }) {
+function Review({ proposal, agentId, onClose: close }: Omit<Opened, "key"> & { onClose: () => void }) {
   const t = useTranslations("perps");
+  // However the review ends, the card in the chat shows whether the change was made.
+  const made = useRef(false);
+  const onClose = () => {
+    window.dispatchEvent(new CustomEvent(PROPOSAL_RESULT_EVENT, { detail: { agentId, proposal, result: made.current ? "placed" : "declined" } }));
+    close();
+  };
   const c = useTranslations("common");
   const { evmSignerFor } = useSigningWallet();
   const [start, setStart] = useState<Start | null>(null);
@@ -71,6 +77,7 @@ function Review({ proposal, agentId, onClose }: Omit<Opened, "key"> & { onClose:
       const res = await fetch("/api/perps/copy/change", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ change: proposal.change, step: "apply", ...(signed ?? {}) }) });
       const j = (await res.json().catch(() => null)) as { error?: string } | null;
       if (!res.ok) throw new Error(j?.error ?? t("copyFailed"));
+      made.current = true;
       window.dispatchEvent(new CustomEvent(PAPER_TRADE_DONE_EVENT, { detail: { agentId, text: t("copyDoneText", { summary: start.details }), title: t("copyDoneTitle"), card: null } }));
       onClose();
     } catch (e) {

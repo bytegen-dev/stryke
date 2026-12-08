@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Query } from "../db/query.ts";
 import { ensureSchema } from "../db/schema.ts";
 import { cleanProfile, newSeed, type Agent, type AgentProfile } from "./profile.ts";
-import { readProposals, type Proposal } from "./paperTrade.ts";
+import { proposalKey, readProposals, readResults, type Proposal, type ProposalResult } from "./paperTrade.ts";
 
 /**
  * The CoTraders each account has made, and how many messages the account has sent today. There is a version in memory (local runs without a database) and one on
@@ -31,6 +31,8 @@ export interface SavedTurn {
   looked?: string[];
   /** The paper trades it suggested in this answer, for the cards that open them for review. */
   proposals?: Proposal[];
+  /** How each of those ended, in the same order: placed, closed without placing, or null while it waits. */
+  results?: (ProposalResult | null)[];
   /** The earlier message this one replies to (a short quote of it). */
   replyTo?: { from: "user" | "assistant"; text: string };
   at: number;
@@ -56,6 +58,8 @@ export interface AgentStore {
   messages(accountId: string, agentId: string): Promise<SavedTurn[]>;
   /** Adds to the saved conversation, keeping only the newest `MAX_SAVED`. Does nothing when the account has no such CoTrader. */
   addMessages(accountId: string, agentId: string, turns: SavedTurn[]): Promise<void>;
+  /** Records how a suggested trade ended, on the newest saved answer that holds it and has no result for it yet. False when there is no such answer. */
+  settleProposal(accountId: string, agentId: string, proposal: unknown, result: ProposalResult): Promise<boolean>;
   /** Forgets the saved conversation with one CoTrader. */
   clearMessages(accountId: string, agentId: string): Promise<void>;
   /** The account's own model account, or null when it uses the shared one. */
@@ -69,6 +73,15 @@ export interface AgentStore {
   refund(accountId: string, day: string): Promise<void>;
   /** How many messages are left today. */
   left(accountId: string, day: string, limit: number): Promise<number>;
+}
+
+/** The results of one answer after one of its suggestions (the first that matches and has no result yet) is given its result; null when none matches. */
+function settleIn(proposals: Proposal[], results: unknown, key: string, result: ProposalResult): (ProposalResult | null)[] | null {
+  const have = readResults(results, proposals.length);
+  const at = proposals.findIndex((p, i) => have[i] === null && proposalKey(p) === key);
+  if (at < 0) return null;
+  have[at] = result;
+  return have;
 }
 
 /** The day as a key, in UTC: "2026-11-26". */
@@ -136,6 +149,18 @@ export function createMemoryAgentStore(): AgentStore {
         return kept.length ? { ...rest, proposals: kept } : { ...rest };
       };
       saved.set(key(accountId, agentId), [...(saved.get(key(accountId, agentId)) ?? []), ...turns.map(clean)].slice(-MAX_SAVED));
+    },
+    async settleProposal(accountId, agentId, proposal, result) {
+      const k = proposalKey(proposal);
+      const list = saved.get(key(accountId, agentId)) ?? [];
+      for (let i = list.length - 1; i >= 0; i--) {
+        const found = settleIn(list[i].proposals ?? [], list[i].results, k, result);
+        if (found) {
+          list[i] = { ...list[i], results: found };
+          return true;
+        }
+      }
+      return false;
     },
     async clearMessages(accountId, agentId) {
       saved.delete(key(accountId, agentId));
@@ -215,8 +240,8 @@ export function createSqlAgentStore(query: Query): AgentStore {
       return gone;
     },
     async messages(accountId, agentId) {
-      const rows = await run<{ role: string; content: string; looked: string; proposals: string; reply_to: string | null; at: number | string }>(
-        `SELECT role, content, looked, proposals, reply_to, (extract(epoch FROM created_at) * 1000)::bigint AS at
+      const rows = await run<{ role: string; content: string; looked: string; proposals: string; results: string; reply_to: string | null; at: number | string }>(
+        `SELECT role, content, looked, proposals, results, reply_to, (extract(epoch FROM created_at) * 1000)::bigint AS at
          FROM (SELECT * FROM agent_messages WHERE account_id = $1 AND agent_id = $2 ORDER BY id DESC LIMIT ${MAX_SAVED}) m ORDER BY id`,
         [accountId, agentId],
       );
@@ -226,7 +251,11 @@ export function createSqlAgentStore(query: Query): AgentStore {
           const looked = JSON.parse(r.looked) as unknown;
           if (Array.isArray(looked) && looked.length) turn.looked = looked.filter((x): x is string => typeof x === "string");
           const proposals = readProposals(JSON.parse(r.proposals) as unknown);
-          if (proposals.length) turn.proposals = proposals;
+          if (proposals.length) {
+            turn.proposals = proposals;
+            const results = readResults(JSON.parse(r.results) as unknown, proposals.length);
+            if (results.some(Boolean)) turn.results = results;
+          }
           const q = r.reply_to ? (JSON.parse(r.reply_to) as { from?: unknown; text?: unknown }) : null;
           if (q && (q.from === "user" || q.from === "assistant") && typeof q.text === "string") turn.replyTo = { from: q.from, text: q.text };
         } catch {
@@ -245,6 +274,26 @@ export function createSqlAgentStore(query: Query): AgentStore {
         );
       }
       await run(`DELETE FROM agent_messages WHERE account_id = $1 AND agent_id = $2 AND id NOT IN (SELECT id FROM agent_messages WHERE account_id = $1 AND agent_id = $2 ORDER BY id DESC LIMIT ${MAX_SAVED})`, [accountId, agentId]);
+    },
+    async settleProposal(accountId, agentId, proposal, result) {
+      const k = proposalKey(proposal);
+      const rows = await run<{ id: number | string; proposals: string; results: string }>(
+        "SELECT id, proposals, results FROM agent_messages WHERE account_id = $1 AND agent_id = $2 AND proposals <> '[]' ORDER BY id DESC LIMIT 50",
+        [accountId, agentId],
+      );
+      for (const r of rows) {
+        let found: (ProposalResult | null)[] | null = null;
+        try {
+          found = settleIn(readProposals(JSON.parse(r.proposals) as unknown), JSON.parse(r.results) as unknown, k, result);
+        } catch {
+          /* a damaged row is passed over */
+        }
+        if (found) {
+          await run("UPDATE agent_messages SET results = $2 WHERE id = $1", [r.id, JSON.stringify(found)]);
+          return true;
+        }
+      }
+      return false;
     },
     async clearMessages(accountId, agentId) {
       await run("DELETE FROM agent_messages WHERE account_id = $1 AND agent_id = $2", [accountId, agentId]);
