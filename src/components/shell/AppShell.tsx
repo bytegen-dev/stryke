@@ -1,7 +1,7 @@
 "use client";
 
 import { UserAvatar } from "@/components/UserAvatar";
-import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical, Percent } from "lucide-react";
+import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical, Target } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -42,6 +42,7 @@ const PAGES: { href: string; id: string; label: string; Icon: IconComponent; mot
   { href: "/wallets", id: "wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", id: "trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/perps", id: "perps", label: "Perps", Icon: PerpsNavLogo, motion: "ico-bob" },
+  { href: "/predict", id: "predict", label: "Predict", Icon: Target, motion: "ico-pop" },
   { href: "/demo", id: "demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
   { href: "/alerts", id: "alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", id: "calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
@@ -61,7 +62,6 @@ const SOON: { id: string; label: string; Icon: (props: { className?: string }) =
   { id: "telegram", label: "Telegram", Icon: Send },
   { id: "autoMode", label: "Auto mode", Icon: Bot },
   { id: "rooms", label: "Rooms", Icon: DoorOpen },
-  { id: "predictionMarkets", label: "Prediction markets", Icon: Percent },
 ];
 
 /** Sidebar widths (px). Below COLLAPSE_AT the sidebar switches to its icon-only micro form, so the labels are never crammed. */
@@ -249,7 +249,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         <nav aria-label={ts("app")} className="relative flex w-full flex-col items-center gap-1">
           {PAGES.map(({ href, id, Icon, motion }) => {
           const label = t(id);
-            const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/"));
+            const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/")) || (href === "/predict" && pathname.startsWith("/predict/"));
             return (
               <Link
                 key={href}
@@ -380,7 +380,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         {PAGES.map(({ href, id, Icon, motion }) => {
           const label = t(id);
           // A CoTrader's chat belongs to Agents, so that link stays lit there.
-          const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/"));
+          const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/")) || (href === "/predict" && pathname.startsWith("/predict/"));
           const link = (
             <Link
               href={href}
@@ -450,7 +450,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
 /** The frame around every screen in the app: the sidebar on a wide screen, a top bar with a drawer on a narrow one, and the first-run dialog. */
 /** `hasSession` is whether the browser sent a session cookie. It only decides what is drawn while the app asks who is signed in: the dashboard's shape if there is one, the sign-in screen at once if there is not, so a visitor never sees the dashboard flash. */
 /** Screens that get the wide layout. */
-const WIDE_SCREENS = ["/dashboard", "/trades", "/perps", "/demo", "/token", "/wallets", "/alerts", "/calls"];
+const WIDE_SCREENS = ["/dashboard", "/trades", "/perps", "/predict", "/demo", "/token", "/wallets", "/alerts", "/calls"];
 
 export function AppShell({ children, hasSession = true }: { children: React.ReactNode; hasSession?: boolean }) {
   const t = useTranslations("nav");

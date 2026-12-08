@@ -34,7 +34,7 @@ export function useChartTheme(): "light" | "dark" {
 
 /** The small square a buy (green, plus) or a sell (red, minus) is drawn as, for the legend and the tooltip. */
 /** A row of choices joined in one box, one of them chosen. Each keeps to one line, so a long word in another language widens the box rather than wrapping. */
-function Segmented<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+export function Segmented<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
     <div className="inline-flex border border-border" role="group" aria-label={label}>
       {options.map((o) => (

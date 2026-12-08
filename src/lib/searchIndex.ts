@@ -31,6 +31,7 @@ export const ENTRIES: Entry[] = [
   page("trades", "Trades", "What your wallets hold now, and the trades they have finished", "/trades", "swap", "positions history buys sells orders"),
   page("paper", "Demo", "Practice buying and selling with $10,000 of demo dollars at real prices", "/demo", "flask", "practice simulate demo test fake devnet paper trading"),
   page("paper-perps", "Demo perps", "Practice longs and shorts with leverage on Hyperliquid's real markets", "/demo?tab=perps", "flask", "perps perpetuals futures leverage long short hyperliquid margin liquidation stocks practice"),
+  page("predict", "Predict", "Buy and sell yes or no on crypto questions, with practice dollars", "/predict", "target", "prediction markets odds bet polymarket kalshi yes no forecast pm-amm"),
   page("alerts", "Alerts", "Everything your rules have told you", "/alerts", "alerts", "notifications history"),
   page("agents", "Agents", "Create your CoTrader, name it and choose how it speaks", "/agents", "bot", "cotrader personality chat assistant ask character tone"),
   page("calls", "Call scorecard", "How the tokens called in a Telegram chat turned out", "/calls", "scan", "telegram chat calls callers score export"),
