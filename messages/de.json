@@ -1470,6 +1470,7 @@
     "fillPutIn": "Eingesetzt",
     "fillTookOut": "Ausgezahlt",
     "exportTrades": "Trades exportieren",
+    "exportFailed": "Deine Trades konnten nicht gelesen werden. Versuche es erneut.",
     "copiedTrades": "Kopierte Trades",
     "copiedTradesText": "Trades, die durch das Kopieren eines Jupiter-Traders eröffnet wurden. Sie liegen auf dem Server, nicht auf der Chain, und gehören daher nicht zu deinem überprüfbaren Verlauf.",
     "phoenixLiveTitle": "Live-Trading auf Phoenix kommt",

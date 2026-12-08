@@ -1470,6 +1470,7 @@
     "fillPutIn": "投入額",
     "fillTookOut": "回収額",
     "exportTrades": "取引をエクスポート",
+    "exportFailed": "取引を読み込めませんでした。もう一度お試しください。",
     "copiedTrades": "コピーした取引",
     "copiedTradesText": "Jupiterのトレーダーをコピーして開いた取引です。チェーンではなくサーバーに保存されるため、検証可能な記録には含まれません。",
     "phoenixLiveTitle": "Phoenixのライブ取引は近日対応",
