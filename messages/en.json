@@ -1494,6 +1494,7 @@
     "fillPutIn": "Put in",
     "fillTookOut": "Taken out",
     "exportTrades": "Export trades",
+    "exportFailed": "Could not read your trades. Try again.",
     "copiedTrades": "Copied trades",
     "copiedTradesText": "Trades opened by copying a Jupiter trader. These are kept on the server, not on the chain, so they are not part of your verifiable record.",
     "phoenixLiveTitle": "Live trading on Phoenix is coming",

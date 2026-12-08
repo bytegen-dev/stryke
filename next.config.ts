@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: buildId },
   // The local development database is loaded only when it is used (never in production), so it is not bundled with the app.
   serverExternalPackages: ["@electric-sql/pglite"],
+  // Every next/image here is `unoptimized`, so the image optimizer (and its sharp binaries, about 65 MB) is never used. Without these two lines Next copies sharp into each of the
+  // page functions, which is most of what each deployment stores under Functions.
+  images: { unoptimized: true },
+  outputFileTracingExcludes: { "*": ["node_modules/sharp/**", "node_modules/@img/**", "node_modules/.pnpm/sharp@*/**", "node_modules/.pnpm/@img+*/**"] },
   async redirects() {
     // The Watch screen is now Wallets: old links, bookmarks and notifications from before the rename still arrive.
     // Paper trading is now Demo, at /demo.

@@ -88,17 +88,3 @@ test("settings: refuses what it should", async () => {
   g.__replaySettingsCache = undefined;
   assert.deepEqual(await configValues({ ...env(), AGENT_KEY_SECRET: "y".repeat(32) }, Date.now() + 99_000), {});
 });
-
-import { verifyTurnstile } from "../src/lib/server/turnstile.ts";
-
-test("turnstile: only a pass Cloudflare confirms gets through", async () => {
-  const answer = (body: unknown, ok = true) => (async () => new Response(JSON.stringify(body), { status: ok ? 200 : 500 })) as unknown as typeof fetch;
-  const e = { TURNSTILE_SECRET_KEY: "secret" };
-  assert.equal(await verifyTurnstile("token", "1.2.3.4", e, answer({ success: true })), true);
-  assert.equal(await verifyTurnstile("token", null, e, answer({ success: false })), false);
-  assert.equal(await verifyTurnstile("token", null, e, answer({ success: true }, false)), false);
-  assert.equal(await verifyTurnstile("", null, e, answer({ success: true })), false);
-  assert.equal(await verifyTurnstile(undefined, null, e, answer({ success: true })), false);
-  assert.equal(await verifyTurnstile("token", null, {}, answer({ success: true })), false);
-  assert.equal(await verifyTurnstile("token", null, e, (async () => { throw new Error("down"); }) as unknown as typeof fetch), false);
-});

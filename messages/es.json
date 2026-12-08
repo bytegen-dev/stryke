@@ -1494,6 +1494,7 @@
     "fillPutIn": "Invertido",
     "fillTookOut": "Recibido",
     "exportTrades": "Exportar operaciones",
+    "exportFailed": "No se pudieron leer tus operaciones. Inténtalo de nuevo.",
     "copiedTrades": "Operaciones copiadas",
     "copiedTradesText": "Operaciones abiertas al copiar a un trader de Jupiter. Se guardan en el servidor, no en la cadena, así que no forman parte de tu registro verificable.",
     "phoenixLiveTitle": "El trading real en Phoenix llegará",

@@ -1,7 +1,7 @@
 "use client";
 
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
-import { ArrowLeftRight, Coins, Download, EyeOff, FlaskConical, History, Layers, LogOut, MoreHorizontal, RotateCcw, Target, Wallet } from "lucide-react";
+import { ArrowLeftRight, Coins, EyeOff, FlaskConical, History, Layers, LogOut, MoreHorizontal, RotateCcw, Target, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -26,7 +26,6 @@ import { PaperSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { readPaperAccount, waitForChange } from "@/lib/paper/account";
-import { exportRows, toCsv } from "@/lib/paper/exportHistory.ts";
 import { closedPaperTrades, fetchPaperHistory, type ClosedPaperTrade, type DemoHistory } from "@/lib/paper/history.ts";
 import { positionCard, type PnlCardData } from "@/lib/pnlCard.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
@@ -47,16 +46,6 @@ const HIDDEN_KEY = "replay:paper-hidden";
  * The Spot tab of the Demo screen: the wallet's demo account (one per wallet, $10,000 for spot and $10,000 for perps, kept apart), its holdings and finished trades, and buying and selling
  * at real prices without risking anything. The account is opened by the first trade, in the same approval.
  */
-/** Saves the account's trades, with the transaction that holds each on the chain, as a CSV file. */
-function downloadTrades(read: DemoHistory) {
-  const url = URL.createObjectURL(new Blob([toCsv(exportRows(read))], { type: "text/csv" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "stryke-demo-trades.csv";
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 export function PaperPanel() {
   const tp = useTranslations("position");
   const t = useTranslations("demo");
@@ -299,11 +288,6 @@ export function PaperPanel() {
         icon={ArrowLeftRight}
         action={
           <div className="flex items-center gap-2">
-            {history?.read && history.key === historyKey && (history.read.trades.length > 0 || history.read.closes.length > 0) && (
-              <button type="button" onClick={() => downloadTrades(history.read!)} aria-label={pp("exportTrades")} title={pp("exportTrades")} className="inline-flex size-9 items-center justify-center gap-2 whitespace-nowrap text-sm font-bold hover:text-primary sm:size-auto sm:px-1 sm:underline sm:underline-offset-4">
-                <Download className="size-4" aria-hidden /> <span className="hidden sm:inline">{pp("exportTrades")}</span>
-              </button>
-            )}
             {/* Positions or history: the same section shows either. */}
             <div role="tablist" aria-label={pp("positionsOrHistory")} className="flex items-center border border-border">
               {(["positions", "history"] as const).map((v) => (
@@ -373,7 +357,7 @@ export function PaperPanel() {
         )}
       </Section>
       {/* Starting over means something to start over from: not before the first trade. */}
-      <DemoFooter liveHref="/trades" address={account.address} opened={opened} tradeCount={account.tradeCount} onChooseWallet={() => setChoosing(true)} onReset={opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) ? () => ask("reset") : undefined} />
+      <DemoFooter exportable liveHref="/trades" address={account.address} opened={opened} tradeCount={account.tradeCount} onChooseWallet={() => setChoosing(true)} onReset={opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) ? () => ask("reset") : undefined} />
 
       {solDialog}
       <PaperSearchDialog open={searching} onClose={() => setSearching(false)} />

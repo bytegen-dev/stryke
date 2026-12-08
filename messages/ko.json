@@ -1494,6 +1494,7 @@
     "fillPutIn": "투입",
     "fillTookOut": "회수",
     "exportTrades": "거래 내보내기",
+    "exportFailed": "거래를 불러오지 못했습니다. 다시 시도하세요.",
     "copiedTrades": "복사한 거래",
     "copiedTradesText": "Jupiter 트레이더를 복사해 연 거래입니다. 체인이 아닌 서버에 저장되므로 검증 가능한 기록에 포함되지 않습니다.",
     "phoenixLiveTitle": "Phoenix 실거래가 곧 지원됩니다",
