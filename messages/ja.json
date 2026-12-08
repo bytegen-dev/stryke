@@ -120,6 +120,7 @@
       "get_top_traders": "トップトレーダー",
       "get_trader": "トレーダー",
       "get_perp_market": "パーペチュアルの市場データ",
+      "get_predict_markets": "予測市場",
       "analyze_market": "価格の推移",
       "get_news": "ニュース",
       "other": "アプリのデータ"
@@ -1604,6 +1605,7 @@
     "review": "確認",
     "reviewAgain": "もう一度確認",
     "proposalDone": "完了",
+    "predictTrade": "予測市場",
     "proposalDeclined": "見送り",
     "noWallet": "このブラウザにSolanaウォレットが見つかりません。インストールしてから、このページを再読み込みしてください。",
     "cantConnect": "ウォレットを接続できませんでした。",
@@ -2242,6 +2244,7 @@
     "chanceMoves": "確率の変化",
     "impactInfo": "取引が大きいほど確率は大きく動き、マーケットが深いほど動きは小さくなります。価格は pm-AMM プールから決まり、終了日が近づくと浅くなります。",
     "marketClosed": "取引は終了しました",
+    "marketGone": "この市場はもう利用できません。",
     "buyAction": "{side}を買う",
     "sellAction": "{side}を売る",
     "boughtDone": "{side}を {shares} 口買いました。「あなたのポジション」にあります。",

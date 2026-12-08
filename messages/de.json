@@ -120,6 +120,7 @@
       "get_top_traders": "die besten Trader",
       "get_trader": "einen Trader",
       "get_perp_market": "Perps-Marktdaten",
+      "get_predict_markets": "die Prognosemärkte",
       "analyze_market": "den Kursverlauf",
       "get_news": "die Nachrichten",
       "other": "die Daten der App"
@@ -1604,6 +1605,7 @@
     "review": "Prüfen",
     "reviewAgain": "Erneut prüfen",
     "proposalDone": "Erledigt",
+    "predictTrade": "Prognosemarkt",
     "proposalDeclined": "Abgelehnt",
     "noWallet": "In diesem Browser wurde keine Solana-Wallet gefunden. Installiere eine und lade die Seite neu.",
     "cantConnect": "Die Wallet konnte sich nicht verbinden.",
@@ -2242,6 +2244,7 @@
     "chanceMoves": "Wahrscheinlichkeit ändert sich",
     "impactInfo": "Ein größerer Handel bewegt die Wahrscheinlichkeit stärker, ein tieferer Markt weniger. Die Preise kommen aus einem pm-AMM-Pool, der zum Enddatum hin flacher wird.",
     "marketClosed": "Für den Handel geschlossen",
+    "marketGone": "Dieser Markt ist nicht mehr verfügbar.",
     "buyAction": "{side} kaufen",
     "sellAction": "{side} verkaufen",
     "boughtDone": "{shares} Anteile {side} gekauft. Sie sind unter Deine Positionen.",

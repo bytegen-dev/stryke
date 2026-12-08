@@ -3,6 +3,7 @@ import { isChainId, type ChainId } from "../chain/chains.ts";
 import { isEvm, isMint } from "../tokens/search.ts";
 import { isCopyProposal, readCopyProposal, type CopyProposal } from "./copyProposal.ts";
 import { isPerpProposal, readPerpProposal, type PerpProposal } from "./perpTrade.ts";
+import { isPredictProposal, readPredictProposal, type PredictProposal } from "./predictProposal.ts";
 
 /**
  * A demo trade the CoTrader suggests. It is only a suggestion: nothing is placed until the person reviews it in the chat and approves it in their own wallet, in the
@@ -52,7 +53,7 @@ export function cleanProposal(input: unknown, known?: { name: string; symbol: st
 }
 
 /** Any suggestion a CoTrader can make: a demo spot trade, a perps order (marked `kind: "perp"`), or a change to copy trading (`kind: "copy"`). */
-export type Proposal = PaperProposal | PerpProposal | CopyProposal;
+export type Proposal = PaperProposal | PerpProposal | CopyProposal | PredictProposal;
 
 /** How one suggested trade ended: the person placed it, or closed its review without placing it. */
 export type ProposalResult = "placed" | "declined";
@@ -74,6 +75,12 @@ export function readProposals(value: unknown): Proposal[] {
     if (isCopyProposal(v)) {
       const copy = readCopyProposal(v);
       if (copy) out.push(copy);
+      if (out.length >= MAX_PROPOSALS) break;
+      continue;
+    }
+    if (isPredictProposal(v)) {
+      const predict = readPredictProposal(v);
+      if (predict) out.push(predict);
       if (out.length >= MAX_PROPOSALS) break;
       continue;
     }

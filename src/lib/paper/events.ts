@@ -13,6 +13,9 @@ export const PAPER_TRADE_DONE_EVENT = "replay:paper-trade-done";
 /** Sent (with a PerpProposal and the id of the CoTrader that suggested it) when someone chooses to review a paper perps order a CoTrader suggested: the perps host opens the order dialog for it. */
 export const PERP_TRADE_EVENT = "replay:perp-trade";
 
+/** Sent (with a PredictProposal and the id of the CoTrader that suggested it) when someone chooses to review a prediction market trade a CoTrader suggested: the predict host opens the trade box. */
+export const PREDICT_TRADE_EVENT = "replay:predict-trade";
+
 /** Sent (with a CopyProposal and the id of the CoTrader that suggested it) when someone chooses to review a change to copy trading a CoTrader suggested: the copy change host opens its dialog. */
 /** Open the review of a copy waiting for an answer: detail is `{ id }` (a copy event). */
 export const COPY_REVIEW_EVENT = "replay:copy-review";

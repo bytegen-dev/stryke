@@ -33,6 +33,7 @@ import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
 import { CopyChangeHost } from "@/components/perps/CopyChangeHost";
 import { CopyReviewHost } from "@/components/perps/CopyReviewHost";
 import { PerpTradeHost } from "@/components/perps/PerpTradeHost";
+import { PredictTradeHost } from "@/components/predict/PredictTradeHost";
 import { SyncOnOpen } from "@/components/SyncOnOpen";
 
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
@@ -698,6 +699,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       <PerpAlertsHost />
       <PerpTradeHost />
       <CopyChangeHost />
+      <PredictTradeHost />
       <CopyReviewHost />
       <SyncOnOpen />
       <ToastHost />

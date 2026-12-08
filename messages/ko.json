@@ -120,6 +120,7 @@
       "get_top_traders": "상위 트레이더",
       "get_trader": "트레이더",
       "get_perp_market": "무기한 선물 시장 데이터",
+      "get_predict_markets": "예측 시장",
       "analyze_market": "가격 내역",
       "get_news": "뉴스",
       "other": "앱 데이터"
@@ -1604,6 +1605,7 @@
     "review": "검토",
     "reviewAgain": "다시 검토",
     "proposalDone": "완료",
+    "predictTrade": "예측 시장",
     "proposalDeclined": "거절함",
     "noWallet": "이 브라우저에서 Solana 지갑을 찾지 못했습니다. 설치한 뒤 이 페이지를 새로고침하세요.",
     "cantConnect": "지갑을 연결하지 못했습니다.",
@@ -2242,6 +2244,7 @@
     "chanceMoves": "확률 변화",
     "impactInfo": "거래가 클수록 확률이 더 움직이고, 시장이 깊을수록 덜 움직입니다. 가격은 pm-AMM 풀에서 정해지며 마감일이 가까워질수록 얕아집니다.",
     "marketClosed": "거래 마감",
+    "marketGone": "이 시장은 더 이상 이용할 수 없습니다.",
     "buyAction": "{side} 사기",
     "sellAction": "{side} 팔기",
     "boughtDone": "{side} {shares}주를 샀습니다. 내 포지션에서 볼 수 있습니다.",
