@@ -3,7 +3,7 @@
 import { CandlestickSeries, ColorType, createChart, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { Minus, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ChartLoading } from "@/components/skeletons";
 import { BUY, FillsPrimitive, SELL } from "@/components/fillsPrimitive";
 import type { TradeLines } from "@/lib/tradeLines.ts";
@@ -33,6 +33,29 @@ export function useChartTheme(): "light" | "dark" {
 }
 
 /** The small square a buy (green, plus) or a sell (red, minus) is drawn as, for the legend and the tooltip. */
+/** A row of choices joined in one box, one of them chosen. Each keeps to one line, so a long word in another language widens the box rather than wrapping. */
+function Segmented<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  return (
+    <div className="inline-flex border border-border" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value} className={cn("h-8 whitespace-nowrap px-3 text-xs font-bold transition-colors", value === o.value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground")}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One entry of the legend: what a line or square on the chart is. */
+function LegendItem({ swatch, label }: { swatch: ReactNode; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span className="inline-flex shrink-0 items-center" aria-hidden>{swatch}</span>
+      {label}
+    </span>
+  );
+}
+
 function FillMark({ side }: { side: "buy" | "sell" }) {
   const Icon = side === "buy" ? Plus : Minus;
   return (
@@ -207,30 +230,21 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
 
   return (
     <div className="flex flex-col gap-2 px-2 pb-2 pt-3">
-      <div className="flex items-center justify-between gap-3 px-2">
-        <div className="flex gap-1" role="group" aria-label={c("price")}>
-          {RANGES.map((r) => (
-            <button key={r} type="button" onClick={() => setRange(r)} aria-pressed={range === r} className={cn("h-8 px-3 text-xs font-bold transition-colors", range === r ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground")}>
-              {r}
-            </button>
-          ))}
+      {/* The controls are one row that wraps as a whole (the ranges, then the price or market cap switch), and what the chart shows (lines and squares) is its own row below, so neither squeezes the other. */}
+      <div className="flex flex-col gap-2 px-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <Segmented label={c("price")} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: r }))} />
+          {supply && supply > 0 && <Segmented label={c("price")} value={view} onChange={setView} options={[{ value: "price" as const, label: c("price") }, { value: "mcap" as const, label: t("chartMcap") }]} />}
         </div>
-        {supply && supply > 0 && (
-          <div className="flex gap-1" role="group" aria-label={c("price")}>
-            {(["price", "mcap"] as const).map((v) => (
-              <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} className={cn("h-8 px-3 text-xs font-bold transition-colors", view === v ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground")}>
-                {v === "price" ? c("price") : t("chartMcap")}
-              </button>
-            ))}
+        {(lines?.entry || lines?.exit || lines?.liq || fills.length > 0) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+            {lines?.entry ? <LegendItem swatch={<span className="h-0.5 w-4" style={{ background: ENTRY }} />} label={t("avgEntryLine")} /> : null}
+            {lines?.exit ? <LegendItem swatch={<span className="h-0.5 w-4" style={{ background: EXIT }} />} label={t("avgExitLine")} /> : null}
+            {lines?.liq ? <LegendItem swatch={<span className="h-0.5 w-4" style={{ background: LIQ }} />} label={t("liqLine")} /> : null}
+            {fills.some((x) => x.side === "buy") && <LegendItem swatch={<FillMark side="buy" />} label={t("fillBuy")} />}
+            {fills.some((x) => x.side === "sell") && <LegendItem swatch={<FillMark side="sell" />} label={t("fillSell")} />}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {lines?.entry ? <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: ENTRY }} aria-hidden />{t("avgEntryLine")}</span> : null}
-          {lines?.exit ? <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: EXIT }} aria-hidden />{t("avgExitLine")}</span> : null}
-          {lines?.liq ? <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: LIQ }} aria-hidden />{t("liqLine")}</span> : null}
-          {fills.some((x) => x.side === "buy") && <span className="inline-flex items-center gap-1.5"><FillMark side="buy" />{t("fillBuy")}</span>}
-          {fills.some((x) => x.side === "sell") && <span className="inline-flex items-center gap-1.5"><FillMark side="sell" />{t("fillSell")}</span>}
-        </div>
       </div>
       <div className="relative h-[26rem] w-full">
         {!points && <ChartLoading className="absolute inset-0 h-full w-full" />}
