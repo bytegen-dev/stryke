@@ -363,10 +363,10 @@ export function PaperPanel() {
       <PaperSearchDialog open={searching} onClose={() => setSearching(false)} />
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
       {dialog === "sell" && (
-        <PaperTradeDialog key={`sell-${startWith?.mint ?? ""}`} startSide="sell" initial={startWith} open onClose={() => setDialog(null)} account={account} opened={opened} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, p.account)} />
+        <PaperTradeDialog key={`sell-${startWith?.mint ?? ""}`} startSide="sell" initial={startWith} chain={startWith ? chainOf.get(startWith.mint) ?? "solana" : "solana"} open onClose={() => setDialog(null)} account={account} opened={opened} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, p.account)} />
       )}
       {dialog === "buy" && (
-        <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} open onClose={() => setDialog(null)} account={account} opened={opened} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, p.account)} />
+        <PaperTradeDialog key={`buy-${startWith?.mint ?? ""}`} startSide="buy" initial={startWith} chain={startWith ? chainOf.get(startWith.mint) ?? "solana" : "solana"} open onClose={() => setDialog(null)} account={account} opened={opened} trader={signer.address} signer={signer} onDone={(next) => void refresh(next, p.account)} />
       )}
       <Modal open={dialog === "reset"} onClose={() => !busy && setDialog(null)} title={pp("resetTitle")} className="sm:max-w-md">
         <div className="flex flex-col gap-4">
