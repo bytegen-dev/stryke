@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, Store, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
@@ -69,7 +69,7 @@ function Branch({ icon: Icon, label, visible }: { icon: LucideIcon; label: strin
   );
 }
 
-const Stage = ({ children }: { children: ReactNode }) => <div className="flex h-full w-full flex-col items-center justify-center px-5 py-6">{children}</div>;
+const Stage = ({ children }: { children: ReactNode }) => <div className="flex h-full w-full flex-col items-center justify-center px-5 pt-14 pb-6 md:py-6">{children}</div>;
 
 /** Step 1: your wallet, read trade by trade, becomes tracked positions. */
 export function WalletVisual() {
@@ -240,6 +240,21 @@ export function PerpsCoTraderVisual() {
       <Node icon={Eye} label={t("vCheck")} visible={p >= 2} />
       <Connector visible={p >= 3} />
       <Node icon={MousePointerClick} label={t("vNothing")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** The welcome's perps step: your wallet signs, you go long or short, on the provider you chose. */
+export function PerpsOverviewVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={PenLine} label={t("vPerpsWallet")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={TrendingUp} label={t("vPerpsLeverage")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Store} label={t("vPerpsProviders")} visible={p >= 3} highlighted />
     </Stage>
   );
 }

@@ -120,7 +120,7 @@ export function IntroDialog({ open, onClose, steps, label, finish, storageKey, o
             >
               <div ref={inner} className="flex flex-col md:flex-1 md:flex-row">
               {Visual && (
-                <div key={`visual-${step}`} className="flex h-64 shrink-0 border-b border-border bg-secondary/70 md:h-auto md:min-h-[20rem] md:w-[42%] md:shrink md:border-r md:border-b-0">
+                <div key={`visual-${step}`} className="flex min-h-64 shrink-0 border-b border-border bg-secondary/70 md:h-auto md:min-h-[20rem] md:w-[42%] md:shrink md:border-r md:border-b-0">
                   <Visual />
                 </div>
               )}
