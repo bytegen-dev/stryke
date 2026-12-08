@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { PolymarketIcon } from "@/components/BrandIcons";
 import { Pill } from "@/components/kit/kit";
 import { OddsBar } from "@/components/predict/OddsBar";
 import { useMoney } from "@/components/SettingsProvider";
@@ -16,9 +17,12 @@ export function MarketCard({ market, now }: { market: PredictMarket; now: number
   const state = stateOf(market, now);
   const yes = Math.round(market.chance * 100);
   return (
-    <Link href={`/predict/${market.id}`} className="tex-hover group flex h-full flex-col gap-4 border border-border bg-secondary p-4 transition-colors duration-300 hover:border-primary/50 focus-visible:border-primary/50 focus-visible:outline-none">
+    <Link href={`/demo/predict/${market.id}`} className="tex-hover corners corners-move group relative flex h-full flex-col gap-4 border border-border bg-secondary p-4 transition-colors duration-300 hover:border-primary/50 focus-visible:border-primary/50 focus-visible:outline-none">
       <div className="flex items-start justify-between gap-3">
-        <span className="border border-border bg-background/60 px-2 py-0.5 text-xs font-bold text-muted-foreground">{market.subject}</span>
+        <span className="inline-flex items-center gap-1.5 border border-border bg-background/60 px-2 py-0.5 text-xs font-bold text-muted-foreground">
+          {market.source && <PolymarketIcon className="size-3" />}
+          {market.subject}
+        </span>
         <Pill tone={state === "soon" ? "bad" : "muted"}>{state === "decided" || state === "closed" ? t(`state_${state}`) : t("endsIn", { time: ago.span(now, market.end) })}</Pill>
       </div>
       <h3 className="font-heading text-base font-medium leading-snug">{market.question}</h3>
@@ -29,7 +33,7 @@ export function MarketCard({ market, now }: { market: PredictMarket; now: number
         </div>
         <OddsBar chance={market.chance} />
         <p className="text-xs text-muted-foreground">
-          {t("volumeLine", { volume: money(market.volume, "USD"), traders: market.traders })}
+          {market.traders > 0 ? t("volumeLine", { volume: money(market.volume, "USD"), traders: market.traders }) : t("volumeOnly", { volume: money(market.volume, "USD") })}
         </p>
       </div>
     </Link>

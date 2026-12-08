@@ -11,3 +11,6 @@ export const FIXED_ONE = 2 ** 48;
 export const MARKET_ID_BASE = 5_550_000n;
 /** What the app puts in each market's pool when it opens it, in dollars. */
 export const POOL_SEED_PUSD = 2_000;
+
+/** The market id of a Polymarket question on the program: its own number, well clear of every other id. */
+export const POLY_ID_BASE = 10_000_000_000n;

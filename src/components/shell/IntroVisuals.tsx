@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, Store, Target, Trophy, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownToLine, Ban, ExternalLink, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, Store, Target, Trophy, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
@@ -249,6 +249,18 @@ export function PredictExitVisual() {
   );
 }
 
+/** A link in an intro step, to a page outside the app. */
+function IntroLink({ link, className }: { link: { label: string; href: string }; className?: string }) {
+  const t = useTranslations("shell");
+  return (
+    <a href={link.href} target="_blank" rel="noopener noreferrer" className={cn("inline-flex items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-4 hover:opacity-80", className)}>
+      {link.label}
+      <ExternalLink className="size-3.5" aria-hidden />
+      <span className="sr-only">{t("newTabSr")}</span>
+    </a>
+  );
+}
+
 /** The welcome: the mark (or the icon of what the intro is about) turns in, then the words follow one after the other. */
 /** Live perps, step 1: USDC goes from the wallet on Arbitrum, through Hyperliquid's bridge, into its own Hyperliquid account. */
 export function PerpsDepositVisual() {
@@ -317,7 +329,7 @@ export function PerpsOverviewVisual() {
   );
 }
 
-export function Welcome({ title, text, icon: Icon }: { title: string; text: string; icon?: IconComponent }) {
+export function Welcome({ title, text, icon: Icon, link }: { title: string; text: string; icon?: IconComponent; link?: { label: string; href: string } }) {
   const p = usePhase([480, 780]);
   return (
     <>
@@ -332,12 +344,13 @@ export function Welcome({ title, text, icon: Icon }: { title: string; text: stri
         {title}
       </h2>
       <p className={cn("mt-3 max-w-lg text-[15px] leading-relaxed text-muted-foreground", reveal(p >= 2))}>{text}</p>
+      {link && <IntroLink link={link} className={cn("mt-3", reveal(p >= 2))} />}
     </>
   );
 }
 
 /** A step's words: the title, then the description. */
-export function StepText({ title, text }: { title: string; text: string }) {
+export function StepText({ title, text, link }: { title: string; text: string; link?: { label: string; href: string } }) {
   const p = usePhase([120, 420]);
   return (
     <div className="md:self-start md:text-left">
@@ -345,6 +358,7 @@ export function StepText({ title, text }: { title: string; text: string }) {
         {title}
       </h2>
       <p className={cn("mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-muted-foreground md:mx-0", reveal(p >= 2))}>{text}</p>
+      {link && <IntroLink link={link} className={cn("mt-3", reveal(p >= 2))} />}
     </div>
   );
 }

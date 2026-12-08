@@ -28,8 +28,7 @@ import { getInitializeMarketInstructionAsync } from "../predict/generated/instru
 import { findMarketPda } from "../predict/generated/pdas/market";
 import { findNoMintPda } from "../predict/generated/pdas/noMint";
 import { findYesMintPda } from "../predict/generated/pdas/yesMint";
-import { FIXED_ONE, MARKET_ID_BASE, POOL_SEED_PUSD, PUSD_UNIT } from "../predict/program.ts";
-import { PREDICT_DEFS, type PredictDef } from "../predict/defs.ts";
+import { FIXED_ONE, POLY_ID_BASE, POOL_SEED_PUSD, PUSD_UNIT } from "../predict/program.ts";
 import { priceYes } from "../predict/pmamm.ts";
 import type { PredictMarket } from "../predict/markets.ts";
 
@@ -113,11 +112,9 @@ export async function pusdBalance(rpc: Chain, mint: Address, wallet: Address): P
 const metadataPda = async (mint: Address) => (await getProgramDerivedAddress({ programAddress: METADATA_PROGRAM, seeds: [getUtf8Encoder().encode("metadata"), getAddressEncoder().encode(METADATA_PROGRAM), getAddressEncoder().encode(mint)] }))[0];
 
 /** The id a definition's market has on the program. */
-export const marketIdOf = (index: number, base: bigint = MARKET_ID_BASE) => base + BigInt(index);
 
 /** Opens one market (if it is not there) and puts the pool's first dollars in. */
-export async function ensureMarket(rpc: Chain, relayer: KeyPairSigner, mint: Address, def: PredictDef, index: number, base: bigint = MARKET_ID_BASE): Promise<"made" | "there"> {
-  const marketId = marketIdOf(index, base);
+export async function ensureMarket(rpc: Chain, relayer: KeyPairSigner, mint: Address, def: { question: string; end: number; chance: number }, marketId: bigint): Promise<"made" | "there"> {
   const [market] = await findMarketPda({ marketId });
   const exists = await rpc.getAccountInfo(market, { encoding: "base64", commitment: "confirmed" }).send();
   const funded = exists.value ? (await readMarketAccount(rpc, market))?.totalLpShares : 0n;
@@ -132,17 +129,19 @@ export async function ensureMarket(rpc: Chain, relayer: KeyPairSigner, mint: Add
     marketId,
     endTs: BigInt(def.end),
     name: def.question.slice(0, 64),
-    initialPriceBps: Math.round(def.chance * 10_000),
+    // The pool's reserves have to fit in what it is seeded with, which they do not at the very ends: keep the opening price between 8% and 92%.
+    initialPriceBps: Math.round(Math.min(0.92, Math.max(0.08, def.chance)) * 10_000),
   });
   await sendTx(rpc, relayer, [create]);
   }
   const created = await readMarketAccount(rpc, market);
   if (!created) throw new Error("The market was not made.");
   const amount = BigInt(POOL_SEED_PUSD * PUSD_UNIT);
+  const price = Math.min(0.92, Math.max(0.08, def.chance));
   const userCollateral = await ata(relayer.address, mint);
   const userYes = await ata(relayer.address, created.yesMint);
   const userNo = await ata(relayer.address, created.noMint);
-  const deposit = await getDepositLiquidityInstructionAsync({ signer: relayer, market, collateralMint: mint, yesMint: created.yesMint, noMint: created.noMint, vault: created.vault, poolYes: created.poolYes, poolNo: created.poolNo, userCollateral, userYes, userNo, amount, budgetUsdc: amount / 4n });
+  const deposit = await getDepositLiquidityInstructionAsync({ signer: relayer, market, collateralMint: mint, yesMint: created.yesMint, noMint: created.noMint, vault: created.vault, poolYes: created.poolYes, poolNo: created.poolNo, userCollateral, userYes, userNo, amount, budgetUsdc: budgetFor(amount, price) });
   await sendTx(rpc, relayer, [
     getCreateAssociatedTokenIdempotentInstruction({ payer: relayer, ata: userCollateral, owner: relayer.address, mint }),
     getMintToInstruction({ mint, token: userCollateral, mintAuthority: relayer, amount }),
@@ -159,6 +158,39 @@ export async function readMarketAccount(rpc: Chain, market: Address): Promise<Ma
   return getMarketDecoder().decode(Buffer.from(info.value.data[0], "base64"));
 }
 
+const SQRT_2PI = Math.sqrt(2 * Math.PI);
+const bell = (x: number) => Math.exp(-(x * x) / 2) / SQRT_2PI;
+/** The normal curve's running total, by the Abramowitz and Stegun formula (good to about 1e-7). */
+function cdf(x: number): number {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const tail = bell(x) * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return x >= 0 ? 1 - tail : tail;
+}
+/** The price's place on the normal curve, found by halving. */
+function inverseCdf(p: number): number {
+  let lo = -8;
+  let hi = 8;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (cdf(mid) < p) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/**
+ * The budget to give the program for a pool opened at `price`. The pool's larger reserve at that price is the budget times a factor that grows toward the ends of the range, and the
+ * program wants the deposit to cover it, so the budget shrinks as the price leaves the middle. Half of the largest budget that fits is used, for room.
+ */
+export function budgetFor(amount: bigint, price: number): bigint {
+  const u = inverseCdf(price);
+  const y = u * price + bell(u);
+  const x = y - u;
+  const factor = Math.max(x, y);
+  // The program sizes the pool so that its value at the opening price is the budget, so the larger reserve is the budget times factor over bell(u).
+  return BigInt(Math.floor((Number(amount) * bell(u)) / factor / 2));
+}
+
 /** What the program's numbers mean in dollars: they have 48 binary digits after the point, and the token amounts they stand for have six decimals. */
 const dollars = (n: bigint) => Number(n) / FIXED_ONE / PUSD_UNIT;
 
@@ -166,7 +198,7 @@ const dollars = (n: bigint) => Number(n) / FIXED_ONE / PUSD_UNIT;
 export const depthNow = (m: Market, now: number) => dollars(m.lZero) * Math.sqrt(Math.max(0, Number(m.endTs) - now));
 
 /** One market read from the chain, as the screens use it: the chance, the starting depth and its dates, with the addresses a trade needs. */
-export function toPredictMarket(m: Market, address: Address, def: PredictDef | null, now: number): PredictMarket | null {
+export function toPredictMarket(m: Market, address: Address, def: PredictMarket | null, now: number): PredictMarket | null {
   const L = Math.max(1e-9, depthNow(m, Number(m.lastAccrualTs)));
   const yes = dollars(m.reserveYes);
   const no = dollars(m.reserveNo);
@@ -174,9 +206,12 @@ export function toPredictMarket(m: Market, address: Address, def: PredictDef | n
   void now;
   return {
     id: String(m.marketId),
-    question: Buffer.from(m.name).toString("utf8").replace(/\0+$/, ""),
-    subject: def?.subject ?? "SOL",
-    category: def?.category ?? "price",
+    // The chain keeps only the first 64 characters of the question, so the full one comes from where the market was listed.
+    question: def?.question ?? Buffer.from(m.name).toString("utf8").replace(/\0+$/, ""),
+    subject: def?.subject ?? "Polymarket",
+    category: def?.category ?? "other",
+    image: def?.image,
+    source: def?.source,
     chance: priceYes({ yes, no, L }),
     L0: dollars(m.lZero) * Math.sqrt(Math.max(1, Number(m.endTs) - Number(m.startTs))), // the depth at the start, as the rest of the app reads it
     start: Number(m.startTs),
@@ -190,7 +225,7 @@ export function toPredictMarket(m: Market, address: Address, def: PredictDef | n
 }
 
 /** The app's markets on the program: those its relayer made. */
-export async function listMarkets(rpc: Chain, relayer: Address, now: number): Promise<PredictMarket[]> {
+export async function listMarkets(rpc: Chain, relayer: Address, now: number, defs: Map<string, PredictMarket> = new Map()): Promise<PredictMarket[]> {
   const out = await rpc
     .getProgramAccounts(address("8V872cTKfH1gC5zBvQhrQN2DXSmRNokPPjPsBE46MZNj"), {
       encoding: "base64",
@@ -209,8 +244,8 @@ export async function listMarkets(rpc: Chain, relayer: Address, now: number): Pr
     } catch {
       continue; // a market made by an older version of the program
     }
-    const index = Number(m.marketId - MARKET_ID_BASE);
-    const made = toPredictMarket(m, row.pubkey, PREDICT_DEFS[index] ?? null, now);
+    if (m.marketId < POLY_ID_BASE && !defs.has(String(m.marketId))) continue; // not one of the app's own or Polymarket's
+    const made = toPredictMarket(m, row.pubkey, defs.get(String(m.marketId)) ?? null, now);
     if (made) list.push(made);
   }
   return list.sort((a, b) => a.end - b.end || a.id.localeCompare(b.id));

@@ -250,7 +250,8 @@
     "spotOrPerps": "Spot oder Perps",
     "spot": "Spot",
     "perpsIntroJup": "Geh mit Hebel auf SOL, ETH und BTC long oder short,\nmit echtem Geld aus deiner eigenen Wallet.",
-    "predictIntro": "Kaufe und verkaufe Ja oder Nein auf Krypto-Fragen, mit Übungsdollar."
+    "predictIntro": "Kaufe und verkaufe Ja oder Nein auf Krypto-Fragen, mit Übungsdollar.",
+    "predictLiveIntro": "Live-Prognosemärkte von Polymarket mit aktuellen Preisen. Übe jeden davon im Demo-Bereich."
   },
   "signin": {
     "title": "Bei Stryke anmelden",
@@ -509,9 +510,9 @@
     "prLabel": "So funktioniert Predict",
     "prFinish": "Märkte ansehen",
     "pr0Title": "Predict",
-    "pr0Text": "Kaufe Ja oder Nein auf Krypto-Fragen mit Übungsdollar. Dein echtes Geld wird nie berührt.",
+    "pr0Text": "Live-Prognosemärkte zu Krypto, Politik, Sport und mehr. Fragen und Preise kommen von Polymarket, über Jupiter. Übe sie mit Testdollar im Demo-Bereich.",
     "pr1Title": "Jede Frage hat eine Wahrscheinlichkeit",
-    "pr1Text": "Der Balken zeigt, wie wahrscheinlich der Markt Ja hält. Wer Ja kauft, hebt diese Wahrscheinlichkeit, wer Nein kauft, senkt sie.",
+    "pr1Text": "Der Balken zeigt, wie wahrscheinlich der Markt Ja hält. Bei Polymarket werden diese Fragen erstellt und gehandelt; in der Dokumentation steht, wie ein Markt entschieden wird.",
     "pr2Title": "Ein Anteil zahlt 1 $, wenn du recht hast",
     "pr2Text": "Wähle eine Seite und setze Übungsdollar ein. Gewinnt deine Seite, zahlt jeder Anteil 1 $. Verliert sie, zahlt er nichts. Der Preis eines Anteils ist die Wahrscheinlichkeit.",
     "pr3Title": "Jederzeit verkaufen oder halten",
@@ -524,7 +525,8 @@
     "vPrPays": "Die richtige Seite zahlt 1 $ pro Anteil",
     "vPrShares": "Deine Anteile",
     "vPrSell": "Zum heutigen Preis verkaufen",
-    "vPrHold": "Halten, bis entschieden ist"
+    "vPrHold": "Halten, bis entschieden ist",
+    "prDocs": "Polymarket-Dokumentation"
   },
   "common": {
     "save": "Speichern",
@@ -1972,7 +1974,7 @@
     },
     "predict": {
       "title": "Prognosen",
-      "text": "Kaufe und verkaufe Ja oder Nein auf Krypto-Fragen, mit Übungsdollar"
+      "text": "Live-Prognosemärkte von Polymarket mit aktuellen Preisen"
     }
   },
   "search": {
@@ -2296,13 +2298,35 @@
     "solNotice": "Zum Handeln brauchst du etwas Test-SOL für die Netzwerkgebühr, und es ist fast aufgebraucht.",
     "solGet": "Test-SOL holen",
     "cat_all": "Alle",
-    "cat_price": "Preise",
-    "cat_solana": "Solana",
-    "cat_defi": "DeFi",
     "filter": "Filter",
     "sortLabel": "Sortieren nach",
     "sort_soon": "Endet bald",
     "sort_traded": "Meistgehandelt",
-    "clearFilters": "Filter zurücksetzen"
+    "clearFilters": "Filter zurücksetzen",
+    "cat_crypto": "Krypto",
+    "cat_politics": "Politik",
+    "cat_sports": "Sport",
+    "cat_other": "Sonstiges",
+    "volumeOnly": "{volume} auf Polymarket gehandelt",
+    "openText": "Eröffne einen Übungspool für diese Frage, bepreist mit den Quoten von Polymarket, damit deine Trades im Testnetz von Solana abgewickelt werden.",
+    "openAction": "Übungspool eröffnen",
+    "openFailed": "Der Pool konnte nicht eröffnet werden. Versuche es gleich noch einmal.",
+    "marketSays": "Polymarket: {pct}% Ja",
+    "viewSource": "Auf Polymarket ansehen",
+    "newTab": "(öffnet in neuem Tab)",
+    "sourceLabel": "Quelle",
+    "src_all": "Alle",
+    "src_stryke": "Stryke",
+    "src_polymarket": "Polymarket",
+    "cat_esports": "E-Sport",
+    "cat_culture": "Kultur",
+    "cat_economics": "Wirtschaft",
+    "cat_tech": "Technik",
+    "liveNotice": "Live-Handel kommt bald. Das sind die Live-Preise von Polymarket über Jupiter. Um eine Frage jetzt auszuprobieren, übe sie mit Testdollar.",
+    "practiceOnDemo": "In der Demo üben",
+    "liveDown": "Live-Preise sind gerade nicht verfügbar",
+    "liveDownText": "Schau gleich noch einmal vorbei oder übe im Demo-Bereich.",
+    "moreMarkets": "{count, plural, one {# weiterer Markt} other {# weitere Märkte}}",
+    "liveVolume": "{volume} gehandelt"
   }
 }

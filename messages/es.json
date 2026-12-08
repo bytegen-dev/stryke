@@ -250,7 +250,8 @@
     "spotOrPerps": "Spot o perps",
     "spot": "Spot",
     "perpsIntroJup": "Ponte en largo o en corto en SOL, ETH y BTC con apalancamiento,\ncon dinero real de tu propia wallet.",
-    "predictIntro": "Compra y vende sí o no en preguntas sobre cripto, con dólares de práctica."
+    "predictIntro": "Compra y vende sí o no en preguntas sobre cripto, con dólares de práctica.",
+    "predictLiveIntro": "Mercados de predicción en vivo de Polymarket, con los precios de ahora. Practica cualquiera en la pantalla Demo."
   },
   "signin": {
     "title": "Inicia sesión en Stryke",
@@ -509,9 +510,9 @@
     "prLabel": "Cómo funciona Predict",
     "prFinish": "Ver los mercados",
     "pr0Title": "Predict",
-    "pr0Text": "Compra sí o no en preguntas sobre cripto con dólares de práctica. Nada de esto toca tus fondos reales.",
+    "pr0Text": "Mercados de predicción en vivo sobre cripto, política, deportes y más. Las preguntas y los precios vienen de Polymarket, a través de Jupiter. Practícalos con dólares de prueba en la pantalla Demo.",
     "pr1Title": "Cada pregunta tiene una probabilidad",
-    "pr1Text": "La barra muestra cuán probable cree el mercado que es el sí. Comprar sí sube esa probabilidad y comprar no la baja.",
+    "pr1Text": "La barra muestra cuán probable cree el mercado que es el sí. En Polymarket se crean y se negocian estas preguntas; lee su documentación para ver cómo se decide un mercado.",
     "pr2Title": "Una acción paga 1 $ si aciertas",
     "pr2Text": "Elige un lado y gasta dólares de práctica. Si tu lado gana, cada acción paga 1 $. Si pierde, no paga nada. El precio de una acción es la probabilidad.",
     "pr3Title": "Vende cuando quieras o mantén",
@@ -524,7 +525,8 @@
     "vPrPays": "El lado correcto paga 1 $ por acción",
     "vPrShares": "Tus acciones",
     "vPrSell": "Vender al precio de hoy",
-    "vPrHold": "Mantener hasta que se decida"
+    "vPrHold": "Mantener hasta que se decida",
+    "prDocs": "Documentación de Polymarket"
   },
   "common": {
     "save": "Guardar",
@@ -1972,7 +1974,7 @@
     },
     "predict": {
       "title": "Predicciones",
-      "text": "Compra y vende sí o no en preguntas sobre cripto, con dólares de práctica"
+      "text": "Mercados de predicción en vivo de Polymarket, con precios de ahora"
     }
   },
   "search": {
@@ -2296,13 +2298,35 @@
     "solNotice": "Operar aquí necesita un poco de SOL de prueba para la comisión de red, y casi no queda.",
     "solGet": "Obtener SOL de prueba",
     "cat_all": "Todos",
-    "cat_price": "Precios",
-    "cat_solana": "Solana",
-    "cat_defi": "DeFi",
     "filter": "Filtrar",
     "sortLabel": "Ordenar por",
     "sort_soon": "Termina pronto",
     "sort_traded": "Más negociados",
-    "clearFilters": "Quitar filtros"
+    "clearFilters": "Quitar filtros",
+    "cat_crypto": "Cripto",
+    "cat_politics": "Política",
+    "cat_sports": "Deportes",
+    "cat_other": "Otros",
+    "volumeOnly": "{volume} negociados en Polymarket",
+    "openText": "Abre un fondo de práctica para esta pregunta, con las probabilidades de Polymarket, para que tus operaciones se liquiden en la red de pruebas de Solana.",
+    "openAction": "Abrir fondo de práctica",
+    "openFailed": "No se pudo abrir el fondo. Inténtalo de nuevo en un momento.",
+    "marketSays": "Polymarket: {pct}% sí",
+    "viewSource": "Verlo en Polymarket",
+    "newTab": "(se abre en una pestaña nueva)",
+    "sourceLabel": "Origen",
+    "src_all": "Todos",
+    "src_stryke": "Stryke",
+    "src_polymarket": "Polymarket",
+    "cat_esports": "Esports",
+    "cat_culture": "Cultura",
+    "cat_economics": "Economía",
+    "cat_tech": "Tecnología",
+    "liveNotice": "El trading en vivo llegará pronto. Estos son los precios en vivo de Polymarket a través de Jupiter. Para probar una pregunta ahora, practícala con dólares de prueba.",
+    "practiceOnDemo": "Practicar en Demo",
+    "liveDown": "Los precios en vivo no están disponibles ahora",
+    "liveDownText": "Vuelve en un momento o practica en la pantalla Demo.",
+    "moreMarkets": "{count, plural, one {# mercado más} other {# mercados más}}",
+    "liveVolume": "{volume} negociados"
   }
 }

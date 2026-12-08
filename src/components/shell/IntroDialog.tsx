@@ -10,7 +10,7 @@ import { StepText, Welcome } from "@/components/shell/IntroVisuals";
 import { cn } from "@/lib/utils";
 
 /** One step of an intro: its words, and the diagram that builds itself beside them (none on the welcome). */
-export type IntroStep = { title: string; text: string; visual?: ComponentType; /** On the welcome: the icon of what the intro is about, in place of the app's mark. */ icon?: IconComponent };
+export type IntroStep = { title: string; text: string; visual?: ComponentType; /** A link after the words, opened in a new tab. */ link?: { label: string; href: string }; /** On the welcome: the icon of what the intro is about, in place of the app's mark. */ icon?: IconComponent };
 
 /** How long each step stays before the next, while it plays by itself. */
 const STEP_MS = 7000;
@@ -125,7 +125,7 @@ export function IntroDialog({ open, onClose, steps, label, finish, storageKey, o
                 </div>
               )}
               <div key={`text-${step}`} className={cn("flex flex-1 flex-col items-center justify-center p-6 text-center md:p-10", !Visual && "pt-12 pb-8")}>
-                {step === 0 ? <Welcome title={steps[0].title} text={steps[0].text} icon={steps[0].icon} /> : <StepText title={steps[step].title} text={steps[step].text} />}
+                {step === 0 ? <Welcome title={steps[0].title} text={steps[0].text} icon={steps[0].icon} link={steps[0].link} /> : <StepText title={steps[step].title} text={steps[step].text} link={steps[step].link} />}
               </div>
               </div>
             </div>

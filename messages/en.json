@@ -250,7 +250,8 @@
     "spotOrPerps": "Spot or perps",
     "spot": "Spot",
     "perpsIntroJup": "Go long or short on SOL, ETH and BTC with leverage,\nwith real money from your own wallet.",
-    "predictIntro": "Buy and sell yes or no on crypto questions, with practice dollars."
+    "predictIntro": "Buy and sell yes or no on crypto questions, with practice dollars.",
+    "predictLiveIntro": "Live prediction markets from Polymarket, with prices as they are now. Practice any of them on the Demo screen."
   },
   "signin": {
     "title": "Sign in to Stryke",
@@ -509,9 +510,9 @@
     "prLabel": "How Predict works",
     "prFinish": "See the markets",
     "pr0Title": "Predict",
-    "pr0Text": "Buy yes or no on crypto questions with practice dollars. Nothing here touches your real funds.",
+    "pr0Text": "Live prediction markets on crypto, politics, sports and more. The questions and prices come from Polymarket, through Jupiter. Practice them with test dollars on the Demo screen.",
     "pr1Title": "Each question has a chance",
-    "pr1Text": "The bar shows how likely the market thinks yes is. Buying yes pushes that chance up, buying no pushes it down.",
+    "pr1Text": "The bar shows how likely the market thinks yes is. Polymarket is where these questions are made and traded; read its docs to see how a market is decided.",
     "pr2Title": "A share pays $1 if you are right",
     "pr2Text": "Pick a side and spend practice dollars. If your side wins, each share pays $1. If it loses, it pays nothing. The price of a share is the chance.",
     "pr3Title": "Sell any time, or hold",
@@ -524,7 +525,8 @@
     "vPrPays": "The right side pays $1 a share",
     "vPrShares": "Your shares",
     "vPrSell": "Sell at today’s price",
-    "vPrHold": "Hold until it is decided"
+    "vPrHold": "Hold until it is decided",
+    "prDocs": "Polymarket docs"
   },
   "common": {
     "save": "Save",
@@ -1972,7 +1974,7 @@
     },
     "predict": {
       "title": "Predict",
-      "text": "Buy and sell yes or no on crypto questions, with practice dollars"
+      "text": "Live prediction markets from Polymarket, with prices now"
     }
   },
   "search": {
@@ -2296,13 +2298,35 @@
     "solNotice": "Trading here needs a little test SOL for the network fee, and it is nearly out.",
     "solGet": "Get test SOL",
     "cat_all": "All",
-    "cat_price": "Prices",
-    "cat_solana": "Solana",
-    "cat_defi": "DeFi",
     "filter": "Filter",
     "sortLabel": "Sort by",
     "sort_soon": "Ending soon",
     "sort_traded": "Most traded",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "cat_crypto": "Crypto",
+    "cat_politics": "Politics",
+    "cat_sports": "Sports",
+    "cat_other": "Other",
+    "volumeOnly": "{volume} traded on Polymarket",
+    "openText": "Open a practice pool for this question, priced at Polymarket’s odds, so your trades settle on Solana’s test network.",
+    "openAction": "Open practice pool",
+    "openFailed": "Couldn’t open the pool. Try again in a moment.",
+    "marketSays": "Polymarket: {pct}% yes",
+    "viewSource": "See it on Polymarket",
+    "newTab": "(opens in a new tab)",
+    "sourceLabel": "Source",
+    "src_all": "All",
+    "src_stryke": "Stryke",
+    "src_polymarket": "Polymarket",
+    "cat_esports": "Esports",
+    "cat_culture": "Culture",
+    "cat_economics": "Economics",
+    "cat_tech": "Tech",
+    "liveNotice": "Live trading is coming soon. These are Polymarket’s live prices through Jupiter. To try a question now, practice it with test dollars.",
+    "practiceOnDemo": "Practice on Demo",
+    "liveDown": "Live prices aren’t available right now",
+    "liveDownText": "Check back in a moment, or practice on the Demo screen.",
+    "moreMarkets": "{count, plural, one {# more market} other {# more markets}}",
+    "liveVolume": "{volume} traded"
   }
 }

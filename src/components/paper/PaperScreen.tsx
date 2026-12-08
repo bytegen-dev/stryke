@@ -7,6 +7,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Tabs } from "@/components/kit/Tabs";
 import { DemoAlertsBanner } from "@/components/paper/DemoAlertsBanner";
+import { PredictGuide } from "@/components/predict/PredictGuide";
+import { PredictPractice } from "@/components/predict/PredictPractice";
 import { PaperGuide } from "@/components/paper/PaperGuide";
 import { PaperPanel } from "@/components/paper/PaperPanel";
 import { PaperSearchButton } from "@/components/paper/PaperSearchButton";
@@ -14,7 +16,7 @@ import { PerpsSettingsDialog } from "@/components/perps/PerpsSettingsDialog";
 import { PerpsPanel } from "@/components/perps/PerpsPanel";
 import { PageHeader } from "@/components/shell/PageHeader";
 
-type Tab = "spot" | "perps";
+type Tab = "spot" | "perps" | "predict";
 
 /**
  * The Demo screen: one demo account per wallet, $10,000 kept on Solana's test network for Spot (tokens on Solana and EVM chains) and Perps (leverage on Hyperliquid's
@@ -26,25 +28,27 @@ export function PaperScreen() {
   const params = useSearchParams();
   const router = useRouter();
   const path = usePathname();
-  const tab: Tab = params.get("tab") === "perps" ? "perps" : "spot";
+  const tab: Tab = params.get("tab") === "perps" ? "perps" : params.get("tab") === "predict" ? "predict" : "spot";
   /** The market search on the Perps tab, opened from the search button at the top. */
   const [searching, setSearching] = useState(false);
   /** The guide to demo trading: opens by itself the first time, and from "How it works". */
   const [guiding, setGuiding] = useState(false);
+  /** The Predict guide, which opens by itself the first time the Predict tab is open. */
+  const [predictGuiding, setPredictGuiding] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const perps = useTranslations("perps");
-  const choose = (next: Tab) => router.replace(next === "spot" ? path : `${path}?tab=perps`, { scroll: false });
+  const choose = (next: Tab) => router.replace(next === "spot" ? path : `${path}?tab=${next}`, { scroll: false });
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title={nav("demo")} guide={() => setGuiding(true)}>
+      <PageHeader title={nav("demo")} guide={() => (tab === "predict" ? setPredictGuiding(true) : setGuiding(true))}>
         {t("demoIntro")}
       </PageHeader>
       <div className="flex flex-col gap-6">
-        <DemoAlertsBanner tab={tab} />
-        <Tabs<Tab> label={t("spotOrPerps")} value={tab} onChange={choose} tabs={[{ id: "spot", label: t("spot") }, { id: "perps", label: nav("perps") }]} />
+        {tab !== "predict" && <DemoAlertsBanner tab={tab} />}
+        <Tabs<Tab> label={t("spotOrPerps")} value={tab} onChange={choose} tabs={[{ id: "spot", label: t("spot") }, { id: "perps", label: nav("perps") }, { id: "predict", label: nav("predict") }]} />
         {tab === "spot" ? (
           <PaperSearchButton className="w-full sm:max-w-md" />
-        ) : (
+        ) : tab === "predict" ? null : (
           // The same search box as on Spot (PaperSearchButton): choosing a market opens the order for it. Perps settings sit at the right of the same row.
           <div className="flex items-center justify-between gap-3">
             <div className="relative min-w-0 flex-1 sm:max-w-md">
@@ -61,10 +65,11 @@ export function PaperScreen() {
             </button>
           </div>
         )}
-        {tab === "spot" ? <PaperPanel /> : <PerpsPanel searching={searching} setSearching={setSearching} />}
+        {tab === "spot" ? <PaperPanel /> : tab === "perps" ? <PerpsPanel searching={searching} setSearching={setSearching} /> : <PredictPractice />}
       </div>
       <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} mode="demo" />
       <PaperGuide open={guiding} setOpen={setGuiding} />
+      <PredictGuide open={predictGuiding} setOpen={setPredictGuiding} auto={tab === "predict"} />
     </div>
   );
 }

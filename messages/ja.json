@@ -250,7 +250,8 @@
     "spotOrPerps": "現物またはパーペチュアル",
     "spot": "現物",
     "perpsIntroJup": "SOL、ETH、BTCをレバレッジ付きでロングまたはショート。\nご自身のウォレットの実際の資金で取引します。",
-    "predictIntro": "練習用ドルで、暗号資産に関する質問の「はい」「いいえ」を売買します。"
+    "predictIntro": "練習用ドルで、暗号資産に関する質問の「はい」「いいえ」を売買します。",
+    "predictLiveIntro": "Polymarketのライブ予測市場を、現在の価格で表示します。どれでもデモ画面で練習できます。"
   },
   "signin": {
     "title": "Strykeにサインイン",
@@ -509,9 +510,9 @@
     "prLabel": "Predictの使い方",
     "prFinish": "マーケットを見る",
     "pr0Title": "Predict",
-    "pr0Text": "練習用のドルで、暗号資産に関する質問のはい・いいえを買えます。ここでは実際の資金には一切触れません。",
+    "pr0Text": "暗号資産、政治、スポーツなどのライブ予測市場です。質問と価格はJupiter経由でPolymarketから届きます。デモ画面で、テスト用ドルを使って練習できます。",
     "pr1Title": "質問ごとに確率があります",
-    "pr1Text": "バーは、市場がはいをどれだけ可能性が高いと見ているかを示します。はいを買うと確率が上がり、いいえを買うと下がります。",
+    "pr1Text": "バーは、市場がはいをどれだけ可能性が高いと見ているかを示します。これらの質問が作られ取引されるのはPolymarketです。市場がどう決着するかはドキュメントで確認できます。",
     "pr2Title": "当たれば1枚1ドルが支払われます",
     "pr2Text": "どちらかを選び、練習用のドルで買います。選んだ側が当たれば1枚につき1ドル、外れれば0です。1枚の価格がそのまま確率です。",
     "pr3Title": "いつでも売れます。持ち続けることもできます",
@@ -524,7 +525,8 @@
     "vPrPays": "当たった側が1枚1ドル",
     "vPrShares": "あなたの持ち分",
     "vPrSell": "今日の価格で売る",
-    "vPrHold": "決着まで持つ"
+    "vPrHold": "決着まで持つ",
+    "prDocs": "Polymarketのドキュメント"
   },
   "common": {
     "save": "保存",
@@ -1972,7 +1974,7 @@
     },
     "predict": {
       "title": "予測",
-      "text": "練習用ドルで、暗号資産に関する質問の「はい」「いいえ」を売買します"
+      "text": "Polymarketのライブ予測市場と現在の価格"
     }
   },
   "search": {
@@ -2296,13 +2298,35 @@
     "solNotice": "ここで取引するにはネットワーク手数料用のテスト SOL が少し必要ですが、もうほとんどありません。",
     "solGet": "テスト SOL を受け取る",
     "cat_all": "すべて",
-    "cat_price": "価格",
-    "cat_solana": "Solana",
-    "cat_defi": "DeFi",
     "filter": "絞り込み",
     "sortLabel": "並べ替え",
     "sort_soon": "終了が近い順",
     "sort_traded": "取引が多い順",
-    "clearFilters": "絞り込みを解除"
+    "clearFilters": "絞り込みを解除",
+    "cat_crypto": "暗号資産",
+    "cat_politics": "政治",
+    "cat_sports": "スポーツ",
+    "cat_other": "その他",
+    "volumeOnly": "Polymarketで{volume}取引",
+    "openText": "この質問の練習用プールを、Polymarketのオッズで開きます。取引はSolanaのテストネットで決済されます。",
+    "openAction": "練習用プールを開く",
+    "openFailed": "プールを開けませんでした。少し待ってからもう一度お試しください。",
+    "marketSays": "Polymarket：はい {pct}%",
+    "viewSource": "Polymarketで見る",
+    "newTab": "（新しいタブで開きます）",
+    "sourceLabel": "提供元",
+    "src_all": "すべて",
+    "src_stryke": "Stryke",
+    "src_polymarket": "Polymarket",
+    "cat_esports": "eスポーツ",
+    "cat_culture": "カルチャー",
+    "cat_economics": "経済",
+    "cat_tech": "テック",
+    "liveNotice": "ライブ取引はまもなく始まります。表示しているのは、Jupiter経由のPolymarketのライブ価格です。今すぐ試すには、テスト用ドルで練習してください。",
+    "practiceOnDemo": "デモで練習",
+    "liveDown": "ライブ価格は現在利用できません",
+    "liveDownText": "しばらくしてからもう一度確認するか、デモ画面で練習してください。",
+    "moreMarkets": "ほか{count}件のマーケット",
+    "liveVolume": "取引額 {volume}"
   }
 }

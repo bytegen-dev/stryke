@@ -250,7 +250,8 @@
     "spotOrPerps": "现货或永续合约",
     "spot": "现货",
     "perpsIntroJup": "用杠杆做多或做空 SOL、ETH 和 BTC，\n使用你自己钱包里的真实资金。",
-    "predictIntro": "用练习美元对加密问题买入或卖出“是”或“否”。"
+    "predictIntro": "用练习美元对加密问题买入或卖出“是”或“否”。",
+    "predictLiveIntro": "来自 Polymarket 的实时预测市场，价格为当前价格。任何一个都可以在“演示”页面练习。"
   },
   "signin": {
     "title": "登录 Stryke",
@@ -509,9 +510,9 @@
     "prLabel": "Predict 如何运作",
     "prFinish": "查看市场",
     "pr0Title": "Predict",
-    "pr0Text": "用练习美元对加密货币问题买入“是”或“否”。这里不会动用你的真实资金。",
+    "pr0Text": "涵盖加密货币、政治、体育等的实时预测市场。问题和价格通过 Jupiter 来自 Polymarket。可在“演示”页面用测试美元练习。",
     "pr1Title": "每个问题都有一个概率",
-    "pr1Text": "进度条显示市场认为“是”的可能性有多大。买入“是”会推高概率，买入“否”会压低概率。",
+    "pr1Text": "进度条显示市场认为“是”的可能性有多大。这些问题在 Polymarket 创建和交易；市场如何裁定，可查看其文档。",
     "pr2Title": "判断正确，每份支付 1 美元",
     "pr2Text": "选一边并花费练习美元。你选的一边获胜，每份支付 1 美元；失败则不支付。一份的价格就是概率。",
     "pr3Title": "随时卖出，或持有到底",
@@ -524,7 +525,8 @@
     "vPrPays": "正确一方每份支付 1 美元",
     "vPrShares": "你的份额",
     "vPrSell": "按今天的价格卖出",
-    "vPrHold": "持有到有结果"
+    "vPrHold": "持有到有结果",
+    "prDocs": "Polymarket 文档"
   },
   "common": {
     "save": "保存",
@@ -1972,7 +1974,7 @@
     },
     "predict": {
       "title": "预测",
-      "text": "用练习美元对加密问题买入或卖出“是”或“否”"
+      "text": "来自 Polymarket 的实时预测市场与当前价格"
     }
   },
   "search": {
@@ -2296,13 +2298,35 @@
     "solNotice": "在这里交易需要一点测试 SOL 来支付网络费用，而它快用完了。",
     "solGet": "获取测试 SOL",
     "cat_all": "全部",
-    "cat_price": "价格",
-    "cat_solana": "Solana",
-    "cat_defi": "DeFi",
     "filter": "筛选",
     "sortLabel": "排序",
     "sort_soon": "即将结束",
     "sort_traded": "成交最多",
-    "clearFilters": "清除筛选"
+    "clearFilters": "清除筛选",
+    "cat_crypto": "加密货币",
+    "cat_politics": "政治",
+    "cat_sports": "体育",
+    "cat_other": "其他",
+    "volumeOnly": "在 Polymarket 成交 {volume}",
+    "openText": "为这个问题开设练习池，按 Polymarket 的赔率定价，你的交易将在 Solana 测试网上结算。",
+    "openAction": "开设练习池",
+    "openFailed": "无法开设练习池。请稍后再试。",
+    "marketSays": "Polymarket：“是” {pct}%",
+    "viewSource": "在 Polymarket 查看",
+    "newTab": "（在新标签页打开）",
+    "sourceLabel": "来源",
+    "src_all": "全部",
+    "src_stryke": "Stryke",
+    "src_polymarket": "Polymarket",
+    "cat_esports": "电竞",
+    "cat_culture": "文化",
+    "cat_economics": "经济",
+    "cat_tech": "科技",
+    "liveNotice": "实时交易即将开放。这里是通过 Jupiter 获取的 Polymarket 实时价格。想现在试试，可以用测试美元练习。",
+    "practiceOnDemo": "在演示中练习",
+    "liveDown": "暂时无法获取实时价格",
+    "liveDownText": "请稍后再试，或在“演示”页面练习。",
+    "moreMarkets": "另有 {count} 个市场",
+    "liveVolume": "成交 {volume}"
   }
 }

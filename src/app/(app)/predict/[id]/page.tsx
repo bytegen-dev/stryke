@@ -1,14 +1,7 @@
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { MarketScreen } from "@/components/predict/MarketScreen";
-import { marketById } from "@/lib/predict/markets.ts";
+import { redirect } from "next/navigation";
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+/** Practice trading moved to the Demo screen: an old address for a market goes to its page there. */
+export default async function OldMarketPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return { title: marketById(id)?.question ?? (await getTranslations("nav"))("predict") };
-}
-
-export default async function MarketPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return <MarketScreen id={id} />;
+  redirect(`/demo/predict/${encodeURIComponent(id)}`);
 }

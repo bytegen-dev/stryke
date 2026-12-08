@@ -111,7 +111,9 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
   return (
     <Section title={t("tradeTitle")} info={t("tradeInfo")}>
       <div className="flex flex-col gap-4 p-4">
-        <Segmented label={t("modeLabel")} value={mode} onChange={(v) => set(() => { setMode(v); setAmount(""); })} options={[{ value: "buy", label: t("buy") }, { value: "sell", label: t("sell") }]} />
+        <div className="self-start">
+          <Segmented label={t("modeLabel")} value={mode} onChange={(v) => set(() => { setMode(v); setAmount(""); })} options={[{ value: "buy", label: t("buy") }, { value: "sell", label: t("sell") }]} />
+        </div>
         <div role="radiogroup" aria-label={t("sideLabel")} className="grid grid-cols-2 gap-2">
           {(["yes", "no"] as const).map((s) => {
             const p = s === "yes" ? chance : 1 - chance;

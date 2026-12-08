@@ -250,7 +250,8 @@
     "spotOrPerps": "현물 또는 무기한 선물",
     "spot": "현물",
     "perpsIntroJup": "SOL, ETH, BTC를 레버리지로 롱 또는 숏하세요.\n내 지갑의 실제 자금으로 거래합니다.",
-    "predictIntro": "연습용 달러로 암호화폐 질문에 대한 예 또는 아니요를 사고팝니다."
+    "predictIntro": "연습용 달러로 암호화폐 질문에 대한 예 또는 아니요를 사고팝니다.",
+    "predictLiveIntro": "Polymarket의 실시간 예측 시장을 현재 가격으로 보여 줍니다. 어느 것이든 데모 화면에서 연습할 수 있습니다."
   },
   "signin": {
     "title": "Stryke에 로그인",
@@ -509,9 +510,9 @@
     "prLabel": "Predict 사용법",
     "prFinish": "마켓 보기",
     "pr0Title": "Predict",
-    "pr0Text": "연습용 달러로 암호화폐 질문에 예 또는 아니오를 살 수 있습니다. 여기서는 실제 자금을 건드리지 않습니다.",
+    "pr0Text": "암호화폐, 정치, 스포츠 등의 실시간 예측 시장입니다. 질문과 가격은 Jupiter를 통해 Polymarket에서 가져옵니다. 데모 화면에서 테스트 달러로 연습해 보세요.",
     "pr1Title": "질문마다 확률이 있습니다",
-    "pr1Text": "막대는 시장이 예를 얼마나 가능성 있게 보는지 보여 줍니다. 예를 사면 확률이 오르고, 아니오를 사면 내려갑니다.",
+    "pr1Text": "막대는 시장이 예를 얼마나 가능성 있게 보는지 보여 줍니다. 이 질문들은 Polymarket에서 만들어지고 거래됩니다. 시장이 어떻게 결정되는지는 문서에서 확인하세요.",
     "pr2Title": "맞히면 1주에 1달러를 줍니다",
     "pr2Text": "한쪽을 골라 연습용 달러를 쓰세요. 고른 쪽이 이기면 1주당 1달러, 지면 0입니다. 1주의 가격이 곧 확률입니다.",
     "pr3Title": "언제든 팔거나 계속 보유하세요",
@@ -524,7 +525,8 @@
     "vPrPays": "맞은 쪽이 1주당 1달러",
     "vPrShares": "내 주식",
     "vPrSell": "오늘 가격에 팔기",
-    "vPrHold": "결과가 나올 때까지 보유"
+    "vPrHold": "결과가 나올 때까지 보유",
+    "prDocs": "Polymarket 문서"
   },
   "common": {
     "save": "저장",
@@ -1972,7 +1974,7 @@
     },
     "predict": {
       "title": "예측",
-      "text": "연습용 달러로 암호화폐 질문에 대한 예 또는 아니요를 사고팝니다"
+      "text": "Polymarket의 실시간 예측 시장과 현재 가격"
     }
   },
   "search": {
@@ -2296,13 +2298,35 @@
     "solNotice": "여기서 거래하려면 네트워크 수수료용 테스트 SOL이 조금 필요한데, 거의 떨어졌습니다.",
     "solGet": "테스트 SOL 받기",
     "cat_all": "전체",
-    "cat_price": "가격",
-    "cat_solana": "Solana",
-    "cat_defi": "DeFi",
     "filter": "필터",
     "sortLabel": "정렬",
     "sort_soon": "마감 임박순",
     "sort_traded": "거래 많은 순",
-    "clearFilters": "필터 지우기"
+    "clearFilters": "필터 지우기",
+    "cat_crypto": "암호화폐",
+    "cat_politics": "정치",
+    "cat_sports": "스포츠",
+    "cat_other": "기타",
+    "volumeOnly": "Polymarket에서 {volume} 거래됨",
+    "openText": "이 질문의 연습용 풀을 Polymarket의 확률로 엽니다. 거래는 Solana 테스트 네트워크에서 정산됩니다.",
+    "openAction": "연습용 풀 열기",
+    "openFailed": "풀을 열지 못했습니다. 잠시 후 다시 시도하세요.",
+    "marketSays": "Polymarket: 예 {pct}%",
+    "viewSource": "Polymarket에서 보기",
+    "newTab": "(새 탭에서 열림)",
+    "sourceLabel": "출처",
+    "src_all": "전체",
+    "src_stryke": "Stryke",
+    "src_polymarket": "Polymarket",
+    "cat_esports": "e스포츠",
+    "cat_culture": "문화",
+    "cat_economics": "경제",
+    "cat_tech": "기술",
+    "liveNotice": "실시간 거래는 곧 열립니다. 지금 보이는 것은 Jupiter를 통한 Polymarket의 실시간 가격입니다. 지금 해 보려면 테스트 달러로 연습하세요.",
+    "practiceOnDemo": "데모에서 연습",
+    "liveDown": "지금은 실시간 가격을 불러올 수 없습니다",
+    "liveDownText": "잠시 후 다시 확인하거나 데모 화면에서 연습하세요.",
+    "moreMarkets": "시장 {count}개 더",
+    "liveVolume": "거래액 {volume}"
   }
 }
