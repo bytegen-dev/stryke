@@ -7,6 +7,7 @@ import { CandleView } from "@/components/CandleView";
 import { Section } from "@/components/kit/kit";
 import { ChartLoading } from "@/components/skeletons";
 import type { Closed, Opened } from "@/lib/perps/tradeMarkers.ts";
+import type { TradeLines } from "@/lib/tradeLines.ts";
 import { tradingViewUrl } from "@/lib/perps/tradingView.ts";
 
 
@@ -21,13 +22,13 @@ export interface Fills {
  * A token's candlestick chart, which can be zoomed and dragged, with a square on the candle of each of the trader's own buys and sells. A token with no candles to draw (a new
  * one, or one on a chain the history doesn't cover) shows TradingView's chart instead, and then `fallback`.
  */
-export function TokenChart({ address, chain, pool, price, fills, fallback, extra }: { address: string; chain: string; pool?: string; /** The token's price, which sets how many decimals the chart draws. */ price: number; fills: Fills; fallback: ReactNode; extra?: ReactNode }) {
+export function TokenChart({ address, chain, pool, price, supply, fills, lines, fallback, extra }: { address: string; chain: string; pool?: string; /** The token's price, which sets how many decimals the chart draws. */ price: number; /** How many coins the token has, for the switch to its market cap. */ supply?: number | null; fills: Fills; /** The latest trade's average entry and exit. */ lines?: TradeLines; fallback: ReactNode; extra?: ReactNode }) {
   const cm = useTranslations("common");
   const [failed, setFailed] = useState(false);
   if (failed) return <TokenEmbedChart address={address} chain={chain} pool={pool} fallback={fallback} extra={extra} />;
   return (
     <Section title={cm("price")} icon={TrendingUp} action={extra}>
-      <CandleView url={(r) => `/api/tokens/${address}/chart?range=${r}${chain === "solana" ? "" : `&chain=${chain}`}`} price={price} open={fills.open} closed={fills.closed} onFail={() => setFailed(true)} />
+      <CandleView url={(r) => `/api/tokens/${address}/chart?range=${r}${chain === "solana" ? "" : `&chain=${chain}`}`} price={price} open={fills.open} closed={fills.closed} lines={lines} supply={supply} onFail={() => setFailed(true)} />
     </Section>
   );
 }

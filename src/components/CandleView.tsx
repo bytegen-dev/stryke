@@ -1,17 +1,22 @@
 "use client";
 
-import { CandlestickSeries, ColorType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { CandlestickSeries, ColorType, createChart, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { Minus, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartLoading } from "@/components/skeletons";
 import { BUY, FillsPrimitive, SELL } from "@/components/fillsPrimitive";
+import type { TradeLines } from "@/lib/tradeLines.ts";
 import { tradeMarkers, type Closed, type FillMarker, type Opened } from "@/lib/perps/tradeMarkers.ts";
+import { fmtCompactUsd } from "@/lib/tokens/format.ts";
 import { RANGES, type Candle, type Range } from "@/lib/tokens/chart.ts";
 import { cn } from "@/lib/utils";
 
 const UP = "#3ddc97";
 const DOWN = "#f0616d";
+/** The colours of the average entry and exit lines. */
+const ENTRY = "#5ab0ff";
+const EXIT = "#f5b942";
 /** The most candles kept while the chart is dragged back. */
 const MAX_CANDLES = 6000;
 
@@ -35,25 +40,42 @@ function FillMark({ side }: { side: "buy" | "sell" }) {
   );
 }
 
+/** Draws the two average lines on a chart (taking away the ones drawn before), each at its price times `k`. */
+function drawLines(on: { series: ISeriesApi<"Candlestick">; lines: IPriceLine[] } | null, lines: TradeLines | undefined, k: number, entryTitle: string, exitTitle: string) {
+  if (!on) return;
+  on.lines.forEach((l) => on.series.removePriceLine(l));
+  on.lines = [];
+  const add = (price: number | null | undefined, color: string, title: string) => {
+    if (price && price > 0) on.lines.push(on.series.createPriceLine({ price: price * k, color, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title }));
+  };
+  add(lines?.entry, ENTRY, entryTitle);
+  add(lines?.exit, EXIT, exitTitle);
+}
+
 /** How many decimals a price is drawn with: two from a dollar up, else enough for four significant digits. */
 const decimalsFor = (mag: number) => (mag >= 0 ? 2 : Math.min(12, 3 - mag));
 
 /**
  * A price's candlestick chart with its range buttons, for a perps market or a token: it can be zoomed and dragged, and a square sits on the candle of each of the trader's own
  * buys (green, under it) and sells (red, over it). `url` is asked for each range and answers `{ points: Candle[] }`. When there are no candles to draw, `onFail` is called and
- * the caller shows something else. `price` only sets how many decimals are drawn.
+ * the caller shows something else. `price` only sets how many decimals are drawn. `lines` are the average entry and exit of the latest trade, drawn across the chart. With a
+ * `supply` (the token's coins), a switch turns the chart from the price to the market cap: every candle, square and line is that many times its price.
  */
-export function CandleView({ url, price, open, closed, onFail }: { url: (range: Range) => string; price: number; /** The trader's open positions here. */ open: Opened[]; /** Their finished trades here. */ closed: Closed[]; onFail: () => void }) {
+export function CandleView({ url, price, open, closed, lines, supply, onFail }: { url: (range: Range) => string; price: number; /** The trader's open positions here. */ open: Opened[]; /** Their finished trades here. */ closed: Closed[]; lines?: TradeLines; /** How many coins the token has, which turns its price into its market cap. */ supply?: number | null; onFail: () => void }) {
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const theme = useChartTheme();
   const [range, setRange] = useState<Range>("1D");
+  const [view, setView] = useState<"price" | "mcap">("price");
+  /** What each price is multiplied by: the supply when the market cap is shown, else nothing. */
+  const k = view === "mcap" && supply && supply > 0 ? supply : 1;
+  const mcap = k !== 1;
   // The candles read, with the address they were read for, so a range just switched to never shows the last range's.
   const [loaded, setLoaded] = useState<{ link: string; list: Candle[] } | null>(null);
   const link = url(range);
   const points = loaded?.link === link ? loaded.list : null;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const chart = useRef<{ api: IChartApi; series: ISeriesApi<"Candlestick">; fills: FillsPrimitive; fitted: boolean } | null>(null);
+  const chart = useRef<{ api: IChartApi; series: ISeriesApi<"Candlestick">; fills: FillsPrimitive; lines: IPriceLine[]; fitted: boolean } | null>(null);
   const locale = useLocale();
   /** The fill the pointer is on, with where, for its tooltip. */
   const [tip, setTip] = useState<{ x: number; y: number; fill: FillMarker } | null>(null);
@@ -62,17 +84,21 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
   const latest = useRef<Candle[] | null>(null);
   const latestFills = useRef<FillMarker[]>([]);
   const latestCloses = useRef<Map<number, number>>(new Map());
+  const latestLines = useRef<{ lines: TradeLines | undefined; k: number }>({ lines, k });
   // The squares are kept under one key, so the chart is drawn again only when they change: a new list each time an account is read must not reset what the person zoomed to.
   const fillList = points ? tradeMarkers(open, closed, points.map((p) => p.x)) : [];
   const fillKey = fillList.map((f) => `${f.time}:${f.at}:${f.side}:${f.price}:${f.rows.map((r) => r.value).join("|")}`).join(",");
   const fills = useMemo(() => fillList, [fillKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const closes = useMemo(() => new Map((points ?? []).map((p) => [Math.floor(p.x / 1000), p.y])), [points]);
+  const closes = useMemo(() => new Map((points ?? []).map((p) => [Math.floor(p.x / 1000), p.y * k])), [points, k]);
+  // The squares at the market cap or the price, as chosen.
+  const shown = useMemo(() => fills.map((f) => (f.price === null ? f : { ...f, price: f.price * k })), [fills, k]);
+  const lineKey = `${lines?.entry ?? ""}:${lines?.exit ?? ""}`;
   // Likewise the price's size, not the price: it changes every few seconds.
   const mag = price > 0 ? Math.floor(Math.log10(price)) : 0;
 
   /** Puts the candles on the chart. The first ones fill it; older ones added after keep the view where the person has dragged it. */
   const paint = (on: NonNullable<typeof chart.current>, list: Candle[]) => {
-    on.series.setData(list.map((p) => ({ time: Math.floor(p.x / 1000) as UTCTimestamp, open: p.o, high: p.h, low: p.l, close: p.y })));
+    on.series.setData(list.map((p) => ({ time: Math.floor(p.x / 1000) as UTCTimestamp, open: p.o * k, high: p.h * k, low: p.l * k, close: p.y * k })));
     if (!on.fitted) {
       on.fitted = true;
       on.api.timeScale().fitContent();
@@ -83,8 +109,9 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
 
   useEffect(() => {
     latest.current = points;
-    latestFills.current = fills;
+    latestFills.current = shown;
     latestCloses.current = closes;
+    latestLines.current = { lines, k };
   });
 
   // A range, read from the start: the newest candles.
@@ -124,11 +151,11 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
       borderVisible: false,
       wickUpColor: UP,
       wickDownColor: DOWN,
-      priceFormat: { type: "custom", formatter: (p: number) => p.toFixed(decimals), minMove: 10 ** -decimals },
+      priceFormat: mcap ? { type: "custom", formatter: (p: number) => fmtCompactUsd(p), minMove: 1 } : { type: "custom", formatter: (p: number) => p.toFixed(decimals), minMove: 10 ** -decimals },
     });
     const fillsLayer = new FillsPrimitive();
     series.attachPrimitive(fillsLayer);
-    chart.current = { api, series, fills: fillsLayer, fitted: false };
+    chart.current = { api, series, fills: fillsLayer, lines: [], fitted: false };
     api.subscribeCrosshairMove((param) => setTip(param.point ? fillsLayer.hit(param.point.x, param.point.y) : null));
     api.timeScale().subscribeVisibleLogicalRangeChange((r) => {
       const state = older.current;
@@ -152,19 +179,28 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
     // A chart made again (another range, theme or size of price) gets what has been read at once.
     if (latest.current) paint(chart.current, latest.current);
     fillsLayer.set(latestFills.current, latestCloses.current);
+    drawLines(chart.current, latestLines.current.lines, latestLines.current.k, t("avgEntryLine"), t("avgExitLine"));
     return () => {
       chart.current = null;
       api.remove();
     };
-  }, [host, theme, range, mag, link]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` only words the lines
+  }, [host, theme, range, mag, link, mcap]);
 
   useEffect(() => {
     if (chart.current && points) paint(chart.current, points);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new view (price or market cap) makes a new chart, which paints for itself
   }, [points]);
 
   useEffect(() => {
-    chart.current?.fills.set(fills, closes);
-  }, [fills, closes]);
+    chart.current?.fills.set(shown, closes);
+  }, [shown, closes]);
+
+  // The lines follow the latest trade: a new trade replaces them, and they are drawn again at the market cap when that is shown.
+  useEffect(() => {
+    drawLines(chart.current, lines, k, t("avgEntryLine"), t("avgExitLine"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `lineKey` stands for `lines`
+  }, [lineKey, k]);
 
   return (
     <div className="flex flex-col gap-2 px-2 pb-2 pt-3">
@@ -176,7 +212,18 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        {supply && supply > 0 && (
+          <div className="flex gap-1" role="group" aria-label={c("price")}>
+            {(["price", "mcap"] as const).map((v) => (
+              <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} className={cn("h-8 px-3 text-xs font-bold transition-colors", view === v ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground")}>
+                {v === "price" ? c("price") : t("chartMcap")}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {lines?.entry ? <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: ENTRY }} aria-hidden />{t("avgEntryLine")}</span> : null}
+          {lines?.exit ? <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: EXIT }} aria-hidden />{t("avgExitLine")}</span> : null}
           {fills.some((x) => x.side === "buy") && <span className="inline-flex items-center gap-1.5"><FillMark side="buy" />{t("fillBuy")}</span>}
           {fills.some((x) => x.side === "sell") && <span className="inline-flex items-center gap-1.5"><FillMark side="sell" />{t("fillSell")}</span>}
         </div>
@@ -196,7 +243,7 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               {[
                 { label: t("fillTime"), value: new Date(tip.fill.at * 1000).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }) },
-                ...(tip.fill.price === null ? [] : [{ label: t("fillPrice"), value: tip.fill.price.toFixed(decimalsFor(mag)) }]),
+                ...(tip.fill.price === null ? [] : [{ label: mcap ? t("chartMcap") : t("fillPrice"), value: mcap ? fmtCompactUsd(tip.fill.price) : tip.fill.price.toFixed(decimalsFor(mag)) }]),
                 ...tip.fill.rows.filter((r) => r.label),
               ].map((r) => (
                 <div key={r.label} className="contents">

@@ -175,6 +175,9 @@ export interface ClosedPaperTrade {
   decimals: number;
   invested: bigint;
   received: bigint;
+  /** The tokens bought and sold over the trade, in their smallest unit. */
+  bought: bigint;
+  sold: bigint;
   /** received - invested */
   result: bigint;
   /** The gain in percent of what was invested. */
@@ -189,15 +192,23 @@ export interface ClosedPaperTrade {
   order: number;
 }
 
-/**
- * The finished spot trades: for each token, a trade starts when the account goes from holding none to holding some and ends when it is back to none, however many buys and
- * sells were between. A reset ends nothing (what was held is gone, not sold) and forgets what was open. A sell whose buy is older than what was read is left out. Newest first.
- */
-export function closedPaperTrades(trades: PaperTrade[], resets: number[] = []): ClosedPaperTrade[] {
+/** One spot trade as it stands (open) or ended (closed): what went in and came out, and the tokens bought and sold, which give the average entry and exit. */
+interface Cycle {
+  held: bigint;
+  invested: bigint;
+  received: bigint;
+  bought: bigint;
+  sold: bigint;
+  openedAt: number | null;
+  buys: number;
+  sells: number;
+}
+
+/** Follows each token's trades through the history: a trade starts when the account goes from holding none to holding some and ends when it is back to none. */
+function followTrades(trades: PaperTrade[], resets: number[]): { open: Map<string, Cycle & { mint: string; chain: ChainId; decimals: number }>; done: ClosedPaperTrade[] } {
   type Step = { order: number; trade?: PaperTrade };
   const steps: Step[] = [...trades.map((t) => ({ order: t.order, trade: t })), ...resets.map((order) => ({ order }))].sort((a, b) => a.order - b.order);
-  type Cycle = { held: bigint; invested: bigint; received: bigint; openedAt: number | null; buys: number; sells: number };
-  const open = new Map<string, Cycle>();
+  const open = new Map<string, Cycle & { mint: string; chain: ChainId; decimals: number }>();
   const done: ClosedPaperTrade[] = [];
   for (const { trade: t } of steps) {
     if (!t) {
@@ -207,23 +218,38 @@ export function closedPaperTrades(trades: PaperTrade[], resets: number[] = []): 
     const k = `${t.chain}:${t.mint}`;
     let c = open.get(k);
     if (t.side === "buy") {
-      if (!c) open.set(k, (c = { held: 0n, invested: 0n, received: 0n, openedAt: t.time, buys: 0, sells: 0 }));
+      if (!c) open.set(k, (c = { mint: t.mint, chain: t.chain, decimals: t.decimals, held: 0n, invested: 0n, received: 0n, bought: 0n, sold: 0n, openedAt: t.time, buys: 0, sells: 0 }));
       c.held += t.amount;
+      c.bought += t.amount;
       c.invested += t.usd;
       c.buys++;
       continue;
     }
     if (!c) continue;
     c.held -= t.amount;
+    c.sold += t.amount;
     c.received += t.usd;
     c.sells++;
     if (c.held <= 0n) {
       const result = c.received - c.invested;
-      done.push({ mint: t.mint, chain: t.chain, decimals: t.decimals, invested: c.invested, received: c.received, result, pct: c.invested > 0n ? (Number(result) / Number(c.invested)) * 100 : null, openedAt: c.openedAt, closedAt: t.time, buys: c.buys, sells: c.sells, signature: t.signature, order: t.order });
+      done.push({ mint: t.mint, chain: t.chain, decimals: t.decimals, invested: c.invested, received: c.received, bought: c.bought, sold: c.sold, result, pct: c.invested > 0n ? (Number(result) / Number(c.invested)) * 100 : null, openedAt: c.openedAt, closedAt: t.time, buys: c.buys, sells: c.sells, signature: t.signature, order: t.order });
       open.delete(k);
     }
   }
-  return done.sort((a, b) => b.order - a.order);
+  return { open, done };
+}
+
+/**
+ * The finished spot trades: for each token, a trade starts when the account goes from holding none to holding some and ends when it is back to none, however many buys and
+ * sells were between. A reset ends nothing (what was held is gone, not sold) and forgets what was open. A sell whose buy is older than what was read is left out. Newest first.
+ */
+export function closedPaperTrades(trades: PaperTrade[], resets: number[] = []): ClosedPaperTrade[] {
+  return followTrades(trades, resets).done.sort((a, b) => b.order - a.order);
+}
+
+/** The spot trades still open, each with what went in and came out so far and the tokens bought and sold: their averages are the trade's entry and exit lines. */
+export function openPaperTrades(trades: PaperTrade[], resets: number[] = []): { mint: string; chain: ChainId; decimals: number; invested: bigint; received: bigint; bought: bigint; sold: bigint }[] {
+  return [...followTrades(trades, resets).open.values()];
 }
 
 /** The perp closes as the perps screens show finished trades, newest first. `symbolOf` names a market the way a trader does ("TSLA" for "xyz:TSLA"). */

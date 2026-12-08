@@ -29,6 +29,8 @@ import { useTokenBriefs } from "@/components/useTokenBriefs";
 import { useWatchData } from "@/components/useWatchData";
 import { useAgo } from "@/components/useAgo";
 import { compactCount, tokenFills } from "@/lib/fillRows.ts";
+import { tradeLines } from "@/lib/tradeLines.ts";
+import { entryPriceUsd } from "@/lib/watch/entry.ts";
 import { shortMint } from "@/lib/format.ts";
 import { paperPerpHref, paperTokenHref } from "@/lib/paper/link.ts";
 import { matchPerpMarket } from "@/lib/perps/match.ts";
@@ -317,7 +319,7 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
 
       {(() => {
         const fallback = t.topPool ? <DexChart pool={t.topPool.address} network={c.dexScreener ?? "solana"} action={ask} /> : onSolana ? <PriceChart src={`/api/tokens/${mint}/chart`} symbol={t.symbol} /> : null;
-        const chartProps = { address: mint, chain, pool: t.topPool?.address, price: t.priceUsd ?? 0, extra: ask, fallback };
+        const chartProps = { address: mint, chain, pool: t.topPool?.address, price: t.priceUsd ?? 0, supply: t.marketCap && t.priceUsd && t.marketCap > 0 && t.priceUsd > 0 ? t.marketCap / t.priceUsd : null, extra: ask, fallback };
         if (paper) return <PaperTokenChart key={`${chain}:${mint}`} {...chartProps} />;
         // The squares: each open position's first buy and each finished trade's first buy and closing sell, on the wallets watched on this chain (tokens that arrived free are no buy).
         const fills = tokenFills(
@@ -327,7 +329,12 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
           money,
           compactCount,
         );
-        return <TokenChart key={`${chain}:${mint}`} {...chartProps} fills={fills} />;
+        // The latest trade's average entry in dollars: a live wallet counts in its own coin, so only an open position has one (at the coin's price now, as the Trades table does), and nothing of a finished trade does.
+        const lines = tradeLines(
+          solWallets.flatMap((w) => w.view.filter((p) => same(p.mint) && !p.free).map((p) => ({ entry: entryPriceUsd(p.cost, p.tokens, nativeUsd(w.unit)), weight: p.tokens }))),
+          [],
+        );
+        return <TokenChart key={`${chain}:${mint}`} {...chartProps} fills={fills} lines={lines} />;
       })()}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getAddressDecoder } from "@solana/kit";
-import { closedPaperTrades, closedPerps, decodeEvents, type PaperTrade, type PerpClose } from "../src/lib/paper/history.ts";
+import { closedPaperTrades, closedPerps, decodeEvents, openPaperTrades, type PaperTrade, type PerpClose } from "../src/lib/paper/history.ts";
 import { marketBytes, tokenKey } from "../src/lib/paper/book.ts";
 import { decodeBase58 } from "../src/lib/base58.ts";
 
@@ -96,6 +96,15 @@ test("a demo trade runs from the buy that opens a holding to the sell that close
   const [t] = closedPaperTrades([trade(0, "buy", 1000n, 2_000_000n), trade(1, "buy", 1000n, 3_000_000n), trade(2, "sell", 500n, 1_000_000n), trade(3, "sell", 1500n, 6_000_000n)]);
   assert.deepEqual([t.invested, t.received, t.result, t.buys, t.sells, t.openedAt, t.closedAt], [5_000_000n, 7_000_000n, 2_000_000n, 2, 2, 100, 103]);
   assert.ok(Math.abs((t.pct ?? NaN) - 40) < 1e-9);
+  // The tokens bought and sold, whose averages are the trade's entry and exit.
+  assert.deepEqual([t.bought, t.sold], [2000n, 2000n]);
+});
+
+test("a trade still open reports what it has put in and taken out so far, and a finished one is no longer open", () => {
+  const [open] = openPaperTrades([trade(0, "buy", 1000n, 2_000_000n), trade(1, "buy", 1000n, 3_000_000n), trade(2, "sell", 500n, 1_000_000n)]);
+  assert.deepEqual([open.invested, open.received, open.bought, open.sold], [5_000_000n, 1_000_000n, 2000n, 500n]);
+  assert.deepEqual(openPaperTrades([trade(0, "buy", 10n, 5n), trade(1, "sell", 10n, 6n)]), []);
+  assert.deepEqual(openPaperTrades([trade(0, "buy", 10n, 5n)], [50]), []); // a reset forgets it
 });
 
 test("a holding still open is not a finished trade, a coin traded twice is two, a sell without its buy is left out, and a reset forgets what was open", () => {
