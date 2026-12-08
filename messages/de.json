@@ -2369,6 +2369,7 @@
     "confirmPractice": "Das ist ein Übungshandel mit Testgeld.",
     "alertLoss": "Prognose {pct} % im Minus",
     "alertGain": "Prognose {pct} % im Plus",
-    "alertClaim": "Prognose bereit zum Einlösen"
+    "alertClaim": "Prognose bereit zum Einlösen",
+    "noHistory": "Für diesen Markt gibt es noch keinen Kursverlauf."
   }
 }

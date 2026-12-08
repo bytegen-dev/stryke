@@ -2369,6 +2369,7 @@
     "confirmPractice": "テスト用のお金で行う練習取引です。",
     "alertLoss": "予測が{pct}%下落",
     "alertGain": "予測が{pct}%上昇",
-    "alertClaim": "予測を受け取れます"
+    "alertClaim": "予測を受け取れます",
+    "noHistory": "この市場にはまだ価格履歴がありません。"
   }
 }

@@ -2369,6 +2369,7 @@
     "confirmPractice": "This is a practice trade with test money.",
     "alertLoss": "Prediction down {pct}%",
     "alertGain": "Prediction up {pct}%",
-    "alertClaim": "Prediction ready to collect"
+    "alertClaim": "Prediction ready to collect",
+    "noHistory": "No price history for this market yet."
   }
 }

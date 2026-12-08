@@ -53,3 +53,16 @@ export interface LivePosition {
   /** What claiming pays, in dollars. */
   payout: number;
 }
+
+/** One live market opened on its own page: its question, odds, rules and the chance of YES over time. */
+export interface LiveMarketDetail {
+  event: LiveEvent;
+  market: LiveMarket;
+  rules: string;
+  /** Seconds, 0 when unknown. */
+  close: number;
+  /** Open for trading. */
+  open: boolean;
+  /** The chance of YES over time: seconds and 0 to 1. Empty when the source has none. */
+  history: { t: number; p: number }[];
+}

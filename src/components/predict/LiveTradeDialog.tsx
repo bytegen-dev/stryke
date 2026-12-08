@@ -44,7 +44,7 @@ export function LiveTradeDialog({ open, onClose, event, market, initial, onPlace
   }, [open, address, done]);
 
   const startSide = initial?.side ?? "yes";
-  const startAmount = initial ? String(initial.amount) : "";
+  const startAmount = initial && initial.amount > 0 ? String(initial.amount) : "";
   // Each time it opens it starts clean.
   useEffect(() => {
     if (!open) return;

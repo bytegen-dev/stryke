@@ -2369,6 +2369,7 @@
     "confirmPractice": "这是使用测试资金的练习交易。",
     "alertLoss": "预测下跌 {pct}%",
     "alertGain": "预测上涨 {pct}%",
-    "alertClaim": "预测可领取"
+    "alertClaim": "预测可领取",
+    "noHistory": "此市场暂无价格历史。"
   }
 }
