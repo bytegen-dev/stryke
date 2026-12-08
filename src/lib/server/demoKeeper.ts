@@ -4,7 +4,8 @@ import { ed25519Instruction } from "../paper/ed25519.ts";
 import { DEMO_ACCOUNT_DISCRIMINATOR, getDemoAccountDecoder } from "../paper/generated/accounts/demoAccount";
 import { getKeeperSettlePerpInstruction } from "../paper/generated/instructions/keeperSettlePerp";
 import { findConfigPda } from "../paper/generated/pdas/config";
-import { demoPerpsAccount } from "../paper/perps.ts";
+import { dueMarkets } from "../paper/due.ts";
+import { readPaperAccount } from "../paper/account.ts";
 import { signPerpPrice } from "../paper/perpPrice.ts";
 import { perpFromChain, type PaperAccountView } from "../paper/positions.ts";
 import { PAPER_PROGRAM_ID } from "../paper/program.ts";
@@ -13,32 +14,14 @@ import { priceSigner } from "../paper/signer.ts";
 import { perpQuoteArgs } from "../paper/tx.ts";
 import type { PerpMarket } from "../perps/markets.ts";
 import { getVenueMarkets } from "../perps/venues.ts";
-import { settle } from "../perps/paper.ts";
 import { solanaEndpoint } from "../chain/solanaRpc.ts";
+
+export { dueMarkets };
 
 const programAddress = address(PAPER_PROGRAM_ID);
 const INSTRUCTIONS_SYSVAR = address("Sysvar1nstructions1111111111111111111111111");
-/** Funding is brought up to date at least this often, in seconds, even when nothing else is due. */
-const FUNDING_EVERY_S = 3_600;
 /** Settles sent in one transaction: each is a signature and an instruction, and a transaction holds about this many. */
 const PER_TX = 2;
-
-/**
- * Which of an account's positions need settling now, from Hyperliquid's prices: one past liquidation, its stop or a take profit (worked out with the same rules the
- * program uses, src/lib/perps/paper.ts), or whose funding was last counted over an hour ago. Pure.
- */
-export function dueMarkets(view: PaperAccountView, markets: Map<string, PerpMarket>, now: number): string[] {
-  const acc = demoPerpsAccount(view, []);
-  const due: string[] = [];
-  for (const p of acc.positions) {
-    const m = markets.get(p.market);
-    if (!m) continue;
-    const one = { ...acc, positions: [p] };
-    const triggered = settle(one, markets, now).events.length > 0;
-    if (triggered || now - p.fundingAt >= FUNDING_EVERY_S) due.push(p.market);
-  }
-  return due;
-}
 
 /** Every demo account with a position open, read from the program. */
 async function openAccounts(rpcUrl: string): Promise<PaperAccountView[]> {
@@ -65,18 +48,41 @@ async function openAccounts(rpcUrl: string): Promise<PaperAccountView[]> {
  * already moved the number on fails on the chain and changes nothing, so a run that overlaps another is harmless.
  */
 export async function settleDemoPerps(budgetMs: number): Promise<{ accounts: number; settles: number; failed: number }> {
-  const signer = priceSigner();
-  const payer = await relayer();
-  if (!signer || !payer) return { accounts: 0, settles: 0, failed: 0 };
-  const started = Date.now();
   const url = solanaEndpoint("devnet");
   const [accounts, markets] = await Promise.all([openAccounts(url), getVenueMarkets().then((v) => v.all)]);
+  return { accounts: accounts.length, ...(await settleAccounts(accounts as (PaperAccountView & { trader: string })[], markets, budgetMs)) };
+}
+
+/**
+ * Settles what is due on one wallet's demo account, for the page that is open on it: the same settling as the keeper's, so a liquidation, stop or take profit does not
+ * wait for the scheduler. Nothing is sent when nothing is due.
+ */
+export async function settleDemoPerpsFor(trader: string): Promise<{ settles: number; failed: number }> {
+  const url = solanaEndpoint("devnet");
+  const [view, markets] = await Promise.all([readPaperAccount(trader, url), getVenueMarkets().then((v) => v.all)]);
+  if (!view || view.perps.length === 0) return { settles: 0, failed: 0 };
+  return settleAccounts([{ ...view, trader }], markets, 8_000);
+}
+
+let warned = false;
+
+async function settleAccounts(accounts: (PaperAccountView & { trader: string })[], markets: Map<string, PerpMarket>, budgetMs: number): Promise<{ settles: number; failed: number }> {
+  const signer = priceSigner();
+  const payer = await relayer();
+  if (!signer || !payer) {
+    // Nothing can be settled until the server has both keys: say so in its log, once, rather than leaving positions open with no word why.
+    if (!warned) console.error(`demo keeper can't settle: the server has no ${signer ? "relayer key" : "price signer key"}`);
+    warned = true;
+    return { settles: 0, failed: 0 };
+  }
+  const started = Date.now();
+  const url = solanaEndpoint("devnet");
   const rpc = createSolanaRpc(url);
   const [config] = await findConfigPda({ programAddress });
   const now = Math.floor(Date.now() / 1000);
   let settles = 0;
   let failed = 0;
-  for (const view of accounts as (PaperAccountView & { trader: string })[]) {
+  for (const view of accounts) {
     if (Date.now() - started > budgetMs) break;
     const due = dueMarkets(view, markets, now).slice(0, PER_TX);
     if (!due.length) continue;
@@ -99,5 +105,5 @@ export async function settleDemoPerps(budgetMs: number): Promise<{ accounts: num
       console.error("demo keeper settle failed:", e instanceof Error ? e.message : "unknown error");
     }
   }
-  return { accounts: accounts.length, settles, failed };
+  return { settles, failed };
 }

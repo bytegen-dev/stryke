@@ -6,6 +6,7 @@ import { viewAccount, type AccountView } from "@/lib/perps/paper.ts";
 import type { PerpAction } from "@/lib/perps/signed.ts";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { readPaperAccount, waitForChange, paperAccountAddress } from "@/lib/paper/account";
+import { dueMarkets } from "@/lib/paper/due.ts";
 import { PAPER_CHANGED_EVENT } from "@/lib/paper/events.ts";
 import { closedPerps, fetchPaperHistory, type PerpClose } from "@/lib/paper/history.ts";
 import { paperError } from "@/lib/paper/messages.ts";
@@ -17,6 +18,9 @@ import { buildClosePerpTx, buildOpenPerpTx, buildResetTx, buildSetExitsTx, PAPER
 
 /** How often the account and the markets are read again while the screen is open and in view: positions move with the market. */
 const EVERY_MS = 10_000;
+/** The server is asked to settle a position that is due (a liquidation, a stop, a take profit) at most this often, and the account is read again this long after, once it has landed. */
+const SETTLE_EVERY_MS = 20_000;
+const SETTLE_LANDS_MS = 4_000;
 
 /** What changes when anything in the account changes, to tell a new read from the last one. */
 const stamp = (v: PaperAccountView | null) => (v ? JSON.stringify(v, (_, x) => (typeof x === "bigint" ? x.toString() : x)) : "none");
@@ -102,6 +106,19 @@ export function usePaperPerps(provider: "hyperliquid" | "jupiter" | "phoenix" = 
   const byName = useMemo(() => new Map(venues ? [...venues.hyperliquid, ...venues.jupiter, ...venues.phoenix].map((m) => [m.name, m]) : []), [venues]);
   const view = chain && chain.owner === owner ? chain.view : null;
   const opened = Boolean(view);
+
+  // A position past its liquidation price (or its stop or take profit) is settled by the scheduler on the server, once a minute; with the screen open it is not left to that:
+  // the server is asked to settle it as soon as the prices show it is due, and the account is read again once that has landed.
+  const poked = useRef(0);
+  useEffect(() => {
+    if (!owner || !view || view.perps.length === 0 || byName.size === 0) return;
+    if (dueMarkets(view, byName, Math.floor(Date.now() / 1000)).length === 0) return;
+    if (Date.now() - poked.current < SETTLE_EVERY_MS) return;
+    poked.current = Date.now();
+    void fetch("/api/paper/settle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ trader: owner }) })
+      .then(() => setTimeout(() => void load(), SETTLE_LANDS_MS))
+      .catch(() => {});
+  }, [owner, view, byName, load]);
 
   const build = useCallback(
     (v: PaperAccountView | null, list: PerpClose[], resetAt: number): AccountView | null => {
