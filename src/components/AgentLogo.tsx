@@ -49,9 +49,9 @@ export function CadetPicture({ home, live, size, fill, className }: { home: numb
   );
 }
 
-export function AgentLogo({ logo, size = 32, fill = false, thinkingFor, className }: { logo?: string; size?: number; /** Takes the size of the box around it instead of `size`. */ fill?: boolean; /** The id of the CoTrader this is the picture of, when it should show it is thinking: Cadet's pictures then take turns, and otherwise keep the one its profile names. */ thinkingFor?: string; className?: string }) {
+export function AgentLogo({ logo, size = 32, fill = false, thinkingFor, always = false, className }: { logo?: string; size?: number; /** Cadet keeps cycling through its pictures, not only while thinking (the floating button). */ always?: boolean; /** Takes the size of the box around it instead of `size`. */ fill?: boolean; /** The id of the CoTrader this is the picture of, when it should show it is thinking: Cadet's pictures then take turns, and otherwise keep the one its profile names. */ thinkingFor?: string; className?: string }) {
   const thinking = useThinking(thinkingFor);
-  if (logo && CADET_LOGO.test(logo)) return <CadetPicture home={Number(logo.slice(6))} live={thinking} size={size} fill={fill} className={className} />;
+  if (logo && CADET_LOGO.test(logo)) return <CadetPicture home={Number(logo.slice(6))} live={thinking || always} size={size} fill={fill} className={className} />;
   // The uploaded image is wrapped in a square box that clips it, so a portrait or landscape upload
   // always renders as a square avatar. Tailwind's `img { height: auto }` preflight would otherwise
   // let a non-square image escape its frame.

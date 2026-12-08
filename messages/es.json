@@ -402,7 +402,10 @@
     "worst": "Peor operación",
     "noneYet": "Ninguna aún",
     "na": "n/d",
-    "recentTrades": "Operaciones recientes"
+    "recentTrades": "Operaciones recientes",
+    "splitPredict": "Predicciones {amount}",
+    "splitSpot": "Spot {spot}",
+    "inPredictions": "{amount} en predicciones"
   },
   "shell": {
     "home": "Resumen de Stryke CoTrader",
@@ -1635,7 +1638,8 @@
     "setUpAccount": "Configurar la cuenta de demostración",
     "searchPrompt": "Busca un ticker o una dirección de contrato",
     "accountOpen": "Cuenta de demostración <b>{address}</b>",
-    "accountOpens": "Cuenta de demostración <m>se abre con esta operación</m>"
+    "accountOpens": "Cuenta de demostración <m>se abre con esta operación</m>",
+    "predictLive": "Mercado de predicción en vivo (dinero real)"
   },
   "presets": {
     "choose": "Elige un preajuste",

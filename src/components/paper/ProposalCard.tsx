@@ -62,7 +62,7 @@ export function ProposalCard({ proposal, agentId, result = null }: { proposal: P
           <Target className="size-4" strokeWidth={1.75} aria-hidden />
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-xs text-muted-foreground">{t("predictTrade")}</span>
+          <span className="text-xs text-muted-foreground">{proposal.live ? t("predictLive") : t("predictTrade")}</span>
           <span className="truncate text-sm font-bold">{describePredictProposal(proposal)}</span>
           <span className="line-clamp-2 text-xs text-muted-foreground">{proposal.question}</span>
         </div>

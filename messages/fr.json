@@ -402,7 +402,10 @@
     "worst": "Pire trade",
     "noneYet": "Aucun pour l’instant",
     "na": "n/d",
-    "recentTrades": "Transactions récentes"
+    "recentTrades": "Transactions récentes",
+    "splitPredict": "Prédictions {amount}",
+    "splitSpot": "Spot {spot}",
+    "inPredictions": "{amount} en prédictions"
   },
   "shell": {
     "home": "Aperçu de Stryke CoTrader",
@@ -1635,7 +1638,8 @@
     "setUpAccount": "Créer le compte de démonstration",
     "searchPrompt": "Rechercher un ticker ou une adresse de contrat",
     "accountOpen": "Compte de démonstration <b>{address}</b>",
-    "accountOpens": "Compte de démonstration <m>ouvert avec cette transaction</m>"
+    "accountOpens": "Compte de démonstration <m>ouvert avec cette transaction</m>",
+    "predictLive": "Marché de prédiction en direct (argent réel)"
   },
   "presets": {
     "choose": "Choisir un préréglage",

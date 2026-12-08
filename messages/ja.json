@@ -402,7 +402,10 @@
     "worst": "ワーストトレード",
     "noneYet": "まだありません",
     "na": "なし",
-    "recentTrades": "最近の取引"
+    "recentTrades": "最近の取引",
+    "splitPredict": "予測 {amount}",
+    "splitSpot": "現物 {spot}",
+    "inPredictions": "予測に {amount}"
   },
   "shell": {
     "home": "Stryke CoTraderの概要",
@@ -1635,7 +1638,8 @@
     "setUpAccount": "デモアカウントを設定",
     "searchPrompt": "ティッカーまたはコントラクトアドレスで検索",
     "accountOpen": "デモアカウント <b>{address}</b>",
-    "accountOpens": "デモアカウント <m>この取引で開設されます</m>"
+    "accountOpens": "デモアカウント <m>この取引で開設されます</m>",
+    "predictLive": "ライブ予測市場（実際の資金）"
   },
   "presets": {
     "choose": "プリセットを選択",

@@ -17,7 +17,7 @@ type Side = "yes" | "no";
  * Buying YES or NO in one live market with real USDC from the wallet the person trades from. They choose a side and an amount, see what a win would pay, and approve one
  * transaction in their own wallet; nothing is sent without that, and nothing here holds a key. Jupiter fills the order on the underlying market after it lands.
  */
-export function LiveTradeDialog({ open, onClose, event, market }: { open: boolean; onClose: () => void; event: LiveEvent; market: LiveMarket }) {
+export function LiveTradeDialog({ open, onClose, event, market, initial, onPlaced }: { open: boolean; onClose: () => void; event: LiveEvent; market: LiveMarket; /** A side and an amount to start with, such as a CoTrader's suggestion. */ initial?: { side: Side; amount: number }; /** Called once the order has been sent from the wallet. */ onPlaced?: () => void }) {
   const t = useTranslations("predict");
   const money = useMoney();
   const { signer, address } = useJupiterWallet();
@@ -43,17 +43,19 @@ export function LiveTradeDialog({ open, onClose, event, market }: { open: boolea
     };
   }, [open, address, done]);
 
+  const startSide = initial?.side ?? "yes";
+  const startAmount = initial ? String(initial.amount) : "";
   // Each time it opens it starts clean.
   useEffect(() => {
     if (!open) return;
     const id = setTimeout(() => {
-      setSide("yes");
-      setAmount("");
+      setSide(startSide);
+      setAmount(startAmount);
       setProblem(null);
       setDone(false);
     }, 0);
     return () => clearTimeout(id);
-  }, [open]);
+  }, [open, startSide, startAmount]);
 
   const price = side === "yes" ? market.yes : market.no;
   const n = amount.trim() === "" ? NaN : Number(amount);
@@ -83,6 +85,7 @@ export function LiveTradeDialog({ open, onClose, event, market }: { open: boolea
       }
       setDone(true);
       setAmount("");
+      onPlaced?.();
     } catch {
       setProblem(t("liveFailed"));
     } finally {

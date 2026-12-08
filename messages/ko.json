@@ -402,7 +402,10 @@
     "worst": "최악의 거래",
     "noneYet": "아직 없음",
     "na": "없음",
-    "recentTrades": "최근 거래"
+    "recentTrades": "최근 거래",
+    "splitPredict": "예측 {amount}",
+    "splitSpot": "현물 {spot}",
+    "inPredictions": "예측에 {amount}"
   },
   "shell": {
     "home": "Stryke CoTrader 개요",
@@ -1635,7 +1638,8 @@
     "setUpAccount": "데모 계정 설정",
     "searchPrompt": "티커 또는 컨트랙트 주소 검색",
     "accountOpen": "데모 계정 <b>{address}</b>",
-    "accountOpens": "데모 계정 <m>이 거래와 함께 열립니다</m>"
+    "accountOpens": "데모 계정 <m>이 거래와 함께 열립니다</m>",
+    "predictLive": "실시간 예측 시장 (실제 자금)"
   },
   "presets": {
     "choose": "프리셋 선택",

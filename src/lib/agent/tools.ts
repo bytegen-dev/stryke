@@ -7,7 +7,8 @@ import type { HolderRow } from "../tokens/floorHolders.ts";
 import { cleanProposal, type Proposal } from "./paperTrade.ts";
 import { cleanPerpProposal, findMarket } from "./perpTrade.ts";
 import type { PerpMarket } from "../perps/markets.ts";
-import { cleanPredictProposal } from "./predictProposal.ts";
+import { cleanLivePredictProposal, cleanPredictProposal } from "./predictProposal.ts";
+import type { LiveEvent, LivePosition as LivePredictPosition } from "../predict/live.ts";
 import { stateOf, type PredictMarket } from "../predict/markets.ts";
 import type { Headline } from "../news/cryptopanic.ts";
 import { analyze, INTERVALS, type Candle, type Interval } from "../perps/analysis.ts";
@@ -70,6 +71,10 @@ export interface ToolContext {
   perpMarkets?: () => Promise<Map<string, PerpMarket>>;
   /** The prediction markets and the chance each gives YES now. Missing where they cannot be read. */
   predictMarkets?: () => Promise<PredictMarket[]>;
+  /** The live Polymarket markets (through Jupiter) with their prices now, and the most one real order may spend. Missing where they cannot be read. */
+  liveMarkets?: () => Promise<{ events: LiveEvent[]; cap: number } | null>;
+  /** The open live positions of the Solana wallet the person trades live with, when this device sent one. */
+  livePositions?: () => Promise<LivePredictPosition[] | null>;
   /** A market's recent candles, for working out indicators. Missing where they cannot be read. */
   candles?: (coin: string, interval: Interval) => Promise<Candle[]>;
   /** The latest crypto headlines, for one coin or (with none) across the market. Missing where there is no news source. */
@@ -306,6 +311,33 @@ TOOLS.push({
       market: { type: "string", description: "The market's id, as get_predict_markets shows it." },
       side: { type: "string", enum: ["yes", "no"], description: "Which side to buy." },
       amount: { type: "number", description: "The dollars of pUSD to spend." },
+    },
+    additionalProperties: false,
+    required: ["market", "side", "amount"],
+  },
+});
+
+TOOLS.push({
+  name: "get_live_markets",
+  description: "The live prediction markets on the Predict screen: real Polymarket questions traded with real USDC through Jupiter. Each event has a title, category, when it closes, the dollars traded and its markets, each with an id, a title, and the price of YES and of NO in percent (the chance the market gives it). Not available to people in the US, South Korea or Australia. Use it when the person asks about real prediction markets or what the odds are on a real-world question, or before suggesting a live trade.",
+  input_schema: { type: "object", properties: { search: { type: "string", description: "Only events whose title or a market's title contains this text." } }, additionalProperties: false },
+});
+
+TOOLS.push({
+  name: "get_live_positions",
+  description: "The person's open real positions in the live prediction markets: for each, the market, the side, how many shares, what they paid on average, what it is worth now, the gain or loss, and whether it has settled and can be claimed. Use it when they ask how their real prediction trades are doing.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+});
+
+TOOLS.push({
+  name: "propose_live_predict_trade",
+  description: "Suggests buying YES or NO in one LIVE prediction market with real USDC, for the person to review. It places nothing: they are shown the order dialog filled in, at the price of that moment, and nothing happens until they press its button and approve it in their wallet. Use it only when the person asks for such a trade or says yes to your offer, with the market, side and amount they want (ask if they have not said). Read get_live_markets first for the market's id. This is real money: say so.",
+  input_schema: {
+    type: "object",
+    properties: {
+      market: { type: "string", description: "The market's id, as get_live_markets shows it." },
+      side: { type: "string", enum: ["yes", "no"], description: "Which side to buy." },
+      amount: { type: "number", description: "The dollars of USDC to spend, at least 5." },
     },
     additionalProperties: false,
     required: ["market", "side", "amount"],
@@ -638,6 +670,36 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         how_decided: m.rules,
         practice_only: !m.chain,
       }));
+    }
+    if (name === "get_live_markets") {
+      const live = ctx.liveMarkets ? await ctx.liveMarkets() : null;
+      if (!live) return { error: "The live prediction markets can't be read right now." };
+      const q = typeof args.search === "string" ? args.search.trim().toLowerCase() : "";
+      return live.events
+        .filter((e) => !q || e.title.toLowerCase().includes(q) || e.markets.some((m) => m.title.toLowerCase().includes(q)))
+        .slice(0, 12)
+        .map((e) => ({
+          event: e.title,
+          category: e.category,
+          closes: e.close ? new Date(e.close * 1000).toISOString() : null,
+          traded_usd: round(e.volume, 0),
+          markets: e.markets.map((m) => ({ id: m.id, title: m.title || e.title, yes_percent: round(m.yes * 100, 1), no_percent: round(m.no * 100, 1) })),
+        }));
+    }
+    if (name === "get_live_positions") {
+      if (!ctx.livePositions) return { error: "No Solana wallet is set for live prediction trading on this device." };
+      const list = await ctx.livePositions();
+      if (!list) return { error: "Their positions can't be read right now." };
+      return list.map((p) => ({ market: p.title, side: p.isYes ? "yes" : "no", shares: round(p.contracts, 2), avg_price_percent: round(p.avg * 100, 1), worth_usd: round(p.value, 2), gain_usd: round(p.pnl, 2), claimable: p.claimable }));
+    }
+    if (name === "propose_live_predict_trade") {
+      if (!ctx.propose || !ctx.liveMarkets) return { error: "Live prediction market trades can't be suggested here." };
+      const live = await ctx.liveMarkets();
+      if (!live) return { error: "The live prediction markets can't be read right now." };
+      const cleaned = cleanLivePredictProposal(args, live.events, live.cap);
+      if (!cleaned.ok) return { error: cleaned.error };
+      if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
+      return { suggested: true, note: "The person is being shown the real order to review. Nothing has been bought: they decide in the order dialog, at the price of that moment, and approve it in their wallet; you cannot see whether they do. Say it is ready for them to review, that it is real USDC, and do not say it was placed." };
     }
     if (name === "propose_predict_trade") {
       if (!ctx.propose || !ctx.predictMarkets) return { error: "Prediction market trades can't be suggested here." };

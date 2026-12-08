@@ -402,7 +402,10 @@
     "worst": "Schlechtester Trade",
     "noneYet": "Noch keiner",
     "na": "k. A.",
-    "recentTrades": "Letzte Trades"
+    "recentTrades": "Letzte Trades",
+    "splitPredict": "Prognosen {amount}",
+    "splitSpot": "Spot {spot}",
+    "inPredictions": "{amount} in Prognosen"
   },
   "shell": {
     "home": "Stryke CoTrader Übersicht",
@@ -1635,7 +1638,8 @@
     "setUpAccount": "Demo-Konto einrichten",
     "searchPrompt": "Ticker oder Contract-Adresse suchen",
     "accountOpen": "Demo-Konto <b>{address}</b>",
-    "accountOpens": "Demo-Konto <m>wird mit diesem Trade eröffnet</m>"
+    "accountOpens": "Demo-Konto <m>wird mit diesem Trade eröffnet</m>",
+    "predictLive": "Live-Prognosemarkt (echtes Geld)"
   },
   "presets": {
     "choose": "Voreinstellung wählen",

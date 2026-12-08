@@ -402,7 +402,10 @@
     "worst": "最差交易",
     "noneYet": "暂无",
     "na": "无",
-    "recentTrades": "最近交易"
+    "recentTrades": "最近交易",
+    "splitPredict": "预测 {amount}",
+    "splitSpot": "现货 {spot}",
+    "inPredictions": "预测中 {amount}"
   },
   "shell": {
     "home": "Stryke CoTrader 概览",
@@ -1635,7 +1638,8 @@
     "setUpAccount": "设置模拟账户",
     "searchPrompt": "搜索代号或合约地址",
     "accountOpen": "模拟账户 <b>{address}</b>",
-    "accountOpens": "模拟账户 <m>将随这笔交易开立</m>"
+    "accountOpens": "模拟账户 <m>将随这笔交易开立</m>",
+    "predictLive": "实时预测市场（真实资金）"
   },
   "presets": {
     "choose": "选择预设",

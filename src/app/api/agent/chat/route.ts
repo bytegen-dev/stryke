@@ -19,6 +19,8 @@ import { accountFor } from "@/lib/server/auth.ts";
 import { paperSnapshots } from "@/lib/server/paperSnapshot.ts";
 import { demoPerpsView } from "@/lib/server/demoPerps.ts";
 import { predictState } from "@/lib/server/predict.ts";
+import { liveEvents } from "@/lib/server/jupiterPredict.ts";
+import { listPositions, liveTradingOn, maxOrderUsd } from "@/lib/server/jupiterOrder.ts";
 import { SAMPLE_MARKETS } from "@/lib/predict/markets.ts";
 import { readLive } from "@/lib/server/livePerps.ts";
 import { liveView } from "@/lib/perps/live.ts";
@@ -43,7 +45,7 @@ export const maxDuration = 60;
 export async function POST(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
-  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown; demoWallet?: unknown; stream?: unknown; fast?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown; demoWallet?: unknown; liveWallet?: unknown; stream?: unknown; fast?: unknown } | null;
   const history = cleanHistory(body?.messages);
   if (!history) return NextResponse.json({ error: "Write a message first." }, { status: 400, headers: NO_STORE });
 
@@ -84,6 +86,8 @@ export async function POST(request: Request) {
     const perpMarkets = once(async () => byName(await getMarkets()));
     // The Solana wallet whose demo account this device trades: only an address, so only a public account is read with it.
     const demoWallet = typeof body?.demoWallet === "string" && isAddressFor("solana", body.demoWallet) ? body.demoWallet : null;
+    // The Solana wallet this device trades live prediction markets with: only an address, so only public positions are read.
+    const liveWallet = typeof body?.liveWallet === "string" && isAddressFor("solana", body.liveWallet) ? body.liveWallet : null;
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
     const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, chainOf: chainOfAddress, project: tokenProject, holders: floorHolders, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
       // The perps of the demo account of the Solana wallet the person trades demo with on this device (or the account's own wallet), and Hyperliquid's markets: both read
@@ -98,6 +102,8 @@ export async function POST(request: Request) {
         const s = await predictState();
         return s.markets.length ? s.markets : SAMPLE_MARKETS;
       }),
+      ...(liveTradingOn() ? { liveMarkets: once(async () => { const events = await liveEvents(); return events ? { events, cap: maxOrderUsd() } : null; }) } : {}),
+      ...(liveWallet ? { livePositions: once(() => listPositions(liveWallet)) } : {}),
       trader: lookTrader,
       topTraders: async (window, sort, limit) => (await topTraders(window, sort, limit)).traders,
       ...(isEvmAddress(body?.perpsWallet) ? { perpsWallet: body.perpsWallet.toLowerCase() } : {}),
