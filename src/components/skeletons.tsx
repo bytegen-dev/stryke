@@ -376,3 +376,44 @@ export function PerpsSkeleton({ search = true }: { search?: boolean }) {
     </Status>
   );
 }
+
+/** Predict: the tabs, the search bar with its categories, then a grid of market cards. */
+export function PredictSkeleton() {
+  return (
+    <Status className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-4 w-full max-w-md" />
+      </div>
+      <Skeleton className="h-11 w-56" />
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-10 min-w-0 flex-1 sm:max-w-sm" />
+        <Skeleton className="h-10 w-48" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-40" />)}
+      </div>
+    </Status>
+  );
+}
+
+/** One market: the question and its odds bar, then the chart with three tiles beside the trade box. */
+export function MarketSkeleton() {
+  return (
+    <Status className="flex flex-col gap-6">
+      <Skeleton className="h-5 w-32" />
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-6 w-28" />
+        <Skeleton className="h-9 w-full max-w-xl" />
+        <Skeleton className="h-6 w-full max-w-xl" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="flex flex-col gap-6">
+          <ChartSkeleton />
+          <TilesSkeleton count={3} />
+        </div>
+        <SectionSkeleton rows={5} titleWidth="w-20" />
+      </div>
+    </Status>
+  );
+}
