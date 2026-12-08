@@ -11,6 +11,7 @@ import { ChartLoading } from "@/components/skeletons";
 import { fmtSize } from "@/components/perps/PerpOrderDialog";
 import { useMoney } from "@/components/SettingsProvider";
 import { perpFills } from "@/lib/fillRows.ts";
+import { tradeLines } from "@/lib/tradeLines.ts";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
 import type { ClosedPerp, PerpPosition } from "@/lib/perps/paper.ts";
 import { tradingViewSymbol, tradingViewUrl } from "@/lib/perps/tradingView.ts";
@@ -27,6 +28,8 @@ export function PerpChart({ market, open, closed }: { market: PerpMarket; /** Th
   const theme = useChartTheme();
   const money = useMoney();
   const fills = perpFills(open, closed, (w) => t(w), money, fmtSize);
+  // The latest trade's average entry (and, once it is closed, exit): a position being open now makes it the latest, so the finished trades before it are no longer drawn.
+  const lines = tradeLines(open.map((p) => ({ entry: p.entryPx })), closed.map((x) => ({ closedAt: x.closedAt, entry: x.entryPx, exit: x.exitPx })));
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
@@ -47,7 +50,7 @@ export function PerpChart({ market, open, closed }: { market: PerpMarket; /** Th
           <iframe key={`${symbol}-${theme}`} src={tradingViewUrl(symbol, theme)} title={t("chartTitle", { symbol: market.symbol })} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
         </div>
       ) : (
-        <CandleView url={(r) => `/api/perps/markets/${encodeURIComponent(bareName(market.name))}/chart?range=${r}`} price={market.markPx} open={fills.open} closed={fills.closed} onFail={() => setFailed(true)} />
+        <CandleView url={(r) => `/api/perps/markets/${encodeURIComponent(bareName(market.name))}/chart?range=${r}`} price={market.markPx} open={fills.open} closed={fills.closed} lines={lines} onFail={() => setFailed(true)} />
       )}
     </Section>
   );
