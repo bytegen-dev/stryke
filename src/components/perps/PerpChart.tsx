@@ -7,7 +7,7 @@ import { AGENT_EVENT } from "@/components/AgentChat";
 import { BotIcon } from "@/components/kit/BotIcon";
 import { CandleView, useChartTheme } from "@/components/CandleView";
 import { Section } from "@/components/kit/kit";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ChartLoading } from "@/components/skeletons";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
 import { tradingViewSymbol, tradingViewUrl } from "@/lib/perps/tradingView.ts";
 import { bareName } from "@/lib/perps/venueNames.ts";
@@ -37,7 +37,7 @@ export function PerpChart({ market, open, closed }: { market: PerpMarket; /** Th
     >
       {failed ? (
         <div className="relative h-[28rem] w-full">
-          {!loaded && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={t("loadingChart")} />}
+          {!loaded && <ChartLoading className="absolute inset-0 h-full w-full" />}
           <iframe key={`${symbol}-${theme}`} src={tradingViewUrl(symbol, theme)} title={t("chartTitle", { symbol: market.symbol })} loading="lazy" referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} className="size-full border-0" />
         </div>
       ) : (

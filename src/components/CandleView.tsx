@@ -3,7 +3,7 @@
 import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type Time, type UTCTimestamp } from "lightweight-charts";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ChartLoading } from "@/components/skeletons";
 import { tradeMarkers, type FillMarker } from "@/lib/perps/tradeMarkers.ts";
 import { RANGES, type Candle, type Range } from "@/lib/tokens/chart.ts";
 import { cn } from "@/lib/utils";
@@ -163,7 +163,7 @@ export function CandleView({ url, price, open, closed, onFail }: { url: (range: 
         </div>
       </div>
       <div className="relative h-[26rem] w-full">
-        {!points && <Skeleton className="absolute inset-0 h-full w-full" role="status" aria-label={t("loadingChart")} />}
+        {!points && <ChartLoading className="absolute inset-0 h-full w-full" />}
         <div ref={setHost} className="size-full" />
       </div>
     </div>

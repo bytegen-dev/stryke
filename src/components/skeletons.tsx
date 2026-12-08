@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { MarkLoader } from "@/components/MarkLoader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,17 @@ function Status({ children, className }: { children: React.ReactNode; className?
     <div role="status" aria-busy="true" className={className}>
       <span className="sr-only">{cm("loading")}</span>
       {children}
+    </div>
+  );
+}
+
+/** A chart that is still loading: a grey block the size of the chart with the loading mark in the middle of it. `className` sizes it (or lays it over the chart). */
+export function ChartLoading({ className }: { className?: string }) {
+  const t = useTranslations("perps");
+  return (
+    <div role="status" aria-label={t("loadingChart")} className={cn("relative", className)}>
+      <Skeleton className="size-full" />
+      <MarkLoader className="absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 text-primary/70" />
     </div>
   );
 }
