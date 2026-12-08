@@ -3,7 +3,7 @@ const COMMODITIES: Record<string, string> = { GOLD: "TVC:GOLD", SILVER: "TVC:SIL
 
 export function tradingViewSymbol(market: { symbol: string; dex: string }): string {
   const sym = market.symbol.toUpperCase();
-  if (market.dex === "") {
+  if (market.dex === "" || market.dex === "jupiter" || market.dex === "phoenix") {
     // Hyperliquid writes a coin quoted in thousands with a k (kPEPE); Binance with 1000.
     const base = /^K[A-Z]{2,}$/.test(market.symbol.toUpperCase()) && market.symbol.startsWith("k") ? `1000${sym.slice(1)}` : sym;
     return `BINANCE:${base}USDT.P`;

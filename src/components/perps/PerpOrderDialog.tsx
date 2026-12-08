@@ -63,7 +63,8 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial,
   const side = held?.side ?? picked;
   const lev = held ? held.leverage : m ? Math.min(leverage, m.maxLeverage) : leverage;
   /** The most that can go in as margin, leaving room for the fee at this leverage. */
-  const maxMargin = (part: number) => roundDown((balance * part) / (1 + lev * TAKER_FEE), 2);
+  const feeRate = m?.takerFee ?? TAKER_FEE;
+  const maxMargin = (part: number) => roundDown((balance * part) / (1 + lev * feeRate), 2);
   const margin = share === null ? typed : String(maxMargin(share));
 
   const plan = useMemo(() => {
@@ -74,7 +75,7 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial,
     const size = roundDown((put * lev) / px, m.szDecimals);
     const notional = size * px;
     const used = notional / lev;
-    const fee = notional * TAKER_FEE;
+    const fee = notional * feeRate;
     // Added to a held position, the preview is the whole position afterwards: the entry the average by size.
     const total = held ? held.size + size : size;
     const entry = held && total > 0 ? (held.size * held.entryPx + size * px) / total : px;
@@ -83,7 +84,7 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial,
     const stopPast = Boolean(held?.stopPx != null && liq !== null && (side === "long" ? held.stopPx! <= liq || held.stopPx! >= entry : held.stopPx! >= liq || held.stopPx! <= entry));
     const takePast = Boolean(held?.trims.some((t) => (side === "long" ? t.px <= entry : t.px >= entry)));
     return { px, size, notional, used, fee, liq, total, entry, exitsPast: stopPast || takePast, tooSmall: notional < MIN_NOTIONAL, tooMuch: used + fee > balance + 1e-9 };
-  }, [m, margin, side, lev, balance, held]);
+  }, [m, margin, side, lev, balance, held, feeRate]);
   // The stop and take-profit, measured from the estimated entry: typed as a price, a percent of the amount, or dollars.
   const basis = useMemo(() => (plan ? { entryPx: plan.px, side, leverage: lev, size: plan.size, liqPx: plan.liq } : null), [plan, side, lev]);
   const exits = useExits(basis, start && (start.stopPx || start.takePx) ? { stopPx: start.stopPx ?? null, takePx: start.takePx ?? null, share: 1 } : undefined);
@@ -185,6 +186,11 @@ export function PerpOrderDialog({ open, onClose, markets, balance, act, initial,
             </div>
 
             <ExitFields {...exits.fields} />
+            {lev > 50 && (
+              <p role="note" className="-mt-2 border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs leading-relaxed text-pretty">
+                {t("highLev", { leverage: lev, fees: (lev * feeRate * 2 * 100).toLocaleString("en-US", { maximumFractionDigits: 0 }), move: ((1 / lev - 1 / (2 * (m?.maxLeverage ?? lev))) * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) })}
+              </p>
+            )}
             <p className="-mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> <span>{t("levNote", { leverage: lev, pct: (10 / lev).toLocaleString("en-US", { maximumFractionDigits: 2 }) })}</span></p>
           </>
         )}

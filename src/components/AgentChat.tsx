@@ -48,6 +48,9 @@ export interface AgentAsk {
 /** The question that asks for an analysis of one token. */
 export const analysisAsk = (label: string, mint: string): string => `Analyse ${label} (${mint}) for me: what it is, how deep its liquidity is, how the price has moved, how my position is doing, and what is worth watching.`;
 
+/** The question that asks about one alert: what it means, how my position is doing, and what to do about it. */
+export const alertAsk = (title: string, body: string): string => `I got this alert: "${title}". ${body} What does it mean for me, how is that position doing, and what would you do about it?`;
+
 // The CoTrader a question goes to when none is named: the default one (not asleep), shared so the alerts can offer "Ask {name}".
 let defaultAgent: { id: string; name: string } | null = null;
 const defaultListeners = new Set<() => void>();

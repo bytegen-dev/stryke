@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { paperPerpHref } from "@/lib/paper/link.ts";
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
-import { CandlestickChart, Layers, RotateCcw, Target, Trophy, Wallet } from "lucide-react";
+import { CandlestickChart, Layers, RotateCcw, Target, Trophy, Users, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
@@ -12,15 +12,20 @@ import { MarkLoader } from "@/components/MarkLoader";
 import { DemoFooter } from "@/components/paper/DemoFooter";
 import { WalletChoice } from "@/components/paper/WalletChoice";
 import { CopyTrading } from "@/components/perps/CopyTrading";
+import { JupiterTraders } from "@/components/perps/JupiterTraders";
 import { MarketList } from "@/components/perps/MarketPicker";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpTrades } from "@/components/perps/PerpTrades";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
+import { useJupiterDemo } from "@/components/perps/useJupiterDemo";
+import { PerpAlertsCheck } from "@/components/perps/PerpAlertsHost";
+import { usePerpAlerts } from "@/components/perps/perpAlertsStore";
+import { usePerpProvider } from "@/components/perps/usePerpProvider";
 import { useFigure, useMoney } from "@/components/SettingsProvider";
 import { PerpsSkeleton } from "@/components/skeletons";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
 import type { Trader } from "@/lib/perps/traders.ts";
-import { PAPER_PERPS_START, winRateOf } from "@/lib/perps/paper.ts";
+import { netPnl, PAPER_PERPS_START, winRateOf } from "@/lib/perps/paper.ts";
 
 const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
 /**
@@ -28,15 +33,49 @@ const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline und
  * the open positions with their liquidation price, stop and take-profit; and the finished trades. A position starts from the market search (`searching`, from the search
  * button at the top of the screen): choosing a market opens the order for it.
  */
-export function PerpsPanel({ searching, setSearching }: { searching: boolean; setSearching: (on: boolean) => void }) {
+type Source = ReturnType<typeof usePaperPerps>;
+
+/** The demo perps of the chosen provider: Jupiter's, kept on the server, or Hyperliquid's, on the wallet's demo account. */
+export function PerpsPanel(props: { searching: boolean; setSearching: (on: boolean) => void }) {
+  const { provider } = usePerpProvider();
+  const venue = provider === "jupiter" || provider === "phoenix" ? provider : "hyperliquid";
+  return <VenuePanel {...props} venue={venue} />;
+}
+
+/** One balance for every provider: the demo account on the chain, priced by the chosen provider. Jupiter's copied trades stay on the server, in a section of their own. */
+function VenuePanel(props: { searching: boolean; setSearching: (on: boolean) => void; venue: "hyperliquid" | "jupiter" | "phoenix" }) {
+  const source = usePaperPerps(props.venue);
+  return (
+    <div className="flex flex-col gap-6">
+      <PerpsView searching={props.searching} setSearching={props.setSearching} source={source} jupiter={props.venue === "jupiter"} venue={props.venue} />
+      {props.venue === "jupiter" && <CopiedTrades />}
+    </div>
+  );
+}
+
+/** What copying a Jupiter trader has opened: kept on the server (not on the chain), so it is shown apart from the on-chain account. Nothing shows until there is a copy. */
+function CopiedTrades() {
+  const t = useTranslations("perps");
+  const source = useJupiterDemo() as unknown as Source;
+  const { account, markets, byName, act } = source;
+  if (!account || (account.positions.length === 0 && account.history.length === 0)) return null;
+  return (
+    <Section title={t("copiedTrades")} icon={Users} info={t("copiedTradesText")}>
+      <PerpTrades account={account} markets={markets} byName={byName} act={act} empty={{ text: t("emptyDemo") }} />
+    </Section>
+  );
+}
+
+function PerpsView({ searching, setSearching, source, jupiter = false, venue = "hyperliquid" }: { searching: boolean; setSearching: (on: boolean) => void; source: Source; jupiter?: boolean; venue?: "hyperliquid" | "jupiter" | "phoenix" }) {
   const tp = useTranslations("position");
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const pnlLabel = usePnlLabel();
-  const { account, markets, byName, failed, act, retry, needsWallet, opened } = usePaperPerps();
+  const { account, markets, byName, failed, act, retry, needsWallet, opened } = source;
   const fmt = useMoney();
   const figure = useFigure();
   const [resetting, setResetting] = useState(false);
+  const alerts = usePerpAlerts("jupDemo");
   const [pnlView] = usePnlView();
   /** Set while the wallet is being chosen, from "Use another wallet". */
   const [choosing, setChoosing] = useState(false);
@@ -62,7 +101,8 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
 
   const inPositions = account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
   const { wins, total, rate: winRate } = winRateOf(account.history);
-  const unrealized = account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0);
+  // Net of fees, as the trades list shows each position: a position opened at 50x is already down its opening and closing fees.
+  const unrealized = account.positions.reduce((s, p) => s + (netPnl(p) ?? p.unrealizedPnl ?? 0), 0);
   const shown = pnlView === "unrealized" ? unrealized : account.totalPnl;
   const tone = shown > 0.005 ? "good" : shown < -0.005 ? "bad" : undefined;
 
@@ -77,6 +117,7 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
 
   return (
     <div className="flex flex-col gap-6">
+      {jupiter && alerts.on && <PerpAlertsCheck scope="jupDemo" account={account} />}
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label={t("perpsBalance")} value={figure(account.balance, "USD").main} hint={t("cashFor")} />
         <StatTile icon={Target} label={tp("perpsPnl", { label: pnlLabel(pnlView) })} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={t(pnlView === "unrealized" ? "pctOpen" : "pctAll", { pct: ((shown / PAPER_PERPS_START) * 100).toFixed(2) })} />
@@ -98,9 +139,10 @@ export function PerpsPanel({ searching, setSearching }: { searching: boolean; se
         empty={{ text: t("emptyDemo"), action: markets && <button type="button" onClick={() => setSearching(true)} className={link}>{t("openPosition")}</button> }}
       />
 
-      <CopyTrading mode="demo" openTrader={picked} onTraderClosed={() => setPicked(null)} />
+      {/* The traders listed are Hyperliquid's: Jupiter has its own once they are read from the chain. */}
+      {jupiter ? <JupiterTraders copy /> : venue === "phoenix" ? null : <CopyTrading mode="demo" openTrader={picked} onTraderClosed={() => setPicked(null)} />}
 
-      <DemoFooter liveHref="/perps" address={account.address ?? ""} opened={opened} tradeCount={account.tradeCount ?? 0n} onChooseWallet={() => setChoosing(true)} onReset={account.positions.length > 0 || account.history.length > 0 ? () => setResetting(true) : undefined} />
+      <DemoFooter noWallet={false} liveHref="/perps" address={account.address ?? ""} opened={opened} tradeCount={account.tradeCount ?? 0n} onChooseWallet={() => setChoosing(true)} onReset={account.positions.length > 0 || account.history.length > 0 ? () => setResetting(true) : undefined} />
 
       <Modal open={searching && !!markets} onClose={() => setSearching(false)} title={t("searchBoth")} className="gap-4 sm:max-w-lg">
         <div className="border border-border">

@@ -27,12 +27,12 @@ const stamp = (v: PaperAccountView | null) => (v ? JSON.stringify(v, (_, x) => (
  * seconds while it is in view. `act` sends an order as a transaction the wallet signs, and answers with what went wrong, or null when it went through (the account is then
  * the new one). The perps result counts only perps: what was closed since the last reset, and what is open now.
  */
-export function usePaperPerps() {
+export function usePaperPerps(provider: "hyperliquid" | "jupiter" | "phoenix" = "hyperliquid") {
   const { paperSigner: signer, replayChecked } = useSigningWallet();
   const owner = signer?.address ?? null;
   const [chain, setChain] = useState<{ owner: string; view: PaperAccountView | null } | null>(null);
   const [closes, setCloses] = useState<{ owner: string; closes: PerpClose[]; resetAt: number } | null>(null);
-  const [markets, setMarkets] = useState<PerpMarket[] | null>(null);
+  const [venues, setVenues] = useState<Record<"hyperliquid" | "jupiter" | "phoenix", PerpMarket[]> | null>(null);
   const [failed, setFailed] = useState(false);
   /** Counts reads and orders: a read's answer is used only if nothing was read or ordered after it started, so a slow read never puts back the account an order replaced. */
   const seq = useRef(0);
@@ -62,9 +62,9 @@ export function usePaperPerps() {
 
   const load = useCallback(async () => {
     const mine = ++seq.current;
-    const m = fetch("/api/perps/markets", { cache: "no-store" })
+    const m = fetch("/api/perps/markets?venue=all", { cache: "no-store" })
       .then((r) => r.json())
-      .then((j: { markets?: PerpMarket[] }) => j.markets && setMarkets(j.markets))
+      .then((j: { venues?: Record<"hyperliquid" | "jupiter" | "phoenix", PerpMarket[]> }) => j.venues && setVenues(j.venues))
       .catch(() => null);
     if (!owner) {
       await m;
@@ -97,7 +97,9 @@ export function usePaperPerps() {
     };
   }, [load]);
 
-  const byName = useMemo(() => new Map((markets ?? []).map((m) => [m.name, m])), [markets]);
+  // One account holds every provider's positions, told apart by the market's name ("jup:SOL", "phx:SOL"), so a position is priced from whichever list it belongs to; the screen lists the chosen provider's markets.
+  const markets = venues ? venues[provider] : null;
+  const byName = useMemo(() => new Map(venues ? [...venues.hyperliquid, ...venues.jupiter, ...venues.phoenix].map((m) => [m.name, m]) : []), [venues]);
   const view = chain && chain.owner === owner ? chain.view : null;
   const opened = Boolean(view);
 

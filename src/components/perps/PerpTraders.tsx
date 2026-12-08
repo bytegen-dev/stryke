@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, Eye, MoreHorizontal, UserRound
 import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { HyperliquidIcon } from "@/components/BrandIcons";
 import { EmptyState, GainPill, Section } from "@/components/kit/kit";
 import { Segments } from "@/components/perps/Segments";
 import { TraderDialog } from "@/components/perps/TraderDialog";
@@ -70,7 +71,7 @@ export function PerpTraders({ onCopy, onWatch, copying = [], watching = [], clas
       className={className}
       headerClassName="min-h-16 flex-wrap"
       info={t("tradersIntro")}
-      icon={Users}
+      icon={HyperliquidIcon}
       title={t("tradersTitle")}
       action={
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">

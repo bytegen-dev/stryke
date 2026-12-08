@@ -175,6 +175,7 @@ export async function loadDemo(store: CopyStore, accountId: string, now: number)
 export async function settleDemoCopies(d: CopyDeps): Promise<void> {
   const markets = await d.markets();
   for (const { accountId, state } of await d.store.demoAccounts()) {
+    if (accountId.startsWith("jup:")) continue; // the Jupiter demo account is priced on Jupiter, not Hyperliquid
     try {
       const acc = parseAccount(JSON.parse(state));
       if (!acc || acc.positions.length === 0) continue;

@@ -11,7 +11,7 @@ import { shortMint } from "@/lib/format.ts";
  * The foot of both Demo tabs, worded the same: the demo account's address (or that it opens with the first trade), the trade count and the wallet in use with its switch,
  * and Reset account once there is something to start over from.
  */
-export function DemoFooter({ address, opened, tradeCount, onChooseWallet, onReset, liveHref }: { address: string; opened: boolean; tradeCount: bigint; onChooseWallet: () => void; /** Absent until there is something to reset. */ onReset?: () => void; /** Where the same trading is done with real money. */ liveHref?: string }) {
+export function DemoFooter({ address, opened, tradeCount, onChooseWallet, onReset, liveHref, noWallet }: { address: string; opened: boolean; tradeCount: bigint; onChooseWallet: () => void; /** Absent until there is something to reset. */ onReset?: () => void; /** Where the same trading is done with real money. */ liveHref?: string; /** The account is kept here, not on a Solana wallet: no address or wallet to show. */ noWallet?: boolean }) {
   const t = useTranslations("demo");
   const pp = useTranslations("perps");
   const c = useTranslations("common");
@@ -19,7 +19,7 @@ export function DemoFooter({ address, opened, tradeCount, onChooseWallet, onRese
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+      {!noWallet && <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
         {opened ? (
           <p className="flex items-center gap-1">
             <span>{t("accountAddr", { address: shortMint(address) })}</span>
@@ -47,7 +47,7 @@ export function DemoFooter({ address, opened, tradeCount, onChooseWallet, onRese
             </>
           )}
         </p>
-      </div>
+      </div>}
       <div className="flex flex-wrap items-center gap-3">
         {liveHref && (
           <Link href={liveHref} className="inline-flex h-9 shrink-0 items-center gap-2 border border-border px-3 text-sm font-bold whitespace-nowrap transition-colors hover:border-primary/50"><Zap className="size-4 text-primary" aria-hidden /> {t("liveTrading")}</Link>

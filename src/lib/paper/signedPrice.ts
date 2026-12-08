@@ -29,6 +29,7 @@ export interface SignedPerpPrice {
   fundingHourly: bigint;
   maxLeverage: number;
   szDecimals: number;
+  feePpm: number;
   expiresAt: number;
   signer: string;
   signature: Uint8Array;
@@ -53,7 +54,7 @@ export async function fetchSignedPrice(o: { mint: string; side: PaperSide; trade
 
 /** Asks the server for prices for a perp order: an open on one side, or a close (trade number `tradeNumber` for `trader`). */
 export async function fetchPerpPrice(o: { market: string; action: "open-long" | "open-short" | "close"; trader: string; tradeNumber: bigint }): Promise<SignedPerpPrice> {
-  const j = await post<{ fillPx: string; markPx: string; oraclePx: string; fundingHourly: string; maxLeverage: number; szDecimals: number; expiresAt: number; signer: string; signature: string; message: string }>("/api/paper/perp-price", { market: o.market, action: o.action, trader: o.trader, tradeNumber: Number(o.tradeNumber) });
+  const j = await post<{ fillPx: string; markPx: string; oraclePx: string; fundingHourly: string; maxLeverage: number; szDecimals: number; feePpm: number; expiresAt: number; signer: string; signature: string; message: string }>("/api/paper/perp-price", { market: o.market, action: o.action, trader: o.trader, tradeNumber: Number(o.tradeNumber) });
   return {
     market: o.market,
     action: o.action,
@@ -63,6 +64,7 @@ export async function fetchPerpPrice(o: { market: string; action: "open-long" | 
     fundingHourly: BigInt(j.fundingHourly),
     maxLeverage: j.maxLeverage,
     szDecimals: j.szDecimals,
+    feePpm: j.feePpm,
     expiresAt: j.expiresAt,
     signer: j.signer,
     signature: fromBase64(j.signature),

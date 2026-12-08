@@ -3,7 +3,7 @@ import { isSolanaAddress } from "@/lib/base58.ts";
 import { readPaperAccount } from "@/lib/paper/account.ts";
 import { signPerpPrice } from "@/lib/paper/perpPrice.ts";
 import { priceSigner } from "@/lib/paper/signer.ts";
-import { byName, getMarkets } from "@/lib/perps/markets.ts";
+import { getVenueMarkets } from "@/lib/perps/venues.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { solanaEndpoint } from "@/lib/chain/solanaRpc.ts";
@@ -11,7 +11,7 @@ import { solanaEndpoint } from "@/lib/chain/solanaRpc.ts";
 const NO_STORE = { "cache-control": "no-store" };
 
 /**
- * Signed prices for one perp order in the demo account: Hyperliquid's market at this moment (the fill for the order's side, the mark, the oracle and the hourly funding
+ * Signed prices for one perp order in the demo account: the market's price at this moment from its provider (Hyperliquid, Jupiter as "jup:SOL" or Phoenix as "phx:SOL"; the fill for the order's side, the mark, the oracle and the hourly funding
  * rate), signed for one trader, one market, one action and one trade number. The program checks it all, so the prices work once, for that order.
  *
  *   POST /api/paper/perp-price   { market, action: "open-long" | "open-short" | "close", trader, tradeNumber }
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   let m;
   let closingSide: "buy" | "sell" | undefined;
   try {
-    m = byName(await getMarkets()).get(market);
+    m = (await getVenueMarkets()).all.get(market);
     if (action === "close") {
       const demo = await readPaperAccount(trader, solanaEndpoint("devnet"));
       const held = demo?.perps.find((p) => p.market === market);

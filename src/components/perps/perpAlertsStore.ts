@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { DEFAULT_PERP_RULES, parsePerpRules, type PerpRules } from "@/lib/perps/rules.ts";
 
 /** The demo perps account and the live one each have their own switch and rules. */
-export type PerpScope = "demo" | "live";
+export type PerpScope = "demo" | "live" | "jupDemo" | "jupLive";
 
 export interface PerpAlertsState {
   on: boolean;
@@ -15,7 +15,9 @@ export interface PerpAlertsState {
   fired: string[];
 }
 
-const KEYS: Record<PerpScope, string> = { demo: "replay-cotrader-perp-alerts-demo", live: "replay-cotrader-perp-alerts-live" };
+const KEYS: Record<PerpScope, string> = { demo: "replay-cotrader-perp-alerts-demo", live: "replay-cotrader-perp-alerts-live", jupDemo: "replay-cotrader-perp-alerts-jup-demo", jupLive: "replay-cotrader-perp-alerts-jup-live" };
+/** The scope whose switch and rules a scope starts from, while it has none of its own. */
+const INHERITS: Partial<Record<PerpScope, PerpScope>> = { jupDemo: "demo", jupLive: "live" };
 const fresh = (): PerpAlertsState => ({ on: false, rules: DEFAULT_PERP_RULES, owner: null, fired: [] });
 const FRESH = fresh();
 const listeners = new Set<() => void>();
@@ -39,7 +41,10 @@ function load(scope: PerpScope): PerpAlertsState {
   let s = current[scope];
   if (!s) {
     try {
-      s = readPerpAlerts(localStorage.getItem(KEYS[scope]));
+      const raw = localStorage.getItem(KEYS[scope]);
+      // Jupiter's switch and rules start as a copy of the Hyperliquid ones until they are set for Jupiter, so alerts someone already turned on keep working after the move.
+      const base = raw === null ? INHERITS[scope] : undefined;
+      s = base ? { ...readPerpAlerts(localStorage.getItem(KEYS[base])), fired: [] } : readPerpAlerts(raw);
     } catch {
       s = fresh();
     }

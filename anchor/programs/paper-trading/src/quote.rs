@@ -54,6 +54,8 @@ pub struct PerpQuote {
     pub funding_hourly: i64,
     pub max_leverage: u8,
     pub sz_decimals: u8,
+    /// The taker fee of the venue the price comes from (Hyperliquid, Jupiter, Phoenix), in millionths. The price signer signs it with the rest, so it is part of the audit trail.
+    pub fee_ppm: u32,
     pub expires_at: i64,
 }
 
@@ -61,8 +63,8 @@ const SPOT_DOMAIN: &[u8] = b"stryke-demo-spot-v1";
 const PERP_DOMAIN: &[u8] = b"stryke-demo-perp-v1";
 /// Domain tag, program, trader, token, side, decimals, price, trade number, expiry.
 pub const SPOT_MESSAGE_LEN: usize = 19 + 32 + 32 + 32 + 1 + 1 + 8 + 8 + 8;
-/// Domain tag, program, trader, market, action, fill, mark, oracle, funding, highest leverage, size decimals, number, expiry.
-pub const PERP_MESSAGE_LEN: usize = 19 + 32 + 32 + 32 + 1 + 8 + 8 + 8 + 8 + 1 + 1 + 8 + 8;
+/// Domain tag, program, trader, market, action, fill, mark, oracle, funding, highest leverage, size decimals, fee, number, expiry.
+pub const PERP_MESSAGE_LEN: usize = 19 + 32 + 32 + 32 + 1 + 8 + 8 + 8 + 8 + 1 + 1 + 4 + 8 + 8;
 
 /// The exact bytes the price signer signs for a spot trade. The program builds them itself from the trade it is asked to make, so nothing the caller says can change what was signed.
 pub fn spot_message(program_id: &Pubkey, trader: &Pubkey, side: Side, quote: &Quote, trade_number: u64) -> Vec<u8> {
@@ -93,6 +95,7 @@ pub fn perp_message(program_id: &Pubkey, trader: &Pubkey, action: PerpAction, qu
     m.extend_from_slice(&quote.funding_hourly.to_le_bytes());
     m.push(quote.max_leverage);
     m.push(quote.sz_decimals);
+    m.extend_from_slice(&quote.fee_ppm.to_le_bytes());
     m.extend_from_slice(&number.to_le_bytes());
     m.extend_from_slice(&quote.expires_at.to_le_bytes());
     m
@@ -143,7 +146,7 @@ pub fn verify_spot(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pub
 
 /// Checks the ed25519 instruction right before this one holds the price signer's signature over exactly this perp action, and the prices are fresh and make sense.
 pub fn verify_perp(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pubkey, trader: &Pubkey, action: PerpAction, quote: &PerpQuote, number: u64, now: i64) -> Result<()> {
-    require!(quote.fill_px > 0 && quote.mark_px > 0 && quote.oracle_px > 0 && quote.max_leverage >= 1 && quote.sz_decimals <= 8, PaperError::InvalidQuote);
+    require!(quote.fill_px > 0 && quote.mark_px > 0 && quote.oracle_px > 0 && quote.max_leverage >= 1 && quote.sz_decimals <= 8 && quote.fee_ppm <= MAX_FEE_PPM, PaperError::InvalidQuote);
     fresh(quote.expires_at, now)?;
     verify_signed(instructions, signer, &perp_message(program_id, trader, action, quote, number))
 }
@@ -189,7 +192,7 @@ mod tests {
     fn the_perp_message_is_laid_out_as_the_server_builds_it() {
         let mut market = [0u8; 32];
         market[..3].copy_from_slice(b"BTC");
-        let quote = PerpQuote { market, fill_px: 100_000_000_000_000_000, mark_px: 99_990_000_000_000_000, oracle_px: 99_980_000_000_000_000, funding_hourly: -12_500_000, max_leverage: 40, sz_decimals: 5, expires_at: 1_700_000_000 };
+        let quote = PerpQuote { market, fill_px: 100_000_000_000_000_000, mark_px: 99_990_000_000_000_000, oracle_px: 99_980_000_000_000_000, funding_hourly: -12_500_000, max_leverage: 40, sz_decimals: 5, fee_ppm: 450, expires_at: 1_700_000_000 };
         let m = perp_message(&crate::id(), &Pubkey::new_from_array([1; 32]), PerpAction::OpenLong, &quote, 7);
         assert_eq!(m.len(), PERP_MESSAGE_LEN);
         assert_eq!(hex(&m), PERP_EXPECTED_HEX);
@@ -204,6 +207,6 @@ mod tests {
     }
 
     pub const SPOT_EXPECTED_HEX: &str = "737472796b652d64656d6f2d73706f742d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010102020202020202020202020202020202020202020202020202020202020202020006081a99be1c000000070000000000000000f1536500000000";
-    pub const PERP_EXPECTED_HEX: &str = "737472796b652d64656d6f2d706572702d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010142544300000000000000000000000000000000000000000000000000000000000100008a5d784563010060170f603c630100c0a4c047336301e04341ffffffffff2805070000000000000000f1536500000000";
+    pub const PERP_EXPECTED_HEX: &str = "737472796b652d64656d6f2d706572702d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010142544300000000000000000000000000000000000000000000000000000000000100008a5d784563010060170f603c630100c0a4c047336301e04341ffffffffff2805c2010000070000000000000000f1536500000000";
     pub const CLAIM_EXPECTED_HEX: &str = "7265706c61792d70617065722d636c61696d2d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010100f1536500000000";
 }

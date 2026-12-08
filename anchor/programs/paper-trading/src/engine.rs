@@ -112,8 +112,8 @@ pub fn unrealized(p: &PerpPosition, size: u64, px: u64) -> i128 {
 }
 
 /// The fee on a fill worth `value` dollars, rounded up.
-fn fee(value: u128) -> u128 {
-    div_up(value * TAKER_FEE_PPM as u128, PPM as u128)
+fn fee(value: u128, fee_ppm: u32) -> u128 {
+    div_up(value * fee_ppm as u128, PPM as u128)
 }
 
 /// Whether the position is at or past liquidation at the mark price: what is behind it has fallen to the maintenance margin.
@@ -205,7 +205,7 @@ pub fn open(account: &mut DemoAccount, order: &OpenOrder, quote: &PerpQuote, now
     require!(size > 0 && value >= MIN_NOTIONAL as u128, PaperError::BelowMinimum);
     // The margin used is what the rounded size needs, so nothing is left behind the position by rounding.
     let margin = to_u64(div_up(value, order.leverage as u128))?;
-    let fee = to_u64(fee(value))?;
+    let fee = to_u64(fee(value, quote.fee_ppm))?;
     let total = margin.checked_add(fee).ok_or_else(overflow)?;
     fund_perps(account);
     require!(account.perp_balance >= total, PaperError::InsufficientBalance);
@@ -284,7 +284,7 @@ pub struct Closed {
 }
 
 /// Closes `size` of the position at index `i` at `px` (all of it when that is its whole size), paying the closing fee; a liquidation keeps the margin and pays nothing back.
-fn close_some(account: &mut DemoAccount, i: usize, size: u64, px: u64, reason: CloseReason) -> Result<Closed> {
+fn close_some(account: &mut DemoAccount, i: usize, size: u64, px: u64, fee_ppm: u32, reason: CloseReason) -> Result<Closed> {
     let p = account.positions[i].clone();
     let all = size >= p.size;
     let q = if all { p.size } else { size };
@@ -296,7 +296,7 @@ fn close_some(account: &mut DemoAccount, i: usize, size: u64, px: u64, reason: C
     let (back, close_fee) = if reason == CloseReason::Liquidated {
         (0u64, 0u64)
     } else {
-        let close_fee = fee(notional(q, px));
+        let close_fee = fee(notional(q, px), fee_ppm);
         let left = margin as i128 + unrealized(&p, q, px) - close_fee as i128;
         (to_u64(left.max(0) as u128)?, to_u64(close_fee)?)
     };
@@ -344,7 +344,7 @@ pub fn close(account: &mut DemoAccount, quote: &PerpQuote, fraction_bps: u16) ->
     if size < p.size && notional(p.size - size, px) < MIN_NOTIONAL as u128 {
         size = p.size;
     }
-    close_some(account, i, size, px, CloseReason::Close)
+    close_some(account, i, size, px, quote.fee_ppm, CloseReason::Close)
 }
 
 /// Brings the position on the quote's market up to now: funding since it was last counted (on the oracle price, at the quote's hourly rate; longs pay when it is
@@ -367,13 +367,13 @@ pub fn settle(account: &mut DemoAccount, quote: &PerpQuote, now: i64) -> Result<
     let mark = quote.mark_px;
     if is_liquidated(&account.positions[i], mark) {
         let size = account.positions[i].size;
-        out.push(close_some(account, i, size, mark, CloseReason::Liquidated)?);
+        out.push(close_some(account, i, size, mark, quote.fee_ppm, CloseReason::Liquidated)?);
         return Ok(out);
     }
     let p = &account.positions[i];
     if p.stop_px != 0 && (if p.side == 0 { mark <= p.stop_px } else { mark >= p.stop_px }) {
         let size = p.size;
-        out.push(close_some(account, i, size, quote.fill_px, CloseReason::Stop)?);
+        out.push(close_some(account, i, size, quote.fill_px, quote.fee_ppm, CloseReason::Stop)?);
         return Ok(out);
     }
     // Take profits reached, nearest first; one that would leave too little to trade takes the rest.
@@ -395,7 +395,7 @@ pub fn settle(account: &mut DemoAccount, quote: &PerpQuote, now: i64) -> Result<
             size = p.size;
         }
         let all = size == p.size;
-        out.push(close_some(account, i, size, quote.fill_px, CloseReason::Trim)?);
+        out.push(close_some(account, i, size, quote.fill_px, quote.fee_ppm, CloseReason::Trim)?);
         if all {
             break;
         }
@@ -424,7 +424,7 @@ mod tests {
     }
 
     fn quote(fill: f64, mark: f64) -> PerpQuote {
-        PerpQuote { market: BTC, fill_px: px(fill), mark_px: px(mark), oracle_px: px(mark), funding_hourly: 0, max_leverage: 40, sz_decimals: 5, expires_at: 0 }
+        PerpQuote { market: BTC, fill_px: px(fill), mark_px: px(mark), oracle_px: px(mark), funding_hourly: 0, max_leverage: 40, sz_decimals: 5, fee_ppm: 450, expires_at: 0 }
     }
 
     fn order(side: u8, margin_usd: u64, leverage: u8) -> OpenOrder<'static> {

@@ -13,19 +13,19 @@ import { privyWalletName } from "@/lib/watch/name.ts";
  * Which EVM wallet paper perps are traded with. Each wallet has its own paper perps account, and signs every order placed from it. Named as the Account screen names
  * them. Shows nothing for a login with no EVM wallet.
  */
-export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label: givenLabel, note: givenNote }: { wallet: string | null; wallets: string[]; onChoose: (wallet: string) => void; className?: string; /** The picker's name for screen readers. */ label?: string; /** The line above the list. */ note?: string }) {
+export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label: givenLabel, note: givenNote, nameOf: givenName, footer, hideAddress }: { wallet: string | null; wallets: string[]; onChoose: (wallet: string) => void; className?: string; /** The picker's name for screen readers. */ label?: string; /** The line above the list. */ note?: string; /** What to call each wallet, where it is not an EVM one. */ nameOf?: (wallet: string) => string; /** Leaves the address off the closed button (it is still in the list). */ hideAddress?: boolean; /** Something under the list, such as a link to add another wallet. */ footer?: React.ReactNode }) {
   const t = useTranslations("perps");
   const label = givenLabel ?? t("paperWallet");
   const note = givenNote ?? t("paperWalletNote");
   const [open, setOpen] = useState(false);
   if (!wallet || wallets.length === 0) return null;
-  const nameOf = (w: string) => privyWalletName("EVM", wallets.indexOf(w) + 1);
+  const nameOf = givenName ?? ((w: string) => privyWalletName("EVM", wallets.indexOf(w) + 1));
   /** `short` is the closed button on a phone, where the address is left off to leave room beside it. */
   const face = (w: string, short = false) => (
     <>
       <WalletAvatar address={w} size={20} className="shrink-0" />
       <span className="min-w-0 truncate">{nameOf(w)}</span>
-      <span className={cn("shrink-0 text-xs font-normal text-muted-foreground", short && "hidden sm:inline")}>{shortMint(w)}</span>
+      <span className={cn("shrink-0 text-xs font-normal text-muted-foreground", short && (hideAddress ? "hidden" : "hidden sm:inline"))}>{shortMint(w)}</span>
     </>
   );
   return (
@@ -33,6 +33,7 @@ export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label:
       <PopoverTrigger asChild>
         <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={label} className={cn("flex h-10 max-w-full items-center gap-2 border border-border bg-secondary px-3 text-sm font-bold transition-colors hover:border-primary/50", className)}>
           {face(wallet, true)}
+          {hideAddress && <span className="flex-1" />}
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
         </button>
       </PopoverTrigger>
@@ -58,6 +59,7 @@ export function PerpsWalletPicker({ wallet, wallets, onChoose, className, label:
             </button>
           ))}
         </div>
+        {footer}
       </PopoverContent>
     </Popover>
   );
