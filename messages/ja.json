@@ -2366,6 +2366,9 @@
     "positionWorth": "現在の価値",
     "confirmBuyTitle": "購入を確認",
     "confirmSellTitle": "売却を確認",
-    "confirmPractice": "テスト用のお金で行う練習取引です。"
+    "confirmPractice": "テスト用のお金で行う練習取引です。",
+    "alertLoss": "予測が{pct}%下落",
+    "alertGain": "予測が{pct}%上昇",
+    "alertClaim": "予測を受け取れます"
   }
 }

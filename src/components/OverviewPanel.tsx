@@ -147,7 +147,7 @@ function AgentRows({ agents }: { agents: Agent[] }) {
             <AgentLogo logo={a.logo} size={36} className={cn(a.asleep && "opacity-50 grayscale")} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-sm font-bold">{a.name}</span>
+                <Link href={`/chat/${a.id}`} className="truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{a.name}</Link>
                 {a.isDefault && <Pill tone="good">{t("default")}</Pill>}
                 {a.asleep && <Pill>{t("asleep")}</Pill>}
               </div>

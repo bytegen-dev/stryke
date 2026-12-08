@@ -2366,6 +2366,9 @@
     "positionWorth": "Vaut maintenant",
     "confirmBuyTitle": "Confirmez votre achat",
     "confirmSellTitle": "Confirmez votre vente",
-    "confirmPractice": "C'est un échange d'entraînement avec de l'argent de test."
+    "confirmPractice": "C'est un échange d'entraînement avec de l'argent de test.",
+    "alertLoss": "Prédiction en baisse de {pct} %",
+    "alertGain": "Prédiction en hausse de {pct} %",
+    "alertClaim": "Prédiction prête à encaisser"
   }
 }

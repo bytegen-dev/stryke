@@ -2366,6 +2366,9 @@
     "positionWorth": "Vale ahora",
     "confirmBuyTitle": "Confirma tu compra",
     "confirmSellTitle": "Confirma tu venta",
-    "confirmPractice": "Es una operación de práctica con dinero de prueba."
+    "confirmPractice": "Es una operación de práctica con dinero de prueba.",
+    "alertLoss": "Predicción con {pct} % de pérdida",
+    "alertGain": "Predicción con {pct} % de ganancia",
+    "alertClaim": "Predicción lista para cobrar"
   }
 }
