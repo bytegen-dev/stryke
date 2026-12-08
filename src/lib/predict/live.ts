@@ -4,6 +4,8 @@ export interface LiveMarket {
   title: string;
   /** The chance of YES now, 0 to 1, from the price to buy YES. */
   yes: number;
+  /** The chance of NO now, 0 to 1, from the price to buy NO. */
+  no: number;
   /** Dollars traded in this market. */
   volume: number;
 }
@@ -26,5 +28,28 @@ export interface LiveEvent {
   marketCount: number;
 }
 
+/** USDC on Solana, the dollar a live order is paid in. */
+export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+/** The smallest order Jupiter takes, in dollars. */
+export const MIN_ORDER_USD = 5;
+
 /** Jupiter prices and volumes are in micro dollars. */
 export const microToDollars = (n: number) => n / 1_000_000;
+
+/** One open position in a live market, in dollars. `claimable` once the market has settled in its favour. */
+export interface LivePosition {
+  id: string;
+  marketId: string;
+  title: string;
+  isYes: boolean;
+  contracts: number;
+  /** What it cost per contract, 0 to 1. */
+  avg: number;
+  /** What it is worth now, in dollars. */
+  value: number;
+  /** Gain or loss so far, in dollars. */
+  pnl: number;
+  claimable: boolean;
+  /** What claiming pays, in dollars. */
+  payout: number;
+}

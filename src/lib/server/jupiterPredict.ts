@@ -1,4 +1,4 @@
-import { type LiveEvent, type LiveMarket, microToDollars } from "../predict/live.ts";
+import { type LiveEvent, type LiveMarket, microToDollars, USDC_MINT } from "../predict/live.ts";
 
 const BASE = "https://api.jup.ag/prediction/v1";
 const KEEP_MS = 60_000;
@@ -9,7 +9,7 @@ interface RawMarket {
   marketId?: string;
   status?: string;
   title?: string;
-  pricing?: { buyYesPriceUsd?: number; volume?: number };
+  pricing?: { buyYesPriceUsd?: number; buyNoPriceUsd?: number; volume?: number };
 }
 interface RawEvent {
   eventId?: string;
@@ -24,7 +24,7 @@ interface RawEvent {
 export function fromJupiter(r: RawEvent, now: number): LiveEvent | null {
   const markets: LiveMarket[] = (r.markets ?? [])
     .filter((m) => m.status === "open" && m.marketId && typeof m.pricing?.buyYesPriceUsd === "number")
-    .map((m) => ({ id: m.marketId as string, title: m.title ?? "", yes: Math.min(1, Math.max(0, microToDollars(m.pricing?.buyYesPriceUsd ?? 0))), volume: microToDollars(m.pricing?.volume ?? 0) }));
+    .map((m) => ({ id: m.marketId as string, title: m.title ?? "", yes: Math.min(1, Math.max(0, microToDollars(m.pricing?.buyYesPriceUsd ?? 0))), no: Math.min(1, Math.max(0, microToDollars(m.pricing?.buyNoPriceUsd ?? 0))), volume: microToDollars(m.pricing?.volume ?? 0) }));
   const close = Math.floor(Date.parse(r.metadata?.closeTime ?? "") / 1000);
   if (!r.eventId || !r.metadata?.title || markets.length === 0 || r.isActive === false || (Number.isFinite(close) && close <= now)) return null;
   markets.sort((a, b) => b.volume - a.volume);

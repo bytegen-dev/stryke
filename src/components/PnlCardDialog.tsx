@@ -463,7 +463,7 @@ function CardBody({ card }: { card: PnlCardData }) {
             </div>
             {doodleOf(card) && (
               <div className="flex items-center justify-between gap-3 px-4 py-2">
-                <span className="text-sm">{t("doodles", { name: doodleOf(card) === "hyperliquid" ? "Hyperliquid" : chainOf(doodleOf(card) as ChainId).label })}</span>
+                <span className="text-sm">{t("doodles", { name: doodleOf(card) === "hyperliquid" ? "Hyperliquid" : doodleOf(card) === "polymarket" ? "Polymarket" : chainOf(doodleOf(card) as ChainId).label })}</span>
                 <Toggle on={!hideDoodles} onChange={(on) => choose({ hideDoodles: !on })} label={t("doodlesLabel")} />
               </div>
             )}
