@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { getStores } from "@/lib/server/stores.ts";
 
@@ -17,4 +18,35 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
   await getStores().agent.clearMessages(account.id, (await params).id);
   return NextResponse.json({ ok: true }, { headers: NO_STORE });
+}
+
+/** The longest note about a trade made through the CoTrader that is kept. */
+const MAX_NOTE = 600;
+
+/**
+ * Keeps what happened to a trade a CoTrader suggested, so the chat shows it again after a reload.
+ *
+ *   { say: "..." }                          ->  the CoTrader's note that it was made, added to the conversation
+ *   { proposal: {...}, result: "placed" | "declined" }   ->  how that suggestion ended, shown on its card
+ *
+ * 401 not signed in, 400 something else was sent, 429 too many, 404 no such CoTrader or no such suggestion.
+ */
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const account = await accountFor(request);
+  if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
+  const limit = await hitRateLimit(`agent-note:${account.id}`, 60, 60);
+  if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: NO_STORE });
+  const { id } = await params;
+  const body = (await request.json().catch(() => null)) as { say?: unknown; proposal?: unknown; result?: unknown } | null;
+  const agent = getStores().agent;
+  if (typeof body?.say === "string" && body.say.trim()) {
+    if (!(await agent.get(account.id, id))) return NextResponse.json({ error: "No such CoTrader." }, { status: 404, headers: NO_STORE });
+    await agent.addMessages(account.id, id, [{ role: "assistant", content: body.say.trim().slice(0, MAX_NOTE), at: Date.now() }]);
+    return NextResponse.json({ ok: true }, { headers: NO_STORE });
+  }
+  if (body?.proposal && (body.result === "placed" || body.result === "declined")) {
+    const found = await agent.settleProposal(account.id, id, body.proposal, body.result);
+    return found ? NextResponse.json({ ok: true }, { headers: NO_STORE }) : NextResponse.json({ error: "No such suggestion." }, { status: 404, headers: NO_STORE });
+  }
+  return NextResponse.json({ error: "Nothing to keep." }, { status: 400, headers: NO_STORE });
 }

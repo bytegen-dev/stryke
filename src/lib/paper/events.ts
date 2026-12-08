@@ -1,3 +1,6 @@
+/** Sent (with the suggestion, the id of the CoTrader that made it and `result`: "placed" or "declined") when a review of a suggested trade ends, so its card in the chat shows how it ended. */
+export const PROPOSAL_RESULT_EVENT = "replay:proposal-result";
+
 /** Sent (with a PaperProposal) when someone chooses to review a paper trade a CoTrader suggested: the paper trading host opens the trade dialog for it. */
 export const PAPER_TRADE_EVENT = "replay:paper-trade";
 

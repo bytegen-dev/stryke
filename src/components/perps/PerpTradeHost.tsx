@@ -14,7 +14,7 @@ import type { AccountView } from "@/lib/perps/paper.ts";
 import { perpCard } from "@/components/perps/perpCard";
 import { useSettings } from "@/components/SettingsProvider";
 import { perpDoneMessage, type PerpProposal } from "@/lib/agent/perpTrade.ts";
-import { PAPER_TRADE_DONE_EVENT, PERP_TRADE_EVENT } from "@/lib/paper/events.ts";
+import { PAPER_TRADE_DONE_EVENT, PERP_TRADE_EVENT, PROPOSAL_RESULT_EVENT } from "@/lib/paper/events.ts";
 import type { PerpAction } from "@/lib/perps/signed.ts";
 
 /** `settled` is told how the review ended: true when the order was placed, false when the dialog was closed without placing it (a copy waiting for an answer uses it). */
@@ -38,6 +38,8 @@ export function PerpTradeHost() {
   const close = (placed: boolean) => {
     setOpen(null);
     open.settled?.(placed);
+    // The card in the chat shows how the review ended (a copy waiting for an answer has no card).
+    if (!open.settled) window.dispatchEvent(new CustomEvent(PROPOSAL_RESULT_EVENT, { detail: { agentId: open.agentId, proposal: open.proposal, result: placed ? "placed" : "declined" } }));
   };
   const props = { proposal: open.proposal, agentId: open.agentId, quiet: Boolean(open.settled), onClose: close };
   return open.proposal.live ? <LiveReview key={open.key} {...props} /> : <PaperReview key={open.key} {...props} />;

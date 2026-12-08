@@ -8,7 +8,7 @@ import { useSettings } from "@/components/SettingsProvider";
 import { soldCost, type PaperProposal } from "@/lib/agent/paperTrade.ts";
 import type { PnlCardData } from "@/lib/pnlCard.ts";
 import { readPaperAccount } from "@/lib/paper/account";
-import { PAPER_CHANGED_EVENT, PAPER_TRADE_DONE_EVENT, PAPER_TRADE_EVENT } from "@/lib/paper/events.ts";
+import { PAPER_CHANGED_EVENT, PAPER_TRADE_DONE_EVENT, PAPER_TRADE_EVENT, PROPOSAL_RESULT_EVENT } from "@/lib/paper/events.ts";
 import { unopenedAccount, type PaperAccountView } from "@/lib/paper/positions.ts";
 import type { WalletSigner } from "@/lib/wallet/standard.ts";
 
@@ -23,6 +23,8 @@ export function PaperTradeHost() {
   const router = useRouter();
   const [open, setOpen] = useState<{ proposal: PaperProposal; agentId?: string; account: PaperAccountView; opened: boolean; signer: WalletSigner } | null>(null);
   const latest = useRef({ paperSigner, router });
+  /** Whether a trade went through while the dialog was open, so closing it can say how the review ended. */
+  const placed = useRef(false);
   useEffect(() => {
     latest.current = { paperSigner, router };
   });
@@ -32,6 +34,7 @@ export function PaperTradeHost() {
       const { agentId, ...proposal } = ((e as CustomEvent<PaperProposal & { agentId?: string }>).detail ?? {}) as PaperProposal & { agentId?: string };
       const { paperSigner: signer, router: nav } = latest.current;
       if (!proposal.mint || !signer) return nav.push("/demo");
+      placed.current = false;
       void readPaperAccount(signer.address)
         .then((account) => setOpen({ proposal, agentId, account: account ?? unopenedAccount(signer.address), opened: Boolean(account), signer }))
         .catch(() => nav.push("/demo"));
@@ -47,8 +50,12 @@ export function PaperTradeHost() {
       key={`${proposal.side}-${proposal.mint}-${proposal.amount}`}
       startSide={proposal.side}
       open
-      onClose={() => setOpen(null)}
+      onClose={() => {
+        window.dispatchEvent(new CustomEvent(PROPOSAL_RESULT_EVENT, { detail: { agentId, proposal, result: placed.current ? "placed" : "declined" } }));
+        setOpen(null);
+      }}
       onDone={(next, result) => {
+        if (result) placed.current = true;
         if (next) setOpen((o) => (o ? { ...o, account: next, opened: true } : o));
         // The chat that suggested it says it was made; a sell comes with its P&L card, to share.
         if (result) {

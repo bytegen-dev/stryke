@@ -30,8 +30,8 @@ import { cn } from "@/lib/utils";
 import { ProposalCard } from "@/components/paper/ProposalCard";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import type { PnlCardData } from "@/lib/pnlCard.ts";
-import { PAPER_TRADE_DONE_EVENT } from "@/lib/paper/events.ts";
-import { tradeDoneMessage, type PaperTradeDone, type Proposal } from "@/lib/agent/paperTrade.ts";
+import { PAPER_TRADE_DONE_EVENT, PROPOSAL_RESULT_EVENT } from "@/lib/paper/events.ts";
+import { proposalKey, tradeDoneMessage, type PaperTradeDone, type Proposal, type ProposalResult } from "@/lib/agent/paperTrade.ts";
 
 /** The event that opens the chat from anywhere (the Agent screen, search). */
 export const AGENT_EVENT = "replay:agent";
@@ -128,6 +128,8 @@ export interface Turn {
   looked?: string[];
   /** Paper trades it suggested, shown under the answer with a button to review each. */
   proposals?: Proposal[];
+  /** How each of those ended, in the same order: placed, closed without placing, or null while it waits. */
+  results?: (ProposalResult | null)[];
   failed?: boolean;
   /** When the answer arrived (ms), so it can be typed in from the right place. */
   at?: number;
@@ -422,7 +424,7 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
                   </button>
                 </div>
               )}
-              {t.proposals?.map((p) => <ProposalCard key={JSON.stringify(p)} proposal={p} agentId={agentId} />)}
+              {t.proposals?.map((p, n) => <ProposalCard key={JSON.stringify(p)} proposal={p} agentId={agentId} result={t.results?.[n] ?? null} />)}
               {t.card && (
                 <button type="button" onClick={() => setSharing(t.card ?? null)} className="inline-flex h-8 w-fit items-center gap-1.5 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
                   <Upload className="size-3.5" aria-hidden /> {tc("shareCard")}
@@ -1204,9 +1206,39 @@ export function AgentChat() {
       const text = said ?? (done ? tradeDoneMessage(done) : "");
       if (!who || !text) return;
       setTalks((all) => ({ ...all, [who.id]: [...(all[who.id] ?? NONE), { role: "assistant", content: text, at: clock(), ...(card ? { card } : {}) }] }));
+      // Kept with the conversation, so it is still there after a reload (the P&L card is only shown now).
+      void fetch(`/api/agent/${who.id}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ say: text }) }).catch(() => {});
       announce(who, text, title ?? (done?.side === "buy" ? tc("buyDone") : tc("sellDone")));
     };
   });
+  // A review of a suggested trade has ended: its card shows how, here and after a reload.
+  const proposalResult = useRef<(d: { agentId?: string; proposal?: unknown; result?: ProposalResult }) => void>(() => {});
+  useEffect(() => {
+    proposalResult.current = ({ agentId: id, proposal, result }) => {
+      const who = agents.find((a) => a.id === id) ?? agents.find((a) => a.isDefault) ?? agents[0];
+      if (!who || !proposal || (result !== "placed" && result !== "declined")) return;
+      const key = proposalKey(proposal);
+      setTalks((all) => {
+        const turns = all[who.id] ?? NONE;
+        // The newest answer holding this suggestion with no result yet, as the server does when it keeps the result.
+        for (let i = turns.length - 1; i >= 0; i--) {
+          const list = turns[i].proposals ?? [];
+          const at = list.findIndex((p, n) => (turns[i].results?.[n] ?? null) === null && proposalKey(p) === key);
+          if (at < 0) continue;
+          const results = list.map((_, n) => turns[i].results?.[n] ?? null);
+          results[at] = result;
+          return { ...all, [who.id]: turns.map((x, n) => (n === i ? { ...x, results } : x)) };
+        }
+        return all;
+      });
+      void fetch(`/api/agent/${who.id}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ proposal, result }) }).catch(() => {});
+    };
+  });
+  useEffect(() => {
+    const on = (e: Event) => proposalResult.current((e as CustomEvent<{ agentId?: string; proposal?: unknown; result?: ProposalResult }>).detail ?? {});
+    window.addEventListener(PROPOSAL_RESULT_EVENT, on);
+    return () => window.removeEventListener(PROPOSAL_RESULT_EVENT, on);
+  }, []);
   useEffect(() => {
     const on = (e: Event) => tradeDone.current((e as CustomEvent<Done>).detail);
     window.addEventListener(PAPER_TRADE_DONE_EVENT, on);
