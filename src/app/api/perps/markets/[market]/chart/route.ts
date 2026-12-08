@@ -9,7 +9,7 @@ import { changeOver, isRange } from "@/lib/tokens/chart.ts";
 /**
  * A perps market's price history for a range (1D, 7D, 30D or 1Y), from Hyperliquid's candles. The market is its name, such as BTC or xyz:TSLA.
  *
- *   GET /api/perps/markets/<market>/chart?range=7D   ->   { range, points: [{ x: ms, y: usd }], change: percent | null }
+ *   GET /api/perps/markets/<market>/chart?range=7D   ->   { range, points: [{ x: ms, y: close, o, h, l }], change: percent | null }
  *
  * 400 a bad range, 404 no such market, 429 too many, 502 Hyperliquid is unavailable.
  */

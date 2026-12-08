@@ -1,37 +1,43 @@
 "use client";
 
-import { AreaSeries, ColorType, createChart, LineStyle, type IChartApi, type UTCTimestamp } from "lightweight-charts";
+import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, type IChartApi, type UTCTimestamp } from "lightweight-charts";
 import { TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AGENT_EVENT } from "@/components/AgentChat";
 import { BotIcon } from "@/components/kit/BotIcon";
 import { Section } from "@/components/kit/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
-import type { TradeLines } from "@/lib/perps/tradeLines.ts";
+import { tradeMarkers } from "@/lib/perps/tradeMarkers.ts";
 import { tradingViewSymbol, tradingViewUrl } from "@/lib/perps/tradingView.ts";
 import { bareName } from "@/lib/perps/venueNames.ts";
-import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
+import { RANGES, type Candle, type Range } from "@/lib/tokens/chart.ts";
 
 const UP = "#3ddc97";
 const DOWN = "#f0616d";
 
 /**
- * A perps market's chart from Hyperliquid's candles, with the trader's average entry and average exit on this market drawn across it. When the candles can't be read it falls back
- * to TradingView's embedded chart (which can be zoomed and drawn on, but takes no lines from us).
+ * A perps market's candlestick chart from Hyperliquid's candles, which can be zoomed and dragged, with a square on the candle of each of the trader's own buys (green, under it)
+ * and sells (red, over it). When the candles can't be read it falls back to TradingView's embedded chart (which takes nothing from us).
  */
-export function PerpChart({ market, lines }: { market: PerpMarket; lines: TradeLines }) {
+export function PerpChart({ market, open, closed }: { market: PerpMarket; /** The trader's open positions on this market. */ open: { side: "long" | "short"; openedAt: number }[]; /** Their finished trades on it. */ closed: { side: "long" | "short"; openedAt: number; closedAt: number }[] }) {
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const tk = useTranslations("token");
   const [range, setRange] = useState<Range>("1D");
-  const [points, setPoints] = useState<ChartPoint[] | null>(null);
+  const [points, setPoints] = useState<Candle[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const host = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
+  // The squares are kept under one key, so the chart is drawn again only when they change: a new list each time the account is read must not reset what the person zoomed to.
+  const fillList = points ? tradeMarkers(open, closed, points.map((p) => p.x)) : [];
+  const fillKey = fillList.map((f) => `${f.time}${f.side}`).join(",");
+  const fills = useMemo(() => fillList, [fillKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Likewise the price's decimals, not the price: it changes every few seconds.
+  const small = market.markPx < 1;
 
   useEffect(() => {
     const id = setTimeout(() => setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark"), 0);
@@ -42,7 +48,7 @@ export function PerpChart({ market, lines }: { market: PerpMarket; lines: TradeL
     let alive = true;
     fetch(`/api/perps/markets/${encodeURIComponent(bareName(market.name))}/chart?range=${range}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j: { points: ChartPoint[] }) => {
+      .then((j: { points: Candle[] }) => {
         if (!alive) return;
         setFailed(j.points.length < 2);
         setPoints(j.points);
@@ -65,15 +71,15 @@ export function PerpChart({ market, lines }: { market: PerpMarket; lines: TradeL
       timeScale: { borderVisible: false, timeVisible: range === "1D" || range === "7D" },
       crosshair: { mode: 0 },
     });
-    const up = points[points.length - 1].y >= points[0].y;
-    const color = up ? UP : DOWN;
-    const series = chart.addSeries(AreaSeries, { lineColor: color, topColor: `${color}55`, bottomColor: `${color}00`, lineWidth: 2, priceFormat: { type: "price", precision: market.markPx < 1 ? 5 : 2, minMove: market.markPx < 1 ? 0.00001 : 0.01 } });
-    series.setData(points.map((p) => ({ time: Math.floor(p.x / 1000) as UTCTimestamp, value: p.y })));
-    if (lines.entry) series.createPriceLine({ price: lines.entry, color: "#5ab0ff", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: t("avgEntryLine") });
-    if (lines.exit) series.createPriceLine({ price: lines.exit, color: "#f5b942", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: t("avgExitLine") });
+    const series = chart.addSeries(CandlestickSeries, { upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN, priceFormat: { type: "price", precision: small ? 5 : 2, minMove: small ? 0.00001 : 0.01 } });
+    series.setData(points.map((p) => ({ time: Math.floor(p.x / 1000) as UTCTimestamp, open: p.o, high: p.h, low: p.l, close: p.y })));
+    createSeriesMarkers(
+      series,
+      fills.map((f) => ({ time: f.time as UTCTimestamp, position: f.side === "buy" ? ("belowBar" as const) : ("aboveBar" as const), color: f.side === "buy" ? UP : DOWN, shape: "square" as const, size: 1 })),
+    );
     chart.timeScale().fitContent();
     return () => chart.remove();
-  }, [points, failed, theme, range, lines.entry, lines.exit, market.markPx, t]);
+  }, [points, failed, theme, range, fills, small]);
 
   const symbol = tradingViewSymbol(market);
   return (
@@ -102,8 +108,8 @@ export function PerpChart({ market, lines }: { market: PerpMarket; lines: TradeL
               ))}
             </div>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              {lines.entry && <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: "#5ab0ff" }} aria-hidden />{t("avgEntryLine")}</span>}
-              {lines.exit && <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: "#f5b942" }} aria-hidden />{t("avgExitLine")}</span>}
+              {fills.some((x) => x.side === "buy") && <span className="inline-flex items-center gap-1.5"><span className="size-2.5" style={{ background: UP }} aria-hidden />{t("fillBuy")}</span>}
+              {fills.some((x) => x.side === "sell") && <span className="inline-flex items-center gap-1.5"><span className="size-2.5" style={{ background: DOWN }} aria-hidden />{t("fillSell")}</span>}
             </div>
           </div>
           <div className="relative h-[26rem] w-full">

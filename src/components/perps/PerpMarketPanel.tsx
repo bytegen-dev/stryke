@@ -20,7 +20,6 @@ import { bareName, chainName, venueOf, type Venue } from "@/lib/perps/venueNames
 import { usePerpProvider } from "@/components/perps/usePerpProvider";
 import { TokenSkeleton } from "@/components/skeletons";
 import { PerpChart } from "@/components/perps/PerpChart";
-import { tradeLines } from "@/lib/perps/tradeLines.ts";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 
 /** Funding for an hour as a percent with its sign, to four decimals: "+0.0013%". */
@@ -206,7 +205,7 @@ function MarketView({ market, source, jupiter = false, venue = "hyperliquid" }: 
         )}
       </div>
 
-      <PerpChart market={m} lines={tradeLines(account.positions.filter((p) => p.market === m.name), account.history.filter((h) => h.market === m.name))} />
+      <PerpChart market={m} open={account.positions.filter((p) => p.market === m.name)} closed={account.history.filter((h) => h.market === m.name)} />
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         {!jupiter && <StatTile icon={TrendingUp} label={t("vol24")} value={fmtCompactUsd(m.dayVolumeUsd)} />}
