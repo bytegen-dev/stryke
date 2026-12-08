@@ -1320,7 +1320,7 @@
     "copyAsking": "Confirm trades",
     "copyTraded": "{name} traded {market}",
     "copySkip": "Skip",
-    "copyConfirm": "Place trade",
+    "copyConfirm": "Confirm",
     "copyReviewGone": "That copy is no longer waiting for you.",
     "copyYours": "Following",
     "copyDemoEquity": "Demo copy account: {amount}",
@@ -1356,7 +1356,7 @@
     "copyRiskLive": "Uses real money and can lose it. Trades copy after the trader's, so prices differ. Stopping leaves open positions open. Minimum ${min}.",
     "copyRiskDemo": "Demo account, not real money. Trades copy after the trader's, so prices differ. Minimum ${min}.",
     "copyNeedsTrading": "Turn on trading for this wallet on the Trade tab first.",
-    "copyFailed": "Couldn't start. Check the amounts and try again.",
+    "copyFailed": "That didn't go through. Try again.",
     "copyStart": "Start following",
     "copyMore": "More options",
     "tradersPrev": "Previous",
@@ -1397,11 +1397,9 @@
     "copyChangeReal": "Copy trading, real money",
     "copyReviewTitle": "Review the change",
     "copyLiveNote": "Real money. Your wallet signs this to allow it. Nothing is sent to Hyperliquid.",
-    "copyConfirm": "Confirm",
     "copySign": "Sign and confirm",
     "copySigning": "Waiting for your wallet…",
     "copyDeclined": "You declined it in your wallet, so nothing changed.",
-    "copyFailed": "That didn't go through. Try again.",
     "copyNoWallet": "Your wallet isn't ready. Try again in a moment.",
     "copyDoneTitle": "Copy trading updated",
     "copyDoneText": "Done: {summary}.",
@@ -1974,5 +1972,31 @@
   "update": {
     "ready": "A new version is ready.",
     "action": "Update"
+  },
+  "cadet": {
+    "title": "Get started with Cadet",
+    "text": "Our favorite in-house CoTrader, made for people new to trading, perps and prediction markets. It explains each term as it goes and tells you the risk first.",
+    "cta": "Get started",
+    "own": "Make your own",
+    "failed": "Cadet couldn't be added. Check your connection and try again."
+  },
+  "cadetIntro": {
+    "label": "Meet your CoTrader",
+    "w0Title": "CoTraders",
+    "w0Text": "A CoTrader is a watcher with a name. It keeps an eye on your wallets, markets and rules while you are away, and helps you understand what it sees.",
+    "w1Title": "It watches so you do not have to",
+    "w1Text": "Cadet is the CoTrader we start people with. Like any CoTrader, it follows your wallets, tells you when one of your rules is met, and never trades without you.",
+    "c1": "Watches your wallets",
+    "c2": "Tells you when a rule is met",
+    "c3": "Never trades on its own",
+    "w2Title": "It explains as it goes",
+    "w2Text": "New to perps or prediction markets? Ask in plain words. Cadet explains each term once and tells you the risk before the reward.",
+    "q": "What is leverage?",
+    "a": "Borrowed size. At 5x, gains and losses both count five times.",
+    "aNote": "Start small, and know what you can lose first.",
+    "w3Title": "Meet Cadet",
+    "w3Text": "Our favorite in-house CoTrader, made for people starting out. Get started with Cadet now, or skip and make a CoTrader of your own.",
+    "finish": "Get started with Cadet",
+    "own": "Make your own"
   }
 }

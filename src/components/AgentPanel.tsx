@@ -5,9 +5,10 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT, CONNECTION_EVENT, useOpenChats } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
+import { CadetBanner } from "@/components/CadetBanner";
+import { CadetIntro } from "@/components/CadetIntro";
 import { Hint } from "@/components/Hint";
-import { BotIcon } from "@/components/kit/BotIcon";
-import { EmptyState, Pill, Section, SettingRow, Toggle } from "@/components/kit/kit";
+import { Pill, Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { Zzz } from "@/components/kit/Zzz";
 import { Marquee } from "@/components/kit/Marquee";
@@ -45,6 +46,7 @@ export function AgentPanel() {
   const opened = useOpenChats();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [editing, setEditing] = useState<{ agent: Agent | null } | null>(null);
+  const [intro, setIntro] = useState(false);
   const [deleting, setDeleting] = useState<Agent | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,11 +85,6 @@ export function AgentPanel() {
   if (!loaded) return error ? <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p> : <AgentSkeleton />;
 
   const full = loaded.agents.length >= loaded.max;
-  const create = (
-    <button type="button" onClick={() => setEditing({ agent: null })} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold">
-      <Plus className="size-4" aria-hidden /> {t("create")}
-    </button>
-  );
   async function makeDefault(id: string) {
     setError(null);
     try {
@@ -106,6 +103,8 @@ export function AgentPanel() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
+      {/* A new account with no CoTrader yet is shown what one is, with Cadet as the example, once. */}
+      {loaded.agents.length === 0 && <CadetIntro open={intro} onOpen={() => setIntro(true)} onClose={() => setIntro(false)} onMakeOwn={() => setEditing({ agent: null })} onAdded={changed} />}
       {/* Chat is off until there is a model behind it: said once, up by the title, with the way to fix it when there is one. Nothing is said before the person has a CoTrader to chat with. */}
       {!loaded.available && loaded.agents.length > 0 && (
         <div className="-mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -122,7 +121,7 @@ export function AgentPanel() {
       )}
       <Section title={t("yours")} icon={Bot} action={loaded.agents.length > 0 && !full ? <button type="button" onClick={() => setEditing({ agent: null })} className="inline-flex h-8 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"><Plus className="size-4" aria-hidden /> {t("createAnother")}</button> : undefined}>
         {loaded.agents.length === 0 ? (
-          <EmptyState icon={BotIcon} title={t("none")} action={create}>{t("noneText")}</EmptyState>
+          <CadetBanner onAdded={changed} />
         ) : (
           <ul>
             {loaded.agents.map((a) => (

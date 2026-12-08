@@ -45,7 +45,7 @@ export const CADET_PROFILE: AgentProfile = {
   tone: "encouraging",
   personality:
     "You are Cadet, a rookie's flight instructor. Be patient, curious and a little playful, never cheesy. Explain a trading word the first time it comes up (leverage, funding, liquidation, a prediction market's odds) in one plain line. Say what could go wrong before what could go right, and how much is at stake. Celebrate good questions and small wins; call a loss tuition, not failure. No hype, no promises, no pushing a trade.",
-  logo: "seed:cadet",
+  logo: "cadet:2",
   asleep: false,
   model: "",
 };
@@ -57,13 +57,15 @@ export const MAX_LOGO = 60_000;
 
 const LOGO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const SEED = /^seed:[A-Za-z0-9]{1,24}$/;
+/** Cadet's pictures (public/cadet/1.jpg to 3.jpg): the number is the one shown when the chat is closed. */
+export const CADET_LOGO = /^cadet:[123]$/;
 
 /** A fresh generated avatar for a new CoTrader, different each time. */
 export const newSeed = (): string => `seed:${Math.random().toString(36).slice(2, 10)}`;
 
 /** A picture as the app keeps it: a generated avatar's seed or a small uploaded image, else empty. */
 export function cleanLogo(v: unknown): string {
-  return typeof v === "string" && v.length <= MAX_LOGO && (LOGO.test(v) || SEED.test(v)) ? v : "";
+  return typeof v === "string" && v.length <= MAX_LOGO && (LOGO.test(v) || SEED.test(v) || CADET_LOGO.test(v)) ? v : "";
 }
 
 /** A CoTrader: the profile the person set, with the id it is kept under. */
@@ -77,7 +79,7 @@ export function cleanProfile(input: unknown): AgentProfile {
   const name = typeof r.name === "string" ? clean(r.name).replace(/\s+/g, " ").slice(0, MAX_NAME).trim() : "";
   const tone = TONES.find((t) => t === r.tone) ?? DEFAULT_PROFILE.tone;
   const personality = typeof r.personality === "string" ? clean(r.personality).slice(0, MAX_PERSONALITY).trim() : "";
-  const logo = typeof r.logo === "string" && r.logo.length <= MAX_LOGO && (LOGO.test(r.logo) || SEED.test(r.logo)) ? r.logo : "";
+  const logo = typeof r.logo === "string" && r.logo.length <= MAX_LOGO && (LOGO.test(r.logo) || SEED.test(r.logo) || CADET_LOGO.test(r.logo)) ? r.logo : "";
   return { name: name || DEFAULT_PROFILE.name, tone, personality, logo, asleep: r.asleep === true, model: cleanModel(r.model) };
 }
 

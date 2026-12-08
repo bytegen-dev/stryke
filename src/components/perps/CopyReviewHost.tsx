@@ -72,6 +72,7 @@ export function CopyReviewHost() {
     params.delete("copy");
     const q = params.toString();
     router.replace(`${pathname}${q ? `?${q}` : ""}`, { scroll: false });
+    return () => clearTimeout(start);
   }, [pathname, review, router]);
 
   if (!gone) return null;

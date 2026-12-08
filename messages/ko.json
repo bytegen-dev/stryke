@@ -1320,7 +1320,7 @@
     "copyAsking": "거래 승인",
     "copyTraded": "{name}님이 {market}을(를) 거래했습니다",
     "copySkip": "건너뛰기",
-    "copyConfirm": "거래 실행",
+    "copyConfirm": "확인",
     "copyReviewGone": "이 복사는 더 이상 확인을 기다리고 있지 않습니다.",
     "copyYours": "팔로우 중",
     "copyDemoEquity": "데모 복사 계정: {amount}",
@@ -1356,7 +1356,7 @@
     "copyRiskLive": "실제 돈을 사용하며 잃을 수 있습니다. 거래는 트레이더보다 늦게 복사되어 가격이 다릅니다. 중지해도 열린 포지션은 남습니다. 최소 {min}달러.",
     "copyRiskDemo": "데모 계정이며 실제 돈이 아닙니다. 거래는 트레이더보다 늦게 복사되어 가격이 다릅니다. 최소 {min}달러.",
     "copyNeedsTrading": "먼저 거래 탭에서 이 지갑의 거래를 켜세요.",
-    "copyFailed": "시작하지 못했습니다. 금액을 확인하고 다시 시도하세요.",
+    "copyFailed": "완료하지 못했습니다. 다시 시도하세요.",
     "copyStart": "팔로우 시작",
     "copyMore": "옵션 더 보기",
     "tradersPrev": "이전",
@@ -1397,11 +1397,9 @@
     "copyChangeReal": "카피 트레이딩, 실제 자금",
     "copyReviewTitle": "변경 내용 확인",
     "copyLiveNote": "실제 자금입니다. 허용하려면 지갑으로 서명하세요. Hyperliquid에는 아무것도 전송되지 않습니다.",
-    "copyConfirm": "확인",
     "copySign": "서명하고 확인",
     "copySigning": "지갑 응답을 기다리는 중…",
     "copyDeclined": "지갑에서 거부했으므로 아무것도 바뀌지 않았습니다.",
-    "copyFailed": "완료하지 못했습니다. 다시 시도하세요.",
     "copyNoWallet": "지갑이 아직 준비되지 않았습니다. 잠시 후 다시 시도하세요.",
     "copyDoneTitle": "카피 트레이딩이 업데이트되었습니다",
     "copyDoneText": "완료: {summary}.",
@@ -1974,5 +1972,31 @@
   "update": {
     "ready": "새 버전이 준비되었습니다.",
     "action": "업데이트"
+  },
+  "cadet": {
+    "title": "Cadet으로 시작하세요",
+    "text": "트레이딩, 무기한 선물, 예측 시장이 처음인 분을 위해 만든 우리의 자랑스러운 CoTrader입니다. 용어를 바로바로 설명하고 위험부터 알려 줍니다.",
+    "cta": "시작하기",
+    "own": "직접 만들기",
+    "failed": "Cadet을 추가하지 못했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "cadetIntro": {
+    "label": "CoTrader 알아보기",
+    "w0Title": "CoTrader",
+    "w0Text": "CoTrader는 이름이 있는 감시자입니다. 자리를 비운 동안 지갑과 시장, 규칙을 지켜보고, 본 것을 이해하도록 도와줍니다.",
+    "w1Title": "대신 지켜봅니다",
+    "w1Text": "Cadet은 처음 시작하는 분께 드리는 CoTrader입니다. 다른 CoTrader처럼 지갑을 따라가고, 규칙이 충족되면 알려 주며, 당신 없이는 거래하지 않습니다.",
+    "c1": "지갑을 지켜봅니다",
+    "c2": "규칙이 충족되면 알려 줍니다",
+    "c3": "혼자 거래하지 않습니다",
+    "w2Title": "바로바로 설명합니다",
+    "w2Text": "무기한 선물이나 예측 시장이 처음이신가요? 쉬운 말로 물어보세요. Cadet은 용어를 한 번씩 설명하고 수익보다 위험을 먼저 알려 줍니다.",
+    "q": "레버리지가 뭔가요?",
+    "a": "빌려 쓰는 규모입니다. 5배면 손익이 모두 5배로 반영됩니다.",
+    "aNote": "작게 시작하고, 먼저 잃을 수 있는 금액을 아세요.",
+    "w3Title": "Cadet을 소개합니다",
+    "w3Text": "처음 시작하는 분을 위해 만든 우리의 자랑스러운 CoTrader입니다. 지금 Cadet으로 시작하거나, 건너뛰고 직접 만드세요.",
+    "finish": "Cadet으로 시작하기",
+    "own": "직접 만들기"
   }
 }
