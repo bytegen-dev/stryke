@@ -1982,7 +1982,7 @@
   },
   "cadetIntro": {
     "label": "Meet your CoTrader",
-    "w0Title": "CoTraders",
+    "w0Title": "CoTraders™",
     "w0Text": "A CoTrader is a watcher with a name. It keeps an eye on your wallets, markets and rules while you are away, and helps you understand what it sees.",
     "w1Title": "It watches so you do not have to",
     "w1Text": "Cadet is the CoTrader we start people with. Like any CoTrader, it follows your wallets, tells you when one of your rules is met, and never trades without you.",
