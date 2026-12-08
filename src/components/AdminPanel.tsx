@@ -1,7 +1,7 @@
 "use client";
 
 import { Database, KeyRound, LogOut } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pill, Section } from "@/components/kit/kit";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
@@ -250,53 +250,6 @@ function WalletStep({ onDone, onBack }: { onDone: () => void; onBack: () => void
   );
 }
 
-const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
-let turnstileScript: Promise<void> | null = null;
-function loadTurnstile(): Promise<void> {
-  if (window.turnstile) return Promise.resolve();
-  turnstileScript ??= new Promise<void>((resolve, reject) => {
-    const el = document.createElement("script");
-    el.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    el.async = true;
-    el.onload = () => resolve();
-    el.onerror = () => {
-      turnstileScript = null;
-      reject(new Error("The check couldn't load."));
-    };
-    document.head.appendChild(el);
-  });
-  return turnstileScript;
-}
-
-/** Cloudflare's "I am not a robot" box. It tells `onToken` the pass, or null when the pass has run out; `resetKey` changes to ask for a fresh one. Not shown where there is no site key. */
-function TurnstileBox({ onToken, resetKey }: { onToken: (token: string | null) => void; resetKey: number }) {
-  const host = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (!TURNSTILE_SITE_KEY || !host.current) return;
-    let id: string | undefined;
-    let alive = true;
-    loadTurnstile()
-      .then(() => {
-        if (!alive || !host.current || !window.turnstile) return;
-        id = window.turnstile.render(host.current, { sitekey: TURNSTILE_SITE_KEY, theme: "dark", callback: (t: string) => onToken(t), "expired-callback": () => onToken(null), "error-callback": () => onToken(null) }) ?? undefined;
-      })
-      .catch(() => alive && setFailed(true));
-    return () => {
-      alive = false;
-      if (id) window.turnstile?.remove(id);
-      onToken(null);
-    };
-  }, [onToken, resetKey]);
-  if (!TURNSTILE_SITE_KEY) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <div ref={host} />
-      {failed && <p role="alert" className="text-sm font-bold text-destructive">The check couldn&apos;t load. Reload the page and try again.</p>}
-    </div>
-  );
-}
-
 /** One setting: what it is, where its value comes from, and a way to change it or go back to the environment's. */
 function SettingRow({ s, canSave, onChanged }: { s: SettingStatus; canSave: boolean; onChanged: (settings: SettingStatus[]) => void }) {
   const [value, setValue] = useState("");
@@ -381,8 +334,6 @@ export function AdminPanel() {
   const [settings, setSettings] = useState<SettingStatus[] | null>(null);
   const [canSave, setCanSave] = useState(true);
   const [password, setPassword] = useState("");
-  const [turnstile, setTurnstile] = useState<string | null>(null);
-  const [turnstileRun, setTurnstileRun] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -418,15 +369,13 @@ export function AdminPanel() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password, turnstile }) });
+      const res = await fetch("/api/admin/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password }) });
       const j = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(j.error ?? "That didn't work. Try again.");
       setPassword("");
       setStatus({ configured: true, signedIn: false, step: "wallet" });
     } catch (e) {
       setError(e instanceof Error ? e.message : "That didn't work. Try again.");
-      // A pass works once, so a new one is asked for.
-      setTurnstileRun((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -472,19 +421,18 @@ export function AdminPanel() {
         className="cut-card flex flex-col gap-4 p-5 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
-          if (password && (turnstile || !TURNSTILE_SITE_KEY)) void signIn();
+          if (password) void signIn();
         }}
       >
         <label className="flex flex-col gap-2">
           <span className="text-sm font-bold">Admin password</span>
           <span className="flex w-full">
             <Input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" autoFocus className="h-11 min-w-0 flex-1 rounded-none border-r-0 px-3 text-sm" />
-            <button type="submit" disabled={busy || !password || (!turnstile && Boolean(TURNSTILE_SITE_KEY))} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity disabled:opacity-50">
+            <button type="submit" disabled={busy || !password} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 border border-primary bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity disabled:opacity-50">
               {busy && <MarkLoader className="size-4" />} Continue
             </button>
           </span>
         </label>
-        <TurnstileBox onToken={setTurnstile} resetKey={turnstileRun} />
         {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
       </form>
     );

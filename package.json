@@ -14,6 +14,7 @@
     "vapid": "web-push generate-vapid-keys",
     "paper:client": "node scripts/paper-client.mjs",
     "predict:client": "node scripts/predict-client.mjs",
+    "db:export": "node --env-file=.env --experimental-strip-types scripts/db-export.ts",
     "paper:key": "node --experimental-strip-types scripts/paper-key.ts",
     "prepare": "husky",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
