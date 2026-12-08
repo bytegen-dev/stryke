@@ -27,6 +27,7 @@ import { useSwipeClose } from "@/components/shell/useSwipeClose";
 import type { StoredAlert } from "@/lib/watch/types.ts";
 import { cn } from "@/lib/utils";
 import { PerpAlertsHost } from "@/components/perps/PerpAlertsHost";
+import { PredictAlertsHost } from "@/components/predict/PredictAlertsHost";
 import { DemoAlertsHost } from "@/components/paper/DemoAlertsHost";
 import { useTranslations } from "next-intl";
 import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
@@ -697,6 +698,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       <PaperTradeHost />
       <DemoAlertsHost />
       <PerpAlertsHost />
+      <PredictAlertsHost />
       <PerpTradeHost />
       <CopyChangeHost />
       <PredictTradeHost />

@@ -2366,6 +2366,9 @@
     "positionWorth": "当前价值",
     "confirmBuyTitle": "确认买入",
     "confirmSellTitle": "确认卖出",
-    "confirmPractice": "这是使用测试资金的练习交易。"
+    "confirmPractice": "这是使用测试资金的练习交易。",
+    "alertLoss": "预测下跌 {pct}%",
+    "alertGain": "预测上涨 {pct}%",
+    "alertClaim": "预测可领取"
   }
 }

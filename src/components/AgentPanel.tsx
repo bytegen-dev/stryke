@@ -4,6 +4,7 @@ import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle }
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT, CONNECTION_EVENT, useOpenChats } from "@/components/AgentChat";
+import Link from "next/link";
 import { AgentLogo } from "@/components/AgentLogo";
 import { CadetBanner } from "@/components/CadetBanner";
 import { CadetIntro } from "@/components/CadetIntro";
@@ -129,7 +130,7 @@ export function AgentPanel() {
                 <AgentLogo logo={a.logo} size={48} className={cn(a.asleep && "opacity-50 grayscale")} />
                 <div className={cn("flex min-w-0 flex-1 flex-col gap-0.5", a.asleep && "opacity-60")}>
                   <div className="flex min-w-0 items-center gap-2">
-                    <h3 className="truncate text-sm font-bold">{a.name}</h3>
+                    <h3 className="truncate text-sm font-bold"><Link href={`/chat/${a.id}`} className="underline-offset-4 hover:text-primary hover:underline">{a.name}</Link></h3>
                     {a.isDefault && !a.asleep && <Pill tone="good">{t("default")}</Pill>}
                     {a.asleep && <Pill>{t("sleepMode")}</Pill>}
                   </div>

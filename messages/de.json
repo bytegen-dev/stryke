@@ -2366,6 +2366,9 @@
     "positionWorth": "Aktueller Wert",
     "confirmBuyTitle": "Kauf bestätigen",
     "confirmSellTitle": "Verkauf bestätigen",
-    "confirmPractice": "Das ist ein Übungshandel mit Testgeld."
+    "confirmPractice": "Das ist ein Übungshandel mit Testgeld.",
+    "alertLoss": "Prognose {pct} % im Minus",
+    "alertGain": "Prognose {pct} % im Plus",
+    "alertClaim": "Prognose bereit zum Einlösen"
   }
 }

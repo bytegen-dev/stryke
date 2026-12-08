@@ -1,10 +1,10 @@
 "use client";
 
-import { Coins, Target, TrendingUp, Wallet } from "lucide-react";
+import { Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { EmptyState, GainPill, Pill, Section, StatTile } from "@/components/kit/kit";
+import { EmptyState, Section } from "@/components/kit/kit";
 import { Tabs } from "@/components/kit/Tabs";
 import { Choice, SearchFilterBar } from "@/components/predict/PredictFilter";
 import { MarketCard } from "@/components/predict/MarketCard";
@@ -12,6 +12,7 @@ import { usePredict, type Holding } from "@/components/predict/usePredict";
 import { PredictSkeleton } from "@/components/skeletons";
 import { useMoney } from "@/components/SettingsProvider";
 import type { PredictMarket } from "@/lib/predict/markets.ts";
+import { cn } from "@/lib/utils";
 
 type View = "markets" | "positions";
 type Category = "all" | PredictMarket["category"];
@@ -84,8 +85,6 @@ function Positions({ holdings, markets, goMarkets }: { holdings: Holding[]; mark
     const m = markets.find((x) => x.id === h.marketId);
     return m ? [{ ...h, question: m.question }] : [];
   });
-  const cost = rows.reduce((s, r) => s + r.cost, 0);
-  const worth = rows.reduce((s, r) => s + r.worth, 0);
   if (rows.length === 0) {
     return (
       <EmptyState icon={Target} title={t("noPositions")} action={<button type="button" onClick={goMarkets} className="inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("browseMarkets")}</button>}>
@@ -94,29 +93,27 @@ function Positions({ holdings, markets, goMarkets }: { holdings: Holding[]; mark
     );
   }
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile icon={Wallet} label={t("tileInvested")} value={money(cost, "USD")} />
-        <StatTile icon={Coins} label={t("tileWorth")} value={money(worth, "USD")} />
-        <StatTile icon={TrendingUp} label={t("tileResult")} value={money(worth - cost, "USD")} tone={worth - cost > 0 ? "good" : worth - cost < 0 ? "bad" : undefined} />
-      </div>
-      <Section icon={Target} title={t("tabPositions")}>
-        <ul className="flex flex-col divide-y divide-border">
-          {rows.map((r) => (
-            <li key={`${r.marketId}-${r.side}`}>
-              <Link href={`/demo/predict/${r.marketId}`} className="tex-hover flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-background/40">
-                <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-                  <span className="text-sm font-bold">{r.question}</span>
-                  <span className="text-xs text-muted-foreground">{t("positionLine", { shares: r.shares.toFixed(2), cost: money(r.cost, "USD") })}</span>
-                </div>
-                <Pill tone={r.side === "yes" ? "good" : "muted"}>{r.side === "yes" ? t("yes") : t("no")}</Pill>
-                <span className="w-24 text-right text-sm font-bold tabular-nums">{money(r.worth, "USD")}</span>
-                <GainPill pct={r.cost > 0 ? ((r.worth - r.cost) / r.cost) * 100 : null} />
-              </Link>
+    <Section icon={Wallet} title={t("positionsTitle")} info={t("positionsInfo")} action={<button type="button" onClick={goMarkets} className="cut-btn cut-btn-solid inline-flex h-10 items-center justify-center whitespace-nowrap px-4 text-sm font-bold">{t("positionOpen")}</button>}>
+      <ul className="flex flex-col divide-y divide-border">
+        {rows.map((r) => {
+          const pnl = r.worth - r.cost;
+          return (
+            <li key={`${r.marketId}-${r.side}`} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+              <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
+                <Link href={`/demo/predict/${r.marketId}`} className="text-sm font-bold text-pretty underline-offset-4 hover:text-primary hover:underline">{r.question}</Link>
+                <p className="text-xs text-muted-foreground">
+                  <span className={cn("font-bold", r.side === "yes" ? "text-primary" : "text-accent")}>{r.side === "yes" ? t("yes") : t("no")}</span> · {t("positionShares", { n: r.shares.toFixed(2), price: (r.shares > 0 ? (r.cost / r.shares) * 100 : 0).toFixed(1) })}
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-0.5 tabular-nums">
+                <span className="text-sm font-bold">{money(r.worth, "USD")}</span>
+                <span className={cn("text-xs", pnl >= 0 ? "text-primary" : "text-destructive")}>{pnl >= 0 ? "+" : ""}{money(pnl, "USD")}</span>
+              </div>
+              <Link href={`/demo/predict/${r.marketId}`} className="cut-btn cut-btn-solid inline-flex h-10 min-w-24 items-center justify-center whitespace-nowrap px-4 text-sm font-bold">{t("positionSell")}</Link>
             </li>
-          ))}
-        </ul>
-      </Section>
-    </div>
+          );
+        })}
+      </ul>
+    </Section>
   );
 }
