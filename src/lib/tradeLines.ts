@@ -6,6 +6,8 @@
 export interface TradeLines {
   entry: number | null;
   exit: number | null;
+  /** Where an open leveraged position is liquidated, when there is one (perps only; a finished trade has none). */
+  liq?: number | null;
 }
 
 interface OpenTrade {

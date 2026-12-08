@@ -13,7 +13,7 @@ import { useMoney } from "@/components/SettingsProvider";
 import { perpFills } from "@/lib/fillRows.ts";
 import { tradeLines } from "@/lib/tradeLines.ts";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
-import type { ClosedPerp, PerpPosition } from "@/lib/perps/paper.ts";
+import { type ClosedPerp, liquidationPx, type PerpPosition } from "@/lib/perps/paper.ts";
 import { tradingViewSymbol, tradingViewUrl } from "@/lib/perps/tradingView.ts";
 import { bareName } from "@/lib/perps/venueNames.ts";
 
@@ -29,7 +29,9 @@ export function PerpChart({ market, open, closed }: { market: PerpMarket; /** Th
   const money = useMoney();
   const fills = perpFills(open, closed, (w) => t(w), money, fmtSize);
   // The latest trade's average entry (and, once it is closed, exit): a position being open now makes it the latest, so the finished trades before it are no longer drawn.
-  const lines = tradeLines(open.map((p) => ({ entry: p.entryPx })), closed.map((x) => ({ closedAt: x.closedAt, entry: x.entryPx, exit: x.exitPx })));
+  const base = tradeLines(open.map((p) => ({ entry: p.entryPx })), closed.map((x) => ({ closedAt: x.closedAt, entry: x.entryPx, exit: x.exitPx })));
+  // Where an open position would be liquidated: drawn only while it is open.
+  const lines = { ...base, liq: open.length > 0 ? liquidationPx(open[0]) : null };
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 

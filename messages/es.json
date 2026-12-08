@@ -1450,6 +1450,7 @@
     "fillSell": "Venta",
     "avgEntryLine": "Entrada media",
     "avgExitLine": "Salida media",
+    "liqLine": "Liquidación",
     "chartMcap": "Capitalización",
     "fillTime": "Hora",
     "fillPrice": "Precio",
