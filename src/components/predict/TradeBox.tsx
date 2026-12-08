@@ -19,15 +19,15 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 const cents = (n: number) => `${(n * 100).toFixed(1)}¢`;
 
 /** Buy or sell YES or NO in one market, with what it would cost, what it pays, and how far the chance moves. On a chain market the wallet signs it; on a practice one it is kept in this browser. */
-export function TradeBox({ market, now, predict }: { market: PredictMarket; now: number; predict: ReturnType<typeof usePredict> }) {
+export function TradeBox({ market, now, predict, initial, onPlaced }: { market: PredictMarket; now: number; predict: ReturnType<typeof usePredict>; /** A buy to start from, as a CoTrader suggested it. */ initial?: { side: "yes" | "no"; amount: number }; /** Called once a trade has gone through. */ onPlaced?: () => void }) {
   const t = useTranslations("predict");
   const cm = useTranslations("common");
   const money = useMoney();
   const { holdings, record, signer, pusd, reload } = predict;
   const onChain = Boolean(market.chain);
   const [mode, setMode] = useState<"buy" | "sell">("buy");
-  const [side, setSide] = useState<"yes" | "no">("yes");
-  const [amount, setAmount] = useState("");
+  const [side, setSide] = useState<"yes" | "no">(initial?.side ?? "yes");
+  const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
   const [done, setDone] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -81,6 +81,7 @@ export function TradeBox({ market, now, predict }: { market: PredictMarket; now:
       }
       setAmount("");
       if (onChain) void reload();
+      if (buy || (out && !tooMuch)) onPlaced?.();
     } catch (e) {
       const text = e instanceof Error ? e.message : "";
       setProblem(/insufficient|0x1\b|lamports|fee/i.test(text) ? t("needSol") : /slippage|min.?output|0x1772|too little/i.test(text) ? t("priceMoved") : /reject|declin|cancel|denied/i.test(text) ? t("declined") : t("tradeFailed"));

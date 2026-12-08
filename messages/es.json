@@ -120,6 +120,7 @@
       "get_top_traders": "los mejores traders",
       "get_trader": "un trader",
       "get_perp_market": "datos del mercado de perps",
+      "get_predict_markets": "los mercados de predicción",
       "analyze_market": "el historial de precios",
       "get_news": "las noticias",
       "other": "los datos de la app"
@@ -1604,6 +1605,7 @@
     "review": "Revisar",
     "reviewAgain": "Revisar de nuevo",
     "proposalDone": "Hecho",
+    "predictTrade": "Mercado de predicción",
     "proposalDeclined": "Rechazado",
     "noWallet": "No se encontró ninguna billetera de Solana en este navegador. Instala una y recarga esta página.",
     "cantConnect": "La billetera no pudo conectarse.",
@@ -2242,6 +2244,7 @@
     "chanceMoves": "La probabilidad cambia",
     "impactInfo": "Una operación mayor mueve más la probabilidad y un mercado más profundo la mueve menos. Los precios salen de un pool pm-AMM, que se vuelve menos profundo al acercarse la fecha final.",
     "marketClosed": "Cerrado a operaciones",
+    "marketGone": "Este mercado ya no está disponible.",
     "buyAction": "Comprar {side}",
     "sellAction": "Vender {side}",
     "boughtDone": "Compraste {shares} participaciones de {side}. Están en Tus posiciones.",

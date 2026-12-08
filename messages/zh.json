@@ -120,6 +120,7 @@
       "get_top_traders": "顶级交易员",
       "get_trader": "一位交易员",
       "get_perp_market": "永续合约市场数据",
+      "get_predict_markets": "预测市场",
       "analyze_market": "价格历史",
       "get_news": "新闻",
       "other": "应用数据"
@@ -1604,6 +1605,7 @@
     "review": "查看",
     "reviewAgain": "重新查看",
     "proposalDone": "已完成",
+    "predictTrade": "预测市场",
     "proposalDeclined": "已拒绝",
     "noWallet": "此浏览器中未找到 Solana 钱包。请安装一个，然后重新加载此页面。",
     "cantConnect": "钱包无法连接。",
@@ -2242,6 +2244,7 @@
     "chanceMoves": "概率变化",
     "impactInfo": "交易越大，概率变化越大；市场越深，变化越小。价格来自 pm-AMM 池，临近结束日期时它会变浅。",
     "marketClosed": "已停止交易",
+    "marketGone": "此市场已不可用。",
     "buyAction": "买入{side}",
     "sellAction": "卖出{side}",
     "boughtDone": "已买入 {shares} 份{side}。它们在“你的持仓”中。",

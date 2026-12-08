@@ -120,6 +120,7 @@
       "get_top_traders": "the top traders",
       "get_trader": "a trader",
       "get_perp_market": "perps market data",
+      "get_predict_markets": "prediction markets",
       "analyze_market": "the price history",
       "get_news": "the news",
       "other": "the app’s data"
@@ -1604,6 +1605,7 @@
     "review": "Review",
     "reviewAgain": "Review again",
     "proposalDone": "Done",
+    "predictTrade": "Prediction market",
     "proposalDeclined": "Declined",
     "noWallet": "No Solana wallet was found in this browser. Install one, then reload this page.",
     "cantConnect": "The wallet couldn’t connect.",
@@ -2242,6 +2244,7 @@
     "chanceMoves": "Chance moves",
     "impactInfo": "A bigger trade moves the chance more, and a deeper market moves less. Prices come from a pm-AMM pool, which gets shallower as the end date nears.",
     "marketClosed": "Closed to trading",
+    "marketGone": "This market is no longer available.",
     "buyAction": "Buy {side}",
     "sellAction": "Sell {side}",
     "boughtDone": "Bought {shares} {side} shares. They are in Your positions.",

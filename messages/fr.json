@@ -120,6 +120,7 @@
       "get_top_traders": "les meilleurs traders",
       "get_trader": "un trader",
       "get_perp_market": "les données du marché des perps",
+      "get_predict_markets": "les marchés de prédiction",
       "analyze_market": "l’historique des prix",
       "get_news": "l’actualité",
       "other": "les données de l’app"
@@ -1604,6 +1605,7 @@
     "review": "Vérifier",
     "reviewAgain": "Revoir",
     "proposalDone": "Fait",
+    "predictTrade": "Marché de prédiction",
     "proposalDeclined": "Refusé",
     "noWallet": "Aucun portefeuille Solana n’a été trouvé dans ce navigateur. Installez-en un, puis rechargez cette page.",
     "cantConnect": "Le portefeuille n’a pas pu se connecter.",
@@ -2242,6 +2244,7 @@
     "chanceMoves": "La probabilité change",
     "impactInfo": "Un échange plus gros déplace davantage la probabilité, un marché plus profond la déplace moins. Les prix viennent d'un pool pm-AMM, qui s'amincit à l'approche de la date de fin.",
     "marketClosed": "Fermé aux échanges",
+    "marketGone": "Ce marché n’est plus disponible.",
     "buyAction": "Acheter {side}",
     "sellAction": "Vendre {side}",
     "boughtDone": "{shares} parts {side} achetées. Elles sont dans Vos positions.",

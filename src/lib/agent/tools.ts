@@ -7,6 +7,8 @@ import type { HolderRow } from "../tokens/floorHolders.ts";
 import { cleanProposal, type Proposal } from "./paperTrade.ts";
 import { cleanPerpProposal, findMarket } from "./perpTrade.ts";
 import type { PerpMarket } from "../perps/markets.ts";
+import { cleanPredictProposal } from "./predictProposal.ts";
+import { stateOf, type PredictMarket } from "../predict/markets.ts";
 import type { Headline } from "../news/cryptopanic.ts";
 import { analyze, INTERVALS, type Candle, type Interval } from "../perps/analysis.ts";
 import type { AccountView } from "../perps/paper.ts";
@@ -66,6 +68,8 @@ export interface ToolContext {
   perpsWallet?: string;
   /** Hyperliquid's markets alone, for market data. Missing where they cannot be read. */
   perpMarkets?: () => Promise<Map<string, PerpMarket>>;
+  /** The prediction markets and the chance each gives YES now. Missing where they cannot be read. */
+  predictMarkets?: () => Promise<PredictMarket[]>;
   /** A market's recent candles, for working out indicators. Missing where they cannot be read. */
   candles?: (coin: string, interval: Interval) => Promise<Candle[]>;
   /** The latest crypto headlines, for one coin or (with none) across the market. Missing where there is no news source. */
@@ -284,6 +288,27 @@ TOOLS.push({
     },
     additionalProperties: false,
     required: ["action", "market"],
+  },
+});
+
+TOOLS.push({
+  name: "get_predict_markets",
+  description: "The prediction markets on the Predict screen: each a yes or no question about crypto, with its id, the chance of YES now (what the market prices it at, in percent), whether it is open, when it ends, the dollars traded, and how it is decided. Traded with practice pUSD, not real money. Use it when the person asks about prediction markets, what the market thinks, or before suggesting a trade in one.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+});
+
+TOOLS.push({
+  name: "propose_predict_trade",
+  description: "Suggests buying YES or NO in one prediction market for the person to review. It places nothing: the person is shown the trade box, filled in, at the price of that moment, and nothing happens until they press its button. Use it only when the person asks for such a trade or says yes to your offer of one, with the market, side and amount they want (ask if they have not said). Read get_predict_markets first for the market's id. It is practice pUSD, never real money.",
+  input_schema: {
+    type: "object",
+    properties: {
+      market: { type: "string", description: "The market's id, as get_predict_markets shows it." },
+      side: { type: "string", enum: ["yes", "no"], description: "Which side to buy." },
+      amount: { type: "number", description: "The dollars of pUSD to spend." },
+    },
+    additionalProperties: false,
+    required: ["market", "side", "amount"],
   },
 });
 
@@ -599,6 +624,27 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       if (!cleaned.ok) return { error: cleaned.error };
       if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
       return { suggested: true, note: "The person is being shown the real order to review. Nothing has been placed: they decide in the order dialog, at the price of that moment, and you cannot see whether they do. Say it is ready for them to review, that it is real money, and do not say it was placed." };
+    }
+    if (name === "get_predict_markets") {
+      if (!ctx.predictMarkets) return { error: "Prediction markets can't be read right now." };
+      const now = Math.floor(Date.now() / 1000);
+      return (await ctx.predictMarkets()).map((m) => ({
+        id: m.id,
+        question: m.question,
+        chance_of_yes_percent: round(m.chance * 100, 1),
+        status: stateOf(m, now),
+        ends: new Date(m.end * 1000).toISOString(),
+        traded_usd: round(m.volume, 0),
+        how_decided: m.rules,
+        practice_only: !m.chain,
+      }));
+    }
+    if (name === "propose_predict_trade") {
+      if (!ctx.propose || !ctx.predictMarkets) return { error: "Prediction market trades can't be suggested here." };
+      const cleaned = cleanPredictProposal(args, await ctx.predictMarkets(), Math.floor(Date.now() / 1000));
+      if (!cleaned.ok) return { error: cleaned.error };
+      if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
+      return { suggested: true, note: "The person is being shown the trade to review. Nothing has been bought: they decide in the trade box, at the price of that moment, and you cannot see whether they do. Say it is ready for them to review, that it is practice pUSD, and do not say it was placed." };
     }
     if (name === "get_perp_market") {
       if (!ctx.perpMarkets) return { error: "Market data cannot be read here." };

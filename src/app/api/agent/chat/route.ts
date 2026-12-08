@@ -18,6 +18,8 @@ import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { paperSnapshots } from "@/lib/server/paperSnapshot.ts";
 import { demoPerpsView } from "@/lib/server/demoPerps.ts";
+import { predictState } from "@/lib/server/predict.ts";
+import { SAMPLE_MARKETS } from "@/lib/predict/markets.ts";
 import { readLive } from "@/lib/server/livePerps.ts";
 import { liveView } from "@/lib/perps/live.ts";
 import { tradingKeyId } from "@/lib/perps/agents.ts";
@@ -91,6 +93,11 @@ export async function POST(request: Request) {
         return { account: await demoPerpsView(demoWallet ?? account.wallet, markets), markets };
       }),
       perpMarkets,
+      // The prediction markets: the app's own on the chain when they can be read, the practice ones when not.
+      predictMarkets: once(async () => {
+        const s = await predictState();
+        return s.markets.length ? s.markets : SAMPLE_MARKETS;
+      }),
       trader: lookTrader,
       topTraders: async (window, sort, limit) => (await topTraders(window, sort, limit)).traders,
       ...(isEvmAddress(body?.perpsWallet) ? { perpsWallet: body.perpsWallet.toLowerCase() } : {}),

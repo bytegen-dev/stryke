@@ -1,12 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Check, ChartCandlestick, FlaskConical, UserRoundPlus, X } from "lucide-react";
+import { Check, ChartCandlestick, FlaskConical, Target, UserRoundPlus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { describeProposal, type Proposal, type ProposalResult } from "@/lib/agent/paperTrade.ts";
 import { describePerpProposal, isPerpProposal, perpExitsLine } from "@/lib/agent/perpTrade.ts";
 import { isCopyProposal } from "@/lib/agent/copyProposal.ts";
-import { COPY_CHANGE_EVENT, PAPER_TRADE_EVENT, PERP_TRADE_EVENT } from "@/lib/paper/events.ts";
+import { describePredictProposal, isPredictProposal } from "@/lib/agent/predictProposal.ts";
+import { COPY_CHANGE_EVENT, PAPER_TRADE_EVENT, PERP_TRADE_EVENT, PREDICT_TRADE_EVENT } from "@/lib/paper/events.ts";
 
 /**
  * A paper trade the CoTrader suggested, under its answer: what it is, and a button to review it. The CoTrader places nothing: the button opens the trade dialog (spot or perps)
@@ -51,6 +52,21 @@ export function ProposalCard({ proposal, agentId, result = null }: { proposal: P
           <span className="line-clamp-2 text-sm font-bold">{proposal.summary}</span>
         </div>
         {action(() => window.dispatchEvent(new CustomEvent(COPY_CHANGE_EVENT, { detail: { ...proposal, agentId } })))}
+      </div>
+    );
+  }
+  if (isPredictProposal(proposal)) {
+    return (
+      <div className="flex items-center gap-3 border border-border bg-secondary p-3">
+        <div className="grid size-8 shrink-0 place-items-center border border-border text-primary">
+          <Target className="size-4" strokeWidth={1.75} aria-hidden />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="text-xs text-muted-foreground">{t("predictTrade")}</span>
+          <span className="truncate text-sm font-bold">{describePredictProposal(proposal)}</span>
+          <span className="line-clamp-2 text-xs text-muted-foreground">{proposal.question}</span>
+        </div>
+        {action(() => window.dispatchEvent(new CustomEvent(PREDICT_TRADE_EVENT, { detail: { ...proposal, agentId } })))}
       </div>
     );
   }
