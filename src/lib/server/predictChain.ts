@@ -62,7 +62,14 @@ export async function sendTx(rpc: Chain, payer: KeyPairSigner, instructions: Ins
   );
   const signed = await signTransactionMessageWithSigners(message);
   const signature = getSignatureFromTransaction(signed);
-  await rpc.sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: "base64", preflightCommitment: "confirmed" }).send();
+  try {
+    await rpc.sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: "base64", preflightCommitment: "confirmed" }).send();
+  } catch (e) {
+    // A refused simulation says why in its program log, which the error's own message leaves out.
+    const logs = (e as { cause?: { context?: { logs?: string[]; err?: unknown } }; context?: { logs?: string[] } }).cause?.context?.logs ?? (e as { context?: { logs?: string[] } }).context?.logs;
+    if (logs?.length) throw new Error(`${e instanceof Error ? e.message : "The transaction was refused"}: ${logs.slice(-6).join(" | ")}`);
+    throw e;
+  }
   for (let i = 0; i < 40; i++) {
     const { value } = await rpc.getSignatureStatuses([signature]).send();
     const s = value[0];
@@ -113,7 +120,9 @@ export async function ensureMarket(rpc: Chain, relayer: KeyPairSigner, mint: Add
   const marketId = marketIdOf(index, base);
   const [market] = await findMarketPda({ marketId });
   const exists = await rpc.getAccountInfo(market, { encoding: "base64", commitment: "confirmed" }).send();
-  if (exists.value) return "there";
+  const funded = exists.value ? (await readMarketAccount(rpc, market))?.totalLpShares : 0n;
+  if (exists.value && funded) return "there";
+  if (!exists.value) {
   const create = await getInitializeMarketInstructionAsync({
     authority: relayer,
     collateralMint: mint,
@@ -126,13 +135,14 @@ export async function ensureMarket(rpc: Chain, relayer: KeyPairSigner, mint: Add
     initialPriceBps: Math.round(def.chance * 10_000),
   });
   await sendTx(rpc, relayer, [create]);
+  }
   const created = await readMarketAccount(rpc, market);
   if (!created) throw new Error("The market was not made.");
   const amount = BigInt(POOL_SEED_PUSD * PUSD_UNIT);
   const userCollateral = await ata(relayer.address, mint);
   const userYes = await ata(relayer.address, created.yesMint);
   const userNo = await ata(relayer.address, created.noMint);
-  const deposit = await getDepositLiquidityInstructionAsync({ signer: relayer, market, collateralMint: mint, yesMint: created.yesMint, noMint: created.noMint, vault: created.vault, poolYes: created.poolYes, poolNo: created.poolNo, userCollateral, userYes, userNo, amount, budgetUsdc: amount });
+  const deposit = await getDepositLiquidityInstructionAsync({ signer: relayer, market, collateralMint: mint, yesMint: created.yesMint, noMint: created.noMint, vault: created.vault, poolYes: created.poolYes, poolNo: created.poolNo, userCollateral, userYes, userNo, amount, budgetUsdc: amount / 4n });
   await sendTx(rpc, relayer, [
     getCreateAssociatedTokenIdempotentInstruction({ payer: relayer, ata: userCollateral, owner: relayer.address, mint }),
     getMintToInstruction({ mint, token: userCollateral, mintAuthority: relayer, amount }),
@@ -152,8 +162,8 @@ export async function readMarketAccount(rpc: Chain, market: Address): Promise<Ma
 /** What the program's numbers mean in dollars: they have 48 binary digits after the point, and the token amounts they stand for have six decimals. */
 const dollars = (n: bigint) => Number(n) / FIXED_ONE / PUSD_UNIT;
 
-/** The depth the market has at a moment, from its starting depth and how much of its time is left. */
-export const depthNow = (m: Market, now: number) => dollars(m.lZero) * Math.sqrt(Math.max(0, Number(m.endTs) - now) / Math.max(1, Number(m.endTs) - Number(m.startTs)));
+/** The depth the market has at a moment. The program stores its depth per square root of a second: the depth is that times the square root of the seconds left. */
+export const depthNow = (m: Market, now: number) => dollars(m.lZero) * Math.sqrt(Math.max(0, Number(m.endTs) - now));
 
 /** One market read from the chain, as the screens use it: the chance, the starting depth and its dates, with the addresses a trade needs. */
 export function toPredictMarket(m: Market, address: Address, def: PredictDef | null, now: number): PredictMarket | null {
@@ -168,7 +178,7 @@ export function toPredictMarket(m: Market, address: Address, def: PredictDef | n
     subject: def?.subject ?? "SOL",
     category: def?.category ?? "price",
     chance: priceYes({ yes, no, L }),
-    L0: dollars(m.lZero),
+    L0: dollars(m.lZero) * Math.sqrt(Math.max(1, Number(m.endTs) - Number(m.startTs))), // the depth at the start, as the rest of the app reads it
     start: Number(m.startTs),
     end: Number(m.endTs),
     volume: def?.volume ?? 0,

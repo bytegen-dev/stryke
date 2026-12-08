@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, Store, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownToLine, Ban, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, Store, Target, Trophy, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
@@ -185,6 +185,64 @@ export function PaperExitsVisual() {
         <div className="-mt-px grid grid-cols-2 gap-3">
           <Branch icon={TrendingDown} label={t("vStopCloses")} visible={p >= 2} />
           <Branch icon={TrendingUp} label={t("vTakeProfit")} visible={p >= 2} />
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+
+/** Predict, step 1: a yes or no question, with a chance the market puts on it. */
+export function PredictQuestionVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Target} label={t("vPrQuestion")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <div className={cn("flex w-full max-w-[260px] flex-col gap-2 border border-border bg-card px-3 py-3", reveal(p >= 2))}>
+        <div className="flex items-baseline justify-between text-xs font-bold tabular-nums">
+          <span className="text-primary">{t("vPrYes")}</span>
+          <span className="text-accent">{t("vPrNo")}</span>
+        </div>
+        <div className="flex h-1.5 w-full gap-px" aria-hidden>
+          <span className="bg-primary transition-[width] duration-700 ease-out" style={{ width: p >= 3 ? "62%" : "50%" }} />
+          <span className="flex-1 bg-accent/70" />
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+/** Predict, step 2: you pick a side, and a share pays $1 if that side is right. */
+export function PredictPayoutVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Coins} label={t("vPrBuy")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={Target} label={t("vPrWait")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Trophy} label={t("vPrPays")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Predict, step 3: sell any time at the price of the day, or hold until the question is decided. */
+export function PredictExitVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650]);
+  return (
+    <Stage>
+      <div className="w-full max-w-[300px]">
+        <div className="mx-auto w-full max-w-[210px]">
+          <Node icon={Layers} label={t("vPrShares")} visible={p >= 1} highlighted />
+        </div>
+        <Fork visible={p >= 2} />
+        <div className="-mt-px grid grid-cols-2 gap-3">
+          <Branch icon={TrendingUp} label={t("vPrSell")} visible={p >= 2} />
+          <Branch icon={Trophy} label={t("vPrHold")} visible={p >= 2} />
         </div>
       </div>
     </Stage>

@@ -1,0 +1,28 @@
+"use client";
+
+import { Target } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect } from "react";
+import { IntroDialog, type IntroStep, introSeen } from "@/components/shell/IntroDialog";
+import { PredictExitVisual, PredictPayoutVisual, PredictQuestionVisual } from "@/components/shell/IntroVisuals";
+import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
+
+const KEY = "replay:predict-guided";
+
+/** What each step shows beside its words; the words are in the language files (`intro`). */
+const PARTS: Pick<IntroStep, "icon" | "visual">[] = [{ icon: Target }, { visual: PredictQuestionVisual }, { visual: PredictPayoutVisual }, { visual: PredictExitVisual }];
+
+/** The Predict guide: opens the first time someone comes to Predict, after the app's own intro if that is still to be seen, and again from "How it works". */
+export function PredictGuide({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
+  const t = useTranslations("intro");
+  const steps: IntroStep[] = PARTS.map((part, i) => ({ ...part, title: t(`pr${i}Title`), text: t(`pr${i}Text`) }));
+  useEffect(() => {
+    const maybe = () => {
+      if (introSeen(WELCOME_KEY) && !introSeen(KEY)) setOpen(true);
+    };
+    maybe();
+    window.addEventListener(WELCOME_CLOSED_EVENT, maybe);
+    return () => window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
+  }, [setOpen]);
+  return <IntroDialog open={open} onClose={() => setOpen(false)} steps={steps} label={t("prLabel")} finish={t("prFinish")} storageKey={KEY} />;
+}

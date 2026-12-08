@@ -300,8 +300,8 @@ export function PaperPanel() {
         action={
           <div className="flex items-center gap-2">
             {history?.read && history.key === historyKey && (history.read.trades.length > 0 || history.read.closes.length > 0) && (
-              <button type="button" onClick={() => downloadTrades(history.read!)} className="hidden h-9 items-center gap-2 whitespace-nowrap px-1 text-sm font-bold underline underline-offset-4 hover:text-primary sm:inline-flex">
-                <Download className="size-4" aria-hidden /> {pp("exportTrades")}
+              <button type="button" onClick={() => downloadTrades(history.read!)} aria-label={pp("exportTrades")} title={pp("exportTrades")} className="inline-flex size-9 items-center justify-center gap-2 whitespace-nowrap text-sm font-bold hover:text-primary sm:size-auto sm:px-1 sm:underline sm:underline-offset-4">
+                <Download className="size-4" aria-hidden /> <span className="hidden sm:inline">{pp("exportTrades")}</span>
               </button>
             )}
             {/* Positions or history: the same section shows either. */}

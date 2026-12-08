@@ -1,4 +1,5 @@
 import { address, createSolanaRpc, type KeyPairSigner } from "@solana/kit";
+import { solanaScanEndpoint } from "../chain/solanaRpc.ts";
 import { ensureMarket, ensureMint, listMarkets, mintPusd, pusdBalance, pusdSigner, relayerFromEnv, type Chain } from "./predictChain.ts";
 import { rpcEndpoint } from "./solanaRpcProxy.ts";
 import { FAUCET_PUSD } from "../predict/program.ts";
@@ -57,7 +58,7 @@ export async function predictState(now: number = Math.floor(Date.now() / 1000)):
   if (!ctx) return { markets: [], pusd: null, preparing: false };
   if (!cache || Date.now() - cache.at > CACHE_MS) {
     try {
-      cache = { at: Date.now(), markets: await listMarkets(ctx.rpc, ctx.relayer.address, now) };
+      cache = { at: Date.now(), markets: await listMarkets(createSolanaRpc(solanaScanEndpoint("devnet")) as Chain, ctx.relayer.address, now) };
     } catch (e) {
       console.error("predict: could not read the markets:", e instanceof Error ? e.message : "unknown error");
       return { markets: [], pusd: ctx.mint.address, preparing: false };
