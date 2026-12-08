@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { AlertsVisual, RulesVisual, WalletVisual } from "@/components/shell/IntroVisuals";
+import { AlertsVisual, PaperMoneyVisual, PerpsOverviewVisual, RulesVisual, WalletVisual } from "@/components/shell/IntroVisuals";
 import { IntroDialog, type IntroStep, introSeen } from "@/components/shell/IntroDialog";
 
 /** Where the first-run intro is remembered as seen. Other intros wait for it, so two never open at once. */
@@ -10,7 +10,7 @@ export const WELCOME_KEY = "replay:welcomed";
 /** Sent when the first-run intro closes. */
 export const WELCOME_CLOSED_EVENT = "replay:welcome-closed";
 
-const VISUALS = [undefined, WalletVisual, RulesVisual, AlertsVisual];
+const VISUALS = [undefined, WalletVisual, RulesVisual, AlertsVisual, PaperMoneyVisual, PerpsOverviewVisual];
 
 /** The first-run intro: what the CoTrader does. It opens once for a new visitor, and again from the sidebar. */
 export function WelcomeDialog({ open, onClose, onAutoOpen }: { open: boolean; onClose: () => void; onAutoOpen: () => void }) {

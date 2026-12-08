@@ -22,7 +22,7 @@ export function ProviderChoice() {
   const { provider, chosen, choose } = usePerpProvider();
   const p = usePhase([200, 500, 800]);
   return (
-    <div className="flex w-full flex-col justify-center gap-2.5 p-6" role="radiogroup" aria-label={t("label")}>
+    <div className="flex w-full flex-col justify-center gap-2 px-4 pt-14 pb-5 md:gap-2.5 md:p-6" role="radiogroup" aria-label={t("label")}>
       {ORDER.map((id, i) => {
         const ready = parseProvider(id) !== null;
         const on = ready && provider === id;
