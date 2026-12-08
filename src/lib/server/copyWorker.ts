@@ -1,6 +1,7 @@
 import type { CopyEvent, CopyStore, CopySub } from "../copy/store.ts";
 import { decide, QUIET_SKIPS, readDir, type CopyOrder } from "../perps/copy.ts";
 import { parseClearinghouse, parseFills, type LiveFill } from "../perps/hyperliquid.ts";
+import { getJupiterMarkets } from "../perps/jupiter.ts";
 import { byName, getMarkets, type PerpMarket } from "../perps/markets.ts";
 import { closePosition, newAccount, openPosition, parseAccount, settle, type PaperPerpsAccount } from "../perps/paper.ts";
 import type { Payload } from "../push/notify.ts";
@@ -17,6 +18,8 @@ type Held = "long" | "short" | null;
 export interface CopyDeps {
   store: CopyStore;
   markets(): Promise<Map<string, PerpMarket>>;
+  /** Jupiter's markets, which the Jupiter demo accounts are priced on. Without it those accounts are left to settle when their owner next opens the page. */
+  jupiterMarkets?(): Promise<Map<string, PerpMarket>>;
   /** The lead's fills after this time (ms), oldest first. */
   fills(lead: string, afterMs: number): Promise<LiveFill[]>;
   leadValue(lead: string): Promise<number>;
@@ -171,14 +174,28 @@ export async function loadDemo(store: CopyStore, accountId: string, now: number)
   return parsed ?? newAccount(now);
 }
 
-/** Settles the stops, take profits, liquidations and funding of every practice copy account. */
+/**
+ * Settles the stops, take profits, liquidations and funding of every practice account kept here: the demo copies on Hyperliquid's prices, and the Jupiter demo accounts
+ * (keys starting `jup:`) on Jupiter's, so a liquidation happens with the page closed too.
+ */
 export async function settleDemoCopies(d: CopyDeps): Promise<void> {
-  const markets = await d.markets();
+  let hl: Map<string, PerpMarket> | null = null;
+  let jup: Map<string, PerpMarket> | null | undefined;
   for (const { accountId, state } of await d.store.demoAccounts()) {
-    if (accountId.startsWith("jup:")) continue; // the Jupiter demo account is priced on Jupiter, not Hyperliquid
     try {
       const acc = parseAccount(JSON.parse(state));
       if (!acc || acc.positions.length === 0) continue;
+      let markets: Map<string, PerpMarket> | null;
+      if (accountId.startsWith("jup:")) {
+        if (!d.jupiterMarkets) continue;
+        // Read once for the pass; if Jupiter can't be reached these accounts wait for the next one.
+        jup ??= await d.jupiterMarkets().catch(() => null);
+        markets = jup;
+      } else {
+        hl ??= await d.markets();
+        markets = hl;
+      }
+      if (!markets) continue;
       const out = settle(acc, markets, Math.floor(d.now() / 1000));
       if (out.events.length > 0) await d.store.putDemo(accountId, JSON.stringify(out.account));
     } catch {
@@ -193,6 +210,7 @@ export function realDeps(): CopyDeps {
   return {
     store,
     markets: async () => byName(await getMarkets()),
+    jupiterMarkets: async () => byName(await getJupiterMarkets()),
     fills: async (lead, afterMs) => parseFills(await hlInfo<unknown>({ type: "userFillsByTime", user: lead, startTime: afterMs + 1 })).sort((a, b) => a.time - b.time || a.tid - b.tid),
     leadValue: async (lead) => parseClearinghouse(await hlInfo({ type: "clearinghouseState", user: lead })).accountValue,
     notify: notifyAccount,
