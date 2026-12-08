@@ -144,7 +144,7 @@ function PerpsView({ searching, setSearching, source, jupiter = false, venue = "
       {/* The traders listed are Hyperliquid's: Jupiter has its own once they are read from the chain. */}
       {jupiter ? <JupiterTraders copy /> : venue === "phoenix" ? null : <CopyTrading mode="demo" openTrader={picked} onTraderClosed={() => setPicked(null)} />}
 
-      <DemoFooter noWallet={false} liveHref="/perps" address={account.address ?? ""} opened={opened} tradeCount={account.tradeCount ?? 0n} onChooseWallet={() => setChoosing(true)} onReset={account.positions.length > 0 || account.history.length > 0 ? () => setResetting(true) : undefined} />
+      <DemoFooter exportable={!jupiter} noWallet={false} liveHref="/perps" address={account.address ?? ""} opened={opened} tradeCount={account.tradeCount ?? 0n} onChooseWallet={() => setChoosing(true)} onReset={account.positions.length > 0 || account.history.length > 0 ? () => setResetting(true) : undefined} />
 
       <Modal open={searching && !!markets} onClose={() => setSearching(false)} title={t("searchBoth")} className="gap-4 sm:max-w-lg">
         <div className="border border-border">

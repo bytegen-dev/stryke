@@ -1470,6 +1470,7 @@
     "fillPutIn": "投入",
     "fillTookOut": "收回",
     "exportTrades": "导出交易",
+    "exportFailed": "无法读取你的交易。请重试。",
     "copiedTrades": "跟单交易",
     "copiedTradesText": "通过跟单 Jupiter 交易员开出的仓位。它们保存在服务器而不是链上,因此不属于你的可验证记录。",
     "phoenixLiveTitle": "Phoenix 实盘交易即将推出",
