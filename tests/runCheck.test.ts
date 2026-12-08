@@ -79,7 +79,9 @@ test("a rule met later is stored once and pushed to the account's browsers, and 
   assert.deepEqual(r.newAlerts.map((a) => a.kind), ["stop"]);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].endpoint, "https://push.example/me");
-  assert.match(JSON.parse(sent[0].message).title, /is down 50%/);
+  const note = JSON.parse(sent[0].message);
+  assert.equal(note.title, "Cadet");
+  assert.match(note.body, /is down 50%/);
   assert.equal((await watches.listAlerts(account.id, 10)).length, 1);
   current = (await watches.get(account.id, watch.id))!;
   const again = await runCheck(current, w.deps(NOW + 120));

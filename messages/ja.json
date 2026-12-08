@@ -1321,6 +1321,7 @@
     "copyTraded": "{name}が{market}を取引しました",
     "copySkip": "見送る",
     "copyConfirm": "取引を実行",
+    "copyReviewGone": "このコピーはもう確認待ちではありません。",
     "copyYours": "フォロー中",
     "copyDemoEquity": "デモのコピー口座: {amount}",
     "copyNone": "誰もコピーしていません",

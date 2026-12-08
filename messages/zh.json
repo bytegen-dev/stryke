@@ -1321,6 +1321,7 @@
     "copyTraded": "{name} 交易了 {market}",
     "copySkip": "跳过",
     "copyConfirm": "执行交易",
+    "copyReviewGone": "这笔跟单已不再等待你确认。",
     "copyYours": "跟随中",
     "copyDemoEquity": "演示跟单账户:{amount}",
     "copyNone": "你还没有跟单任何人",

@@ -1321,6 +1321,7 @@
     "copyTraded": "{name}님이 {market}을(를) 거래했습니다",
     "copySkip": "건너뛰기",
     "copyConfirm": "거래 실행",
+    "copyReviewGone": "이 복사는 더 이상 확인을 기다리고 있지 않습니다.",
     "copyYours": "팔로우 중",
     "copyDemoEquity": "데모 복사 계정: {amount}",
     "copyNone": "복사 중인 트레이더가 없습니다",

@@ -1321,6 +1321,7 @@
     "copyTraded": "{name} a tradé {market}",
     "copySkip": "Ignorer",
     "copyConfirm": "Passer le trade",
+    "copyReviewGone": "Cette copie n'attend plus votre réponse.",
     "copyYours": "Suivis",
     "copyDemoEquity": "Compte démo de copie : {amount}",
     "copyNone": "Vous ne copiez personne",

@@ -62,6 +62,10 @@ export interface CopyStore {
   addEvent(event: Omit<CopyEvent, "id" | "createdAt" | "resolvedAt">): Promise<CopyEvent | null>;
   listEvents(accountId: string, limit: number): Promise<CopyEvent[]>;
   getEvent(accountId: string, id: string): Promise<CopyEvent | null>;
+  /** The newest event still waiting for an answer on this copy and market, or null. */
+  pendingFor(subId: string, market: string): Promise<CopyEvent | null>;
+  /** Replaces what a waiting event asks for with a newer trade of the same kind, and starts its time again. True when it was still waiting. */
+  mergeEvent(id: string, orders: CopyOrder[], px: number): Promise<boolean>;
   /** Settles a pending event: only one that is still pending changes. True when it did. */
   resolveEvent(id: string, status: EventStatus, note: string): Promise<boolean>;
   /** Pending events older than this (ms) are marked expired. Returns them. */
@@ -125,6 +129,16 @@ export function createMemoryCopyStore(): CopyStore {
     async getEvent(accountId, id) {
       const e = events.get(id);
       return e && e.accountId === accountId ? { ...e } : null;
+    },
+    async pendingFor(subId, market) {
+      const found = [...events.values()].filter((e) => e.subId === subId && e.market === market && e.status === "pending").sort((a, b) => b.createdAt - a.createdAt)[0];
+      return found ? { ...found } : null;
+    },
+    async mergeEvent(id, orders, px) {
+      const e = events.get(id);
+      if (!e || e.status !== "pending") return false;
+      Object.assign(e, { orders, px, createdAt: Date.now() });
+      return true;
     },
     async resolveEvent(id, status, note) {
       const e = events.get(id);
@@ -252,6 +266,15 @@ export function createSqlCopyStore(query: Query): CopyStore {
       await ready();
       const [r] = await query(`SELECT * FROM copy_events WHERE id = $1 AND account_id = $2`, [id, accountId]);
       return r ? toEvent(r) : null;
+    },
+    async pendingFor(subId, market) {
+      await ready();
+      const [r] = await query(`SELECT * FROM copy_events WHERE sub_id = $1 AND market = $2 AND status = 'pending' ORDER BY created_at DESC LIMIT 1`, [subId, market]);
+      return r ? toEvent(r) : null;
+    },
+    async mergeEvent(id, orders, px) {
+      await ready();
+      return (await query(`UPDATE copy_events SET orders = $2, px = $3, created_at = now() WHERE id = $1 AND status = 'pending' RETURNING id`, [id, JSON.stringify(orders), px])).length > 0;
     },
     async resolveEvent(id, status, note) {
       await ready();

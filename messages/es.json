@@ -1321,6 +1321,7 @@
     "copyTraded": "{name} operó {market}",
     "copySkip": "Omitir",
     "copyConfirm": "Operar",
+    "copyReviewGone": "Esa copia ya no espera tu respuesta.",
     "copyYours": "Siguiendo",
     "copyDemoEquity": "Cuenta demo de copias: {amount}",
     "copyNone": "No copias a nadie",

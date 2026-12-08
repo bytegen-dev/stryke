@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
+import { CADET_PROFILE, cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
 import { configEnv } from "@/lib/server/appSettings.ts";
 import { providerFromEnv } from "@/lib/agent/provider.ts";
 import { secretFromEnv } from "@/lib/agent/secret.ts";
@@ -16,10 +16,13 @@ export async function GET(request: Request) {
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
   const { agent } = getStores();
   const own = await agent.getProvider(account.id);
+  // Everyone starts with Cadet; it stays the default until they make a CoTrader of their own.
+  let agents = await agent.list(account.id);
+  if (agents.length === 0) agents = (await agent.create(account.id, CADET_PROFILE).catch(() => null)) ? await agent.list(account.id) : agents;
   // The key itself never leaves the server: only what kind of account it is, where it points and which model it asks for.
   return NextResponse.json(
     {
-      agents: await agent.list(account.id),
+      agents,
       left: await agent.left(account.id, today(), DAILY_MESSAGES),
       limit: DAILY_MESSAGES,
       max: MAX_AGENTS,

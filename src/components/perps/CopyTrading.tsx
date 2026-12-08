@@ -15,6 +15,7 @@ import { shortMint } from "@/lib/format.ts";
 import type { CopyEvent, CopySub } from "@/lib/copy/store.ts";
 import { DEFAULT_LEVERAGE, MIN_AMOUNT, type CopySizing } from "@/lib/perps/copy.ts";
 import type { Trader } from "@/lib/perps/traders.ts";
+import { COPY_REVIEW_EVENT } from "@/lib/paper/events.ts";
 import { cn } from "@/lib/utils";
 
 const link = "inline-flex h-9 items-center px-1 text-sm font-bold underline underline-offset-4 transition-[color,transform] hover:text-primary active:scale-95 disabled:opacity-50";
@@ -64,7 +65,7 @@ export function CopyTrading({ mode, wallet, ready = true, openTrader, onTraderCl
   const mine = (s: CopySub) => s.status === "active" && (s.mode === "watch" || (s.mode === mode && (mode === "demo" || s.wallet === wallet?.toLowerCase())));
   const subs = (data?.subs ?? []).filter(mine);
   const ids = new Set(subs.map((s) => s.id));
-  const pending = (data?.events ?? []).filter((e) => e.status === "pending" && ids.has(e.subId) && now - e.createdAt < WINDOW_MS);
+  const pending = (data?.events ?? []).filter((e) => e.status === "pending" && ids.has(e.subId) && now > 0 && now - e.createdAt < WINDOW_MS);
 
   const patch = async (url: string, init: RequestInit, id: string) => {
     setBusy(id);
@@ -88,8 +89,8 @@ export function CopyTrading({ mode, wallet, ready = true, openTrader, onTraderCl
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
                   <button type="button" disabled={busy === e.id} onClick={() => void answer(e, false)} className={link}>{t("copySkip")}</button>
-                  <button type="button" disabled={busy === e.id} onClick={() => void answer(e, true)} className="cut-btn cut-btn-solid inline-flex h-9 items-center gap-2 px-4 text-sm font-bold transition-transform active:scale-[0.97] disabled:opacity-50">
-                    {busy === e.id ? <MarkLoader className="size-4" /> : <Check className="size-4 transition-transform group-hover:scale-110" aria-hidden />} {t("copyConfirm")}
+                  <button type="button" disabled={busy === e.id} onClick={() => window.dispatchEvent(new CustomEvent(COPY_REVIEW_EVENT, { detail: { id: e.id } }))} className="cut-btn cut-btn-solid inline-flex h-9 items-center gap-2 px-4 text-sm font-bold transition-transform active:scale-[0.97] disabled:opacity-50">
+                    <Check className="size-4 transition-transform group-hover:scale-110" aria-hidden /> {t("copyConfirm")}
                   </button>
                 </div>
               </li>
@@ -110,7 +111,7 @@ export function CopyTrading({ mode, wallet, ready = true, openTrader, onTraderCl
                 </div>
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   {s.mode === "watch" ? t("copyNotify") : t("copyAskFirst")}
-                  <Toggle on={s.mode === "watch" ? s.notify : s.confirm} label={s.mode === "watch" ? t("copyNotify") : t("copyAskFirst")} onChange={(on) => void patch(`/api/perps/copy/${s.id}`, { method: "PATCH", body: JSON.stringify(s.mode === "watch" ? { notify: on } : { confirm: on }) }, s.id)} disabled={busy === s.id} />
+                  <Toggle on={s.mode === "watch" ? s.notify : s.confirm || s.mode === "demo"} label={s.mode === "watch" ? t("copyNotify") : t("copyAskFirst")} onChange={(on) => void patch(`/api/perps/copy/${s.id}`, { method: "PATCH", body: JSON.stringify(s.mode === "watch" ? { notify: on } : { confirm: on }) }, s.id)} disabled={busy === s.id || s.mode === "demo"} />
                 </label>
                 <button type="button" disabled={busy === s.id} onClick={() => void patch(`/api/perps/copy/${s.id}`, { method: "DELETE" }, s.id)} className={cn(link, "gap-1.5 no-underline hover:underline")}>
                   <Square className="size-3.5" aria-hidden /> {t("copyStop")}
@@ -207,7 +208,7 @@ function CopyDialog({ mode, wallet, ready, trader, onClose, onDone }: { mode: "l
             <strong className="text-sm">{t("copyAskFirst")}</strong>
             <span className="text-xs text-muted-foreground text-pretty">{t("copyAskFirstText")}</span>
           </span>
-          <Toggle on={confirm} onChange={setConfirm} label={t("copyAskFirst")} />
+          <Toggle on={mode === "demo" || confirm} onChange={setConfirm} label={t("copyAskFirst")} disabled={mode === "demo"} />
         </label>
         <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-muted-foreground transition-[color,transform] hover:text-foreground active:scale-95">
           {t("copyMore")} <ChevronDown className={cn("size-4 transition-transform", more && "rotate-180")} aria-hidden />

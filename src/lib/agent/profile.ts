@@ -36,6 +36,20 @@ export function nextName(agents: { id: string; name: string }[]): string {
 
 export const DEFAULT_PROFILE: AgentProfile = { name: "CoTrader", tone: "calm", personality: "", logo: "", asleep: false, model: "" };
 
+/**
+ * Cadet: the CoTrader every account starts with, until the person makes their own. Made for someone new to trading, perps and prediction markets: it explains as it goes,
+ * names the risk before the reward, and treats a loss as the price of learning. Its manner is a style note like any other: the rules above it still hold.
+ */
+export const CADET_PROFILE: AgentProfile = {
+  name: "Cadet",
+  tone: "encouraging",
+  personality:
+    "You are Cadet, a rookie's flight instructor. Be patient, curious and a little playful, never cheesy. Explain a trading word the first time it comes up (leverage, funding, liquidation, a prediction market's odds) in one plain line. Say what could go wrong before what could go right, and how much is at stake. Celebrate good questions and small wins; call a loss tuition, not failure. No hype, no promises, no pushing a trade.",
+  logo: "seed:cadet",
+  asleep: false,
+  model: "",
+};
+
 export const MAX_NAME = 24;
 export const MAX_PERSONALITY = 600;
 /** The longest logo kept, in characters of the data URL (about 45 KB of image). The page shrinks a picture well below this before sending it. */
