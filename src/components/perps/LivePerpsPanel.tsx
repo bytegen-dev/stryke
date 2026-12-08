@@ -179,6 +179,7 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
         byName={byName}
         act={act}
         linkMarkets={false}
+        provider="hyperliquid"
         empty={{
           text: ready ? t("emptyReady") : t("emptyNotReady"),
           action: ready && markets && <button type="button" onClick={() => setSearching(true)} className={link}>{t("openPosition")}</button>,

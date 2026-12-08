@@ -8,6 +8,7 @@ import { EmptyState, Pill, Section } from "@/components/kit/kit";
 import { Marquee } from "@/components/kit/Marquee";
 import { MarketIcon } from "@/components/perps/MarketIcon";
 import { perpCard } from "@/components/perps/perpCard";
+import { ProviderMark } from "@/components/perps/ProviderMark";
 import { fmtSize, PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
 import { PerpCloseDialog, PerpExitsDialog } from "@/components/perps/PerpPositionDialogs";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
@@ -16,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useAgo } from "@/components/useAgo";
 import { paperPerpHref } from "@/lib/paper/link.ts";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
+import type { PerpProvider } from "@/lib/perps/providers.ts";
 import { netPnl, type AccountView, type ClosedPerp, type PositionView } from "@/lib/perps/paper.ts";
 import { type PnlCardData } from "@/lib/pnlCard.ts";
 import type { PerpAction } from "@/lib/perps/signed.ts";
@@ -50,7 +52,7 @@ const rowClass = "marquee-group grid grid-cols-[1fr_auto_auto] items-center gap-
  * The open positions and finished trades, as rows with their menu (Trade, Close, SL & TP) and Share P&L, and the dialogs those open. With `market`, only that market's,
  * and the ticker is not a link (the page is already the market's); otherwise the ticker opens the market's page. `empty` is what to do when there are no positions.
  */
-export function PerpTrades({ account, markets, byName, act, market, empty, linkMarkets = true }: { account: AccountView; markets: PerpMarket[] | null; byName: Map<string, PerpMarket>; act: (a: PerpAction) => Promise<string | null>; market?: string; empty: { text: string; action?: ReactNode }; /** Whether a ticker opens its paper market page (not on live perps). */ linkMarkets?: boolean }) {
+export function PerpTrades({ account, markets, byName, act, market, empty, linkMarkets = true, provider }: { account: AccountView; markets: PerpMarket[] | null; byName: Map<string, PerpMarket>; act: (a: PerpAction) => Promise<string | null>; market?: string; empty: { text: string; action?: ReactNode }; /** Whether a ticker opens its paper market page (not on live perps). */ linkMarkets?: boolean; /** The provider every row is on, where its markets carry no provider in their name (a live account, Jupiter's copied trades); otherwise each row's is read from its market. */ provider?: PerpProvider }) {
   const t = useTranslations("perps");
   const ago = useAgo();
   const fmt = useMoney();
@@ -73,18 +75,22 @@ export function PerpTrades({ account, markets, byName, act, market, empty, linkM
   const open = (p: PositionView) => byName.get(p.market) ?? null;
 
   /** The market's icon and ticker: a link to its page, except on that page. */
-  const ticker = (t: { market: string; symbol: string }) =>
-    market || !linkMarkets ? (
-      <>
-        <MarketIcon market={t.market} symbol={t.symbol} size={28} />
-        <strong>{t.symbol}</strong>
-      </>
-    ) : (
-      <Link href={paperPerpHref(t.market)} className="inline-flex items-center gap-2 underline-offset-4 transition-colors hover:text-primary hover:underline">
-        <MarketIcon market={t.market} symbol={t.symbol} size={28} />
-        <strong>{t.symbol}</strong>
-      </Link>
-    );
+  const ticker = (t: { market: string; symbol: string }) => (
+    <>
+      {market || !linkMarkets ? (
+        <>
+          <MarketIcon market={t.market} symbol={t.symbol} size={28} />
+          <strong>{t.symbol}</strong>
+        </>
+      ) : (
+        <Link href={paperPerpHref(t.market)} className="inline-flex items-center gap-2 underline-offset-4 transition-colors hover:text-primary hover:underline">
+          <MarketIcon market={t.market} symbol={t.symbol} size={28} />
+          <strong>{t.symbol}</strong>
+        </Link>
+      )}
+      <ProviderMark market={t.market} provider={provider} />
+    </>
+  );
 
   const rowMenu = (p: PositionView) => {
     const item = "flex h-10 w-full items-center gap-2.5 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-40";

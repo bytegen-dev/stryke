@@ -61,7 +61,7 @@ function CopiedTrades() {
   if (!account || (account.positions.length === 0 && account.history.length === 0)) return null;
   return (
     <Section title={t("copiedTrades")} icon={Users} info={t("copiedTradesText")}>
-      <PerpTrades account={account} markets={markets} byName={byName} act={act} empty={{ text: t("emptyDemo") }} />
+      <PerpTrades account={account} markets={markets} byName={byName} act={act} provider="jupiter" empty={{ text: t("emptyDemo") }} />
     </Section>
   );
 }

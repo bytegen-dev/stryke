@@ -2,15 +2,12 @@
 
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { HyperliquidIcon, JupiterIcon, PhoenixIcon, StrikeIcon } from "@/components/BrandIcons";
-import type { IconComponent } from "@/components/kit/kit";
+import { PROVIDER_ICONS as ICONS, PROVIDER_NAMES as NAMES } from "@/components/perps/ProviderMark";
 import { usePerpProvider } from "@/components/perps/usePerpProvider";
 import { reveal, usePhase } from "@/components/shell/IntroVisuals";
 import { DEFAULT_PROVIDER, parseProvider, type PerpProvider } from "@/lib/perps/providers.ts";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<PerpProvider, IconComponent> = { jupiter: JupiterIcon, hyperliquid: HyperliquidIcon, phoenix: PhoenixIcon, strike: StrikeIcon };
-const NAMES: Record<PerpProvider, string> = { jupiter: "Jupiter Perps", hyperliquid: "Hyperliquid", phoenix: "Phoenix", strike: "Strike Finance" };
 const ORDER: PerpProvider[] = ["jupiter", "hyperliquid", "phoenix", "strike"];
 
 /**
