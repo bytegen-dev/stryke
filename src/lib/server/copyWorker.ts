@@ -28,6 +28,28 @@ export interface CopyDeps {
   now(): number;
 }
 
+/** A trader who adds to a position ten times in a minute is one notification, not ten: the same copy and market is told about again only after this long (ms). */
+export const NOTIFY_GAP_MS = 2 * 60_000;
+const lastTold = new Map<string, number>();
+const toldRecently = (key: string, now: number) => {
+  const at = lastTold.get(key);
+  if (at !== undefined && now - at < NOTIFY_GAP_MS) return true;
+  lastTold.set(key, now);
+  if (lastTold.size > 5000) for (const [k, v] of lastTold) if (now - v >= NOTIFY_GAP_MS) lastTold.delete(k);
+  return false;
+};
+
+/** What a newer order adds to one already waiting for an answer, when the two are the same kind of order on the same market; null when they are different and should stand apart. */
+export function mergeOrders(waiting: CopyOrder[], next: CopyOrder[]): CopyOrder[] | null {
+  if (waiting.length !== 1 || next.length !== 1) return null;
+  const [a] = waiting;
+  const [b] = next;
+  if (a.market !== b.market) return null;
+  if (a.action === "open" && b.action === "open" && a.side === b.side) return [{ ...a, margin: a.margin + b.margin }];
+  if (a.action === "close" && b.action === "close") return [{ ...a, fraction: Math.min(1, a.fraction + b.fraction) }];
+  return null;
+}
+
 const label = (o: CopyOrder, m: Map<string, PerpMarket>) => {
   const sym = m.get(o.market)?.symbol ?? o.market;
   return o.action === "open" ? `open a ${sym} ${o.side}` : `close ${Math.round(o.fraction * 100)}% of ${sym}`;
@@ -72,13 +94,14 @@ async function handleFill(d: CopyDeps, sub: CopySub, f: LiveFill, leadValue: num
     if (!readDir(f.dir)) return false;
     const ev = await d.store.addEvent({ subId: sub.id, accountId: sub.accountId, key: `${f.oid}:${f.tid}`, market: f.coin, side: f.dir.includes("Short") && !f.dir.startsWith("Close") ? "short" : "long", dir: f.dir, px: f.px, orders: [], status: "watched", note: "" });
     if (!ev) return false;
-    if (sub.notify) {
+    if (sub.notify && !toldRecently(`${sub.id}:${f.coin}`, d.now())) {
       const who = sub.leadName || `${sub.lead.slice(0, 6)}…${sub.lead.slice(-4)}`;
       await d.notify(sub.accountId, [{ title: `${who}: ${f.dir} ${markets.get(f.coin)?.symbol ?? f.coin}`, body: `${f.size} at $${f.px}`, url: "/perps", tag: `watch-${ev.id}` }]);
     }
     return true;
   }
-  const held = await d.held(sub, f.coin).catch(() => null);
+  // A practice copy trades the person's own demo account, which only their wallet can read and sign for, so it is checked when they review it.
+  const held = sub.mode === "demo" ? (readDir(f.dir)?.closes ?? null) : await d.held(sub, f.coin).catch(() => null);
   const dec = decide(f, leadValue, sub.settings, markets, held, first);
   const base = { subId: sub.id, accountId: sub.accountId, key: `${f.oid}:${f.tid}`, market: f.coin, side: f.dir.includes("Short") && !f.dir.startsWith("Close") ? "short" : "long", dir: f.dir, px: f.px, orders: dec.orders };
   if (dec.orders.length === 0) {
@@ -87,10 +110,17 @@ async function handleFill(d: CopyDeps, sub: CopySub, f: LiveFill, leadValue: num
   }
   const who = sub.leadName || `${sub.lead.slice(0, 6)}…${sub.lead.slice(-4)}`;
   const what = dec.orders.map((o) => label(o, markets)).join(" and ");
-  if (sub.confirm) {
+  if (sub.confirm || sub.mode === "demo") {
+    const waiting = await d.store.pendingFor(sub.id, f.coin);
+    const joined = waiting && d.now() - waiting.createdAt < CONFIRM_WINDOW_MS ? mergeOrders(waiting.orders, dec.orders) : null;
+    const merged = joined?.map((o) => (o.action === "open" ? { ...o, margin: Math.min(o.margin, sub.settings.maxEntry) } : o)) ?? null;
+    // Another trade of the same kind on a market already waiting for an answer joins it: one question, one notification.
+    if (waiting && merged && (await d.store.mergeEvent(waiting.id, merged, f.px))) return false;
     const ev = await d.store.addEvent({ ...base, status: "pending", note: "" });
     if (!ev) return false;
-    await d.notify(sub.accountId, [{ title: `${who} traded ${markets.get(f.coin)?.symbol ?? f.coin}`, body: `Copy it? ${what[0].toUpperCase()}${what.slice(1)}. Confirm within 2 minutes.`, url: "/perps", tag: `copy-${ev.id}` }]);
+    const added = f.startPosition !== 0 && !f.dir.startsWith("Close");
+    const verb = added ? "added to" : "traded";
+    if (!toldRecently(`${sub.id}:${f.coin}`, d.now())) await d.notify(sub.accountId, [{ title: `${who} ${verb} ${markets.get(f.coin)?.symbol ?? f.coin}`, body: `Copy it? ${what[0].toUpperCase()}${what.slice(1)}. Confirm within 2 minutes.`, url: `${sub.mode === "demo" ? "/demo?tab=perps&" : "/perps?"}copy=${ev.id}`, tag: `copy-${sub.id}-${f.coin}` }]);
     return true;
   }
   // Recorded first so a second pass cannot copy the same fill twice, then carried out.
@@ -98,7 +128,7 @@ async function handleFill(d: CopyDeps, sub: CopySub, f: LiveFill, leadValue: num
   if (!ev) return false;
   const r = await d.execute(sub, dec.orders, markets).catch((e) => ({ ok: false, note: e instanceof Error ? e.message : "It failed." }));
   await d.store.resolveEvent(ev.id, r.ok ? "done" : "failed", r.note);
-  if (sub.notify) await d.notify(sub.accountId, [{ title: r.ok ? `Copied ${who}` : `Couldn't copy ${who}`, body: r.ok ? `Your cotrader did: ${what}.` : r.note, url: "/perps", tag: `copy-${ev.id}` }]);
+  if (sub.notify && !toldRecently(`${sub.id}:${f.coin}`, d.now())) await d.notify(sub.accountId, [{ title: r.ok ? `Copied ${who}` : `Couldn't copy ${who}`, body: r.ok ? `Your cotrader did: ${what}.` : r.note, url: "/perps", tag: `copy-${ev.id}` }]);
   return true;
 }
 

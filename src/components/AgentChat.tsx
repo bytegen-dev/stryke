@@ -13,7 +13,7 @@ import { clampY, DEFAULT_PLACE, DRAG_SLOP, FAB_KEY, nearestSide, readPlace, type
 import { pushToast } from "@/lib/toasts.ts";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AgentLogo } from "@/components/AgentLogo";
+import { AGENT_BUSY_EVENT, AgentLogo } from "@/components/AgentLogo";
 import { TypedAnswer } from "@/components/TypedAnswer";
 import { parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
 import { MarkdownBlocks } from "@/components/AgentMarkdown";
@@ -195,6 +195,10 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
     return messageAgo(at, now);
   };
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(AGENT_BUSY_EVENT, { detail: { agentId, busy } }));
+    return () => void window.dispatchEvent(new CustomEvent(AGENT_BUSY_EVENT, { detail: { agentId, busy: false } }));
+  }, [agentId, busy]);
   // The answer as it forms (empty until its first words), and what it is looking at while it looks something up.
   const [live, setLive] = useState("");
   const [looking, setLooking] = useState<string[]>([]);
@@ -773,7 +777,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           <Popover open={switching} onOpenChange={setSwitching}>
             <PopoverTrigger asChild>
               <button type="button" aria-label={tc("talkingTo", { name: agent.name })} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                <AgentLogo logo={agent.logo} size={32} />
+                <AgentLogo logo={agent.logo} size={32} thinkingFor={agent.id} />
                 <div className="min-w-0 flex-1">
                   <h2 className="flex items-center gap-1 text-sm font-bold">
                     <span className="truncate">{agent.name}</span>
@@ -795,7 +799,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           </Popover>
         ) : (
           <>
-            <AgentLogo logo={agent.logo} size={32} />
+            <AgentLogo logo={agent.logo} size={32} thinkingFor={agent.id} />
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-sm font-bold">{agent.name}</h2>
               {left !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</p>}

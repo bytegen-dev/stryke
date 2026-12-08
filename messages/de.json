@@ -1320,7 +1320,8 @@
     "copyAsking": "Trades bestätigen",
     "copyTraded": "{name} hat {market} gehandelt",
     "copySkip": "Überspringen",
-    "copyConfirm": "Trade ausführen",
+    "copyConfirm": "Bestätigen",
+    "copyReviewGone": "Diese Kopie wartet nicht mehr auf Ihre Antwort.",
     "copyYours": "Gefolgt",
     "copyDemoEquity": "Demo-Kopierkonto: {amount}",
     "copyNone": "Du kopierst niemanden",
@@ -1355,7 +1356,7 @@
     "copyRiskLive": "Setzt echtes Geld ein und kann es verlieren. Trades werden nach denen des Traders kopiert, daher weichen die Preise ab. Beim Stoppen bleiben Positionen offen. Minimum {min} $.",
     "copyRiskDemo": "Demo-Konto, kein echtes Geld. Trades werden nach denen des Traders kopiert, daher weichen die Preise ab. Minimum {min} $.",
     "copyNeedsTrading": "Schalte zuerst im Tab Handeln das Trading für dieses Wallet ein.",
-    "copyFailed": "Start fehlgeschlagen. Prüfe die Beträge und versuche es erneut.",
+    "copyFailed": "Das hat nicht geklappt. Versuche es erneut.",
     "copyStart": "Folgen starten",
     "copyMore": "Weitere Optionen",
     "tradersPrev": "Zurück",
@@ -1396,11 +1397,9 @@
     "copyChangeReal": "Copy-Trading, echtes Geld",
     "copyReviewTitle": "Änderung prüfen",
     "copyLiveNote": "Echtes Geld. Deine Wallet signiert das, um es zu erlauben. Es wird nichts an Hyperliquid gesendet.",
-    "copyConfirm": "Bestätigen",
     "copySign": "Signieren und bestätigen",
     "copySigning": "Warte auf deine Wallet…",
     "copyDeclined": "Du hast es in deiner Wallet abgelehnt, deshalb wurde nichts geändert.",
-    "copyFailed": "Das hat nicht geklappt. Versuche es erneut.",
     "copyNoWallet": "Deine Wallet ist noch nicht bereit. Versuche es gleich noch einmal.",
     "copyDoneTitle": "Copy-Trading aktualisiert",
     "copyDoneText": "Erledigt: {summary}.",
@@ -1973,5 +1972,31 @@
   "update": {
     "ready": "Eine neue Version ist bereit.",
     "action": "Aktualisieren"
+  },
+  "cadet": {
+    "title": "Starte mit Cadet",
+    "text": "Unser liebster hauseigener CoTrader, gemacht für alle, die neu im Trading, bei Perps und Prognosemärkten sind. Er erklärt jeden Begriff nebenbei und nennt zuerst das Risiko.",
+    "cta": "Loslegen",
+    "own": "Eigenen erstellen",
+    "failed": "Cadet konnte nicht hinzugefügt werden. Prüfe deine Verbindung und versuche es erneut."
+  },
+  "cadetIntro": {
+    "label": "Lerne deinen CoTrader kennen",
+    "w0Title": "CoTraders™",
+    "w0Text": "Ein CoTrader ist ein Beobachter mit Namen. Er behält deine Wallets, Märkte und Regeln im Blick, während du weg bist, und hilft dir zu verstehen, was er sieht.",
+    "w1Title": "Er passt auf, damit du es nicht musst",
+    "w1Text": "Cadet ist der CoTrader, mit dem wir Leute starten lassen. Wie jeder CoTrader verfolgt er deine Wallets, meldet sich, wenn eine Regel greift, und handelt nie ohne dich.",
+    "c1": "Beobachtet deine Wallets",
+    "c2": "Meldet, wenn eine Regel greift",
+    "c3": "Handelt nie von selbst",
+    "w2Title": "Er erklärt nebenbei",
+    "w2Text": "Neu bei Perps oder Prognosemärkten? Frag in einfachen Worten. Cadet erklärt jeden Begriff einmal und nennt das Risiko vor dem Gewinn.",
+    "q": "Was ist Hebel?",
+    "a": "Geliehene Größe. Bei 5x zählen Gewinne und Verluste fünffach.",
+    "aNote": "Fang klein an und wisse zuerst, was du verlieren kannst.",
+    "w3Title": "Das ist Cadet",
+    "w3Text": "Unser liebster hauseigener CoTrader, gemacht für den Einstieg. Starte jetzt mit Cadet oder überspringe und erstelle einen eigenen CoTrader.",
+    "finish": "Mit Cadet starten",
+    "own": "Eigenen erstellen"
   }
 }

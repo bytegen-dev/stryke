@@ -11,4 +11,6 @@ export const PAPER_TRADE_DONE_EVENT = "replay:paper-trade-done";
 export const PERP_TRADE_EVENT = "replay:perp-trade";
 
 /** Sent (with a CopyProposal and the id of the CoTrader that suggested it) when someone chooses to review a change to copy trading a CoTrader suggested: the copy change host opens its dialog. */
+/** Open the review of a copy waiting for an answer: detail is `{ id }` (a copy event). */
+export const COPY_REVIEW_EVENT = "replay:copy-review";
 export const COPY_CHANGE_EVENT = "replay:copy-change";

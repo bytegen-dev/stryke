@@ -27,7 +27,7 @@ function setup(fills: LiveFill[]) {
   };
   return { d, store, ran, pushed, setClock: (ms: number) => (clock = ms) };
 }
-const sub = (store: ReturnType<typeof createMemoryCopyStore>, confirm: boolean) => store.addSub({ accountId: "a", mode: "demo", wallet: "", lead: "0xlead00", leadName: "", settings: S, confirm, notify: true, cursorMs: 50 });
+const sub = (store: ReturnType<typeof createMemoryCopyStore>, confirm: boolean, mode: "live" | "demo" = "live") => store.addSub({ accountId: "a", mode, wallet: "", lead: "0xlead00", leadName: "", settings: S, confirm, notify: true, cursorMs: 50 });
 
 test("auto copy carries a new fill out at once and never twice", async () => {
   const t = setup([fill({})]);
@@ -73,4 +73,32 @@ test("a pass for one trader leaves the other traders alone", async () => {
   assert.equal(t.ran.length, 0);
   assert.equal(await runCopyTick(t.d, ["0xlead00"]), 1);
   assert.equal(t.ran.length, 1);
+});
+
+test("a practice copy always waits for the person: their demo account is theirs to sign for", async () => {
+  const t = setup([fill({})]);
+  await sub(t.store, false, "demo");
+  assert.equal(await runCopyTick(t.d), 1);
+  assert.equal(t.ran.length, 0);
+  assert.equal((await t.store.listEvents("a", 10))[0].status, "pending");
+  assert.match(t.pushed[0], /traded BTC/);
+});
+
+test("a trader adding to a position again and again is one question and one notification", async () => {
+  const t = setup([fill({ time: 100, oid: 1, tid: 1 }), fill({ time: 101, oid: 2, tid: 2, startPosition: 1 }), fill({ time: 102, oid: 3, tid: 3, startPosition: 2 })]);
+  await sub(t.store, true);
+  await runCopyTick(t.d);
+  const events = await t.store.listEvents("a", 10);
+  assert.equal(events.length, 1);
+  assert.equal(t.pushed.length, 1);
+  const o = events[0].orders[0];
+  assert.equal(o.action === "open" && o.margin > 0, true);
+});
+
+test("adds that a copy carries out are not each announced", async () => {
+  const t = setup([fill({ time: 100, oid: 1, tid: 1 }), fill({ time: 101, oid: 2, tid: 2, startPosition: 1 })]);
+  await sub(t.store, false);
+  await runCopyTick(t.d);
+  assert.equal(t.ran.length, 2);
+  assert.equal(t.pushed.length, 1);
 });

@@ -30,6 +30,7 @@ import { DemoAlertsHost } from "@/components/paper/DemoAlertsHost";
 import { useTranslations } from "next-intl";
 import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
 import { CopyChangeHost } from "@/components/perps/CopyChangeHost";
+import { CopyReviewHost } from "@/components/perps/CopyReviewHost";
 import { PerpTradeHost } from "@/components/perps/PerpTradeHost";
 import { SyncOnOpen } from "@/components/SyncOnOpen";
 
@@ -696,6 +697,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       <PerpAlertsHost />
       <PerpTradeHost />
       <CopyChangeHost />
+      <CopyReviewHost />
       <SyncOnOpen />
       <ToastHost />
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} initialQuery={searchQuery} />

@@ -99,3 +99,11 @@ test("propose_copy only suggests: it needs a wallet for a live copy, and get_top
   assert.match(JSON.parse(await runTool("get_trader", { trader: "nobody" }, base)).error, /No trader/);
   assert.match(TOOLS.find((x) => x.name === "propose_copy")?.description ?? "", /changes nothing/);
 });
+
+test("a waiting copy's orders become the dialogs that place them", async () => {
+  const { reviewProposals } = await import("../src/lib/copy/review.ts");
+  const flip = reviewProposals({ dir: "Long > Short", side: "short", orders: [{ action: "close", market: "xyz:TSLA", fraction: 0.5 }, { action: "open", market: "xyz:TSLA", side: "short", margin: 100, leverage: 5 }] }, false);
+  assert.deepEqual(flip.map((p) => [p.action, p.symbol, p.side, p.live]), [["close", "TSLA", "long", false], ["open", "TSLA", "short", false]]);
+  assert.equal(flip[0].fraction, 0.5);
+  assert.equal(flip[1].margin, 100);
+});

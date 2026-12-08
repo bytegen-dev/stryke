@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { paperPerpHref } from "@/lib/paper/link.ts";
 import { Modal } from "@/components/kit/Modal";
 import { PerpOrderDialog } from "@/components/perps/PerpOrderDialog";
@@ -17,7 +17,8 @@ import { perpDoneMessage, type PerpProposal } from "@/lib/agent/perpTrade.ts";
 import { PAPER_TRADE_DONE_EVENT, PERP_TRADE_EVENT } from "@/lib/paper/events.ts";
 import type { PerpAction } from "@/lib/perps/signed.ts";
 
-type Opened = { proposal: PerpProposal; agentId?: string; key: number };
+/** `settled` is told how the review ended: true when the order was placed, false when the dialog was closed without placing it (a copy waiting for an answer uses it). */
+type Opened = { proposal: PerpProposal; agentId?: string; key: number; settled?: (placed: boolean) => void };
 
 /**
  * Where a paper perps order a CoTrader suggested is reviewed, from whichever screen the chat is on. When the person presses Review on its card, the order dialog (or the close
@@ -27,18 +28,22 @@ export function PerpTradeHost() {
   const [open, setOpen] = useState<Opened | null>(null);
   useEffect(() => {
     const on = (e: Event) => {
-      const { agentId, ...proposal } = ((e as CustomEvent<PerpProposal & { agentId?: string }>).detail ?? {}) as PerpProposal & { agentId?: string };
-      if (proposal.kind === "perp" && proposal.market) setOpen({ proposal, agentId, key: Date.now() });
+      const { agentId, settled, ...proposal } = ((e as CustomEvent<PerpProposal & { agentId?: string; settled?: Opened["settled"] }>).detail ?? {}) as PerpProposal & { agentId?: string; settled?: Opened["settled"] };
+      if (proposal.kind === "perp" && proposal.market) setOpen({ proposal, agentId, settled, key: Date.now() });
     };
     window.addEventListener(PERP_TRADE_EVENT, on);
     return () => window.removeEventListener(PERP_TRADE_EVENT, on);
   }, []);
   if (!open) return null;
-  const close = () => setOpen(null);
-  return open.proposal.live ? <LiveReview key={open.key} proposal={open.proposal} agentId={open.agentId} onClose={close} /> : <PaperReview key={open.key} proposal={open.proposal} agentId={open.agentId} onClose={close} />;
+  const close = (placed: boolean) => {
+    setOpen(null);
+    open.settled?.(placed);
+  };
+  const props = { proposal: open.proposal, agentId: open.agentId, quiet: Boolean(open.settled), onClose: close };
+  return open.proposal.live ? <LiveReview key={open.key} {...props} /> : <PaperReview key={open.key} {...props} />;
 }
 
-type ReviewProps = Omit<Opened, "key"> & { onClose: () => void };
+type ReviewProps = { proposal: PerpProposal; agentId?: string; /** A copy's review: the CoTrader chat is not told, the copy is. */ quiet?: boolean; onClose: (placed: boolean) => void };
 
 /** A paper order: the paper perps account it is placed on. */
 function PaperReview(props: ReviewProps) {
@@ -63,7 +68,9 @@ interface Source {
   home: string;
 }
 
-function Review({ proposal: p, agentId, onClose, source }: ReviewProps & { source: Source }) {
+function Review({ proposal: p, agentId, quiet, onClose: finish, source }: ReviewProps & { source: Source }) {
+  const placed = useRef(false);
+  const onClose = useCallback(() => finish(placed.current), [finish]);
   const { account, markets, byName, failed, ready, act, lastAfterOrder, home } = source;
   const t = useTranslations("perps");
   const { settings } = useSettings();
@@ -81,6 +88,8 @@ function Review({ proposal: p, agentId, onClose, source }: ReviewProps & { sourc
     const before = account?.history[0]?.closedAt ?? 0;
     const err = await act(a);
     if (err) return err;
+    placed.current = true;
+    if (quiet) return null;
     const closed = a.action === "close" ? lastAfterOrder()?.history.find((h) => h.market === p.market && h.reason === "close" && h.closedAt >= before) : undefined;
     const card = closed ? perpCard(closed, closed.pnl, closed.closedAt, settings.hideBalances) : null;
     const text = perpDoneMessage(p, closed ? { pnl: closed.pnl, margin: closed.marginIn } : null);

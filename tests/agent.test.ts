@@ -825,3 +825,18 @@ test("get_copy_trading shows the follows and what each copy did, and nothing abo
   assert.match(JSON.parse(await runTool("get_copy_trading", {}, ctx())).error, /cannot be read/);
   assert.match(TOOLS.find((t) => t.name === "get_copy_trading")?.description ?? "", /you cannot follow, stop or change/);
 });
+
+test("Cadet is a valid starting CoTrader, and notifications speak in the default CoTrader's name", async () => {
+  const { CADET_PROFILE, cleanProfile, MAX_PERSONALITY } = await import("../src/lib/agent/profile.ts");
+  const { inVoiceOf } = await import("../src/lib/agent/voice.ts");
+  assert.deepEqual(cleanProfile(CADET_PROFILE), CADET_PROFILE);
+  assert.ok(CADET_PROFILE.personality.length <= MAX_PERSONALITY);
+  const said = inVoiceOf("Cadet", { title: "Whale added to BTC.", body: "Copy it?", url: "/perps", tag: "t" });
+  assert.deepEqual(said, { title: "Cadet", body: "Whale added to BTC. Copy it?", url: "/perps", tag: "t" });
+});
+
+test("Cadet's pictures are accepted as a logo, and nothing else of that shape", async () => {
+  const { cleanLogo } = await import("../src/lib/agent/profile.ts");
+  for (const n of [1, 2, 3]) assert.equal(cleanLogo(`cadet:${n}`), `cadet:${n}`);
+  for (const bad of ["cadet:0", "cadet:4", "cadet:", "cadet:2/../x"]) assert.equal(cleanLogo(bad), "");
+});

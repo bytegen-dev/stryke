@@ -1,3 +1,5 @@
+import { CADET_PROFILE } from "../agent/profile.ts";
+import { inVoiceOf } from "../agent/voice.ts";
 import type { Alert } from "../cotrader/rules.ts";
 import { createNotifier, getVapid, webPushSender, type Payload } from "../push/notify.ts";
 import { getStores } from "./stores.ts";
@@ -15,6 +17,16 @@ function notifier(): Notifier | null {
   return (g.__replayNotifier = vapid ? createNotifier(getStores().push, webPushSender(vapid)) : null);
 }
 
+/** The name of the account's default CoTrader, which every notification comes from; Cadet when they have none yet. */
+async function defaultCoTraderName(accountId: string): Promise<string> {
+  try {
+    const agents = await getStores().agent.list(accountId);
+    return (agents.find((a) => a.isDefault) ?? agents[0])?.name ?? CADET_PROFILE.name;
+  } catch {
+    return CADET_PROFILE.name;
+  }
+}
+
 /**
  * Pushes these payloads to the account's browsers. Does nothing when push is not set up. Never throws. Says how many were accepted by the push service and how many
  * browsers it said were gone, or null when nothing was attempted.
@@ -22,7 +34,8 @@ function notifier(): Notifier | null {
 export async function notifyAccount(accountId: string, payloads: Payload[]): Promise<{ sent: number; removed: number } | null> {
   if (payloads.length === 0) return null;
   try {
-    return (await notifier()?.notify(accountId, payloads)) ?? null;
+    const name = await defaultCoTraderName(accountId);
+    return (await notifier()?.notify(accountId, payloads.map((p) => inVoiceOf(name, p)))) ?? null;
   } catch (e) {
     console.error("notify failed:", e instanceof Error ? e.message : "unknown error");
     return null;

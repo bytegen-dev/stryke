@@ -14,7 +14,7 @@ import { HyperliquidIcon } from "@/components/BrandIcons";
  */
 
 /** Raises a number one step at a time, on a timer, starting over when `key` changes. */
-function usePhase(delays: number[]): number {
+export function usePhase(delays: number[]): number {
   const [phase, setPhase] = useState(0);
   const key = delays.join(",");
   useEffect(() => {
@@ -24,7 +24,7 @@ function usePhase(delays: number[]): number {
   return phase;
 }
 
-const reveal = (visible: boolean) => cn("transition-all duration-500 ease-out", visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0");
+export const reveal = (visible: boolean) => cn("transition-all duration-500 ease-out", visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0");
 
 function Node({ icon: Icon, label, visible, highlighted = false }: { icon: IconComponent; label: string; visible: boolean; highlighted?: boolean }) {
   return (

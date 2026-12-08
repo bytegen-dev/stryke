@@ -158,7 +158,7 @@ export function AgentChatWindow({ id }: { id: string }) {
       <PageHeader title={t("chatWith", { name: agent.name })}>{t("chatWithIntro")}</PageHeader>
       <section aria-label={tc("chatWith", { name: agent.name })} className={BOX}>
         <header className="flex items-center gap-3 border-b border-border px-4 py-3">
-          <AgentLogo logo={agent.logo} size={32} />
+          <AgentLogo logo={agent.logo} size={32} thinkingFor={agent.id} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-bold">{agent.name}</h2>
             {left !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</p>}

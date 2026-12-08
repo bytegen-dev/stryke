@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AGENT_EVENT, useOpenChats } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
+import { CadetBanner } from "@/components/CadetBanner";
 import { AlertList } from "@/components/AlertsPanel";
 import { CyclingIcon } from "@/components/kit/CyclingIcon";
 import { EmptyState, Pill, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
@@ -205,9 +206,7 @@ function AgentsAndAlerts({ agents, alerts, now, className }: { agents: Agent[] |
             <div className="h-9 animate-pulse bg-border/40" />
           </div>
         ) : agents.length === 0 ? (
-          <EmptyState icon={Bot} title={t("noAgents")} action={<Link href="/agents?create=1" className="text-sm font-bold text-primary underline underline-offset-4">{t("createAgent")}</Link>}>
-            {t("noAgentsText")}
-          </EmptyState>
+          <CadetBanner />
         ) : (
           <ScrollAfter rows={5}>
             <AgentRows agents={agents} />

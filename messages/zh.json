@@ -1320,7 +1320,8 @@
     "copyAsking": "确认交易",
     "copyTraded": "{name} 交易了 {market}",
     "copySkip": "跳过",
-    "copyConfirm": "执行交易",
+    "copyConfirm": "确认",
+    "copyReviewGone": "这笔跟单已不再等待你确认。",
     "copyYours": "跟随中",
     "copyDemoEquity": "演示跟单账户:{amount}",
     "copyNone": "你还没有跟单任何人",
@@ -1355,7 +1356,7 @@
     "copyRiskLive": "使用真实资金,可能亏损。交易在交易者之后才跟单,价格会有差异。停止后已开仓位会保留。最低 {min} 美元。",
     "copyRiskDemo": "演示账户,非真实资金。交易在交易者之后才跟单,价格会有差异。最低 {min} 美元。",
     "copyNeedsTrading": "请先在“交易”标签页为此钱包开启交易。",
-    "copyFailed": "未能开始。请检查金额后重试。",
+    "copyFailed": "没有成功，请重试。",
     "copyStart": "开始跟随",
     "copyMore": "更多选项",
     "tradersPrev": "上一页",
@@ -1396,11 +1397,9 @@
     "copyChangeReal": "跟单交易，真实资金",
     "copyReviewTitle": "查看这项更改",
     "copyLiveNote": "真实资金。需要你的钱包签名才能允许。不会向 Hyperliquid 发送任何内容。",
-    "copyConfirm": "确认",
     "copySign": "签名并确认",
     "copySigning": "正在等待你的钱包…",
     "copyDeclined": "你在钱包中拒绝了，所以没有任何更改。",
-    "copyFailed": "没有成功，请重试。",
     "copyNoWallet": "你的钱包还没准备好，请稍后再试。",
     "copyDoneTitle": "跟单交易已更新",
     "copyDoneText": "已完成：{summary}。",
@@ -1973,5 +1972,31 @@
   "update": {
     "ready": "新版本已就绪。",
     "action": "更新"
+  },
+  "cadet": {
+    "title": "从 Cadet 开始",
+    "text": "我们最喜爱的自家 CoTrader，为刚接触交易、永续合约和预测市场的人而做。它边走边解释每个术语，并先告诉你风险。",
+    "cta": "开始",
+    "own": "自己创建",
+    "failed": "无法添加 Cadet。请检查网络后重试。"
+  },
+  "cadetIntro": {
+    "label": "认识你的 CoTrader",
+    "w0Title": "CoTraders™",
+    "w0Text": "CoTrader 是一位有名字的守望者。你不在时，它盯着你的钱包、市场和规则，并帮你理解它看到的一切。",
+    "w1Title": "它替你盯着",
+    "w1Text": "Cadet 是我们给新用户的 CoTrader。和所有 CoTrader 一样，它跟踪你的钱包，规则触发时通知你，绝不会不经你同意就交易。",
+    "c1": "盯着你的钱包",
+    "c2": "规则触发时通知你",
+    "c3": "绝不擅自交易",
+    "w2Title": "边走边解释",
+    "w2Text": "刚接触永续合约或预测市场？用大白话问就行。Cadet 每个术语只解释一次，并且先说风险再说收益。",
+    "q": "什么是杠杆？",
+    "a": "借来的仓位大小。5 倍杠杆下，盈亏都会放大五倍。",
+    "aNote": "先从小额开始，先弄清楚你最多会亏多少。",
+    "w3Title": "认识 Cadet",
+    "w3Text": "我们最喜爱的自家 CoTrader，为刚起步的人而做。现在就从 Cadet 开始，或跳过并创建你自己的 CoTrader。",
+    "finish": "从 Cadet 开始",
+    "own": "自己创建"
   }
 }

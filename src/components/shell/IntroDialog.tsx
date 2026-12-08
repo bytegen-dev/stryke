@@ -29,7 +29,7 @@ export function introSeen(key: string): boolean {
  * underneath. It moves on by itself every few seconds until the last step (not for someone who asks for reduced motion), and the button at the top left pauses it.
  * However it closes (Skip, the last button, Escape, a click outside) it is remembered as seen under `storageKey`. It fades and rises in and out.
  */
-export function IntroDialog({ open, onClose, steps, label, finish, storageKey }: { open: boolean; onClose: () => void; steps: IntroStep[]; /** The dialog's name for screen readers. */ label: string; /** The last button's words. */ finish: string; storageKey: string }) {
+export function IntroDialog({ open, onClose, steps, label, finish, storageKey, onFinish, lastSkip }: { open: boolean; onClose: () => void; steps: IntroStep[]; /** The dialog's name for screen readers. */ label: string; /** The last button's words. */ finish: string; storageKey: string; /** Done by the last button before the intro closes. */ onFinish?: () => void; /** On the last step, Skip says this instead and does this (the other way out of the intro). */ lastSkip?: { label: string; onClick: () => void } }) {
   const t = useTranslations("intro");
   useScrollLock(open);
   const [step, setStep] = useState(0);
@@ -141,8 +141,8 @@ export function IntroDialog({ open, onClose, steps, label, finish, storageKey }:
                   ))}
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <button type="button" onClick={close} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-                    {t("skip")}
+                  <button type="button" onClick={last && lastSkip ? () => { lastSkip.onClick(); close(); } : close} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                    {last && lastSkip ? lastSkip.label : t("skip")}
                   </button>
                   <div className="flex items-center gap-4">
                     {step > 0 && (
@@ -157,7 +157,7 @@ export function IntroDialog({ open, onClose, steps, label, finish, storageKey }:
                     {/* One button that changes shape: "Next" on the welcome, only the arrow in between on a phone (where Back needs the room), the last button's words at the end. */}
                     <button
                       type="button"
-                      onClick={last ? close : () => go(step + 1)}
+                      onClick={last ? () => { onFinish?.(); close(); } : () => go(step + 1)}
                       className={cn(
                         "group cut-btn cut-btn-solid inline-flex h-11 items-center text-sm font-bold transition-[padding,background-color,color,scale]! duration-300! ease-out!",
                         step === 0 || last ? "px-7" : "px-3.5 md:px-7", // in between on a phone: the 16px arrow with 14px each side, 44 by 44

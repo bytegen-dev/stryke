@@ -18,7 +18,7 @@ export async function followTrader(accountId: string, f: Follow): Promise<Result
   const mine = await store.listSubs(accountId);
   if (mine.filter((x) => x.status === "active").length >= MAX_SUBS) return { ok: false, status: 400, error: `You can copy up to ${MAX_SUBS} traders at once.` };
   if (mine.some((x) => x.status === "active" && x.mode === f.mode && x.wallet === f.wallet && x.lead === f.lead)) return { ok: false, status: 409, error: "You already copy this trader." };
-  const sub = await store.addSub({ accountId, mode: f.mode, wallet: f.wallet, lead: f.lead, leadName: f.leadName, settings: f.settings, confirm: f.confirm, notify: f.notify, cursorMs: Date.now() });
+  const sub = await store.addSub({ accountId, mode: f.mode, wallet: f.wallet, lead: f.lead, leadName: f.leadName, settings: f.settings, confirm: f.mode === "live" ? f.confirm : f.mode === "demo", notify: f.notify, cursorMs: Date.now() });
   return { ok: true, sub };
 }
 

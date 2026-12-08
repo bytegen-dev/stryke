@@ -1320,7 +1320,8 @@
     "copyAsking": "Confirma operaciones",
     "copyTraded": "{name} operó {market}",
     "copySkip": "Omitir",
-    "copyConfirm": "Operar",
+    "copyConfirm": "Confirmar",
+    "copyReviewGone": "Esa copia ya no espera tu respuesta.",
     "copyYours": "Siguiendo",
     "copyDemoEquity": "Cuenta demo de copias: {amount}",
     "copyNone": "No copias a nadie",
@@ -1355,7 +1356,7 @@
     "copyRiskLive": "Usa dinero real y puede perderlo. Las operaciones se copian después de las del trader, así que los precios difieren. Detener deja abiertas las posiciones. Mínimo ${min}.",
     "copyRiskDemo": "Cuenta demo, sin dinero real. Las operaciones se copian después de las del trader, así que los precios difieren. Mínimo ${min}.",
     "copyNeedsTrading": "Activa primero el trading de esta wallet en la pestaña Operar.",
-    "copyFailed": "No se pudo iniciar. Revisa los importes e inténtalo de nuevo.",
+    "copyFailed": "No se pudo completar. Inténtalo de nuevo.",
     "copyStart": "Empezar a seguir",
     "copyMore": "Más opciones",
     "tradersPrev": "Anterior",
@@ -1396,11 +1397,9 @@
     "copyChangeReal": "Copy trading, dinero real",
     "copyReviewTitle": "Revisa el cambio",
     "copyLiveNote": "Dinero real. Tu monedero lo firma para permitirlo. No se envía nada a Hyperliquid.",
-    "copyConfirm": "Confirmar",
     "copySign": "Firmar y confirmar",
     "copySigning": "Esperando a tu monedero…",
     "copyDeclined": "Lo rechazaste en tu monedero, así que no cambió nada.",
-    "copyFailed": "No se pudo completar. Inténtalo de nuevo.",
     "copyNoWallet": "Tu monedero no está listo. Inténtalo en un momento.",
     "copyDoneTitle": "Copy trading actualizado",
     "copyDoneText": "Hecho: {summary}.",
@@ -1973,5 +1972,31 @@
   "update": {
     "ready": "Hay una nueva versión lista.",
     "action": "Actualizar"
+  },
+  "cadet": {
+    "title": "Empieza con Cadet",
+    "text": "Nuestro CoTrader favorito de la casa, pensado para quien empieza en el trading, los perps y los mercados de predicción. Explica cada término sobre la marcha y te dice el riesgo primero.",
+    "cta": "Empezar",
+    "own": "Crea el tuyo",
+    "failed": "No se pudo añadir a Cadet. Revisa tu conexión e inténtalo de nuevo."
+  },
+  "cadetIntro": {
+    "label": "Conoce a tu CoTrader",
+    "w0Title": "CoTraders™",
+    "w0Text": "Un CoTrader es un vigilante con nombre. Vigila tus wallets, mercados y reglas mientras no estás, y te ayuda a entender lo que ve.",
+    "w1Title": "Vigila para que no tengas que hacerlo tú",
+    "w1Text": "Cadet es el CoTrader con el que empezamos a la gente. Como cualquier CoTrader, sigue tus wallets, te avisa cuando se cumple una regla y nunca opera sin ti.",
+    "c1": "Vigila tus wallets",
+    "c2": "Te avisa cuando se cumple una regla",
+    "c3": "Nunca opera por su cuenta",
+    "w2Title": "Explica sobre la marcha",
+    "w2Text": "¿Nuevo en perps o mercados de predicción? Pregunta con palabras simples. Cadet explica cada término una vez y te dice el riesgo antes que la ganancia.",
+    "q": "¿Qué es el apalancamiento?",
+    "a": "Tamaño prestado. Con 5x, las ganancias y las pérdidas cuentan cinco veces.",
+    "aNote": "Empieza poco a poco y sabe primero cuánto puedes perder.",
+    "w3Title": "Conoce a Cadet",
+    "w3Text": "Nuestro CoTrader favorito de la casa, hecho para quienes empiezan. Empieza con Cadet ahora, u omite y crea un CoTrader propio.",
+    "finish": "Empezar con Cadet",
+    "own": "Crea el tuyo"
   }
 }
