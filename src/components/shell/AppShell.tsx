@@ -34,6 +34,7 @@ import { PaperTradeHost } from "@/components/paper/PaperTradeHost";
 import { CopyChangeHost } from "@/components/perps/CopyChangeHost";
 import { CopyReviewHost } from "@/components/perps/CopyReviewHost";
 import { PerpTradeHost } from "@/components/perps/PerpTradeHost";
+import { StrikeTradeHost } from "@/components/perps/StrikeTradeHost";
 import { PredictTradeHost } from "@/components/predict/PredictTradeHost";
 import { SyncOnOpen } from "@/components/SyncOnOpen";
 
@@ -700,6 +701,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       <PerpAlertsHost />
       <PredictAlertsHost />
       <PerpTradeHost />
+      <StrikeTradeHost />
       <CopyChangeHost />
       <PredictTradeHost />
       <CopyReviewHost />

@@ -57,8 +57,8 @@ test("the prompt names the agent, says it never trades with real money, allows a
   assert.doesNotMatch(systemPrompt(DEFAULT_PROFILE), /A note from the person/);
 });
 
-test("no tool trades or changes anything: they read, and four suggest a trade that places nothing", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_holders", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "analyze_market", "get_news", "propose_paper_perp", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "propose_copy", "propose_perp", "get_predict_markets", "propose_predict_trade", "get_live_markets", "get_live_positions", "propose_live_predict_trade"]);
+test("no tool trades or changes anything: they read, and five suggest a trade that places nothing", () => {
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_holders", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "analyze_market", "get_news", "propose_paper_perp", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "propose_copy", "propose_perp", "get_strike", "propose_strike", "get_predict_markets", "propose_predict_trade", "get_live_markets", "get_live_positions", "propose_live_predict_trade"]);
   assert.match(TOOLS[7].description, /places nothing/);
   assert.match(TOOLS[7].description, /approve it in their own wallet/);
   assert.match(TOOLS[12].description, /places nothing/);

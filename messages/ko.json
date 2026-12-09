@@ -253,7 +253,8 @@
     "predictIntro": "연습용 달러로 암호화폐 질문에 대한 예 또는 아니요를 사고팝니다.",
     "predictLiveIntro": "Polymarket의 실시간 예측 시장을 현재 가격으로 보여 줍니다.",
     "walletsDefaultNote": "지갑을 기본으로 설정하면 앱 전체에서 기본 지갑으로 유지됩니다.",
-    "walletsManage": "계정 설정에서 지갑 관리"
+    "walletsManage": "계정 설정에서 지갑 관리",
+    "perpsIntroStrike": "Strike 시장에서 레버리지로 롱이나 숏을 잡으세요.\n거래는 되지만 출금은 안 되는 API 지갑을 사용합니다."
   },
   "signin": {
     "title": "Stryke에 로그인",
@@ -1543,7 +1544,14 @@
     "strikeNoMarket": "이 시장은 지금 Strike에서 열려 있지 않습니다.",
     "strikeConnectFirst": "거래하려면 Strike 연결",
     "strikePrice": "가격",
-    "strikeTopLeverage": "최대 레버리지"
+    "strikeTopLeverage": "최대 레버리지",
+    "strikeReal": "Strike 실제 주문",
+    "strikeTestOrder": "Strike 테스트 주문",
+    "strikeConfirmOpen": "Strike 포지션 열기",
+    "strikeConfirmClose": "Strike 포지션 청산",
+    "strikeConfirmReal": "이 시점의 가격으로 실제 돈을 사용해 Strike에 실제 주문을 냅니다.",
+    "strikeConfirmTest": "이 시점의 가격으로 Strike 테스트넷에 연습 주문을 냅니다.",
+    "strikeNotNow": "나중에"
   },
   "demo": {
     "sentNotUpdated": "전송했지만 계정이 아직 업데이트되지 않았습니다. 잠시 후 다시 확인하세요.",

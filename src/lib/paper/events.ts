@@ -20,3 +20,6 @@ export const PREDICT_TRADE_EVENT = "replay:predict-trade";
 /** Open the review of a copy waiting for an answer: detail is `{ id }` (a copy event). */
 export const COPY_REVIEW_EVENT = "replay:copy-review";
 export const COPY_CHANGE_EVENT = "replay:copy-change";
+
+/** Sent (with a StrikeProposal and the id of the CoTrader that suggested it) when someone chooses to review a Strike order a CoTrader suggested: the Strike host opens its confirm dialog. */
+export const STRIKE_TRADE_EVENT = "replay:strike-trade";

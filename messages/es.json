@@ -253,7 +253,8 @@
     "predictIntro": "Compra y vende sí o no en preguntas sobre cripto, con dólares de práctica.",
     "predictLiveIntro": "Mercados de predicción en vivo de Polymarket, con los precios de ahora.",
     "walletsDefaultNote": "Si marcas una wallet como predeterminada, seguirá siéndolo en toda la app.",
-    "walletsManage": "Gestiona tus wallets en los ajustes de la cuenta"
+    "walletsManage": "Gestiona tus wallets en los ajustes de la cuenta",
+    "perpsIntroStrike": "Ve largo o corto en los mercados de Strike con apalancamiento,\ncon una wallet API que puede operar pero nunca retirar."
   },
   "signin": {
     "title": "Inicia sesión en Stryke",
@@ -1543,7 +1544,14 @@
     "strikeNoMarket": "Ese mercado no está abierto en Strike ahora mismo.",
     "strikeConnectFirst": "Conecta Strike para operar",
     "strikePrice": "Precio",
-    "strikeTopLeverage": "Apalancamiento máximo"
+    "strikeTopLeverage": "Apalancamiento máximo",
+    "strikeReal": "Orden real en Strike",
+    "strikeTestOrder": "Orden de prueba en Strike",
+    "strikeConfirmOpen": "Abrir una posición en Strike",
+    "strikeConfirmClose": "Cerrar una posición en Strike",
+    "strikeConfirmReal": "Esto envía una orden real con dinero real a Strike, al precio de este momento.",
+    "strikeConfirmTest": "Esto envía una orden de práctica a la testnet de Strike, al precio de este momento.",
+    "strikeNotNow": "Ahora no"
   },
   "demo": {
     "sentNotUpdated": "Se envió, pero tu cuenta aún no se ha actualizado. Vuelve a comprobarlo en un momento.",

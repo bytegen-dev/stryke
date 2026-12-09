@@ -253,7 +253,8 @@
     "predictIntro": "練習用ドルで、暗号資産に関する質問の「はい」「いいえ」を売買します。",
     "predictLiveIntro": "Polymarketのライブ予測市場を、現在の価格で表示します。",
     "walletsDefaultNote": "ウォレットをデフォルトにすると、アプリ全体でそのウォレットがデフォルトのままになります。",
-    "walletsManage": "アカウント設定でウォレットを管理"
+    "walletsManage": "アカウント設定でウォレットを管理",
+    "perpsIntroStrike": "Strikeの市場でレバレッジをかけてロングやショートができます。\n取引はできても出金はできないAPIウォレットを使います。"
   },
   "signin": {
     "title": "Strykeにサインイン",
@@ -1543,7 +1544,14 @@
     "strikeNoMarket": "この市場は現在Strikeで取引できません。",
     "strikeConnectFirst": "取引するにはStrikeを接続",
     "strikePrice": "価格",
-    "strikeTopLeverage": "最大レバレッジ"
+    "strikeTopLeverage": "最大レバレッジ",
+    "strikeReal": "Strikeの実注文",
+    "strikeTestOrder": "Strikeのテスト注文",
+    "strikeConfirmOpen": "Strikeのポジションを建てる",
+    "strikeConfirmClose": "Strikeのポジションを決済",
+    "strikeConfirmReal": "この時点の価格で、実際のお金でStrikeに実注文を出します。",
+    "strikeConfirmTest": "この時点の価格で、Strikeのテストネットに練習用の注文を出します。",
+    "strikeNotNow": "今はしない"
   },
   "demo": {
     "sentNotUpdated": "送信されましたが、口座がまだ更新されていません。少ししてからもう一度確認してください。",
