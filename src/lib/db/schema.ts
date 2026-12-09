@@ -264,6 +264,8 @@ export const SCHEMA: string[] = [
     settled     boolean NOT NULL DEFAULT false,
     created_at  timestamptz NOT NULL DEFAULT now()
   )`,
+  `ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS informed boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS looked text NOT NULL DEFAULT '[]'`,
   `CREATE INDEX IF NOT EXISTS journal_entries_account_idx ON journal_entries (account_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS journal_entries_open_idx ON journal_entries (created_at) WHERE settled = false`,
   // Sign-in messages carry a nonce that works once: it is recorded here when used, until it would have expired anyway.

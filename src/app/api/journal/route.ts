@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { traceOf } from "@/lib/journal/recall.ts";
+import { lessonsOf, memoryCompare } from "@/lib/journal/lessons.ts";
 import { statsOf } from "@/lib/journal/stats.ts";
 import type { JournalKind, JournalStatus } from "@/lib/journal/types.ts";
 import { accountFor } from "@/lib/server/auth.ts";
@@ -13,7 +15,7 @@ const STATUSES: JournalStatus[] = ["pending", "taken", "declined", "skipped"];
  *
  *   GET /api/journal?kind=spot|perp|strike|predict&status=pending|taken|declined|skipped
  *
- * -> { entries, stats }. 401 when not signed in. Only the account's own entries are ever returned.
+ * -> { entries, stats, lessons, compare, traces } (`traces`: for each entry, what the journal held for its market when it was made) (the lessons and the with-or-without-memory comparison cover all entries, whatever the filter). 401 when not signed in. Only the account's own entries are ever returned.
  */
 export async function GET(request: Request) {
   const account = await accountFor(request);
@@ -23,5 +25,5 @@ export async function GET(request: Request) {
   const status = STATUSES.find((s) => s === url.searchParams.get("status"));
   const store = getStores().journal;
   const [entries, all] = await Promise.all([store.list(account.id, { limit: 200, kind, status }), store.list(account.id, { limit: 1000 })]);
-  return NextResponse.json({ entries, stats: statsOf(all) }, { headers: NO_STORE });
+  return NextResponse.json({ entries, stats: statsOf(all), lessons: lessonsOf(all), compare: memoryCompare(all), traces: Object.fromEntries(entries.map((e) => [e.id, traceOf(all, e)])) }, { headers: NO_STORE });
 }

@@ -48,6 +48,10 @@ export interface JournalEntry {
   status: JournalStatus;
   /** Names the suggestion across a reload (see `proposalKey`), so its answer finds this entry. */
   key: string;
+  /** The tools the CoTrader looked at before this reply, in order and without repeats: what it checked. */
+  looked: string[];
+  /** True when the CoTrader read the journal for this market before suggesting it, and the journal had scored results to show. Tells apart suggestions made with memory from those made without. */
+  informed: boolean;
   /** The price when it was suggested, in dollars, once it has been found. */
   entryPrice: number | null;
   scores: JournalScore[];

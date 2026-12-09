@@ -772,6 +772,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         scored: r.scored,
         placed: { won: r.taken.wins, lost: r.taken.losses, average_result_percent: r.taken.avgReturnPct },
         not_placed: { would_have_won: r.notTaken.wouldHaveWon, would_have_lost: r.notTaken.wouldHaveLost },
+        lessons: r.lessons.map((l) => `${l.type === "rule" ? "Rule" : "Setup"}: ${l.scope.by === "market" ? `${l.scope.direction === 1 ? "buys and longs" : "sells and shorts"} in ${l.scope.market}` : "high leverage"} won ${l.wins} of ${l.total} (average ${l.avgReturnPct}%)`),
         recent: r.recent.map((x) => ({ when: iso(Math.floor(x.when / 1000)), what: x.summary, person_did: x.status === "taken" ? "placed it" : x.status === "declined" ? "closed it without placing" : x.status === "skipped" ? "never answered" : "has not answered yet", result_percent: x.returnPct, after_hours: x.horizonHours })),
       };
     }

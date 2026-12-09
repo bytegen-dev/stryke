@@ -137,7 +137,9 @@ export async function POST(request: Request) {
     }
     // Each trade it suggested goes in the journal, to be scored later. Not being able to keep it never fails the answer.
     if (result.proposals.length) {
-      await getStores().journal.add(entriesFromProposals(result.proposals, { accountId: account.id, agentId: me.id, reply: result.reply, now: Date.now() })).catch((e) => console.error("journal not saved:", e instanceof Error ? e.message : e));
+      const history = await getStores().journal.list(account.id, { limit: 500 }).catch(() => []);
+      const now = Date.now();
+      await getStores().journal.add(entriesFromProposals(result.proposals, { accountId: account.id, agentId: me.id, reply: result.reply, now, recalled: result.looked.includes("recall_journal"), looked: result.looked, scoredIn: (market) => recall(history, { market }, now).scored })).catch((e) => console.error("journal not saved:", e instanceof Error ? e.message : e));
     }
     return { status: 200, body: { reply: result.reply, looked: result.looked, proposals: result.proposals, ...left } };
   } catch (e) {
