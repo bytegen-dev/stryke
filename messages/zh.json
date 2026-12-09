@@ -7,6 +7,7 @@
     "perps": "永续合约",
     "predict": "预测",
     "demo": "模拟",
+    "journal": "日志",
     "alerts": "提醒",
     "calls": "喊单评分",
     "connections": "连接",
@@ -231,6 +232,7 @@
     "overviewIntro": "你的投资组合、持仓、提醒和 CoTrader，尽在一处。",
     "walletsIntro": "你的 Stryke 钱包会自动添加，不计入你可添加的三个钱包。关注其他任何钱包即可查看其持仓并为其设置规则。",
     "tradesIntro": "你的钱包当前持有的资产，以及已完成的交易。",
+    "journalIntro": "CoTrader 建议过的每一笔交易、你的处理方式，以及结果如何。",
     "alertsIntro": "每当你的某条规则被触发，或被关注的钱包开了新仓，都会在这里出现一次。",
     "agentsIntro": "创建你的 CoTrader，为它命名，选择它的说话方式，并向它询问你的钱包情况。",
     "connectionsIntro": "你的 CoTrader 将要协作的代理和服务，以及供你自己的工具使用的密钥和 Webhook。这些都尚未就绪。",
@@ -269,6 +271,59 @@
     "gateLabel": "登录",
     "gateTitle": "连接后继续",
     "gateText": "请先连接，这样你的钱包、规则和提醒才会为你保存。"
+  },
+  "journal": {
+    "gate": "请先连接，这样 CoTrader 的建议才会为你保存。",
+    "failed": "暂时无法读取日志。请稍后再试。",
+    "title": "建议",
+    "info": "每条建议会在一小时、一天和一周后，用 CoinGecko 的价格评分。你没有下单的建议会显示如果下单会是什么结果。",
+    "filter": "筛选建议",
+    "tileTotal": "建议",
+    "tileTotalHint": "{count} 条等待",
+    "tilePlaced": "下单且盈利",
+    "tilePlacedHint": "已评分 {scored} 条中 {wins} 条",
+    "tileAvg": "平均结果",
+    "tileAvgHint": "仅已下单",
+    "tilePassed": "放弃但会盈利",
+    "tilePassedHint": "已评分 {scored} 条中 {wins} 条",
+    "tileNone": "暂无评分",
+    "filters": {
+      "all": "全部",
+      "taken": "已下单",
+      "declined": "未下单",
+      "skipped": "未回应",
+      "pending": "待处理"
+    },
+    "status": {
+      "taken": "已下单",
+      "declined": "未下单",
+      "skipped": "未回应",
+      "pending": "待处理"
+    },
+    "kind": {
+      "spot": "现货",
+      "perp": "永续",
+      "strike": "Strike",
+      "predict": "预测"
+    },
+    "horizon": {
+      "3600": "1 小时",
+      "86400": "1 天",
+      "604800": "1 周"
+    },
+    "noPrice": "无价格",
+    "waiting": "等待结果",
+    "notScored": "预测市场暂不评分。",
+    "why": "提出建议的原因",
+    "priceThen": "建议时的价格",
+    "size": "规模",
+    "wouldHave": "如果你下了单",
+    "wouldHaveWon": "本会盈利",
+    "wouldHaveLost": "本会亏损",
+    "emptyTitle": "日志里还没有内容",
+    "empty": "向 CoTrader 要一个交易想法。每条建议都会保存在这里，之后评分。",
+    "emptyFiltered": "没有符合此筛选的建议。",
+    "emptyAction": "打开 CoTrader"
   },
   "alerts": {
     "today": "今天",
@@ -1956,6 +2011,10 @@
     "paper-perps": {
       "title": "模拟永续合约",
       "text": "在 Hyperliquid 的真实市场上练习带杠杆的做多和做空"
+    },
+    "journal": {
+      "title": "日志",
+      "text": "CoTrader 建议过的每一笔交易及其结果"
     },
     "alerts": {
       "title": "提醒",

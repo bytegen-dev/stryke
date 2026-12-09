@@ -1,3 +1,5 @@
+import { recall } from "@/lib/journal/recall.ts";
+import { entriesFromProposals } from "@/lib/journal/entry.ts";
 import { NextResponse } from "next/server";
 import { englishName, localeOfRequest } from "@/i18n/locales.ts";
 import { fetchNews } from "@/lib/news/rss.ts";
@@ -104,6 +106,7 @@ export async function POST(request: Request) {
         return s.markets.length ? s.markets : SAMPLE_MARKETS;
       }),
       strike: (net) => readStrikeState(account.id, net),
+      journal: async (query) => recall(await getStores().journal.list(account.id, { limit: 500 }), query, Date.now()),
       ...(liveTradingOn() ? { liveMarkets: once(async () => { const events = await liveEvents(); return events ? { events, cap: maxOrderUsd() } : null; }) } : {}),
       ...(liveWallet ? { livePositions: once(() => listPositions(liveWallet)) } : {}),
       trader: lookTrader,
@@ -131,6 +134,10 @@ export async function POST(request: Request) {
         { role: "user", content: said.content, ...(said.replyTo ? { replyTo: said.replyTo } : {}), at: now },
         { role: "assistant", content: result.reply, looked: result.looked, ...(result.proposals.length ? { proposals: result.proposals } : {}), at: now + 1 },
       ]).catch((e) => console.error("agent chat not saved:", e instanceof Error ? e.message : e));
+    }
+    // Each trade it suggested goes in the journal, to be scored later. Not being able to keep it never fails the answer.
+    if (result.proposals.length) {
+      await getStores().journal.add(entriesFromProposals(result.proposals, { accountId: account.id, agentId: me.id, reply: result.reply, now: Date.now() })).catch((e) => console.error("journal not saved:", e instanceof Error ? e.message : e));
     }
     return { status: 200, body: { reply: result.reply, looked: result.looked, proposals: result.proposals, ...left } };
   } catch (e) {

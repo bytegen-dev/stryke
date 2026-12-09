@@ -7,6 +7,7 @@
     "perps": "Perps",
     "predict": "Prognosen",
     "demo": "Demo",
+    "journal": "Journal",
     "alerts": "Warnungen",
     "calls": "Call-Bewertung",
     "connections": "Verbindungen",
@@ -231,6 +232,7 @@
     "overviewIntro": "Dein Portfolio, deine Positionen, Warnungen und CoTrader an einem Ort.",
     "walletsIntro": "Deine Stryke-Wallets werden automatisch hinzugefügt und zählen nicht zu den drei Wallets, die du hinzufügen kannst. Beobachte jede andere Wallet, um ihre Positionen zu sehen und Regeln dafür festzulegen.",
     "tradesIntro": "Was deine Wallets jetzt halten und welche Trades sie abgeschlossen haben.",
+    "journalIntro": "Jeder Trade, den dein CoTrader vorgeschlagen hat, was du damit gemacht hast und wie er ausgegangen ist.",
     "alertsIntro": "Jedes Mal, wenn eine deiner Regeln erfüllt ist oder ein beobachtetes Wallet eine neue Position eröffnet, landet es einmal hier.",
     "agentsIntro": "Erstelle deinen CoTrader, gib ihm einen Namen, wähle, wie er spricht, und frag ihn nach deinen Wallets.",
     "connectionsIntro": "Agenten und Dienste, mit denen dein CoTrader arbeiten wird, sowie Schlüssel und Webhooks für deine eigenen Tools. Davon ist noch nichts fertig.",
@@ -269,6 +271,59 @@
     "gateLabel": "Anmelden",
     "gateTitle": "Verbinden, um fortzufahren",
     "gateText": "Verbinde dich zuerst, damit deine Wallets, Regeln und Warnungen für dich gespeichert werden."
+  },
+  "journal": {
+    "gate": "Verbinde dich zuerst, damit die Vorschläge deines CoTraders für dich gespeichert werden.",
+    "failed": "Das Journal kann gerade nicht gelesen werden. Versuche es gleich noch einmal.",
+    "title": "Vorschläge",
+    "info": "Jeder Vorschlag wird eine Stunde, einen Tag und eine Woche später mit den Preisen von CoinGecko bewertet. Bei einem, den du nicht platziert hast, siehst du, was er gebracht hätte.",
+    "filter": "Vorschläge filtern",
+    "tileTotal": "Vorschläge",
+    "tileTotalHint": "{count} offen",
+    "tilePlaced": "Platziert, im Plus",
+    "tilePlacedHint": "{wins} von {scored} bewertet",
+    "tileAvg": "Durchschnittliches Ergebnis",
+    "tileAvgHint": "Nur platzierte Trades",
+    "tilePassed": "Ausgelassen, im Plus",
+    "tilePassedHint": "{wins} von {scored} bewertet",
+    "tileNone": "Noch nichts bewertet",
+    "filters": {
+      "all": "Alle",
+      "taken": "Platziert",
+      "declined": "Nicht platziert",
+      "skipped": "Keine Antwort",
+      "pending": "Offen"
+    },
+    "status": {
+      "taken": "Platziert",
+      "declined": "Nicht platziert",
+      "skipped": "Keine Antwort",
+      "pending": "Offen"
+    },
+    "kind": {
+      "spot": "Spot",
+      "perp": "Perps",
+      "strike": "Strike",
+      "predict": "Prognose"
+    },
+    "horizon": {
+      "3600": "1 Std.",
+      "86400": "1 Tag",
+      "604800": "1 Wo."
+    },
+    "noPrice": "Kein Preis",
+    "waiting": "Wartet auf ein Ergebnis",
+    "notScored": "Prognosemärkte werden noch nicht bewertet.",
+    "why": "Warum es vorgeschlagen wurde",
+    "priceThen": "Preis beim Vorschlag",
+    "size": "Größe",
+    "wouldHave": "Hättest du ihn platziert",
+    "wouldHaveWon": "Er wäre im Plus gewesen",
+    "wouldHaveLost": "Er wäre im Minus gewesen",
+    "emptyTitle": "Noch nichts im Journal",
+    "empty": "Frag deinen CoTrader nach einer Trade-Idee. Jeder Vorschlag wird hier gespeichert und später bewertet.",
+    "emptyFiltered": "Kein Vorschlag passt zu diesem Filter.",
+    "emptyAction": "CoTrader öffnen"
   },
   "alerts": {
     "today": "Heute",
@@ -1956,6 +2011,10 @@
     "paper-perps": {
       "title": "Demo-Perps",
       "text": "Übe Longs und Shorts mit Hebel auf den echten Märkten von Hyperliquid"
+    },
+    "journal": {
+      "title": "Journal",
+      "text": "Jeder Trade, den dein CoTrader vorgeschlagen hat, und wie er ausgegangen ist"
     },
     "alerts": {
       "title": "Warnungen",

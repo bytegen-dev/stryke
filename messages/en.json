@@ -7,6 +7,7 @@
     "perps": "Perps",
     "predict": "Predict",
     "demo": "Demo",
+    "journal": "Journal",
     "alerts": "Alerts",
     "calls": "Call scorecard",
     "connections": "Connections",
@@ -231,6 +232,7 @@
     "overviewIntro": "Your portfolio, positions, alerts and CoTraders in one place.",
     "walletsIntro": "Your Stryke wallets are added for you and don't count toward the three wallets you can add. Watch any other wallet to see its positions and set rules for it.",
     "tradesIntro": "What your wallets hold now, and the trades they have finished.",
+    "journalIntro": "Every trade your CoTrader suggested, what you did with it, and how it turned out.",
     "alertsIntro": "Each time one of your rules is met, or a watched wallet opens a new position, it lands here once.",
     "agentsIntro": "Create your CoTrader, name it, choose how it speaks, and ask it about your wallets.",
     "connectionsIntro": "Agents and services your CoTrader will work with, and keys and webhooks for your own tools. None of these are ready yet.",
@@ -269,6 +271,59 @@
     "gateLabel": "Sign in",
     "gateTitle": "Connect to continue",
     "gateText": "Connect first, so your wallets, rules and alerts are kept for you."
+  },
+  "journal": {
+    "gate": "Connect first, so your CoTrader's suggestions are kept for you.",
+    "failed": "The journal can't be read right now. Try again in a moment.",
+    "title": "Suggestions",
+    "info": "Each suggestion is scored against CoinGecko prices an hour, a day and a week later. One you did not place shows what it would have made.",
+    "filter": "Filter suggestions",
+    "tileTotal": "Suggestions",
+    "tileTotalHint": "{count} waiting",
+    "tilePlaced": "Placed and won",
+    "tilePlacedHint": "{wins} of {scored} scored",
+    "tileAvg": "Average result",
+    "tileAvgHint": "Placed trades only",
+    "tilePassed": "Passed and won",
+    "tilePassedHint": "{wins} of {scored} scored",
+    "tileNone": "None scored yet",
+    "filters": {
+      "all": "All",
+      "taken": "Placed",
+      "declined": "Not placed",
+      "skipped": "No answer",
+      "pending": "Open"
+    },
+    "status": {
+      "taken": "Placed",
+      "declined": "Not placed",
+      "skipped": "No answer",
+      "pending": "Open"
+    },
+    "kind": {
+      "spot": "Spot",
+      "perp": "Perps",
+      "strike": "Strike",
+      "predict": "Prediction"
+    },
+    "horizon": {
+      "3600": "1h",
+      "86400": "1d",
+      "604800": "1w"
+    },
+    "noPrice": "No price",
+    "waiting": "Waiting for a result",
+    "notScored": "Prediction markets aren't scored yet.",
+    "why": "Why it was suggested",
+    "priceThen": "Price when suggested",
+    "size": "Size",
+    "wouldHave": "If you had placed it",
+    "wouldHaveWon": "It would have won",
+    "wouldHaveLost": "It would have lost",
+    "emptyTitle": "Nothing in the journal yet",
+    "empty": "Ask your CoTrader for a trade idea. Each suggestion is saved here and scored later.",
+    "emptyFiltered": "No suggestions match this filter.",
+    "emptyAction": "Open your CoTrader"
   },
   "alerts": {
     "today": "Today",
@@ -1956,6 +2011,10 @@
     "paper-perps": {
       "title": "Demo perps",
       "text": "Practice longs and shorts with leverage on Hyperliquid's real markets"
+    },
+    "journal": {
+      "title": "Journal",
+      "text": "Every trade your CoTrader suggested, and how it turned out"
     },
     "alerts": {
       "title": "Alerts",

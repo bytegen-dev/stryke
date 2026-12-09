@@ -1,7 +1,7 @@
 "use client";
 
 import { UserAvatar } from "@/components/UserAvatar";
-import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical, Gauge } from "lucide-react";
+import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical, Gauge, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -48,6 +48,7 @@ const PAGES: { href: string; id: string; label: string; Icon: IconComponent; mot
   { href: "/predict", id: "predict", label: "Predict", Icon: PolymarketIcon, motion: "ico-pop" },
   { href: "/research", id: "research", label: "Research", Icon: Gauge, motion: "ico-scan" },
   { href: "/demo", id: "demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
+  { href: "/journal", id: "journal", label: "Journal", Icon: NotebookPen, motion: "ico-tilt" },
   { href: "/alerts", id: "alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", id: "calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
   { href: "/connections", id: "connections", label: "Connections", Icon: Plug, motion: "ico-plug" },

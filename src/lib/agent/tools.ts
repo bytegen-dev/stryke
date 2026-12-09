@@ -17,6 +17,7 @@ import type { AccountView } from "../perps/paper.ts";
 import type { LiveAccountView } from "../perps/live.ts";
 import type { CopyEvent, CopySub } from "../copy/store.ts";
 import { cleanCopyProposal } from "./copyProposal.ts";
+import type { RecallQuery, RecallSummary } from "../journal/recall.ts";
 import type { Trader, TraderSort, Window } from "../perps/traders.ts";
 import { WINDOWS } from "../perps/traders.ts";
 import type { LiveFill, LivePosition } from "../perps/hyperliquid.ts";
@@ -62,6 +63,8 @@ export interface ToolContext {
   livePerps?: () => Promise<{ account: LiveAccountView; ready: boolean; markets: Map<string, PerpMarket> }>;
   /** The person's Strike account (a connected API wallet, the open markets, their positions) on Strike's testnet (the demo) or on mainnet (real money). Missing where it cannot be read. */
   strike?: (net: "testnet" | "mainnet") => Promise<StrikeState>;
+  /** What the person's journal knows about one market: how earlier suggestions in it turned out, only counting what had already been scored by now. Missing where it cannot be read. */
+  journal?: (query: RecallQuery) => Promise<RecallSummary>;
   /** The person's copy trading: the Hyperliquid traders they follow (live, demo or watch only) and what each copy did lately. Missing where it cannot be read. */
   copies?: () => Promise<{ subs: CopySub[]; events: CopyEvent[] }>;
   /** One Hyperliquid trader by address or name: their leaderboard numbers and what they hold and traded lately. Null when no trader matches. Missing where it cannot be read. */
@@ -369,6 +372,21 @@ TOOLS.push({
     },
     additionalProperties: false,
     required: ["market", "side", "amount"],
+  },
+});
+
+TOOLS.push({
+  name: "recall_journal",
+  description: "The person's trade journal for one market: how your earlier suggestions in it turned out (whether they placed them, and what each made or lost after an hour, a day and a week), and whether the ones they passed on would have won. It only counts results that were already known. Read it before you suggest a trade in a market, and say what it shows in a line: for example that the last two suggestions here lost. If it has nothing, say you have not suggested anything in that market before.",
+  input_schema: {
+    type: "object",
+    properties: {
+      market: { type: "string", description: "The coin's ticker, a perps market's name, or a token's address." },
+      kind: { type: "string", enum: ["spot", "perp", "strike", "predict"], description: "Only this kind of trade. Leave out for all." },
+      direction: { type: "string", enum: ["up", "down"], description: "Only trades that gain when the price rises (a buy or a long) or falls (a sell or a short). Leave out for both." },
+    },
+    additionalProperties: false,
+    required: ["market"],
   },
 });
 
@@ -738,6 +756,24 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
           traded_usd: round(e.volume, 0),
           markets: e.markets.map((m) => ({ id: m.id, title: m.title || e.title, yes_percent: round(m.yes * 100, 1), no_percent: round(m.no * 100, 1) })),
         }));
+    }
+    if (name === "recall_journal") {
+      if (!ctx.journal) return { error: "Their journal can't be read here." };
+      const a = (args ?? {}) as Record<string, unknown>;
+      const market = typeof a.market === "string" ? a.market.trim() : "";
+      if (!market) return { error: "Give the market: a ticker, a perps market's name or a token's address." };
+      const kind = a.kind === "spot" || a.kind === "perp" || a.kind === "strike" || a.kind === "predict" ? a.kind : undefined;
+      const direction = a.direction === "up" ? 1 : a.direction === "down" ? -1 : undefined;
+      const r = await ctx.journal({ market, ...(kind ? { kind } : {}), ...(direction ? { direction } : {}) });
+      if (r.matched === 0) return { market, found: false, note: "Nothing suggested in this market before." };
+      return {
+        market,
+        suggestions: r.matched,
+        scored: r.scored,
+        placed: { won: r.taken.wins, lost: r.taken.losses, average_result_percent: r.taken.avgReturnPct },
+        not_placed: { would_have_won: r.notTaken.wouldHaveWon, would_have_lost: r.notTaken.wouldHaveLost },
+        recent: r.recent.map((x) => ({ when: iso(Math.floor(x.when / 1000)), what: x.summary, person_did: x.status === "taken" ? "placed it" : x.status === "declined" ? "closed it without placing" : x.status === "skipped" ? "never answered" : "has not answered yet", result_percent: x.returnPct, after_hours: x.horizonHours })),
+      };
     }
     if (name === "get_live_positions") {
       if (!ctx.livePositions) return { error: "No Solana wallet is set for live prediction trading on this device." };

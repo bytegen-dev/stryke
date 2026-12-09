@@ -1,3 +1,4 @@
+import { createMemoryJournalStore, createSqlJournalStore, type JournalStore } from "../journal/store.ts";
 import { createMemoryAgentStore, createSqlAgentStore, type AgentStore } from "../agent/store.ts";
 import { createMemoryCopyStore, createSqlCopyStore, type CopyStore } from "../copy/store.ts";
 import { createMemoryAccountStore, createSqlAccountStore, type AccountStore } from "../accounts/store.ts";
@@ -19,6 +20,7 @@ export interface Stores {
   pnl: PnlStore;
   tradingKeys: TradingKeyStore;
   copy: CopyStore;
+  journal: JournalStore;
 }
 
 /**
@@ -28,7 +30,7 @@ export interface Stores {
 export function getStores(): Stores {
   const g = globalThis as { __replayStores?: Stores };
   // A set built before a store was added (the dev server keeps it across edits) is built again.
-  if (g.__replayStores?.copy) return g.__replayStores;
+  if (g.__replayStores?.journal) return g.__replayStores;
   const query = neonQuery() ?? localQuery();
-  return (g.__replayStores = query ? { accounts: createSqlAccountStore(query), ledger: createSqlLedger(query), watches: createSqlWatchStore(query), push: createSqlPushStore(query), agent: createSqlAgentStore(query), pnl: createSqlPnlStore(query), tradingKeys: createSqlTradingKeyStore(query), copy: createSqlCopyStore(query) } : { accounts: createMemoryAccountStore(), ledger: createMemoryLedger(), watches: createMemoryWatchStore(), push: createMemoryPushStore(), agent: createMemoryAgentStore(), pnl: createMemoryPnlStore(), tradingKeys: createMemoryTradingKeyStore(), copy: createMemoryCopyStore() });
+  return (g.__replayStores = query ? { accounts: createSqlAccountStore(query), ledger: createSqlLedger(query), watches: createSqlWatchStore(query), push: createSqlPushStore(query), agent: createSqlAgentStore(query), pnl: createSqlPnlStore(query), tradingKeys: createSqlTradingKeyStore(query), copy: createSqlCopyStore(query), journal: createSqlJournalStore(query) } : { accounts: createMemoryAccountStore(), ledger: createMemoryLedger(), watches: createMemoryWatchStore(), push: createMemoryPushStore(), agent: createMemoryAgentStore(), pnl: createMemoryPnlStore(), tradingKeys: createMemoryTradingKeyStore(), copy: createMemoryCopyStore(), journal: createMemoryJournalStore() });
 }

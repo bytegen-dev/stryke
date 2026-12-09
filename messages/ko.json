@@ -7,6 +7,7 @@
     "perps": "무기한 선물",
     "predict": "예측",
     "demo": "데모",
+    "journal": "저널",
     "alerts": "알림",
     "calls": "콜 성적표",
     "connections": "연결",
@@ -231,6 +232,7 @@
     "overviewIntro": "포트폴리오, 포지션, 알림, CoTrader를 한곳에서.",
     "walletsIntro": "Stryke 지갑은 자동으로 추가되며 추가할 수 있는 3개에 포함되지 않습니다. 다른 지갑을 지켜보면 포지션을 보고 규칙을 정할 수 있습니다.",
     "tradesIntro": "지갑이 지금 보유한 것과 끝난 거래.",
+    "journalIntro": "CoTrader가 제안한 모든 거래와 내가 한 선택, 그리고 그 결과입니다.",
     "alertsIntro": "규칙 하나가 충족되거나 지켜보는 지갑이 새 포지션을 열 때마다 여기에 한 번 표시됩니다.",
     "agentsIntro": "CoTrader를 만들고, 이름을 짓고, 말투를 고르고, 지갑에 대해 물어보세요.",
     "connectionsIntro": "CoTrader가 함께 일할 에이전트와 서비스, 그리고 직접 만든 도구를 위한 키와 웹훅. 아직 준비된 것은 없습니다.",
@@ -269,6 +271,59 @@
     "gateLabel": "로그인",
     "gateTitle": "계속하려면 연결하세요",
     "gateText": "먼저 연결하면 지갑, 규칙, 알림이 보관됩니다."
+  },
+  "journal": {
+    "gate": "먼저 연결하면 CoTrader의 제안이 저장됩니다.",
+    "failed": "지금은 저널을 불러올 수 없습니다. 잠시 후 다시 시도하세요.",
+    "title": "제안",
+    "info": "각 제안은 1시간, 1일, 1주 뒤의 CoinGecko 가격으로 채점됩니다. 실행하지 않은 제안은 실행했다면 어땠을지 보여줍니다.",
+    "filter": "제안 필터",
+    "tileTotal": "제안",
+    "tileTotalHint": "{count}건 대기",
+    "tilePlaced": "실행해서 수익",
+    "tilePlacedHint": "채점 {scored}건 중 {wins}건",
+    "tileAvg": "평균 결과",
+    "tileAvgHint": "실행한 거래만",
+    "tilePassed": "넘기고 수익",
+    "tilePassedHint": "채점 {scored}건 중 {wins}건",
+    "tileNone": "채점 없음",
+    "filters": {
+      "all": "전체",
+      "taken": "실행함",
+      "declined": "실행 안 함",
+      "skipped": "응답 없음",
+      "pending": "대기 중"
+    },
+    "status": {
+      "taken": "실행함",
+      "declined": "실행 안 함",
+      "skipped": "응답 없음",
+      "pending": "대기 중"
+    },
+    "kind": {
+      "spot": "현물",
+      "perp": "무기한",
+      "strike": "Strike",
+      "predict": "예측"
+    },
+    "horizon": {
+      "3600": "1시간",
+      "86400": "1일",
+      "604800": "1주"
+    },
+    "noPrice": "가격 없음",
+    "waiting": "결과 대기 중",
+    "notScored": "예측 시장은 아직 채점하지 않습니다.",
+    "why": "제안한 이유",
+    "priceThen": "제안 당시 가격",
+    "size": "크기",
+    "wouldHave": "실행했다면",
+    "wouldHaveWon": "수익이 났을 것입니다",
+    "wouldHaveLost": "손실이 났을 것입니다",
+    "emptyTitle": "저널이 아직 비어 있습니다",
+    "empty": "CoTrader에게 거래 아이디어를 물어보세요. 제안은 여기에 저장되고 나중에 채점됩니다.",
+    "emptyFiltered": "이 필터에 맞는 제안이 없습니다.",
+    "emptyAction": "CoTrader 열기"
   },
   "alerts": {
     "today": "오늘",
@@ -1956,6 +2011,10 @@
     "paper-perps": {
       "title": "데모 무기한 선물",
       "text": "Hyperliquid의 실제 시장에서 레버리지 롱과 숏 연습"
+    },
+    "journal": {
+      "title": "저널",
+      "text": "CoTrader가 제안한 모든 거래와 그 결과"
     },
     "alerts": {
       "title": "알림",
