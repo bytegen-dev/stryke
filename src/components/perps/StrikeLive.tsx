@@ -13,6 +13,9 @@ import { PerpsSettingsDialog } from "@/components/perps/PerpsSettingsDialog";
 import { useMoney } from "@/components/SettingsProvider";
 import { PerpsSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/kit/Slider";
+import { fmtSize, UnitInput } from "@/components/perps/PerpOrderDialog";
+import { fmtPrice } from "@/lib/tokens/format.ts";
 import type { StrikeMarket } from "@/app/api/perps/strike/markets/route";
 import { cn } from "@/lib/utils";
 
@@ -211,36 +214,74 @@ export function StrikeLive({ net = "mainnet" }: { net?: "mainnet" | "testnet" })
   );
 }
 
-/** A market order on one Strike market: the side, how much position to open in dollars, and the leverage. */
+const chip = "h-8 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground";
+const roundDown = (n: number, d: number) => Math.floor(n * 10 ** d + 1e-9) / 10 ** d;
+
+/**
+ * Opening a Strike position, laid out like the other perps order dialogs: long or short, how much USDC to put in (with the 10% to Max buttons) and the leverage (slider and chips),
+ * then a preview of the position. Without a market chosen it is the market list, and choosing one opens that market's page.
+ */
 export function StrikeOrder({ net, initial, onClose, onDone, available }: { net: "mainnet" | "testnet"; /** A market already chosen, as on its own page: the order opens for it. Without one, the list opens the market's page. */ initial?: StrikeMarket; onClose: () => void; onDone: () => void; available: number }) {
   const t = useTranslations("perps");
+  const c = useTranslations("common");
   const money = useMoney();
+  const router = useRouter();
   const [markets, setMarkets] = useState<StrikeMarket[] | null>(null);
   const [query, setQuery] = useState("");
-  const router = useRouter();
-  const [pick, setPick] = useState<StrikeMarket | null>(initial ?? null);
-  const [side, setSide] = useState<"buy" | "sell">("buy");
-  const [usd, setUsd] = useState("");
-  const [lev, setLev] = useState(String(Math.min(10, initial?.maxLeverage ?? 10)));
+  const [side, setSide] = useState<"long" | "short">("long");
+  const [typed, setTyped] = useState("");
+  const [share, setShare] = useState<number | null>(null);
+  const [leverage, setLeverage] = useState(() => Math.min(5, initial?.maxLeverage ?? 5));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
+    if (initial) return;
     fetch(`/api/perps/strike/markets${net === "testnet" ? "?net=testnet" : ""}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { markets: StrikeMarket[] } | null) => setMarkets(j?.markets ?? []))
       .catch(() => setMarkets([]));
-  }, []);
+  }, [initial, net]);
   const shown = useMemo(() => (markets ?? []).filter((m) => !query.trim() || m.symbol.toLowerCase().includes(query.trim().toLowerCase()) || m.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 60), [markets, query]);
-  const notional = Number(usd);
-  const leverage = Math.floor(Number(lev));
-  const ok = pick !== null && Number.isFinite(notional) && notional > 0 && Number.isFinite(leverage) && leverage >= 1 && leverage <= pick.maxLeverage && notional / leverage <= available;
+
+  if (!initial) {
+    return (
+      <Modal open onClose={onClose} title={t("strikeNewPosition")}>
+        <div className="flex flex-col gap-4">
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("strikeSearch")} aria-label={t("strikeSearch")} className="h-11 rounded-none" />
+          {markets === null ? <MarkLoader className="size-5" /> : (
+            <ul className="flex max-h-72 flex-col divide-y divide-border overflow-y-auto border border-border [scrollbar-width:none]">
+              {shown.map((m) => (
+                <li key={m.symbol}>
+                  <button type="button" onClick={() => router.push(net === "testnet" ? `/demo/perp/${m.symbol.replace("-USD", "")}` : `/perps/strike/${m.symbol}`)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-secondary">
+                    <span className="flex items-center gap-2.5 font-bold"><MarketIcon market={m.symbol.replace("-USD", "")} symbol={m.symbol.replace("-USD", "")} size={24} />{m.symbol.replace("-USD", "")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{money(m.price, "USD")} · {t("strikeUpTo", { max: m.maxLeverage })}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Modal>
+    );
+  }
+
+  const m = initial;
+  const base = m.symbol.replace("-USD", "");
+  const lev = Math.min(leverage, m.maxLeverage);
+  const margin = share === null ? typed : String(roundDown(available * share, 2));
+  const put = Number(margin.replace(",", "."));
+  const valid = margin.trim() !== "" && Number.isFinite(put) && put > 0;
+  const notional = valid ? put * lev : 0;
+  const size = valid ? roundDown(notional / m.price, 6) : 0;
+  const tooMuch = valid && put > available + 1e-9;
+  const ok = valid && size > 0 && !tooMuch && !busy;
+
   const submit = async () => {
-    if (!pick || !ok || busy) return;
+    if (!ok) return;
     setBusy(true);
     setProblem(null);
     try {
-      const size = (notional / pick.price).toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
-      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: pick.symbol, side, type: "market", size, leverage, net }) });
+      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: m.symbol, side: side === "long" ? "buy" : "sell", type: "market", size: String(size), leverage: lev, net }) });
       const j = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) setProblem(j?.error ?? t("strikeFailed"));
       else onDone();
@@ -250,51 +291,64 @@ export function StrikeOrder({ net, initial, onClose, onDone, available }: { net:
       setBusy(false);
     }
   };
+
   return (
-    <Modal open onClose={onClose} title={t("strikeNewPosition")}>
-      <div className="flex flex-col gap-4">
-        {!pick ? (
-          <>
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("strikeSearch")} aria-label={t("strikeSearch")} className="h-11 rounded-none" />
-            {markets === null ? <MarkLoader className="size-5" /> : (
-              <ul className="flex max-h-72 flex-col divide-y divide-border overflow-y-auto border border-border [scrollbar-width:none]">
-                {shown.map((m) => (
-                  <li key={m.symbol}>
-                    <button type="button" onClick={() => router.push(net === "testnet" ? `/demo/perp/${m.symbol.replace("-USD", "")}` : `/perps/strike/${m.symbol}`)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-secondary">
-                      <span className="flex items-center gap-2.5 font-bold"><MarketIcon market={m.symbol.replace("-USD", "")} symbol={m.symbol.replace("-USD", "")} size={24} />{m.symbol.replace("-USD", "")}</span>
-                      <span className="text-xs text-muted-foreground tabular-nums">{money(m.price, "USD")} · {t("strikeUpTo", { max: m.maxLeverage })}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        ) : (
-          <>
-            <button type="button" onClick={() => setPick(null)} className="flex w-fit items-center gap-2.5 text-sm font-bold underline underline-offset-4 hover:text-primary"><MarketIcon market={pick.symbol.replace("-USD", "")} symbol={pick.symbol.replace("-USD", "")} size={24} />{pick.symbol.replace("-USD", "")} · {money(pick.price, "USD")}</button>
-            <div role="radiogroup" aria-label={t("strikeSide")} className="grid grid-cols-2 gap-2">
-              {(["buy", "sell"] as const).map((s) => (
-                <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => setSide(s)} className={cn("h-11 border text-sm font-bold transition-colors", side === s ? (s === "buy" ? "border-primary bg-primary/10 text-primary" : "border-destructive bg-destructive/10 text-destructive") : "border-border text-muted-foreground hover:border-foreground/30")}>
-                  {s === "buy" ? t("strikeLong") : t("strikeShort")}
-                </button>
-              ))}
-            </div>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-bold">{t("strikeSize")}</span>
-              <Input inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="100" className="h-11 rounded-none" />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="flex items-baseline justify-between text-sm font-bold">{t("strikeLeverage")} <span className="text-xs font-normal text-muted-foreground">{t("strikeUpTo", { max: pick.maxLeverage })}</span></span>
-              <Input inputMode="numeric" value={lev} onChange={(e) => setLev(e.target.value.replace(/[^0-9]/g, ""))} className="h-11 rounded-none" />
-            </label>
-            {Number.isFinite(notional) && notional > 0 && leverage >= 1 && <p className="text-xs text-muted-foreground">{t("strikeMarginNeeded", { margin: money(notional / leverage, "USD"), available: money(available, "USD") })}</p>}
-            {problem && <p role="alert" className="text-sm text-destructive text-pretty">{problem}</p>}
-            <button type="button" onClick={() => void submit()} disabled={!ok || busy} className={cn(solid, "w-full")}>
-              {busy && <MarkLoader className="size-4" />}
-              {side === "buy" ? t("strikeOpenLong") : t("strikeOpenShort")}
+    <Modal open onClose={() => !busy && onClose()} title={t("tradeTitle", { symbol: base })}>
+      <div className="flex flex-col gap-5">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("longOrShort")}>
+          {(["long", "short"] as const).map((x) => (
+            <button key={x} type="button" role="radio" aria-checked={side === x} onClick={() => setSide(x)} className={cn("h-10 border text-sm font-bold transition-colors", side === x ? (x === "long" ? "border-primary bg-primary/10 text-primary" : "border-destructive bg-destructive/10 text-destructive") : "border-border text-muted-foreground hover:border-foreground/30")}>
+              {x === "long" ? t("long") : t("short")}
             </button>
-          </>
+          ))}
+        </div>
+        <p className="-mt-2 text-sm text-muted-foreground">{side === "long" ? "A long gains when the price goes up." : "A short gains when the price goes down."}</p>
+
+        <div className="flex flex-col gap-2">
+          <span className="flex items-baseline justify-between gap-3 text-sm font-bold">
+            {c("amount")}
+            <button type="button" onClick={() => setShare(1)} aria-label={t("useMost", { amount: money(available, "USD") })} className="text-xs font-normal text-muted-foreground underline underline-offset-4 transition-colors hover:text-primary">{t("useMost", { amount: money(available, "USD") })}</button>
+          </span>
+          <UnitInput value={margin} onChange={(v) => { setShare(null); setTyped(v); }} unit="USDC" label={c("amount")} />
+          <div className="flex flex-wrap gap-2">
+            {[0.1, 0.25, 0.5, 1].map((x) => (
+              <button key={x} type="button" aria-pressed={share === x} onClick={() => setShare(x)} className={cn(chip, share === x && "border-primary bg-primary/10 text-primary")}>
+                {x === 1 ? c("max") : `${x * 100}%`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <span className="flex items-baseline justify-between gap-3 text-sm font-bold">
+            {t("leverage")}
+            <span className="font-heading text-base tabular-nums">{lev}x</span>
+          </span>
+          <Slider value={lev} onChange={setLeverage} min={1} max={m.maxLeverage} step={1} label={t("leverage")} />
+          <div className="flex flex-wrap gap-2">
+            {[...[2, 5, 10, 20].filter((x) => x < m.maxLeverage), m.maxLeverage].map((x, i, all) => (
+              <button key={x} type="button" aria-pressed={lev === x} onClick={() => setLeverage(x)} className={cn(chip, lev === x && "border-primary bg-primary/10 text-primary")}>
+                {i === all.length - 1 ? t("maxLev", { x }) : `${x}x`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {tooMuch && <p role="alert" className="text-xs font-bold text-destructive">{t("notEnough")}</p>}
+        {valid && size > 0 && !tooMuch && (
+          <dl className="flex flex-col gap-1.5 border border-border bg-background/40 p-3 text-sm">
+            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">{t("position")}</dt><dd className="font-bold tabular-nums">{fmtSize(size)} {base} · {money(notional, "USD")}</dd></div>
+            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">{t("estEntry")}</dt><dd className="tabular-nums">{fmtPrice(m.price)}</dd></div>
+          </dl>
         )}
+
+        {problem && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{problem}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <button type="button" onClick={onClose} disabled={busy} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">{c("cancel")}</button>
+          <button type="button" onClick={() => void submit()} disabled={!ok} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
+            {busy && <MarkLoader className="size-4" />} {side === "long" ? t("openLong") : t("openShort")}
+          </button>
+        </div>
       </div>
     </Modal>
   );
