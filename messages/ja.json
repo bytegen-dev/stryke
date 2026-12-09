@@ -22,7 +22,8 @@
     "collapse": "サイドバーを閉じる",
     "search": "検索",
     "research": "リサーチ",
-    "movers": "ムーバーズ"
+    "movers": "ムーバーズ",
+    "autopilot": "オートパイロット"
   },
   "settings": {
     "intro": "アプリの見た目と金額の表示方法です。設定はこのブラウザに保存されます。",
@@ -264,7 +265,8 @@
     "walletsManage": "アカウント設定でウォレットを管理",
     "perpsIntroStrike": "Strikeの市場でレバレッジをかけてロングやショートができます。\n取引はできても出金はできないAPIウォレットを使います。",
     "researchIntro": "スワップのコスト、ファンディングの差、株式トークンの価格を確認できます。",
-    "moversIntro": "今動いている Solana トークン。投資助言ではありません。"
+    "moversIntro": "今動いている Solana トークン。投資助言ではありません。",
+    "autopilotIntro": "予算・目標・期限を決めると、CoTraderが変更できない制限の中で、練習用のお金で自動的に取引します"
   },
   "signin": {
     "panel": {
@@ -2255,6 +2257,10 @@
     "movers": {
       "title": "ムーバーズ",
       "text": "いま Solana で急騰しているもの。"
+    },
+    "autopilot": {
+      "title": "オートパイロット",
+      "text": "目標に向けて、CoTraderに練習用のお金で自動取引させます"
     }
   },
   "search": {
@@ -2824,5 +2830,83 @@
     "depositHint": "Solana で USDC と手数料用の {min} SOL 以上を送ってください。",
     "noOwn": "出金先の自分のウォレットがありません。",
     "qr": "ウォレットアドレスの QR コード"
+  },
+  "autopilot": {
+    "gate": "オートパイロットを始めるにはウォレットを接続してください。",
+    "failed": "オートパイロットを読み込めませんでした。しばらくしてからもう一度お試しください。",
+    "setupTitle": "実行を開始",
+    "setupInfo": "オートパイロットは、Hyperliquidの実際の価格・手数料・ファンディングで練習用口座を使って取引します。実際のお金は一切関わらず、目標はあくまで目標であり約束ではありません。",
+    "budget": "予算",
+    "target": "目標利益",
+    "time": "期間",
+    "days": "日",
+    "mode": "取引の方法",
+    "mode_steady": "安定",
+    "mode_steady_text": "価格への賭けを打ち消し、市場の片側がもう片側に支払うファンディングを受け取ります。遅く、小さいことが多めです。",
+    "mode_active": "アクティブ",
+    "mode_active_text": "片側に偏った群衆に逆らって、小さく、損切りと利確を付けて賭けます。速い反面、損失もあり得ます。",
+    "tier_realistic": "現実的",
+    "tier_ambitious": "意欲的",
+    "tier_extreme": "極端",
+    "planText_realistic": "月あたり約{monthly}%。この規模の目標に大きなリスクは要りません。",
+    "planText_ambitious": "月あたり約{monthly}%。達成には相応のリスクが必要で、届かないこともあります。",
+    "planText_extreme": "月あたり約{monthly}%。これほど高い目標では、多くの場合、予算のかなりの部分を失います。",
+    "steadyWarn": "安定モードで稼げるのは月に最大でも約{ceiling}%程度なので、この目標は届きにくいでしょう。",
+    "limitsLine": "変更できない制限：レバレッジは最大{leverage}倍、1回の取引は予算の最大{position}%まで、資産が最高値から{drawdown}%下がると停止します。",
+    "start": "オートパイロットを開始",
+    "practiceNote": "実験的機能です。練習用のお金のみ、実際の市場価格で動きます。ここでの結果は実際の取引について確かなことを示しません。",
+    "startFailed": "開始できませんでした。しばらくしてからもう一度お試しください。",
+    "controlFailed": "処理できませんでした。しばらくしてからもう一度お試しください。",
+    "status_running": "実行中",
+    "status_paused": "一時停止中",
+    "status_target_hit": "目標達成",
+    "status_ended": "期限終了",
+    "status_stopped": "停止済み",
+    "status_drawdown": "損失上限で停止",
+    "pause": "一時停止",
+    "resume": "再開",
+    "stop": "停止してすべて決済",
+    "stopConfirm": "はい、すべて決済",
+    "cancel": "キャンセル",
+    "newRun": "新しい実行を開始",
+    "tileWorth": "現在の価値",
+    "tileWorthHint": "開始時 {budget}",
+    "tileGain": "利益",
+    "tileGainHint": "目標 {target}%",
+    "tileVault": "金庫",
+    "tileVaultHint": "確保した利益",
+    "tileDrop": "下落",
+    "tileDropHint": "{limit}%で停止",
+    "progress": "目標までの進み具合",
+    "progressText": "{pct}%まで到達",
+    "holdingsTitle": "現在の保有",
+    "side_long": "ロング",
+    "side_short": "ショート",
+    "hedged": "ヘッジ",
+    "eachSide": "両側に{amount}ずつ",
+    "fundingEarned": "これまでのファンディング {amount}",
+    "feedTitle": "これまでの動き",
+    "feedEmpty": "まだありません。15分ごとに市場を確認します。",
+    "limitsTitle": "制限",
+    "limitsInfo": "注文のたびに、戦略の外にあるコードで確認されます。戦略が何を決めても、これを超えることはできません。",
+    "limitLeverage": "最大レバレッジ",
+    "limitPosition": "1回の最大額",
+    "limitDrawdown": "損失上限",
+    "event": {
+      "opened": "{market}で{side}を{leverage}倍・{margin}で建てました。ファンディングは年{apr}%でした。",
+      "closed": "{market}の{side}を決済しました：{pnl}。{why, select, held_long {許可された最長期間まで保有していました。} crowd_gone {群衆がいなくなりました。} other {}}",
+      "carry_opened": "{market}でヘッジポジションを建てました：両側に{capital}ずつ、年{apr}%のファンディングを受け取ります。",
+      "carry_closed": "{market}のヘッジポジションを決済しました：手数料後{result}。{why, select, negative {ファンディングがマイナスになりました。} thin {ファンディングが薄くなりました。} other {}}",
+      "waited": "{why, select, no_signal {今は取引する価値のあるものがありません。} journal_rule {見送り：ジャーナルにこの取引を避けるルールがあります。} other {制限により見送りました。}}",
+      "stop": "{market}の{side}が損切りに達しました：{pnl}。",
+      "trim": "{market}の{side}が利確に達しました：{pnl}。",
+      "liquidated": "{market}の{side}が強制決済されました：{pnl}。",
+      "drawdown": "停止：資産が最高値から{pct}%下がり、上限を超えました。すべて決済しました。",
+      "deadline": "期限になりました。すべて決済しました。",
+      "target": "目標を達成し、{gain}の利益が出ました。すべて決済し、利益は金庫に移しました。",
+      "killed": "あなたが停止しました。すべて決済しました。",
+      "paused": "一時停止しました。建玉はそのままです。",
+      "resumed": "再開しました。"
+    }
   }
 }

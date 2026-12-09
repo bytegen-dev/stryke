@@ -22,7 +22,8 @@
     "collapse": "사이드바 접기",
     "search": "검색",
     "research": "리서치",
-    "movers": "무버스"
+    "movers": "무버스",
+    "autopilot": "오토파일럿"
   },
   "settings": {
     "intro": "앱의 모양과 금액 표시 방식입니다. 이 브라우저에 저장됩니다.",
@@ -264,7 +265,8 @@
     "walletsManage": "계정 설정에서 지갑 관리",
     "perpsIntroStrike": "Strike 시장에서 레버리지로 롱이나 숏을 잡으세요.\n거래는 되지만 출금은 안 되는 API 지갑을 사용합니다.",
     "researchIntro": "스왑 비용, 펀딩 차이, 주식 토큰 가격을 확인하세요.",
-    "moversIntro": "지금 움직이는 Solana 토큰. 투자 조언이 아닙니다."
+    "moversIntro": "지금 움직이는 Solana 토큰. 투자 조언이 아닙니다.",
+    "autopilotIntro": "예산, 목표, 기한을 정하면 CoTrader가 바꿀 수 없는 한도 안에서 연습용 돈으로 스스로 거래합니다"
   },
   "signin": {
     "panel": {
@@ -2255,6 +2257,10 @@
     "movers": {
       "title": "무버스",
       "text": "지금 Solana에서 급등하는 코인."
+    },
+    "autopilot": {
+      "title": "오토파일럿",
+      "text": "목표를 향해 CoTrader가 연습용 돈으로 스스로 거래하게 합니다"
     }
   },
   "search": {
@@ -2824,5 +2830,83 @@
     "depositHint": "Solana에서만 USDC와 수수료용 SOL {min} 이상을 보내세요.",
     "noOwn": "출금할 내 지갑이 없습니다.",
     "qr": "지갑 주소 QR 코드"
+  },
+  "autopilot": {
+    "gate": "오토파일럿을 시작하려면 지갑을 연결하세요.",
+    "failed": "오토파일럿을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
+    "setupTitle": "실행 시작",
+    "setupInfo": "오토파일럿은 Hyperliquid의 실제 가격, 수수료, 펀딩으로 연습 계정에서 거래합니다. 실제 돈은 전혀 쓰이지 않으며, 목표는 약속이 아니라 목표일 뿐입니다.",
+    "budget": "예산",
+    "target": "목표 수익",
+    "time": "기간",
+    "days": "일",
+    "mode": "거래 방식",
+    "mode_steady": "안정",
+    "mode_steady_text": "가격에 베팅하지 않고, 시장의 한쪽이 다른 쪽에 내는 펀딩을 받습니다. 느리고 대개 작습니다.",
+    "mode_active": "액티브",
+    "mode_active_text": "한쪽으로 쏠린 군중에 맞서 작게, 손절과 익절을 걸고 베팅합니다. 더 빠르지만 잃을 수 있습니다.",
+    "tier_realistic": "현실적",
+    "tier_ambitious": "도전적",
+    "tier_extreme": "극단적",
+    "planText_realistic": "월 약 {monthly}%. 이 정도 목표에는 큰 위험이 필요 없습니다.",
+    "planText_ambitious": "월 약 {monthly}%. 달성하려면 실제 위험이 필요하며 못 이룰 수도 있습니다.",
+    "planText_extreme": "월 약 {monthly}%. 이렇게 높은 목표를 노린 실행은 대부분 예산의 상당 부분을 잃습니다.",
+    "steadyWarn": "안정 모드는 월 {ceiling}%를 넘기기 어려워서 이 목표는 닿기 힘들 가능성이 큽니다.",
+    "limitsLine": "바꿀 수 없는 한도: 레버리지 최대 {leverage}배, 한 거래에 예산의 최대 {position}%, 자산이 최고점에서 {drawdown}% 떨어지면 멈춥니다.",
+    "start": "오토파일럿 시작",
+    "practiceNote": "실험적 기능입니다. 연습용 돈만 쓰며 실제 시장 가격을 따릅니다. 여기 결과는 실제 거래에 대해 확실한 것을 말해 주지 않습니다.",
+    "startFailed": "시작하지 못했습니다. 잠시 후 다시 시도하세요.",
+    "controlFailed": "처리되지 않았습니다. 잠시 후 다시 시도하세요.",
+    "status_running": "실행 중",
+    "status_paused": "일시 중지",
+    "status_target_hit": "목표 달성",
+    "status_ended": "기한 종료",
+    "status_stopped": "중지됨",
+    "status_drawdown": "손실 한도로 중지",
+    "pause": "일시 중지",
+    "resume": "재개",
+    "stop": "중지하고 모두 정리",
+    "stopConfirm": "예, 모두 정리",
+    "cancel": "취소",
+    "newRun": "새 실행 시작",
+    "tileWorth": "현재 가치",
+    "tileWorthHint": "시작 {budget}",
+    "tileGain": "수익",
+    "tileGainHint": "목표 {target}%",
+    "tileVault": "금고",
+    "tileVaultHint": "따로 둔 수익",
+    "tileDrop": "하락",
+    "tileDropHint": "{limit}%에서 중지",
+    "progress": "목표까지 진행",
+    "progressText": "{pct}% 도달",
+    "holdingsTitle": "현재 보유",
+    "side_long": "롱",
+    "side_short": "숏",
+    "hedged": "헤지",
+    "eachSide": "양쪽에 각 {amount}",
+    "fundingEarned": "지금까지 펀딩 {amount}",
+    "feedTitle": "한 일",
+    "feedEmpty": "아직 없습니다. 15분마다 시장을 살펴봅니다.",
+    "limitsTitle": "한도",
+    "limitsInfo": "주문마다 전략 밖의 코드가 확인합니다. 전략이 무엇을 정하든 이를 넘을 수 없습니다.",
+    "limitLeverage": "최대 레버리지",
+    "limitPosition": "한 거래 최대",
+    "limitDrawdown": "손실 한도",
+    "event": {
+      "opened": "{market}에서 {side}을 {leverage}배, {margin}로 열었습니다. 펀딩은 연 {apr}%였습니다.",
+      "closed": "{market}의 {side}을 정리했습니다: {pnl}. {why, select, held_long {허용된 만큼 최대한 보유했습니다.} crowd_gone {군중이 사라졌습니다.} other {}}",
+      "carry_opened": "{market}에서 헤지 포지션을 열었습니다: 양쪽에 각 {capital}, 연 {apr}% 펀딩을 받습니다.",
+      "carry_closed": "{market}의 헤지 포지션을 정리했습니다: 수수료 후 {result}. {why, select, negative {펀딩이 마이너스가 되었습니다.} thin {펀딩이 너무 얇아졌습니다.} other {}}",
+      "waited": "{why, select, no_signal {지금은 거래할 만한 것이 없습니다.} journal_rule {보류: 저널에 이 거래를 피하라는 규칙이 있습니다.} other {한도 때문에 보류했습니다.}}",
+      "stop": "{market}의 {side}이 손절에 닿았습니다: {pnl}.",
+      "trim": "{market}의 {side}이 익절에 닿았습니다: {pnl}.",
+      "liquidated": "{market}의 {side}이 청산되었습니다: {pnl}.",
+      "drawdown": "중지: 자산이 최고점에서 {pct}% 떨어져 한도를 넘었습니다. 모두 정리했습니다.",
+      "deadline": "기한이 끝났습니다. 모두 정리했습니다.",
+      "target": "목표를 달성해 {gain}을 벌었습니다. 모두 정리했고 수익은 금고로 옮겼습니다.",
+      "killed": "직접 중지했습니다. 모두 정리했습니다.",
+      "paused": "일시 중지했습니다. 열린 포지션은 그대로입니다.",
+      "resumed": "재개했습니다."
+    }
   }
 }

@@ -22,7 +22,8 @@
     "collapse": "Réduire la barre latérale",
     "search": "Rechercher",
     "research": "Recherche",
-    "movers": "Movers"
+    "movers": "Movers",
+    "autopilot": "Pilote automatique"
   },
   "settings": {
     "intro": "L’apparence de l’app et l’affichage des montants. Ces réglages sont enregistrés dans ce navigateur.",
@@ -264,7 +265,8 @@
     "walletsManage": "Gérer vos wallets dans les paramètres du compte",
     "perpsIntroStrike": "Prenez un long ou un short sur les marchés de Strike avec effet de levier,\navec un portefeuille API qui peut trader mais jamais retirer.",
     "researchIntro": "Voyez le coût de vos swaps, les écarts de funding et le prix des tokens d’actions.",
-    "moversIntro": "Les tokens Solana qui bougent en ce moment. Ceci n’est pas un conseil financier."
+    "moversIntro": "Les tokens Solana qui bougent en ce moment. Ceci n’est pas un conseil financier.",
+    "autopilotIntro": "Fixe un budget, un objectif et une échéance, et ton CoTrader trade seul avec de l'argent d'entraînement, dans des limites qu'il ne peut pas changer"
   },
   "signin": {
     "panel": {
@@ -2255,6 +2257,10 @@
     "movers": {
       "title": "Movers",
       "text": "Ce qui s’envole sur Solana, en ce moment."
+    },
+    "autopilot": {
+      "title": "Pilote automatique",
+      "text": "Laisse ton CoTrader trader seul avec de l'argent d'entraînement vers un objectif"
     }
   },
   "search": {
@@ -2824,5 +2830,83 @@
     "depositHint": "Envoyez des USDC et au moins {min} SOL pour les frais, sur Solana uniquement.",
     "noOwn": "Aucun wallet à vous vers lequel retirer.",
     "qr": "QR code de l’adresse"
+  },
+  "autopilot": {
+    "gate": "Connecte ton wallet pour lancer le pilote automatique.",
+    "failed": "Impossible de charger le pilote automatique. Réessaie dans un instant.",
+    "setupTitle": "Lancer une session",
+    "setupInfo": "Le pilote automatique trade sur un compte d'entraînement avec les prix, frais et funding réels de Hyperliquid. Rien de réel n'est en jeu, et un objectif est un but, pas une promesse.",
+    "budget": "Budget",
+    "target": "Gain visé",
+    "time": "Durée",
+    "days": "jours",
+    "mode": "Sa façon de trader",
+    "mode_steady": "Régulier",
+    "mode_steady_text": "Encaisse le funding qu'un côté du marché verse à l'autre, sans pari sur le prix. Lent, et souvent modeste.",
+    "mode_active": "Actif",
+    "mode_active_text": "Parie en petit contre une foule massée d'un côté, avec un stop et un take-profit. Plus rapide, et il peut perdre.",
+    "tier_realistic": "Réaliste",
+    "tier_ambitious": "Ambitieux",
+    "tier_extreme": "Extrême",
+    "planText_realistic": "Environ {monthly} % par mois. Un objectif de cette taille n'exige pas beaucoup de risque.",
+    "planText_ambitious": "Environ {monthly} % par mois. L'atteindre demande un vrai risque, et il peut ne pas l'être.",
+    "planText_extreme": "Environ {monthly} % par mois. La plupart des sessions visant si haut perdent une bonne part du budget.",
+    "steadyWarn": "Le mode régulier dépasse rarement {ceiling} % par mois, cet objectif est donc probablement hors de sa portée.",
+    "limitsLine": "Limites qu'il ne peut pas changer : jusqu'à {leverage}x d'effet de levier, jusqu'à {position} % du budget dans un trade, et il s'arrête si le capital recule de {drawdown} % par rapport à son sommet.",
+    "start": "Lancer le pilote automatique",
+    "practiceNote": "Expérimental. De l'argent d'entraînement uniquement, aux prix réels du marché. Les résultats ici ne disent rien de sûr sur le trading réel.",
+    "startFailed": "Impossible de lancer. Réessaie dans un instant.",
+    "controlFailed": "Cela n'a pas abouti. Réessaie dans un instant.",
+    "status_running": "En cours",
+    "status_paused": "En pause",
+    "status_target_hit": "Objectif atteint",
+    "status_ended": "Temps écoulé",
+    "status_stopped": "Arrêté",
+    "status_drawdown": "Arrêté par la limite de perte",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "stop": "Arrêter et tout fermer",
+    "stopConfirm": "Oui, tout fermer",
+    "cancel": "Annuler",
+    "newRun": "Lancer une nouvelle session",
+    "tileWorth": "Valeur actuelle",
+    "tileWorthHint": "Départ à {budget}",
+    "tileGain": "Gain",
+    "tileGainHint": "Objectif {target} %",
+    "tileVault": "Coffre",
+    "tileVaultHint": "Gain mis de côté",
+    "tileDrop": "Recul",
+    "tileDropHint": "Arrêt à {limit} %",
+    "progress": "Progression vers l'objectif",
+    "progressText": "{pct} % du chemin",
+    "holdingsTitle": "En portefeuille",
+    "side_long": "Long",
+    "side_short": "Short",
+    "hedged": "Couverte",
+    "eachSide": "{amount} de chaque côté",
+    "fundingEarned": "{amount} de funding jusqu'ici",
+    "feedTitle": "Ce qu'il a fait",
+    "feedEmpty": "Rien pour l'instant. Il regarde les marchés toutes les 15 minutes.",
+    "limitsTitle": "Limites",
+    "limitsInfo": "Elles sont vérifiées à chaque ordre par du code extérieur à la stratégie. Rien de ce qu'il décide ne peut les dépasser.",
+    "limitLeverage": "Levier maximal",
+    "limitPosition": "Maximum dans un trade",
+    "limitDrawdown": "Limite de perte",
+    "event": {
+      "opened": "A ouvert un {side} sur {market} à {leverage}x avec {margin}. Le funding était de {apr} % par an.",
+      "closed": "A fermé le {side} sur {market} : {pnl}. {why, select, held_long {Il avait été gardé aussi longtemps que permis.} crowd_gone {La foule était partie.} other {}}",
+      "carry_opened": "A ouvert une position couverte sur {market} : {capital} de chaque côté, qui encaisse du funding à {apr} % par an.",
+      "carry_closed": "A fermé la position couverte sur {market} : {result} après frais. {why, select, negative {Le funding est devenu négatif.} thin {Le funding est devenu trop faible.} other {}}",
+      "waited": "{why, select, no_signal {Rien qui vaille un trade pour l'instant.} journal_rule {Retenu : ton journal a une règle contre ce trade.} other {Retenu par les limites.}}",
+      "stop": "Stop atteint sur le {side} sur {market} : {pnl}.",
+      "trim": "Take-profit atteint sur le {side} sur {market} : {pnl}.",
+      "liquidated": "Le {side} sur {market} a été liquidé : {pnl}.",
+      "drawdown": "Arrêté : le capital a reculé de {pct} % par rapport à son sommet, au-delà de la limite. Tout a été fermé.",
+      "deadline": "Le temps est écoulé. Tout a été fermé.",
+      "target": "Objectif atteint avec {gain} de gain. Tout a été fermé et le gain est allé au coffre.",
+      "killed": "Tu l'as arrêté. Tout a été fermé.",
+      "paused": "En pause. Les positions ouvertes restent telles quelles.",
+      "resumed": "Repris."
+    }
   }
 }

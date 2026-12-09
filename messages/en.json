@@ -22,7 +22,8 @@
     "collapse": "Collapse sidebar",
     "search": "Search",
     "research": "Research",
-    "movers": "Movers"
+    "movers": "Movers",
+    "autopilot": "Autopilot"
   },
   "settings": {
     "intro": "How the app looks and how amounts are shown. These are saved in this browser.",
@@ -264,7 +265,8 @@
     "walletsManage": "Manage your wallets in account settings",
     "perpsIntroStrike": "Go long or short on Strike's markets with leverage,\nwith an API wallet that can trade but never withdraw.",
     "researchIntro": "See what your swaps cost, where funding differs and how stock tokens are priced.",
-    "moversIntro": "Solana tokens moving now. NFA."
+    "moversIntro": "Solana tokens moving now. NFA.",
+    "autopilotIntro": "Set a budget, a target and a deadline, and your CoTrader trades by itself on practice money, inside limits it cannot change"
   },
   "signin": {
     "panel": {
@@ -2255,6 +2257,10 @@
     "movers": {
       "title": "Movers",
       "text": "What's pumping on Solana, right now."
+    },
+    "autopilot": {
+      "title": "Autopilot",
+      "text": "Let your CoTrader trade by itself on practice money toward a goal"
     }
   },
   "search": {
@@ -2824,5 +2830,83 @@
     "depositHint": "Send USDC and at least {min} SOL for fees, on Solana only.",
     "noOwn": "No wallet of yours to withdraw to.",
     "qr": "QR code of the wallet address"
+  },
+  "autopilot": {
+    "gate": "Connect your wallet to start Autopilot.",
+    "failed": "Autopilot could not be loaded. Try again in a moment.",
+    "setupTitle": "Start a run",
+    "setupInfo": "Autopilot trades on a practice account at Hyperliquid's real prices, fees and funding. Nothing real is ever involved, and a target is a goal, not a promise.",
+    "budget": "Budget",
+    "target": "Target gain",
+    "time": "Time",
+    "days": "days",
+    "mode": "How it trades",
+    "mode_steady": "Steady",
+    "mode_steady_text": "Earns the funding that one side of the market pays the other, with the price bet cancelled out. Slow, and often small.",
+    "mode_active": "Active",
+    "mode_active_text": "Bets against a crowd that has piled in one way, small, with a stop and a take-profit. Faster, and it can lose.",
+    "tier_realistic": "Realistic",
+    "tier_ambitious": "Ambitious",
+    "tier_extreme": "Extreme",
+    "planText_realistic": "About {monthly}% a month. A goal this size does not need much risk.",
+    "planText_ambitious": "About {monthly}% a month. Reaching it takes real risk, and it may not be reached.",
+    "planText_extreme": "About {monthly}% a month. Most runs aimed this high lose a good part of the budget.",
+    "steadyWarn": "Steady mode rarely earns more than about {ceiling}% a month, so this target is likely out of its reach.",
+    "limitsLine": "Limits it cannot change: up to {leverage}x leverage, up to {position}% of the budget in one trade, and it stops if equity falls {drawdown}% from its best.",
+    "start": "Start Autopilot",
+    "practiceNote": "Experimental. Practice money only, at real market prices. Results here say nothing certain about real trading.",
+    "startFailed": "Could not start. Try again in a moment.",
+    "controlFailed": "That did not go through. Try again in a moment.",
+    "status_running": "Running",
+    "status_paused": "Paused",
+    "status_target_hit": "Target reached",
+    "status_ended": "Time is up",
+    "status_stopped": "Stopped",
+    "status_drawdown": "Stopped by the loss limit",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop and close everything",
+    "stopConfirm": "Yes, close everything",
+    "cancel": "Cancel",
+    "newRun": "Start a new run",
+    "tileWorth": "Worth now",
+    "tileWorthHint": "Started with {budget}",
+    "tileGain": "Gain",
+    "tileGainHint": "Target {target}%",
+    "tileVault": "Vault",
+    "tileVaultHint": "Profit set aside",
+    "tileDrop": "Drop",
+    "tileDropHint": "Stops at {limit}%",
+    "progress": "Progress to the target",
+    "progressText": "{pct}% of the way",
+    "holdingsTitle": "Holding now",
+    "side_long": "Long",
+    "side_short": "Short",
+    "hedged": "Hedged",
+    "eachSide": "{amount} on each side",
+    "fundingEarned": "{amount} funding so far",
+    "feedTitle": "What it did",
+    "feedEmpty": "Nothing yet. It looks at the markets every 15 minutes.",
+    "limitsTitle": "Limits",
+    "limitsInfo": "These are checked on every order by code outside the strategy. Nothing it decides can go past them.",
+    "limitLeverage": "Most leverage",
+    "limitPosition": "Most in one trade",
+    "limitDrawdown": "Loss limit",
+    "event": {
+      "opened": "Opened a {side} on {market} at {leverage}x with {margin}. Funding was {apr}% a year.",
+      "closed": "Closed the {side} on {market}: {pnl}. {why, select, held_long {It had been held as long as allowed.} crowd_gone {The crowd had gone.} other {}}",
+      "carry_opened": "Opened a hedged position on {market}: {capital} on each side, earning funding at {apr}% a year.",
+      "carry_closed": "Closed the hedged position on {market}: {result} after fees. {why, select, negative {Funding turned negative.} thin {Funding got too thin.} other {}}",
+      "waited": "{why, select, no_signal {Nothing worth trading right now.} journal_rule {Held back: your journal has a rule against this trade.} other {Held back by the limits.}}",
+      "stop": "Stop hit on the {side} on {market}: {pnl}.",
+      "trim": "Take-profit hit on the {side} on {market}: {pnl}.",
+      "liquidated": "The {side} on {market} was liquidated: {pnl}.",
+      "drawdown": "Stopped: equity fell {pct}% from its best, past the limit. Everything was closed.",
+      "deadline": "The time is up. Everything was closed.",
+      "target": "Target reached with {gain} gained. Everything was closed and the profit went to the vault.",
+      "killed": "You stopped it. Everything was closed.",
+      "paused": "Paused. Open positions stay as they are.",
+      "resumed": "Resumed."
+    }
   }
 }
