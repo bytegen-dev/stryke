@@ -159,7 +159,7 @@ TOOLS.push({
 
 TOOLS.push({
   name: "get_paper_account",
-  description: "The person's DEMO account (practice: $10,000 of pretend dollars on the test network, a spot balance and a separate perps balance), which is separate from the wallets they watch: its dollar balance, how many trades it has made, how many perps are open, and the tokens it holds (tokens, what they cost in dollars, when opened). Use it when they ask about their paper trades, positions or balance, and before suggesting a paper sell, to see what is held and the token's address. It does not include the watched wallets: for those use get_positions.",
+  description: "The person's DEMO account (practice, in demo dollars on the test network: a spot balance and a separate perps balance; the amounts change, so always quote what this tool returns), which is separate from the wallets they watch: its dollar balance, how many trades it has made, how many perps are open, and the tokens it holds (tokens, what they cost in dollars, when opened). Use it when they ask about their paper trades, positions or balance, and before suggesting a paper sell, to see what is held and the token's address. It does not include the watched wallets: for those use get_positions.",
   input_schema: { type: "object", properties: {}, additionalProperties: false },
 });
 
@@ -181,7 +181,7 @@ TOOLS.push({
 
 TOOLS.push({
   name: "get_paper_perps",
-  description: "The perps in the person's DEMO account (practice trading with leverage on Hyperliquid's real prices, from their own $10,000 perps balance, apart from their demo spot balance), separate from the watched wallets: the demo balance, the perps result since the last reset, each open position (market, long or short, size, entry, current price, leverage, margin, liquidation price, unrealized result, return on margin, stop loss, take profits, funding paid) and the latest closed ones. Use it for any question about their perps or leverage, and before suggesting to add to or close a position.",
+  description: "The perps in the person's DEMO account (practice trading with leverage on Hyperliquid's real prices, from their own perps balance, apart from their demo spot balance; quote the balance this tool returns, never a fixed amount), separate from the watched wallets: the demo balance, the perps result since the last reset, each open position (market, long or short, size, entry, current price, leverage, margin, liquidation price, unrealized result, return on margin, stop loss, take profits, funding paid) and the latest closed ones. Use it for any question about their perps or leverage, and before suggesting to add to or close a position.",
   input_schema: { type: "object", properties: {}, additionalProperties: false },
 });
 
@@ -537,7 +537,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
     if (name === "get_paper_account") {
       if (!ctx.paper) return { error: "The demo account cannot be read here." };
       const accounts = await ctx.paper();
-      if (accounts.length === 0) return { found: false, note: "No demo account was found for this person's wallets. Their first demo trade opens one, with $10,000." };
+      if (accounts.length === 0) return { found: false, note: "No demo account was found for this person's wallets. Their first demo trade opens one with a starting balance." };
       const tok = await tokenLabels(ctx, accounts.flatMap((a) => a.positions.map((p) => p.mint)));
       return accounts.map((a) => ({ wallet: shortMint(a.wallet), spot_balance_usd: round(a.balanceUsd, 2), perps_balance_usd: round(a.perpsBalanceUsd, 2), trades_made: a.trades, perps_open: a.perpsOpen, positions: a.positions.map((p) => ({ ...tok(p.mint), chain: p.chain, tokens: round(p.tokens, 2), cost_usd: round(p.costUsd, 2), opened: iso(p.openedAt) })) }));
     }
