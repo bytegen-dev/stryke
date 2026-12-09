@@ -69,7 +69,16 @@ export function createMemoryJournalStore(): JournalStore {
   };
 }
 
-const COLUMNS = "id, account_id, agent_id, kind, subject, chain, symbol, direction, action, summary, size_usd, leverage, reason, status, pkey, entry_price, scores, (extract(epoch FROM created_at) * 1000)::bigint AS created";
+const COLUMNS = "id, account_id, agent_id, kind, subject, chain, symbol, direction, action, summary, size_usd, leverage, reason, status, pkey, informed, looked, entry_price, scores, (extract(epoch FROM created_at) * 1000)::bigint AS created";
+
+const lookedOf = (v: unknown): string[] => {
+  try {
+    const list = JSON.parse(String(v ?? "[]")) as unknown;
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string").slice(0, 12) : [];
+  } catch {
+    return [];
+  }
+};
 
 function toEntry(r: Record<string, unknown>): JournalEntry {
   let scores: JournalScore[] = [];
@@ -82,7 +91,7 @@ function toEntry(r: Record<string, unknown>): JournalEntry {
   return {
     id: String(r.id), accountId: String(r.account_id), agentId: String(r.agent_id), kind: String(r.kind) as JournalKind, subject: String(r.subject), chain: r.chain === null ? null : String(r.chain), symbol: String(r.symbol),
     direction: Number(r.direction) === 1 ? 1 : Number(r.direction) === -1 ? -1 : 0, action: String(r.action) as JournalEntry["action"], summary: String(r.summary), sizeUsd: num(r.size_usd), leverage: num(r.leverage), reason: String(r.reason),
-    status: String(r.status) as JournalStatus, key: String(r.pkey), entryPrice: num(r.entry_price), scores, createdAt: Number(r.created),
+    status: String(r.status) as JournalStatus, key: String(r.pkey), informed: r.informed === true, looked: lookedOf(r.looked), entryPrice: num(r.entry_price), scores, createdAt: Number(r.created),
   };
 }
 
@@ -92,8 +101,8 @@ export function createSqlJournalStore(query: Query): JournalStore {
       await ensureSchema(query);
       for (const e of entries) {
         await query(
-          `INSERT INTO journal_entries (id, account_id, agent_id, kind, subject, chain, symbol, direction, action, summary, size_usd, leverage, reason, pkey, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, to_timestamp($15 / 1000.0))`,
-          [randomUUID(), e.accountId, e.agentId, e.kind, e.subject, e.chain, e.symbol, e.direction, e.action, e.summary, e.sizeUsd, e.leverage, e.reason, e.key, e.createdAt],
+          `INSERT INTO journal_entries (id, account_id, agent_id, kind, subject, chain, symbol, direction, action, summary, size_usd, leverage, reason, pkey, informed, looked, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, to_timestamp($17 / 1000.0))`,
+          [randomUUID(), e.accountId, e.agentId, e.kind, e.subject, e.chain, e.symbol, e.direction, e.action, e.summary, e.sizeUsd, e.leverage, e.reason, e.key, e.informed, JSON.stringify(e.looked), e.createdAt],
         );
       }
       for (const a of new Set(entries.map((e) => e.accountId))) {
