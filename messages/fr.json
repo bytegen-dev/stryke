@@ -7,6 +7,7 @@
     "perps": "Perps",
     "predict": "Prédictions",
     "demo": "Démo",
+    "journal": "Journal",
     "alerts": "Alertes",
     "calls": "Bilan des calls",
     "connections": "Connexions",
@@ -231,6 +232,7 @@
     "overviewIntro": "Votre portefeuille, vos positions, vos alertes et vos CoTraders au même endroit.",
     "walletsIntro": "Vos wallets Stryke sont ajoutés automatiquement et ne comptent pas parmi les trois wallets que vous pouvez ajouter. Suivez n'importe quel autre wallet pour voir ses positions et définir des règles.",
     "tradesIntro": "Ce que vos portefeuilles détiennent maintenant, et les trades qu'ils ont terminés.",
+    "journalIntro": "Chaque trade suggéré par votre CoTrader, ce que vous en avez fait et comment il s'est terminé.",
     "alertsIntro": "Chaque fois qu'une de vos règles est atteinte, ou qu'un portefeuille suivi ouvre une nouvelle position, cela arrive ici une fois.",
     "agentsIntro": "Créez votre CoTrader, nommez-le, choisissez sa façon de parler et interrogez-le sur vos portefeuilles.",
     "connectionsIntro": "Les agents et services avec lesquels votre CoTrader travaillera, ainsi que les clés et webhooks pour vos propres outils. Rien de tout cela n'est encore prêt.",
@@ -269,6 +271,59 @@
     "gateLabel": "Connexion",
     "gateTitle": "Connectez-vous pour continuer",
     "gateText": "Connectez-vous d'abord, afin que vos portefeuilles, règles et alertes soient conservés pour vous."
+  },
+  "journal": {
+    "gate": "Connectez-vous d'abord, pour que les suggestions de votre CoTrader soient conservées.",
+    "failed": "Le journal ne peut pas être lu pour le moment. Réessayez dans un instant.",
+    "title": "Suggestions",
+    "info": "Chaque suggestion est évaluée avec les prix de CoinGecko une heure, un jour et une semaine plus tard. Pour une suggestion que vous n'avez pas passée, vous voyez ce qu'elle aurait rapporté.",
+    "filter": "Filtrer les suggestions",
+    "tileTotal": "Suggestions",
+    "tileTotalHint": "{count} en attente",
+    "tilePlaced": "Passés et gagnés",
+    "tilePlacedHint": "{wins} sur {scored} évalués",
+    "tileAvg": "Résultat moyen",
+    "tileAvgHint": "Trades passés seulement",
+    "tilePassed": "Écartés et gagnés",
+    "tilePassedHint": "{wins} sur {scored} évalués",
+    "tileNone": "Rien d'évalué",
+    "filters": {
+      "all": "Toutes",
+      "taken": "Passées",
+      "declined": "Non passées",
+      "skipped": "Sans réponse",
+      "pending": "Ouvertes"
+    },
+    "status": {
+      "taken": "Passée",
+      "declined": "Non passée",
+      "skipped": "Sans réponse",
+      "pending": "Ouverte"
+    },
+    "kind": {
+      "spot": "Spot",
+      "perp": "Perps",
+      "strike": "Strike",
+      "predict": "Prédiction"
+    },
+    "horizon": {
+      "3600": "1 h",
+      "86400": "1 j",
+      "604800": "1 sem."
+    },
+    "noPrice": "Pas de prix",
+    "waiting": "Attend un résultat",
+    "notScored": "Les marchés de prédiction ne sont pas encore évalués.",
+    "why": "Pourquoi elle a été suggérée",
+    "priceThen": "Prix à la suggestion",
+    "size": "Taille",
+    "wouldHave": "Si vous l'aviez passée",
+    "wouldHaveWon": "Elle aurait gagné",
+    "wouldHaveLost": "Elle aurait perdu",
+    "emptyTitle": "Rien dans le journal pour l'instant",
+    "empty": "Demandez une idée de trade à votre CoTrader. Chaque suggestion est enregistrée ici et évaluée plus tard.",
+    "emptyFiltered": "Aucune suggestion ne correspond à ce filtre.",
+    "emptyAction": "Ouvrir votre CoTrader"
   },
   "alerts": {
     "today": "Aujourd'hui",
@@ -1956,6 +2011,10 @@
     "paper-perps": {
       "title": "Perps démo",
       "text": "Entraînez-vous aux longs et aux shorts avec levier sur les vrais marchés de Hyperliquid"
+    },
+    "journal": {
+      "title": "Journal",
+      "text": "Chaque trade suggéré par votre CoTrader et son résultat"
     },
     "alerts": {
       "title": "Alertes",

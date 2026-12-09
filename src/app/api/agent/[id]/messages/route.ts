@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { proposalKey } from "@/lib/agent/paperTrade.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { getStores } from "@/lib/server/stores.ts";
@@ -46,6 +47,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (body?.proposal && (body.result === "placed" || body.result === "declined")) {
     const found = await agent.settleProposal(account.id, id, body.proposal, body.result);
+    // The journal learns what was done with it. A suggestion kept in the chat but not in the journal (made before it existed) simply has no entry.
+    if (found) await getStores().journal.answer(account.id, id, proposalKey(body.proposal), body.result === "placed" ? "taken" : "declined").catch(() => false);
     return found ? NextResponse.json({ ok: true }, { headers: NO_STORE }) : NextResponse.json({ error: "No such suggestion." }, { status: 404, headers: NO_STORE });
   }
   return NextResponse.json({ error: "Nothing to keep." }, { status: 400, headers: NO_STORE });

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { settleDemoPerps } from "@/lib/server/demoKeeper.ts";
+import { settleJournal } from "@/lib/server/journalRun.ts";
 import { runDueChecks } from "@/lib/server/scheduler.ts";
 import { safeEqual } from "@/lib/server/safeEqual.ts";
 import { jobsOnWorker } from "@/lib/server/jobsOnWorker.ts";
@@ -10,6 +11,8 @@ export const maxDuration = 60;
 const BUDGET_MS = 20_000;
 /** Demo perps that are due (a stop, a take profit, liquidation, or funding) are settled after the wallets, within this. */
 const PERPS_BUDGET_MS = 8_000;
+/** The journal's scores that have come due are taken after that, within this. */
+const JOURNAL_BUDGET_MS = 6_000;
 
 /**
  * The scheduler: checks the watched wallets that are due, whether or not anyone has the page open, so price-driven rules (a stop, a trim level, a give-back) alert
@@ -32,8 +35,13 @@ async function run(request: Request) {
     console.error("demo keeper failed:", e instanceof Error ? e.message : "unknown error");
     return null;
   });
-  if (!summary) return NextResponse.json({ error: "Wallet watching isn't set up yet.", demoPerps }, { status: 503 });
-  return NextResponse.json({ ...summary, demoPerps }, { headers: { "cache-control": "no-store" } });
+  // The journal's scores that have come due, within a few seconds. A failure is noted and does not fail the run.
+  const journal = await settleJournal(JOURNAL_BUDGET_MS).catch((e) => {
+    console.error("journal failed:", e instanceof Error ? e.message : "unknown error");
+    return null;
+  });
+  if (!summary) return NextResponse.json({ error: "Wallet watching isn't set up yet.", demoPerps, journal }, { status: 503 });
+  return NextResponse.json({ ...summary, demoPerps, journal }, { headers: { "cache-control": "no-store" } });
 }
 
 export const GET = run;

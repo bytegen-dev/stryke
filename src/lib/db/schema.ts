@@ -242,6 +242,30 @@ export const SCHEMA: string[] = [
     state       text NOT NULL,
     updated_at  timestamptz NOT NULL DEFAULT now()
   )`,
+  // The journal: each trade a CoTrader suggested, what the person did with it, and how it scored later. `settled` is true once every horizon has a score.
+  `CREATE TABLE IF NOT EXISTS journal_entries (
+    id          text PRIMARY KEY,
+    account_id  text NOT NULL REFERENCES accounts (id),
+    agent_id    text NOT NULL,
+    kind        text NOT NULL,
+    subject     text NOT NULL,
+    chain       text,
+    symbol      text NOT NULL,
+    direction   smallint NOT NULL,
+    action      text NOT NULL,
+    summary     text NOT NULL,
+    size_usd    double precision,
+    leverage    double precision,
+    reason      text NOT NULL DEFAULT '',
+    status      text NOT NULL DEFAULT 'pending',
+    pkey        text NOT NULL,
+    entry_price double precision,
+    scores      text NOT NULL DEFAULT '[]',
+    settled     boolean NOT NULL DEFAULT false,
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS journal_entries_account_idx ON journal_entries (account_id, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS journal_entries_open_idx ON journal_entries (created_at) WHERE settled = false`,
   // Sign-in messages carry a nonce that works once: it is recorded here when used, until it would have expired anyway.
   `CREATE TABLE IF NOT EXISTS auth_nonces (
     nonce       text PRIMARY KEY,

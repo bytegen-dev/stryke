@@ -1,5 +1,6 @@
 import { startCopyLoop } from "./copyLoop.ts";
 import { settleDemoPerps } from "./demoKeeper.ts";
+import { settleJournal } from "./journalRun.ts";
 import { runCheck } from "./runCheck.ts";
 import { getStores } from "./stores.ts";
 import { getCheckDeps, sharedNow } from "../watch/live.ts";
@@ -62,6 +63,11 @@ export function startScheduler(): void {
       await settleDemoPerps(10_000);
     } catch (e) {
       console.error("demo keeper failed:", e instanceof Error ? e.message : "unknown error");
+    }
+    try {
+      await settleJournal(10_000);
+    } catch (e) {
+      console.error("journal failed:", e instanceof Error ? e.message : "unknown error");
     } finally {
       busy = false;
     }

@@ -33,6 +33,7 @@ export const ENTRIES: Entry[] = [
   page("paper-perps", "Demo perps", "Practice longs and shorts with leverage on Hyperliquid's real markets", "/demo?tab=perps", "flask", "perps perpetuals futures leverage long short hyperliquid margin liquidation stocks practice"),
   page("predict", "Predict", "Buy and sell yes or no on crypto questions, with practice dollars", "/predict", "target", "prediction markets odds bet polymarket kalshi yes no forecast pm-amm"),
   page("research", "Research", "What your swaps cost, where funding differs, what a liquidity position would earn, and how tokenized stocks trade", "/research", "scan", "execution slippage funding rates basis liquidity lp impermanent loss pool tokenized stocks premium rwa backtest"),
+  page("journal", "Journal", "Every trade your CoTrader suggested, and how it turned out", "/journal", "journal", "history log record suggestions results win loss notes"),
   page("alerts", "Alerts", "Everything your rules have told you", "/alerts", "alerts", "notifications history"),
   page("agents", "Agents", "Create your CoTrader, name it and choose how it speaks", "/agents", "bot", "cotrader personality chat assistant ask character tone"),
   page("calls", "Call scorecard", "How the tokens called in a Telegram chat turned out", "/calls", "scan", "telegram chat calls callers score export"),

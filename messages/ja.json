@@ -7,6 +7,7 @@
     "perps": "パープ",
     "predict": "予測",
     "demo": "デモ",
+    "journal": "ジャーナル",
     "alerts": "アラート",
     "calls": "コール成績",
     "connections": "連携",
@@ -231,6 +232,7 @@
     "overviewIntro": "ポートフォリオ、ポジション、アラート、CoTraderをひとつの画面で。",
     "walletsIntro": "Strykeウォレットは自動で追加され、追加できる3つの枠には含まれません。ほかのウォレットを監視すると、ポジションを確認してルールを設定できます。",
     "tradesIntro": "ウォレットが今保有しているものと、完了した取引。",
+    "journalIntro": "CoTraderが提案したすべてのトレードと、あなたの対応、その結果です。",
     "alertsIntro": "ルールが満たされたとき、または監視中のウォレットが新しいポジションを開いたとき、ここに一度だけ届きます。",
     "agentsIntro": "CoTraderを作成し、名前を付け、話し方を選んで、ウォレットについて質問しましょう。",
     "connectionsIntro": "CoTraderが連携するエージェントやサービス、そして自作ツール向けのキーとWebhook。いずれもまだ準備中です。",
@@ -269,6 +271,59 @@
     "gateLabel": "サインイン",
     "gateTitle": "続けるには接続してください",
     "gateText": "まず接続すると、ウォレット、ルール、アラートが保存されます。"
+  },
+  "journal": {
+    "gate": "先に接続すると、CoTraderの提案があなたのために保存されます。",
+    "failed": "ジャーナルを今は読み込めません。しばらくしてからもう一度お試しください。",
+    "title": "提案",
+    "info": "各提案は、1時間後、1日後、1週間後のCoinGeckoの価格で採点されます。実行しなかった提案は、実行していた場合の結果を表示します。",
+    "filter": "提案を絞り込む",
+    "tileTotal": "提案",
+    "tileTotalHint": "{count}件待ち",
+    "tilePlaced": "実行して利益",
+    "tilePlacedHint": "採点済み{scored}件中{wins}件",
+    "tileAvg": "平均結果",
+    "tileAvgHint": "実行した取引のみ",
+    "tilePassed": "見送って利益",
+    "tilePassedHint": "採点済み{scored}件中{wins}件",
+    "tileNone": "採点なし",
+    "filters": {
+      "all": "すべて",
+      "taken": "実行済み",
+      "declined": "未実行",
+      "skipped": "回答なし",
+      "pending": "未回答"
+    },
+    "status": {
+      "taken": "実行済み",
+      "declined": "未実行",
+      "skipped": "回答なし",
+      "pending": "未回答"
+    },
+    "kind": {
+      "spot": "スポット",
+      "perp": "パープ",
+      "strike": "Strike",
+      "predict": "予測"
+    },
+    "horizon": {
+      "3600": "1時間",
+      "86400": "1日",
+      "604800": "1週間"
+    },
+    "noPrice": "価格なし",
+    "waiting": "結果待ち",
+    "notScored": "予測市場はまだ採点されません。",
+    "why": "提案した理由",
+    "priceThen": "提案時の価格",
+    "size": "サイズ",
+    "wouldHave": "実行していた場合",
+    "wouldHaveWon": "利益になっていました",
+    "wouldHaveLost": "損失になっていました",
+    "emptyTitle": "ジャーナルはまだ空です",
+    "empty": "CoTraderにトレードのアイデアを聞いてみてください。提案はここに保存され、後で採点されます。",
+    "emptyFiltered": "このフィルターに合う提案はありません。",
+    "emptyAction": "CoTraderを開く"
   },
   "alerts": {
     "today": "今日",
@@ -1956,6 +2011,10 @@
     "paper-perps": {
       "title": "デモパーペチュアル",
       "text": "Hyperliquidの実際の市場で、レバレッジ付きのロングとショートを練習"
+    },
+    "journal": {
+      "title": "ジャーナル",
+      "text": "CoTraderが提案したすべてのトレードと、その結果"
     },
     "alerts": {
       "title": "アラート",

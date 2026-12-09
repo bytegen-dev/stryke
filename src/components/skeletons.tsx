@@ -260,6 +260,15 @@ export function AlertsSkeleton() {
   );
 }
 
+export function JournalSkeleton() {
+  return (
+    <Status className="flex flex-col gap-6">
+      <TilesSkeleton />
+      <SectionSkeleton rows={4} titleWidth="w-28" />
+    </Status>
+  );
+}
+
 export function AccountSkeleton() {
   return (
     <Status className="flex max-w-2xl flex-col gap-6 border border-border bg-card p-5 sm:p-6">
