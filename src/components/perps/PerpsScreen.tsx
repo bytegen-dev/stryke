@@ -8,6 +8,7 @@ import { EmptyState, Section } from "@/components/kit/kit";
 import { useState } from "react";
 import { CopyTrading } from "@/components/perps/CopyTrading";
 import { LivePerpsPanel } from "@/components/perps/LivePerpsPanel";
+import { StrikeLive } from "@/components/perps/StrikeLive";
 import { JupiterLivePanel } from "@/components/perps/JupiterLivePanel";
 import { usePerpProvider } from "@/components/perps/usePerpProvider";
 import { PerpsGuide } from "@/components/perps/PerpsGuide";
@@ -30,7 +31,7 @@ export function PerpsScreen() {
       >
         {provider === "jupiter" ? t("perpsIntroJup") : t("perpsIntro")}
       </PageHeader>
-      {provider === "jupiter" ? <JupiterLivePanel searching={searching} setSearching={setSearching} /> : provider === "phoenix" ? <PhoenixLive /> : <HyperliquidLive searching={searching} setSearching={setSearching} />}
+      {provider === "jupiter" ? <JupiterLivePanel searching={searching} setSearching={setSearching} /> : provider === "strike" ? <StrikeLive /> : provider === "phoenix" ? <PhoenixLive /> : <HyperliquidLive searching={searching} setSearching={setSearching} />}
       <PerpsGuide open={guiding} setOpen={setGuiding} />
     </div>
   );
