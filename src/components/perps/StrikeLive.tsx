@@ -1,10 +1,13 @@
 "use client";
 
 import { Check, Copy, KeyRound, Layers, Settings, Target, Wallet } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
+import { MarketIcon } from "@/components/perps/MarketIcon";
 import { MarkLoader } from "@/components/MarkLoader";
 import { PerpsSettingsDialog } from "@/components/perps/PerpsSettingsDialog";
 import { useMoney } from "@/components/SettingsProvider";
@@ -35,7 +38,8 @@ const solid = "cut-btn cut-btn-solid inline-flex h-11 items-center justify-cente
 const num = (s: string | undefined) => (s === undefined ? 0 : Number(s) || 0);
 
 /** Live perps on Strike Finance, traded with an API wallet (a key that can trade but never withdraw) that this app keeps sealed on its server. */
-export function StrikeLive() {
+export function StrikeLive({ net = "mainnet" }: { net?: "mainnet" | "testnet" }) {
+  const q = net === "testnet" ? "?net=testnet" : "";
   const t = useTranslations("perps");
   const money = useMoney();
   const [key, setKey] = useState<Key | null>(null);
@@ -48,15 +52,15 @@ export function StrikeLive() {
 
   const loadKey = useCallback(async () => {
     try {
-      const r = await fetch("/api/perps/strike/key", { cache: "no-store" });
+      const r = await fetch(`/api/perps/strike/key${q}`, { cache: "no-store" });
       if (r.ok) setKey((await r.json()) as Key);
     } catch {
       /* keep what is shown */
     }
-  }, []);
+  }, [q]);
   const loadAccount = useCallback(async () => {
     try {
-      const r = await fetch("/api/perps/strike/account", { cache: "no-store" });
+      const r = await fetch(`/api/perps/strike/account${q}`, { cache: "no-store" });
       const j = (await r.json().catch(() => null)) as { account?: Account; positions?: Position[]; error?: string } | null;
       if (r.ok && j?.account) {
         setData({ account: j.account, positions: j.positions ?? [] });
@@ -65,7 +69,7 @@ export function StrikeLive() {
     } catch {
       setProblem(t("strikeUnread"));
     }
-  }, [t]);
+  }, [t, q]);
   useEffect(() => {
     const id = setTimeout(() => void loadKey(), 0);
     return () => clearTimeout(id);
@@ -84,7 +88,7 @@ export function StrikeLive() {
     setBusy(s);
     setProblem(null);
     try {
-      const r = await fetch("/api/perps/strike/key", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step: s }) });
+      const r = await fetch("/api/perps/strike/key", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step: s, net }) });
       const j = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) setProblem(j?.error ?? t("strikeFailed"));
       await loadKey();
@@ -94,7 +98,7 @@ export function StrikeLive() {
   };
   const remove = async () => {
     setBusy("remove");
-    await fetch("/api/perps/strike/key", { method: "DELETE" }).catch(() => {});
+    await fetch(`/api/perps/strike/key${q}`, { method: "DELETE" }).catch(() => {});
     setData(null);
     await loadKey();
     setBusy(null);
@@ -104,7 +108,7 @@ export function StrikeLive() {
     setProblem(null);
     const size = Math.abs(num(p.size));
     try {
-      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: p.symbol, side: num(p.size) > 0 ? "sell" : "buy", type: "market", size: String(size), reduceOnly: true }) });
+      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: p.symbol, side: num(p.size) > 0 ? "sell" : "buy", type: "market", size: String(size), reduceOnly: true, net }) });
       const j = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) setProblem(j?.error ?? t("strikeFailed"));
       else setTimeout(() => void loadAccount(), 1500);
@@ -117,7 +121,7 @@ export function StrikeLive() {
 
   if (key.state !== "ready") {
     return (
-      <Section title={t("strikeConnectTitle")} icon={KeyRound} info={t("strikeConnectInfo")}>
+      <Section title={net === "testnet" ? t("strikeTestTitle") : t("strikeConnectTitle")} icon={KeyRound} info={t("strikeConnectInfo")}>
         <div className="flex flex-col gap-4 p-4">
           {key.state === "none" ? (
             <>
@@ -139,15 +143,15 @@ export function StrikeLive() {
                   </button>
                 </div>
               </div>
-              <a href="https://app.strikefinance.org/api-keys" target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">
-                {t("strikeOpenKeys")} <span className="sr-only">{t("newTab")}</span>
-              </a>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <button type="button" onClick={() => void step("check")} disabled={busy !== null} className={solid}>
                   {busy === "check" && <MarkLoader className="size-4" />}
                   {t("strikeCheck")}
                 </button>
                 <button type="button" onClick={() => void remove()} disabled={busy !== null} className="text-sm font-bold underline underline-offset-4 hover:text-primary">{t("strikeStartOver")}</button>
+                {net === "mainnet" && <a href="https://app.strikefinance.org/api-keys" target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">
+                {t("strikeOpenKeys")} <span className="sr-only">{t("newTab")}</span>
+              </a>}
               </div>
             </>
           )}
@@ -185,7 +189,7 @@ export function StrikeLive() {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
                   <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-                    <p className="text-sm font-bold">{p.symbol.replace("-USD", "")} <span className={cn("text-xs", long ? "text-primary" : "text-destructive")}>{long ? t("strikeLong") : t("strikeShort")} {p.leverage}x</span></p>
+                    <p className="flex flex-wrap items-center gap-x-2 text-sm font-bold"><Link href={net === "testnet" ? `/demo/perp/${p.symbol.replace("-USD", "")}` : `/perps/strike/${p.symbol}`} className="flex items-center gap-2 hover:text-primary"><MarketIcon market={p.symbol.replace("-USD", "")} symbol={p.symbol.replace("-USD", "")} size={22} />{p.symbol.replace("-USD", "")}</Link> <span className={cn("text-xs", long ? "text-primary" : "text-destructive")}>{long ? t("strikeLong") : t("strikeShort")} {p.leverage}x</span></p>
                     <p className="text-xs text-muted-foreground">{t("strikePositionLine", { size: Math.abs(num(p.size)), entry: money(num(p.entry_price), "USD"), liq: money(num(p.liquidation_price), "USD") })}</p>
                   </div>
                   <span className={cn("text-sm font-bold tabular-nums", pnl >= 0 ? "text-primary" : "text-destructive")}>{pnl >= 0 ? "+" : ""}{money(pnl, "USD")}</span>
@@ -201,26 +205,27 @@ export function StrikeLive() {
       </Section>
       {problem && <p role="alert" className="text-sm text-destructive text-pretty">{problem}</p>}
       <button type="button" onClick={() => void remove()} disabled={busy !== null} className="w-fit text-sm font-bold text-muted-foreground underline underline-offset-4 hover:text-foreground">{t("strikeDisconnect")}</button>
-      {ordering && <StrikeOrder onClose={() => setOrdering(false)} onDone={() => { setOrdering(false); setTimeout(() => void loadAccount(), 1500); }} available={num(account.available_balance)} />}
-      <PerpsSettingsDialog open={settings} onClose={() => setSettings(false)} mode="live" />
+      {ordering && <StrikeOrder net={net} onClose={() => setOrdering(false)} onDone={() => { setOrdering(false); setTimeout(() => void loadAccount(), 1500); }} available={num(account.available_balance)} />}
+      <PerpsSettingsDialog open={settings} onClose={() => setSettings(false)} mode={net === "testnet" ? "demo" : "live"} />
     </div>
   );
 }
 
 /** A market order on one Strike market: the side, how much position to open in dollars, and the leverage. */
-function StrikeOrder({ onClose, onDone, available }: { onClose: () => void; onDone: () => void; available: number }) {
+export function StrikeOrder({ net, initial, onClose, onDone, available }: { net: "mainnet" | "testnet"; /** A market already chosen, as on its own page: the order opens for it. Without one, the list opens the market's page. */ initial?: StrikeMarket; onClose: () => void; onDone: () => void; available: number }) {
   const t = useTranslations("perps");
   const money = useMoney();
   const [markets, setMarkets] = useState<StrikeMarket[] | null>(null);
   const [query, setQuery] = useState("");
-  const [pick, setPick] = useState<StrikeMarket | null>(null);
+  const router = useRouter();
+  const [pick, setPick] = useState<StrikeMarket | null>(initial ?? null);
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [usd, setUsd] = useState("");
-  const [lev, setLev] = useState("10");
+  const [lev, setLev] = useState(String(Math.min(10, initial?.maxLeverage ?? 10)));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    fetch("/api/perps/strike/markets", { cache: "no-store" })
+    fetch(`/api/perps/strike/markets${net === "testnet" ? "?net=testnet" : ""}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { markets: StrikeMarket[] } | null) => setMarkets(j?.markets ?? []))
       .catch(() => setMarkets([]));
@@ -235,7 +240,7 @@ function StrikeOrder({ onClose, onDone, available }: { onClose: () => void; onDo
     setProblem(null);
     try {
       const size = (notional / pick.price).toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
-      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: pick.symbol, side, type: "market", size, leverage }) });
+      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: pick.symbol, side, type: "market", size, leverage, net }) });
       const j = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) setProblem(j?.error ?? t("strikeFailed"));
       else onDone();
@@ -255,8 +260,8 @@ function StrikeOrder({ onClose, onDone, available }: { onClose: () => void; onDo
               <ul className="flex max-h-72 flex-col divide-y divide-border overflow-y-auto border border-border [scrollbar-width:none]">
                 {shown.map((m) => (
                   <li key={m.symbol}>
-                    <button type="button" onClick={() => { setPick(m); setLev(String(Math.min(10, m.maxLeverage))); }} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-secondary">
-                      <span className="font-bold">{m.symbol.replace("-USD", "")}</span>
+                    <button type="button" onClick={() => router.push(net === "testnet" ? `/demo/perp/${m.symbol.replace("-USD", "")}` : `/perps/strike/${m.symbol}`)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-secondary">
+                      <span className="flex items-center gap-2.5 font-bold"><MarketIcon market={m.symbol.replace("-USD", "")} symbol={m.symbol.replace("-USD", "")} size={24} />{m.symbol.replace("-USD", "")}</span>
                       <span className="text-xs text-muted-foreground tabular-nums">{money(m.price, "USD")} · {t("strikeUpTo", { max: m.maxLeverage })}</span>
                     </button>
                   </li>
@@ -266,7 +271,7 @@ function StrikeOrder({ onClose, onDone, available }: { onClose: () => void; onDo
           </>
         ) : (
           <>
-            <button type="button" onClick={() => setPick(null)} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">{pick.symbol.replace("-USD", "")} · {money(pick.price, "USD")}</button>
+            <button type="button" onClick={() => setPick(null)} className="flex w-fit items-center gap-2.5 text-sm font-bold underline underline-offset-4 hover:text-primary"><MarketIcon market={pick.symbol.replace("-USD", "")} symbol={pick.symbol.replace("-USD", "")} size={24} />{pick.symbol.replace("-USD", "")} · {money(pick.price, "USD")}</button>
             <div role="radiogroup" aria-label={t("strikeSide")} className="grid grid-cols-2 gap-2">
               {(["buy", "sell"] as const).map((s) => (
                 <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => setSide(s)} className={cn("h-11 border text-sm font-bold transition-colors", side === s ? (s === "buy" ? "border-primary bg-primary/10 text-primary" : "border-destructive bg-destructive/10 text-destructive") : "border-border text-muted-foreground hover:border-foreground/30")}>

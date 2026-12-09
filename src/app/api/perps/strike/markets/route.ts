@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { netOf, strikeBase } from "@/lib/server/strike.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -14,10 +15,11 @@ export interface StrikeMarket {
 /** Strike's open markets with their mark price and top leverage. GET /api/perps/strike/markets  ->  { markets }.  401 not signed in, 502 can't be read. */
 export async function GET(request: Request) {
   if (!(await accountFor(request))) return NextResponse.json({ error: "Sign in first." }, { status: 401, headers: NO_STORE });
+  const base = strikeBase(netOf(new URL(request.url).searchParams.get("net")));
   try {
     const [info, marks] = await Promise.all([
-      fetch("https://api.strikefinance.org/v2/markets", { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()) as Promise<{ markets?: Record<string, { symbol: string; name: string; status?: string; margin_tiers?: { max_leverage: number }[] }> }>,
-      fetch("https://api.strikefinance.org/price/v2/markPrice", { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()) as Promise<{ s: string; p: string }[]>,
+      fetch(`${base}/v2/markets`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()) as Promise<{ markets?: Record<string, { symbol: string; name: string; status?: string; margin_tiers?: { max_leverage: number }[] }> }>,
+      fetch(`${base}/price/v2/markPrice`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()) as Promise<{ s: string; p: string }[]>,
     ]);
     const price = new Map(marks.map((m) => [m.s, Number(m.p)]));
     const markets: StrikeMarket[] = Object.values(info.markets ?? {})

@@ -8,7 +8,7 @@ import { reveal, usePhase } from "@/components/shell/IntroVisuals";
 import { DEFAULT_PROVIDER, parseProvider, type PerpProvider } from "@/lib/perps/providers.ts";
 import { cn } from "@/lib/utils";
 
-const ORDER: PerpProvider[] = ["jupiter", "hyperliquid", "phoenix", "strike"];
+const ORDER: PerpProvider[] = ["jupiter", "strike", "hyperliquid", "phoenix"];
 
 /**
  * Where perps can be traded from, as the last screen of the perps and demo guides: Jupiter on Solana (the default), Hyperliquid, and Strike Finance, which is coming soon. The
