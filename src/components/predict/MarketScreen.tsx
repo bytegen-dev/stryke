@@ -3,7 +3,7 @@
 import { ArrowLeft, Clock, Coins, ExternalLink, FlaskConical, Percent, TrendingUp, Users } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AGENT_EVENT } from "@/components/AgentChat";
 import { BotIcon } from "@/components/kit/BotIcon";
 import { PolymarketIcon } from "@/components/BrandIcons";
@@ -38,13 +38,28 @@ export function MarketScreen({ id }: { id: string }) {
   const [range, setRange] = useState<Range>("all");
   const predict = usePredict(now);
   const market = predict.markets.find((m) => m.id === id) ?? null;
+  // A question from Polymarket has a real history; one of Stryke's own has none, so it shows a made-up run that ends on today's chance.
+  const real = Boolean(market?.source);
+  const [past, setPast] = useState<{ x: number; y: number }[] | null>(null);
+  useEffect(() => {
+    if (!real) return;
+    let alive = true;
+    fetch(`/api/predict/history?id=${encodeURIComponent(id)}&range=${range}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { history: { t: number; p: number }[] } | null) => alive && setPast((j?.history ?? []).map((h) => ({ x: h.t * 1000, y: h.p * 100 }))))
+      .catch(() => alive && setPast([]));
+    return () => {
+      alive = false;
+    };
+  }, [id, range, real]);
   const series = useMemo(() => {
     if (!market) return [];
+    if (real && past && past.length >= 2) return past;
     const all = chanceHistory(market, now);
     const from = range === "1d" ? now - 86_400 : range === "1w" ? now - 7 * 86_400 : 0;
     const cut = all.filter((p) => p.x >= from * 1000);
     return cut.length >= 2 ? cut : all.slice(-2);
-  }, [market, now, range]);
+  }, [market, now, range, real, past]);
   if (!predict.ready) return <MarketSkeleton />;
   if (!market) {
     return (
