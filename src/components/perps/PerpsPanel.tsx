@@ -21,6 +21,7 @@ import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { useJupiterDemo } from "@/components/perps/useJupiterDemo";
 import { PerpAlertsCheck } from "@/components/perps/PerpAlertsHost";
 import { usePerpAlerts } from "@/components/perps/perpAlertsStore";
+import { StrikeLive } from "@/components/perps/StrikeLive";
 import { usePerpProvider } from "@/components/perps/usePerpProvider";
 import { useFigure, useMoney } from "@/components/SettingsProvider";
 import { PerpsSkeleton } from "@/components/skeletons";
@@ -39,6 +40,7 @@ type Source = ReturnType<typeof usePaperPerps>;
 /** The demo perps of the chosen provider: Jupiter's, kept on the server, or Hyperliquid's, on the wallet's demo account. */
 export function PerpsPanel(props: { searching: boolean; setSearching: (on: boolean) => void }) {
   const { provider } = usePerpProvider();
+  if (provider === "strike") return <StrikeLive net="testnet" />;
   const venue = provider === "jupiter" || provider === "phoenix" ? provider : "hyperliquid";
   return <VenuePanel {...props} venue={venue} />;
 }

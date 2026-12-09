@@ -1537,7 +1537,8 @@
     "strikeLeverage": "Leverage",
     "strikeMarginNeeded": "Needs {margin} of margin. {available} available.",
     "strikeOpenLong": "Open long",
-    "strikeOpenShort": "Open short"
+    "strikeOpenShort": "Open short",
+    "strikeTestTitle": "Connect a Strike test account"
   },
   "demo": {
     "sentNotUpdated": "It was sent, but your account hasn’t updated yet. Check again in a moment.",

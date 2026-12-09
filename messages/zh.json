@@ -1537,7 +1537,8 @@
     "strikeLeverage": "杠杆",
     "strikeMarginNeeded": "需要 {margin} 保证金。可用 {available}。",
     "strikeOpenLong": "开多",
-    "strikeOpenShort": "开空"
+    "strikeOpenShort": "开空",
+    "strikeTestTitle": "连接 Strike 测试账户"
   },
   "demo": {
     "sentNotUpdated": "已发送，但账户尚未更新。请稍后再查看。",

@@ -1537,7 +1537,8 @@
     "strikeLeverage": "레버리지",
     "strikeMarginNeeded": "증거금 {margin}이(가) 필요합니다. 사용 가능 {available}.",
     "strikeOpenLong": "롱 열기",
-    "strikeOpenShort": "숏 열기"
+    "strikeOpenShort": "숏 열기",
+    "strikeTestTitle": "Strike 테스트 계정 연결"
   },
   "demo": {
     "sentNotUpdated": "전송했지만 계정이 아직 업데이트되지 않았습니다. 잠시 후 다시 확인하세요.",

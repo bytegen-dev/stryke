@@ -1537,7 +1537,8 @@
     "strikeLeverage": "Hebel",
     "strikeMarginNeeded": "Benötigt {margin} Margin. {available} verfügbar.",
     "strikeOpenLong": "Long eröffnen",
-    "strikeOpenShort": "Short eröffnen"
+    "strikeOpenShort": "Short eröffnen",
+    "strikeTestTitle": "Strike-Testkonto verbinden"
   },
   "demo": {
     "sentNotUpdated": "Es wurde gesendet, aber dein Konto ist noch nicht aktualisiert. Sieh gleich noch einmal nach.",

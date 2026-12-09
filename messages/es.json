@@ -1537,7 +1537,8 @@
     "strikeLeverage": "Apalancamiento",
     "strikeMarginNeeded": "Necesita {margin} de margen. {available} disponible.",
     "strikeOpenLong": "Abrir largo",
-    "strikeOpenShort": "Abrir corto"
+    "strikeOpenShort": "Abrir corto",
+    "strikeTestTitle": "Conecta una cuenta de prueba de Strike"
   },
   "demo": {
     "sentNotUpdated": "Se envió, pero tu cuenta aún no se ha actualizado. Vuelve a comprobarlo en un momento.",

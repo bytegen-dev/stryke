@@ -1537,7 +1537,8 @@
     "strikeLeverage": "Effet de levier",
     "strikeMarginNeeded": "Nécessite {margin} de marge. {available} disponible.",
     "strikeOpenLong": "Ouvrir un long",
-    "strikeOpenShort": "Ouvrir un short"
+    "strikeOpenShort": "Ouvrir un short",
+    "strikeTestTitle": "Connectez un compte test Strike"
   },
   "demo": {
     "sentNotUpdated": "C’est envoyé, mais votre compte n’est pas encore à jour. Revérifiez dans un instant.",

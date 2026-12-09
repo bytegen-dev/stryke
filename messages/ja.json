@@ -1537,7 +1537,8 @@
     "strikeLeverage": "レバレッジ",
     "strikeMarginNeeded": "証拠金 {margin} が必要です。利用可能 {available}。",
     "strikeOpenLong": "ロングを建てる",
-    "strikeOpenShort": "ショートを建てる"
+    "strikeOpenShort": "ショートを建てる",
+    "strikeTestTitle": "Strikeのテストアカウントを接続"
   },
   "demo": {
     "sentNotUpdated": "送信されましたが、口座がまだ更新されていません。少ししてからもう一度確認してください。",

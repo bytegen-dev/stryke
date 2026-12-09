@@ -35,7 +35,8 @@ const solid = "cut-btn cut-btn-solid inline-flex h-11 items-center justify-cente
 const num = (s: string | undefined) => (s === undefined ? 0 : Number(s) || 0);
 
 /** Live perps on Strike Finance, traded with an API wallet (a key that can trade but never withdraw) that this app keeps sealed on its server. */
-export function StrikeLive() {
+export function StrikeLive({ net = "mainnet" }: { net?: "mainnet" | "testnet" }) {
+  const q = net === "testnet" ? "?net=testnet" : "";
   const t = useTranslations("perps");
   const money = useMoney();
   const [key, setKey] = useState<Key | null>(null);
@@ -48,15 +49,15 @@ export function StrikeLive() {
 
   const loadKey = useCallback(async () => {
     try {
-      const r = await fetch("/api/perps/strike/key", { cache: "no-store" });
+      const r = await fetch(`/api/perps/strike/key${q}`, { cache: "no-store" });
       if (r.ok) setKey((await r.json()) as Key);
     } catch {
       /* keep what is shown */
     }
-  }, []);
+  }, [q]);
   const loadAccount = useCallback(async () => {
     try {
-      const r = await fetch("/api/perps/strike/account", { cache: "no-store" });
+      const r = await fetch(`/api/perps/strike/account${q}`, { cache: "no-store" });
       const j = (await r.json().catch(() => null)) as { account?: Account; positions?: Position[]; error?: string } | null;
       if (r.ok && j?.account) {
         setData({ account: j.account, positions: j.positions ?? [] });
@@ -65,7 +66,7 @@ export function StrikeLive() {
     } catch {
       setProblem(t("strikeUnread"));
     }
-  }, [t]);
+  }, [t, q]);
   useEffect(() => {
     const id = setTimeout(() => void loadKey(), 0);
     return () => clearTimeout(id);
@@ -84,7 +85,7 @@ export function StrikeLive() {
     setBusy(s);
     setProblem(null);
     try {
-      const r = await fetch("/api/perps/strike/key", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step: s }) });
+      const r = await fetch("/api/perps/strike/key", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step: s, net }) });
       const j = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) setProblem(j?.error ?? t("strikeFailed"));
       await loadKey();
@@ -94,7 +95,7 @@ export function StrikeLive() {
   };
   const remove = async () => {
     setBusy("remove");
-    await fetch("/api/perps/strike/key", { method: "DELETE" }).catch(() => {});
+    await fetch(`/api/perps/strike/key${q}`, { method: "DELETE" }).catch(() => {});
     setData(null);
     await loadKey();
     setBusy(null);
@@ -104,7 +105,7 @@ export function StrikeLive() {
     setProblem(null);
     const size = Math.abs(num(p.size));
     try {
-      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: p.symbol, side: num(p.size) > 0 ? "sell" : "buy", type: "market", size: String(size), reduceOnly: true }) });
+      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: p.symbol, side: num(p.size) > 0 ? "sell" : "buy", type: "market", size: String(size), reduceOnly: true, net }) });
       const j = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) setProblem(j?.error ?? t("strikeFailed"));
       else setTimeout(() => void loadAccount(), 1500);
@@ -117,7 +118,7 @@ export function StrikeLive() {
 
   if (key.state !== "ready") {
     return (
-      <Section title={t("strikeConnectTitle")} icon={KeyRound} info={t("strikeConnectInfo")}>
+      <Section title={net === "testnet" ? t("strikeTestTitle") : t("strikeConnectTitle")} icon={KeyRound} info={t("strikeConnectInfo")}>
         <div className="flex flex-col gap-4 p-4">
           {key.state === "none" ? (
             <>
@@ -139,9 +140,9 @@ export function StrikeLive() {
                   </button>
                 </div>
               </div>
-              <a href="https://app.strikefinance.org/api-keys" target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">
+              {net === "mainnet" && <a href="https://app.strikefinance.org/api-keys" target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">
                 {t("strikeOpenKeys")} <span className="sr-only">{t("newTab")}</span>
-              </a>
+              </a>}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <button type="button" onClick={() => void step("check")} disabled={busy !== null} className={solid}>
                   {busy === "check" && <MarkLoader className="size-4" />}
@@ -201,14 +202,14 @@ export function StrikeLive() {
       </Section>
       {problem && <p role="alert" className="text-sm text-destructive text-pretty">{problem}</p>}
       <button type="button" onClick={() => void remove()} disabled={busy !== null} className="w-fit text-sm font-bold text-muted-foreground underline underline-offset-4 hover:text-foreground">{t("strikeDisconnect")}</button>
-      {ordering && <StrikeOrder onClose={() => setOrdering(false)} onDone={() => { setOrdering(false); setTimeout(() => void loadAccount(), 1500); }} available={num(account.available_balance)} />}
-      <PerpsSettingsDialog open={settings} onClose={() => setSettings(false)} mode="live" />
+      {ordering && <StrikeOrder net={net} onClose={() => setOrdering(false)} onDone={() => { setOrdering(false); setTimeout(() => void loadAccount(), 1500); }} available={num(account.available_balance)} />}
+      <PerpsSettingsDialog open={settings} onClose={() => setSettings(false)} mode={net === "testnet" ? "demo" : "live"} />
     </div>
   );
 }
 
 /** A market order on one Strike market: the side, how much position to open in dollars, and the leverage. */
-function StrikeOrder({ onClose, onDone, available }: { onClose: () => void; onDone: () => void; available: number }) {
+function StrikeOrder({ net, onClose, onDone, available }: { net: "mainnet" | "testnet"; onClose: () => void; onDone: () => void; available: number }) {
   const t = useTranslations("perps");
   const money = useMoney();
   const [markets, setMarkets] = useState<StrikeMarket[] | null>(null);
@@ -220,7 +221,7 @@ function StrikeOrder({ onClose, onDone, available }: { onClose: () => void; onDo
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    fetch("/api/perps/strike/markets", { cache: "no-store" })
+    fetch(`/api/perps/strike/markets${net === "testnet" ? "?net=testnet" : ""}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { markets: StrikeMarket[] } | null) => setMarkets(j?.markets ?? []))
       .catch(() => setMarkets([]));
@@ -235,7 +236,7 @@ function StrikeOrder({ onClose, onDone, available }: { onClose: () => void; onDo
     setProblem(null);
     try {
       const size = (notional / pick.price).toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
-      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: pick.symbol, side, type: "market", size, leverage }) });
+      const r = await fetch("/api/perps/strike/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: pick.symbol, side, type: "market", size, leverage, net }) });
       const j = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) setProblem(j?.error ?? t("strikeFailed"));
       else onDone();
