@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { accountKey, CHOOSABLE, DEFAULT_PROVIDER, parseProvider, providerReady } from "../src/lib/perps/providers.ts";
 
-test("Jupiter is the default, and Strike Finance is listed but cannot be chosen", () => {
+test("Jupiter is the default, and Strike Finance can be chosen", () => {
   assert.equal(DEFAULT_PROVIDER, "jupiter");
-  assert.deepEqual(CHOOSABLE, ["jupiter", "hyperliquid", "phoenix"]);
+  assert.deepEqual(CHOOSABLE, ["jupiter", "hyperliquid", "phoenix", "strike"]);
   assert.equal(parseProvider("phoenix"), "phoenix");
-  assert.equal(providerReady("strike"), false);
-  assert.equal(parseProvider("strike"), null);
+  assert.equal(providerReady("strike"), true);
+  assert.equal(parseProvider("strike"), "strike");
   assert.equal(parseProvider("hyperliquid"), "hyperliquid");
   assert.equal(parseProvider("nope"), null);
   assert.equal(parseProvider(undefined), null);

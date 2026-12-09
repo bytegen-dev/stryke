@@ -102,7 +102,7 @@ function SettingsBody({ mode, onClose, onRules }: { mode: "live" | "demo"; onClo
             </PopoverTrigger>
             <PopoverContent align="end" className="w-64 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
               {PROVIDERS.map((p) => (
-                <button key={p.id} type="button" disabled={p.soon} onClick={() => { if (p.id !== "strike") setDraft(p.id); setPicking(false); }} className="flex h-10 w-full items-center justify-between gap-2 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-50">
+                <button key={p.id} type="button" disabled={p.soon} onClick={() => { setDraft(p.id); setPicking(false); }} className="flex h-10 w-full items-center justify-between gap-2 px-2.5 text-left text-sm font-bold transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-50">
                   <span className="flex items-center gap-2"><p.icon className="size-4" /> {p.name}{p.id === "jupiter" && <span className="text-xs font-normal text-primary">({pv("recommended")})</span>}</span>
                   {p.soon ? <span className="text-xs font-normal text-muted-foreground">{cm("comingSoon")}</span> : p.id === draft && <Check className="size-4 text-primary" aria-hidden />}
                 </button>
