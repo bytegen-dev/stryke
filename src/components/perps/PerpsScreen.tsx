@@ -29,7 +29,7 @@ export function PerpsScreen() {
         title={nav("perps")}
         guide={() => setGuiding(true)}
       >
-        {provider === "jupiter" ? t("perpsIntroJup") : t("perpsIntro")}
+        {provider === "jupiter" ? t("perpsIntroJup") : provider === "strike" ? t("perpsIntroStrike") : t("perpsIntro")}
       </PageHeader>
       {provider === "jupiter" ? <JupiterLivePanel searching={searching} setSearching={setSearching} /> : provider === "strike" ? <StrikeLive /> : provider === "phoenix" ? <PhoenixLive /> : <HyperliquidLive searching={searching} setSearching={setSearching} />}
       <PerpsGuide open={guiding} setOpen={setGuiding} />

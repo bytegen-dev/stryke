@@ -253,7 +253,8 @@
     "predictIntro": "用练习美元对加密问题买入或卖出“是”或“否”。",
     "predictLiveIntro": "来自 Polymarket 的实时预测市场，价格为当前价格。",
     "walletsDefaultNote": "将某个钱包设为默认后，它会在整个应用中一直作为默认钱包。",
-    "walletsManage": "在账户设置中管理你的钱包"
+    "walletsManage": "在账户设置中管理你的钱包",
+    "perpsIntroStrike": "在 Strike 的市场用杠杆做多或做空，\n使用只能交易、不能提现的 API 钱包。"
   },
   "signin": {
     "title": "登录 Stryke",
@@ -1543,7 +1544,14 @@
     "strikeNoMarket": "该市场目前在 Strike 上未开放。",
     "strikeConnectFirst": "连接 Strike 后交易",
     "strikePrice": "价格",
-    "strikeTopLeverage": "最高杠杆"
+    "strikeTopLeverage": "最高杠杆",
+    "strikeReal": "Strike 实盘订单",
+    "strikeTestOrder": "Strike 测试订单",
+    "strikeConfirmOpen": "开 Strike 仓位",
+    "strikeConfirmClose": "平 Strike 仓位",
+    "strikeConfirmReal": "这会以此刻的价格，用真实资金在 Strike 下一笔实盘订单。",
+    "strikeConfirmTest": "这会以此刻的价格，在 Strike 测试网下一笔练习订单。",
+    "strikeNotNow": "暂不"
   },
   "demo": {
     "sentNotUpdated": "已发送，但账户尚未更新。请稍后再查看。",

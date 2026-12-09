@@ -2,6 +2,7 @@ import { shortMint } from "../format.ts";
 import { isChainId, type ChainId } from "../chain/chains.ts";
 import { isEvm, isMint } from "../tokens/search.ts";
 import { isCopyProposal, readCopyProposal, type CopyProposal } from "./copyProposal.ts";
+import { isStrikeProposal, readStrikeProposal, type StrikeProposal } from "./strikeProposal.ts";
 import { isPerpProposal, readPerpProposal, type PerpProposal } from "./perpTrade.ts";
 import { isPredictProposal, readPredictProposal, type PredictProposal } from "./predictProposal.ts";
 
@@ -53,7 +54,7 @@ export function cleanProposal(input: unknown, known?: { name: string; symbol: st
 }
 
 /** Any suggestion a CoTrader can make: a demo spot trade, a perps order (marked `kind: "perp"`), or a change to copy trading (`kind: "copy"`). */
-export type Proposal = PaperProposal | PerpProposal | CopyProposal | PredictProposal;
+export type Proposal = PaperProposal | PerpProposal | CopyProposal | PredictProposal | StrikeProposal;
 
 /** How one suggested trade ended: the person placed it, or closed its review without placing it. */
 export type ProposalResult = "placed" | "declined";
@@ -81,6 +82,12 @@ export function readProposals(value: unknown): Proposal[] {
     if (isPredictProposal(v)) {
       const predict = readPredictProposal(v);
       if (predict) out.push(predict);
+      if (out.length >= MAX_PROPOSALS) break;
+      continue;
+    }
+    if (isStrikeProposal(v)) {
+      const strike = readStrikeProposal(v);
+      if (strike) out.push(strike);
       if (out.length >= MAX_PROPOSALS) break;
       continue;
     }

@@ -6,6 +6,7 @@ import type { TokenProject } from "../tokens/project.ts";
 import type { HolderRow } from "../tokens/floorHolders.ts";
 import { cleanProposal, type Proposal } from "./paperTrade.ts";
 import { cleanPerpProposal, findMarket } from "./perpTrade.ts";
+import { cleanStrikeProposal, type StrikeState } from "./strikeProposal.ts";
 import type { PerpMarket } from "../perps/markets.ts";
 import { cleanLivePredictProposal, cleanPredictProposal } from "./predictProposal.ts";
 import type { LiveEvent, LivePosition as LivePredictPosition } from "../predict/live.ts";
@@ -59,6 +60,8 @@ export interface ToolContext {
    * be read (no EVM wallet).
    */
   livePerps?: () => Promise<{ account: LiveAccountView; ready: boolean; markets: Map<string, PerpMarket> }>;
+  /** The person's Strike account (a connected API wallet, the open markets, their positions) on Strike's testnet (the demo) or on mainnet (real money). Missing where it cannot be read. */
+  strike?: (net: "testnet" | "mainnet") => Promise<StrikeState>;
   /** The person's copy trading: the Hyperliquid traders they follow (live, demo or watch only) and what each copy did lately. Missing where it cannot be read. */
   copies?: () => Promise<{ subs: CopySub[]; events: CopyEvent[] }>;
   /** One Hyperliquid trader by address or name: their leaderboard numbers and what they hold and traded lately. Null when no trader matches. Missing where it cannot be read. */
@@ -293,6 +296,25 @@ TOOLS.push({
     },
     additionalProperties: false,
     required: ["action", "market"],
+  },
+});
+
+TOOLS.push({
+  name: "propose_strike",
+  description: "Suggests one order on the person's Strike Finance account for them to review: opening a position, or closing all or part of one. Strike has a testnet (network testnet: practice, the Demo perps) and mainnet (network live: REAL money, the Perps screen); ask which if it is unclear, and never pick live on your own. It places nothing: the person is shown a confirm dialog with the order and nothing is sent until they press the button there. At most one order per suggestion.",
+  input_schema: {
+    type: "object",
+    properties: {
+      network: { type: "string", enum: ["testnet", "live"], description: "testnet for practice, live for real money." },
+      action: { type: "string", enum: ["open", "close"], description: "open a position, or close one." },
+      market: { type: "string", description: 'The market\'s ticker, for example "BTC".' },
+      side: { type: "string", enum: ["long", "short"], description: "For open: long or short." },
+      size_usd: { type: "number", description: "For open: the position's size in dollars (its margin is this divided by the leverage). At most the cap the tool tells you." },
+      leverage: { type: "integer", description: "For open: the leverage, a whole number up to the market's top." },
+      close_percent: { type: "number", description: "For close: the share of the position to close, 1 to 100. Default 100." },
+    },
+    additionalProperties: false,
+    required: ["network", "action", "market"],
   },
 });
 
@@ -656,6 +678,16 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       if (!cleaned.ok) return { error: cleaned.error };
       if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
       return { suggested: true, note: "The person is being shown the real order to review. Nothing has been placed: they decide in the order dialog, at the price of that moment, and you cannot see whether they do. Say it is ready for them to review, that it is real money, and do not say it was placed." };
+    }
+    if (name === "propose_strike") {
+      if (!ctx.propose || !ctx.strike) return { error: "Strike orders can't be suggested here." };
+      const a = (args ?? {}) as Record<string, unknown>;
+      const net = a.network === "live" ? "mainnet" : a.network === "testnet" ? "testnet" : null;
+      if (!net) return { error: 'network must be "testnet" (practice) or "live" (real money). Ask the person which.' };
+      const cleaned = cleanStrikeProposal(args, net, await ctx.strike(net));
+      if (!cleaned.ok) return { error: cleaned.error };
+      if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
+      return { suggested: true, note: "The person is being shown the order in a confirm dialog. Nothing has been placed: they decide there, at the price of that moment, and you cannot see whether they do. Say it is ready for their review." };
     }
     if (name === "get_predict_markets") {
       if (!ctx.predictMarkets) return { error: "Prediction markets can't be read right now." };

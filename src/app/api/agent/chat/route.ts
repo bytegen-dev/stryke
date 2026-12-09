@@ -23,6 +23,7 @@ import { liveEvents } from "@/lib/server/jupiterPredict.ts";
 import { listPositions, liveTradingOn, maxOrderUsd } from "@/lib/server/jupiterOrder.ts";
 import { SAMPLE_MARKETS } from "@/lib/predict/markets.ts";
 import { readLive } from "@/lib/server/livePerps.ts";
+import { readStrikeState } from "@/lib/server/strike.ts";
 import { liveView } from "@/lib/perps/live.ts";
 import { tradingKeyId } from "@/lib/perps/agents.ts";
 import { isEvmAddress } from "@/lib/perps/signed.ts";
@@ -102,6 +103,7 @@ export async function POST(request: Request) {
         const s = await predictState();
         return s.markets.length ? s.markets : SAMPLE_MARKETS;
       }),
+      strike: (net) => readStrikeState(account.id, net),
       ...(liveTradingOn() ? { liveMarkets: once(async () => { const events = await liveEvents(); return events ? { events, cap: maxOrderUsd() } : null; }) } : {}),
       ...(liveWallet ? { livePositions: once(() => listPositions(liveWallet)) } : {}),
       trader: lookTrader,
