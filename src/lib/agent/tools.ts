@@ -300,6 +300,12 @@ TOOLS.push({
 });
 
 TOOLS.push({
+  name: "get_strike",
+  description: "The person's Strike Finance perps account, on Strike's testnet (practice, the Demo perps) or live (REAL money, the Perps screen): whether an API wallet is connected, their balance and open positions. Separate from Hyperliquid. Ask which network if they did not say; you may read both.",
+  input_schema: { type: "object", properties: { network: { type: "string", enum: ["testnet", "live"], description: "testnet for practice, live for real money." } }, additionalProperties: false, required: ["network"] },
+});
+
+TOOLS.push({
   name: "propose_strike",
   description: "Suggests one order on the person's Strike Finance account for them to review: opening a position, or closing all or part of one. Strike has a testnet (network testnet: practice, the Demo perps) and mainnet (network live: REAL money, the Perps screen); ask which if it is unclear, and never pick live on your own. It places nothing: the person is shown a confirm dialog with the order and nothing is sent until they press the button there. At most one order per suggestion.",
   input_schema: {
@@ -678,6 +684,21 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       if (!cleaned.ok) return { error: cleaned.error };
       if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
       return { suggested: true, note: "The person is being shown the real order to review. Nothing has been placed: they decide in the order dialog, at the price of that moment, and you cannot see whether they do. Say it is ready for them to review, that it is real money, and do not say it was placed." };
+    }
+    if (name === "get_strike") {
+      if (!ctx.strike) return { error: "Their Strike account can't be read here." };
+      const a = (args ?? {}) as Record<string, unknown>;
+      const net = a.network === "live" ? "mainnet" : a.network === "testnet" ? "testnet" : null;
+      if (!net) return { error: 'network must be "testnet" (practice) or "live" (real money).' };
+      const s = await ctx.strike(net);
+      if (!s.ready) return { real_money: net === "mainnet", connected: false, how_to_connect: "On the Perps screen (Demo for testnet): choose Strike, create an API wallet, register its public key on Strike, then check the connection." };
+      return {
+        real_money: net === "mainnet",
+        connected: true,
+        ...(s.account ? { available_usd: round(s.account.available, 2), equity_usd: round(s.account.equity, 2), margin_in_use_usd: round(s.account.margin, 2), unrealized_result_usd: round(s.account.unrealized, 2) } : {}),
+        max_order_usd: s.cap,
+        open_positions: s.positions.filter((p) => p.size !== 0).map((p) => ({ market: p.symbol, side: p.size > 0 ? "long" : "short", size: p.size, leverage: p.leverage, entry_price: p.entry, unrealized_result_usd: p.pnl === undefined ? undefined : round(p.pnl, 2), liquidation_price: p.liquidation })),
+      };
     }
     if (name === "propose_strike") {
       if (!ctx.propose || !ctx.strike) return { error: "Strike orders can't be suggested here." };

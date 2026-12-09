@@ -22,7 +22,9 @@ export interface StrikeState {
   /** Whether an API wallet is connected and registered. */
   ready: boolean;
   markets: Map<string, { price: number; maxLeverage: number }>;
-  positions: { symbol: string; size: number }[];
+  positions: { symbol: string; size: number; leverage?: number; entry?: number; pnl?: number; liquidation?: number }[];
+  /** Their balances in dollars, when the account could be read. */
+  account?: { available: number; equity: number; margin: number; unrealized: number };
   /** The most one order may be worth, in dollars. */
   cap: number;
 }

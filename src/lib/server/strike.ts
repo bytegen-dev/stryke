@@ -43,10 +43,11 @@ export async function readStrikeState(accountId: string, net: StrikeNet): Promis
   const base = strikeBase(net);
   const row = await getStores().tradingKeys.get(strikeKeyId(accountId, net));
   const ready = row?.approved === true;
-  const [info, marks, pos] = await Promise.all([
+  const [info, marks, pos, acc] = await Promise.all([
     fetch(`${base}/v2/markets`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()).catch(() => null) as Promise<{ markets?: Record<string, { status?: string; margin_tiers?: { max_leverage: number }[] }> } | null>,
     fetch(`${base}/price/v2/markPrice`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()).catch(() => null) as Promise<{ s: string; p: string }[] | null>,
-    ready ? strikeCall<{ positions?: { symbol: string; size: string }[] }>(accountId, "GET", "/v2/positions", undefined, { net }) : Promise.resolve(null),
+    ready ? strikeCall<{ positions?: { symbol: string; size: string; leverage?: number; entry_price?: string; upnl?: string; liquidation_price?: string }[] }>(accountId, "GET", "/v2/positions", undefined, { net }) : Promise.resolve(null),
+    ready ? strikeCall<{ available_balance?: string; margin_balance?: string; total_margin?: string; unrealized_pnl?: string }>(accountId, "GET", "/v2/account", undefined, { net }) : Promise.resolve(null),
   ]);
   const price = new Map((marks ?? []).map((m) => [m.s, Number(m.p)]));
   const markets = new Map<string, { price: number; maxLeverage: number }>();
@@ -54,6 +55,7 @@ export async function readStrikeState(accountId: string, net: StrikeNet): Promis
     const p = price.get(symbol) ?? 0;
     if (m.status === "trading" && p > 0) markets.set(symbol, { price: p, maxLeverage: Math.max(1, ...(m.margin_tiers ?? []).map((t) => t.max_leverage)) });
   }
-  const positions = pos && pos.ok ? (pos.data.positions ?? []).map((p) => ({ symbol: p.symbol, size: Number(p.size) || 0 })) : [];
-  return { ready, markets, positions, cap: maxStrikeOrderUsd() };
+  const positions = pos && pos.ok ? (pos.data.positions ?? []).map((p) => ({ symbol: p.symbol, size: Number(p.size) || 0, leverage: p.leverage, entry: Number(p.entry_price) || undefined, pnl: Number(p.upnl) || 0, liquidation: Number(p.liquidation_price) || undefined })) : [];
+  const account = acc && acc.ok ? { available: Number(acc.data.available_balance) || 0, equity: Number(acc.data.margin_balance) || 0, margin: Number(acc.data.total_margin) || 0, unrealized: Number(acc.data.unrealized_pnl) || 0 } : undefined;
+  return { ready, markets, positions, ...(account ? { account } : {}), cap: maxStrikeOrderUsd() };
 }
