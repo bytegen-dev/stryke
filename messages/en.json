@@ -1510,7 +1510,7 @@
     "strikeConnectInfo": "Trades are placed with an API wallet: a key that can trade but can never withdraw. It is kept encrypted on our server.",
     "strikeConnectText": "Create an API wallet, then register its public key on Strike. After that you can trade Strike's perps from here.",
     "strikeCreate": "Create API wallet",
-    "strikeRegisterText": "Copy this public key and add it on Strike's API wallets page. Then check the connection.",
+    "strikeRegisterText": "Add this key on Strike's API wallets page, then check the connection.",
     "strikePublicKey": "Public key",
     "strikeCopy": "Copy public key",
     "strikeOpenKeys": "Open Strike's API wallets",
@@ -1538,7 +1538,12 @@
     "strikeMarginNeeded": "Needs {margin} of margin. {available} available.",
     "strikeOpenLong": "Open long",
     "strikeOpenShort": "Open short",
-    "strikeTestTitle": "Connect a Strike test account"
+    "strikeTestTitle": "Connect a Strike test account",
+    "strikeBack": "Back to Perps",
+    "strikeNoMarket": "That market isn't open on Strike right now.",
+    "strikeConnectFirst": "Connect Strike to trade",
+    "strikePrice": "Price",
+    "strikeTopLeverage": "Top leverage"
   },
   "demo": {
     "sentNotUpdated": "It was sent, but your account hasn’t updated yet. Check again in a moment.",

@@ -20,6 +20,7 @@ import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { bareName, chainName, venueOf, type Venue } from "@/lib/perps/venueNames.ts";
 import { usePerpProvider } from "@/components/perps/usePerpProvider";
 import { TokenSkeleton } from "@/components/skeletons";
+import { StrikeMarket } from "@/components/perps/StrikeMarket";
 import { PerpChart } from "@/components/perps/PerpChart";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 
@@ -30,7 +31,13 @@ const fmtFunding = (f: number) => `${f >= 0 ? "+" : "-"}${Math.abs(f * 100).toFi
  * A perps market's demo trading page, the perps counterpart of a token's: its price and the day's move, its chart from Hyperliquid's candles, its volume, open interest,
  * funding and highest leverage, one button to open (or add to) a position, and your positions and finished trades on it.
  */
+/** The market page of the chosen provider: Strike's own, on its testnet for the demo, or the shared demo account's. */
 export function PerpMarketPanel({ market }: { market: string }) {
+  const { provider } = usePerpProvider();
+  return provider === "strike" ? <StrikeMarket symbol={`${bareName(market)}-USD`} net="testnet" /> : <DemoMarketPanel market={market} />;
+}
+
+function DemoMarketPanel({ market }: { market: string }) {
   const { provider } = usePerpProvider();
   const router = useRouter();
   const venue: Venue = provider === "jupiter" || provider === "phoenix" ? provider : "hyperliquid";

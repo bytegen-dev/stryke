@@ -21,9 +21,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 /** The providers perps can be traded on. Strike Finance is shown dimmed until it is ready. */
 const PROVIDERS = [
   { id: "jupiter", name: "Jupiter", icon: JupiterIcon },
+  { id: "strike", name: "Strike", icon: StrikeIcon },
   { id: "hyperliquid", name: "Hyperliquid", icon: HyperliquidIcon },
   { id: "phoenix", name: "Phoenix", icon: PhoenixIcon },
-  { id: "strike", name: "Strike", icon: StrikeIcon },
 ].map((p) => ({ ...p, soon: !providerReady(p.id as "jupiter") })) as { id: "jupiter" | "hyperliquid" | "phoenix" | "strike"; name: string; icon: typeof JupiterIcon; soon: boolean }[];
 
 /**

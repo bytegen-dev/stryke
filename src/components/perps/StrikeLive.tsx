@@ -1,10 +1,13 @@
 "use client";
 
 import { Check, Copy, KeyRound, Layers, Settings, Target, Wallet } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, Section, StatTile } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
+import { MarketIcon } from "@/components/perps/MarketIcon";
 import { MarkLoader } from "@/components/MarkLoader";
 import { PerpsSettingsDialog } from "@/components/perps/PerpsSettingsDialog";
 import { useMoney } from "@/components/SettingsProvider";
@@ -140,15 +143,15 @@ export function StrikeLive({ net = "mainnet" }: { net?: "mainnet" | "testnet" })
                   </button>
                 </div>
               </div>
-              {net === "mainnet" && <a href="https://app.strikefinance.org/api-keys" target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">
-                {t("strikeOpenKeys")} <span className="sr-only">{t("newTab")}</span>
-              </a>}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <button type="button" onClick={() => void step("check")} disabled={busy !== null} className={solid}>
                   {busy === "check" && <MarkLoader className="size-4" />}
                   {t("strikeCheck")}
                 </button>
                 <button type="button" onClick={() => void remove()} disabled={busy !== null} className="text-sm font-bold underline underline-offset-4 hover:text-primary">{t("strikeStartOver")}</button>
+                {net === "mainnet" && <a href="https://app.strikefinance.org/api-keys" target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">
+                {t("strikeOpenKeys")} <span className="sr-only">{t("newTab")}</span>
+              </a>}
               </div>
             </>
           )}
@@ -186,7 +189,7 @@ export function StrikeLive({ net = "mainnet" }: { net?: "mainnet" | "testnet" })
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
                   <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-                    <p className="text-sm font-bold">{p.symbol.replace("-USD", "")} <span className={cn("text-xs", long ? "text-primary" : "text-destructive")}>{long ? t("strikeLong") : t("strikeShort")} {p.leverage}x</span></p>
+                    <p className="flex flex-wrap items-center gap-x-2 text-sm font-bold"><Link href={net === "testnet" ? `/demo/perp/${p.symbol.replace("-USD", "")}` : `/perps/strike/${p.symbol}`} className="flex items-center gap-2 hover:text-primary"><MarketIcon market={p.symbol.replace("-USD", "")} symbol={p.symbol.replace("-USD", "")} size={22} />{p.symbol.replace("-USD", "")}</Link> <span className={cn("text-xs", long ? "text-primary" : "text-destructive")}>{long ? t("strikeLong") : t("strikeShort")} {p.leverage}x</span></p>
                     <p className="text-xs text-muted-foreground">{t("strikePositionLine", { size: Math.abs(num(p.size)), entry: money(num(p.entry_price), "USD"), liq: money(num(p.liquidation_price), "USD") })}</p>
                   </div>
                   <span className={cn("text-sm font-bold tabular-nums", pnl >= 0 ? "text-primary" : "text-destructive")}>{pnl >= 0 ? "+" : ""}{money(pnl, "USD")}</span>
@@ -209,15 +212,16 @@ export function StrikeLive({ net = "mainnet" }: { net?: "mainnet" | "testnet" })
 }
 
 /** A market order on one Strike market: the side, how much position to open in dollars, and the leverage. */
-function StrikeOrder({ net, onClose, onDone, available }: { net: "mainnet" | "testnet"; onClose: () => void; onDone: () => void; available: number }) {
+export function StrikeOrder({ net, initial, onClose, onDone, available }: { net: "mainnet" | "testnet"; /** A market already chosen, as on its own page: the order opens for it. Without one, the list opens the market's page. */ initial?: StrikeMarket; onClose: () => void; onDone: () => void; available: number }) {
   const t = useTranslations("perps");
   const money = useMoney();
   const [markets, setMarkets] = useState<StrikeMarket[] | null>(null);
   const [query, setQuery] = useState("");
-  const [pick, setPick] = useState<StrikeMarket | null>(null);
+  const router = useRouter();
+  const [pick, setPick] = useState<StrikeMarket | null>(initial ?? null);
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [usd, setUsd] = useState("");
-  const [lev, setLev] = useState("10");
+  const [lev, setLev] = useState(String(Math.min(10, initial?.maxLeverage ?? 10)));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -256,8 +260,8 @@ function StrikeOrder({ net, onClose, onDone, available }: { net: "mainnet" | "te
               <ul className="flex max-h-72 flex-col divide-y divide-border overflow-y-auto border border-border [scrollbar-width:none]">
                 {shown.map((m) => (
                   <li key={m.symbol}>
-                    <button type="button" onClick={() => { setPick(m); setLev(String(Math.min(10, m.maxLeverage))); }} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-secondary">
-                      <span className="font-bold">{m.symbol.replace("-USD", "")}</span>
+                    <button type="button" onClick={() => router.push(net === "testnet" ? `/demo/perp/${m.symbol.replace("-USD", "")}` : `/perps/strike/${m.symbol}`)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-secondary">
+                      <span className="flex items-center gap-2.5 font-bold"><MarketIcon market={m.symbol.replace("-USD", "")} symbol={m.symbol.replace("-USD", "")} size={24} />{m.symbol.replace("-USD", "")}</span>
                       <span className="text-xs text-muted-foreground tabular-nums">{money(m.price, "USD")} · {t("strikeUpTo", { max: m.maxLeverage })}</span>
                     </button>
                   </li>
@@ -267,7 +271,7 @@ function StrikeOrder({ net, onClose, onDone, available }: { net: "mainnet" | "te
           </>
         ) : (
           <>
-            <button type="button" onClick={() => setPick(null)} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary">{pick.symbol.replace("-USD", "")} · {money(pick.price, "USD")}</button>
+            <button type="button" onClick={() => setPick(null)} className="flex w-fit items-center gap-2.5 text-sm font-bold underline underline-offset-4 hover:text-primary"><MarketIcon market={pick.symbol.replace("-USD", "")} symbol={pick.symbol.replace("-USD", "")} size={24} />{pick.symbol.replace("-USD", "")} · {money(pick.price, "USD")}</button>
             <div role="radiogroup" aria-label={t("strikeSide")} className="grid grid-cols-2 gap-2">
               {(["buy", "sell"] as const).map((s) => (
                 <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => setSide(s)} className={cn("h-11 border text-sm font-bold transition-colors", side === s ? (s === "buy" ? "border-primary bg-primary/10 text-primary" : "border-destructive bg-destructive/10 text-destructive") : "border-border text-muted-foreground hover:border-foreground/30")}>

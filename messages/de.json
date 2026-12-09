@@ -1510,7 +1510,7 @@
     "strikeConnectInfo": "Trades laufen über eine API-Wallet: einen Schlüssel, der handeln, aber nie abheben kann. Er wird verschlüsselt auf unserem Server gespeichert.",
     "strikeConnectText": "Erstelle eine API-Wallet und registriere ihren öffentlichen Schlüssel bei Strike. Danach kannst du die Perps von Strike hier handeln.",
     "strikeCreate": "API-Wallet erstellen",
-    "strikeRegisterText": "Kopiere diesen öffentlichen Schlüssel und füge ihn auf Strikes Seite für API-Wallets hinzu. Prüfe danach die Verbindung.",
+    "strikeRegisterText": "Füge diesen Schlüssel bei Strike unter API-Wallets hinzu und prüfe dann die Verbindung.",
     "strikePublicKey": "Öffentlicher Schlüssel",
     "strikeCopy": "Öffentlichen Schlüssel kopieren",
     "strikeOpenKeys": "Strikes API-Wallets öffnen",
@@ -1538,7 +1538,12 @@
     "strikeMarginNeeded": "Benötigt {margin} Margin. {available} verfügbar.",
     "strikeOpenLong": "Long eröffnen",
     "strikeOpenShort": "Short eröffnen",
-    "strikeTestTitle": "Strike-Testkonto verbinden"
+    "strikeTestTitle": "Strike-Testkonto verbinden",
+    "strikeBack": "Zurück zu Perps",
+    "strikeNoMarket": "Dieser Markt ist bei Strike gerade nicht geöffnet.",
+    "strikeConnectFirst": "Strike zum Handeln verbinden",
+    "strikePrice": "Preis",
+    "strikeTopLeverage": "Höchster Hebel"
   },
   "demo": {
     "sentNotUpdated": "Es wurde gesendet, aber dein Konto ist noch nicht aktualisiert. Sieh gleich noch einmal nach.",

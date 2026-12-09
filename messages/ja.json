@@ -1510,7 +1510,7 @@
     "strikeConnectInfo": "注文はAPIウォレットで行います。取引はできても出金はできない鍵で、暗号化してサーバーに保管されます。",
     "strikeConnectText": "APIウォレットを作成し、その公開鍵をStrikeに登録してください。以降、ここからStrikeのパープを取引できます。",
     "strikeCreate": "APIウォレットを作成",
-    "strikeRegisterText": "この公開鍵をコピーして、StrikeのAPIウォレットのページに追加してください。その後、接続を確認します。",
+    "strikeRegisterText": "このキーをStrikeのAPIウォレットのページに追加し、接続を確認してください。",
     "strikePublicKey": "公開鍵",
     "strikeCopy": "公開鍵をコピー",
     "strikeOpenKeys": "StrikeのAPIウォレットを開く",
@@ -1538,7 +1538,12 @@
     "strikeMarginNeeded": "証拠金 {margin} が必要です。利用可能 {available}。",
     "strikeOpenLong": "ロングを建てる",
     "strikeOpenShort": "ショートを建てる",
-    "strikeTestTitle": "Strikeのテストアカウントを接続"
+    "strikeTestTitle": "Strikeのテストアカウントを接続",
+    "strikeBack": "パープに戻る",
+    "strikeNoMarket": "この市場は現在Strikeで取引できません。",
+    "strikeConnectFirst": "取引するにはStrikeを接続",
+    "strikePrice": "価格",
+    "strikeTopLeverage": "最大レバレッジ"
   },
   "demo": {
     "sentNotUpdated": "送信されましたが、口座がまだ更新されていません。少ししてからもう一度確認してください。",

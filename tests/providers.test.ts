@@ -4,7 +4,7 @@ import { accountKey, CHOOSABLE, DEFAULT_PROVIDER, parseProvider, providerReady }
 
 test("Jupiter is the default, and Strike Finance can be chosen", () => {
   assert.equal(DEFAULT_PROVIDER, "jupiter");
-  assert.deepEqual(CHOOSABLE, ["jupiter", "hyperliquid", "phoenix", "strike"]);
+  assert.deepEqual(CHOOSABLE, ["jupiter", "strike", "hyperliquid", "phoenix"]);
   assert.equal(parseProvider("phoenix"), "phoenix");
   assert.equal(providerReady("strike"), true);
   assert.equal(parseProvider("strike"), "strike");

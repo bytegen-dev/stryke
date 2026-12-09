@@ -2,7 +2,7 @@
  * The places perps can be traded from here. Each provider has its own account and its own balance, live and demo: nothing carries over between them. Jupiter Perps on Solana
  * is the default. Strike Finance is live-only: it is traded with an API wallet and has no demo account.
  */
-export const PERP_PROVIDERS = ["jupiter", "hyperliquid", "phoenix", "strike"] as const;
+export const PERP_PROVIDERS = ["jupiter", "strike", "hyperliquid", "phoenix"] as const;
 export type PerpProvider = (typeof PERP_PROVIDERS)[number];
 
 export const DEFAULT_PROVIDER: PerpProvider = "jupiter";
