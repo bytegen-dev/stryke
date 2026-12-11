@@ -11,6 +11,8 @@ running between requests. The worker is `scripts/copy-worker.ts`: the app's own 
 
 - Source: this repo, branch `main`. No build command.
 - Start command: `node --experimental-transform-types scripts/copy-worker.ts` (transform, not strip: the generated program client uses enums).
+- Node 22: set the variable `RAILPACK_NODE_VERSION=22`. Node 26 removed `--experimental-transform-types` and can't run the enums, so the worker
+  crash-loops on it with "bad option".
 - Variables, the same values as on Vercel:
   - `DATABASE_URL` (the same database), `AGENT_KEY_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NEXT_PUBLIC_SITE_URL`: copy trading;
   - `HELIUS_API_KEY` and/or `ALCHEMY_API_KEY`: wallet checks;
