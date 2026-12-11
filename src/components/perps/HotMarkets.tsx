@@ -26,7 +26,7 @@ export function HotMarkets({ className }: { className?: string }) {
         .then((j: { markets: HotMarket[] }) => alive && setMarkets(j.markets))
         .catch(() => alive && setMarkets((m) => m ?? "failed"));
     void load();
-    const id = setInterval(() => void load(), 10_000);
+    const id = setInterval(() => document.visibilityState === "visible" && void load(), 20_000);
     return () => {
       alive = false;
       clearInterval(id);

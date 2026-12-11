@@ -25,7 +25,7 @@ export function MarketFlow({ market, volumeUsd }: { market: string; volumeUsd: n
         })
         .catch(() => {});
     void load();
-    const id = setInterval(() => void load(), 15_000);
+    const id = setInterval(() => document.visibilityState === "visible" && void load(), 30_000);
     return () => {
       alive = false;
       clearInterval(id);

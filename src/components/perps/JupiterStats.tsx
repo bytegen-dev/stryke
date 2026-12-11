@@ -22,7 +22,7 @@ export function useJupiterStats(market: string): JupStats | null {
         })
         .catch(() => {});
     void load();
-    const id = setInterval(() => void load(), 30_000);
+    const id = setInterval(() => document.visibilityState === "visible" && void load(), 60_000);
     return () => {
       alive = false;
       clearInterval(id);
