@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { settleDemoPerps } from "@/lib/server/demoKeeper.ts";
 import { runDueChecks } from "@/lib/server/scheduler.ts";
 import { safeEqual } from "@/lib/server/safeEqual.ts";
+import { jobsOnWorker } from "@/lib/server/jobsOnWorker.ts";
 
 export const maxDuration = 60;
 
@@ -23,6 +24,8 @@ async function run(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "The scheduler isn't set up." }, { status: 503 });
   if (!safeEqual(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
+  // A worker that stays running (Railway) does this with its own timer; set JOBS_ON_WORKER=1 here so a cron left on never does the same work twice.
+  if (jobsOnWorker()) return NextResponse.json({ skipped: "The worker does this." }, { headers: { "cache-control": "no-store" } });
   const summary = await runDueChecks(BUDGET_MS);
   // The demo keeper needs no chain reader of the watcher's, so it runs whether or not wallet watching is set up. A failure there is noted and does not fail the run.
   const demoPerps = await settleDemoPerps(PERPS_BUDGET_MS).catch((e) => {
