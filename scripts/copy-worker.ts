@@ -12,6 +12,7 @@
  * A job whose keys are missing is skipped and the rest still run.
  *
  *   node --env-file=.env --experimental-transform-types scripts/copy-worker.ts   (transform, not strip: the generated program client uses enums)
+ *   Needs Node 22 to 25: Node 26 removed the flag. On Railway, RAILPACK_NODE_VERSION=22.
  *
  * With this running, turn off the cron jobs that call /api/cron/copy and /api/cron/check.
  */
