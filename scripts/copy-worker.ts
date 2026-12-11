@@ -1,20 +1,31 @@
 /**
- * Runs copy trading on its own, for a small server that stays running, while the app itself stays on Vercel. It does only what the copy loop does: look at the
- * traders people follow and carry their trades out, the moment they happen. It uses the same database and keys as the app, so give it the same values for
- * DATABASE_URL, AGENT_KEY_SECRET (opens the trading keys for live copies), VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (push notifications) and
- * NEXT_PUBLIC_SITE_URL:
+ * The background work, for a small server that stays running (Railway) while the app itself stays on Vercel:
  *
- *   node --env-file=.env --experimental-strip-types scripts/copy-worker.ts
+ * - copy trading: the traders people follow are looked at every two seconds, and at once when Hyperliquid reports one of their fills;
+ * - the wallet checks, every minute: price-driven rules (a stop, a trim level, a give-back) alert with the app closed;
+ * - the demo perps keeper, every minute: stops, take-profits, liquidations and funding on the devnet program.
  *
- * With this running, turn off the cron job that calls /api/cron/copy.
+ * It is the app's own scheduler (src/lib/server/scheduler.ts), run without Next. Give it the same values as the app for:
+ *   DATABASE_URL, AGENT_KEY_SECRET, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NEXT_PUBLIC_SITE_URL   (copy trading)
+ *   HELIUS_API_KEY and/or ALCHEMY_API_KEY                                                                  (wallet checks)
+ *   PAPER_RELAYER_SEED, PAPER_PRICE_SIGNER_SEED                                                            (demo keeper)
+ * A job whose keys are missing is skipped and the rest still run.
+ *
+ *   node --env-file=.env --experimental-transform-types scripts/copy-worker.ts   (transform, not strip: the generated program client uses enums)
+ *
+ * With this running, turn off the cron jobs that call /api/cron/copy and /api/cron/check.
  */
-import { startCopyLoop } from "../src/lib/server/copyLoop.ts";
+import { register } from "node:module";
 
 if (!process.env.DATABASE_URL) {
-  console.error("DATABASE_URL isn't set: the worker would copy nothing that anyone asked for. Give it the app's environment.");
+  console.error("DATABASE_URL isn't set: the worker would act on nothing anyone asked for. Give it the app's environment.");
   process.exit(1);
 }
-startCopyLoop();
-console.log("Copy worker running.");
-// A timer keeps the process alive; this makes it explicit.
+// The app's source imports some files without an extension and some through "@/"; teach Node both before loading it.
+register("./resolve-ts.mjs", import.meta.url);
+const { startScheduler } = await import("../src/lib/server/scheduler.ts");
+startScheduler();
+const missing = [!process.env.HELIUS_API_KEY && !process.env.ALCHEMY_API_KEY && "wallet checks (HELIUS_API_KEY or ALCHEMY_API_KEY)", !process.env.PAPER_RELAYER_SEED && "demo keeper (PAPER_RELAYER_SEED)"].filter(Boolean);
+console.log(`Worker running: copy trading, wallet checks and the demo keeper.${missing.length ? ` Skipped for missing keys: ${missing.join(", ")}.` : ""}`);
+// The timers keep the process alive; this makes it explicit.
 setInterval(() => {}, 60_000);
