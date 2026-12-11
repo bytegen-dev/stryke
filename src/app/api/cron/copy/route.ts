@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runCopyPass } from "@/lib/server/copyWorker.ts";
 import { safeEqual } from "@/lib/server/safeEqual.ts";
+import { jobsOnWorker } from "@/lib/server/jobsOnWorker.ts";
 
 export const maxDuration = 60;
 /** How long one call keeps checking. Under 30 seconds, because outside schedulers such as cron-job.org give up on a request after 30. */
@@ -18,6 +19,8 @@ async function run(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "The scheduler isn't set up." }, { status: 503 });
   if (!safeEqual(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
+  // A worker that stays running (Railway) does this with its own timer; set JOBS_ON_WORKER=1 here so a cron left on never does the same work twice.
+  if (jobsOnWorker()) return NextResponse.json({ skipped: "The worker does this." }, { headers: { "cache-control": "no-store" } });
   const started = Date.now();
   let handled = 0;
   let passes = 0;
