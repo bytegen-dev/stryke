@@ -47,6 +47,8 @@ export interface AccountStore {
   setProfile(accountId: string, profile: UserProfile): Promise<void>;
   /** How the account's login signed in (email, google, ...), or null when it signs in with a wallet extension. For display and wording only. */
   loginOf(accountId: string): Promise<IdentityProvider | null>;
+  /** The Privy login (its DID) that owns the account, or null when it signs in with a wallet extension. */
+  didOf(accountId: string): Promise<string | null>;
   /**
    * Deletes the account and everything kept for it: its watches and alerts, CoTraders and chats, push subscriptions, follows, trading keys, pictures, credit entries and
    * the link to its login. The wallet is freed, so signing in again makes a new, empty account. On Postgres it runs one statement per table, accounts last, so a
@@ -64,6 +66,9 @@ export function createMemoryAccountStore(now: () => number = () => Math.floor(Da
   const providerOfAccount = new Map<string, IdentityProvider>();
   const profiles = new Map<string, UserProfile>();
   const store: AccountStore = {
+    async didOf(accountId) {
+      return accountToDid.get(accountId) ?? null;
+    },
     async deleteAccount(accountId) {
       const account = byId.get(accountId);
       if (account) byWallet.delete(account.wallet);
@@ -127,6 +132,11 @@ const toAccount = (r: Record<string, unknown>): Account => ({ id: String(r.id), 
 
 export function createSqlAccountStore(query: Query): AccountStore {
   const store: AccountStore = {
+    async didOf(accountId) {
+      await ensureSchema(query);
+      const rows = await query(`SELECT did FROM identities WHERE account_id = $1`, [accountId]);
+      return rows.length ? String(rows[0].did) : null;
+    },
     async deleteAccount(accountId) {
       await ensureSchema(query);
       // Children before parents: the foreign keys to accounts and to watches and CoTraders would refuse the other way round. Keys of other kinds are named "<account id>:..." or "strike:<account id>".
