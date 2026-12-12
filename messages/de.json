@@ -1931,7 +1931,7 @@
     "staySignedIn": "Angemeldet bleiben",
     "deleteAccount": "Konto löschen",
     "deleteTitle": "Konto löschen?",
-    "deleteText": "Das löscht dein Stryke-Konto und alles darin: die Wallets, die du beobachtest, deine Regeln und Alarme, deine CoTrader und ihre Chats sowie deine Follows und Einstellungen. Außerdem wird deine Anmeldung mit Google oder E-Mail bei Privy entfernt. Das lässt sich nicht rückgängig machen. Wer sich erneut anmeldet, beginnt mit einem neuen, leeren Konto. Guthaben in deinen eigenen Wallets bleibt unberührt.",
+    "deleteText": "Das löscht dein Stryke-Konto und alles darin: die Wallets, die du beobachtest, deine Regeln und Alarme, deine CoTrader und ihre Chats sowie deine Follows und Einstellungen. Außerdem wird deine Anmeldung mit Google oder E-Mail bei Privy entfernt. Das lässt sich nicht rückgängig machen. Wer sich erneut anmeldet, beginnt mit einem neuen, leeren Konto. Hol vorher alles Guthaben aus deiner Stryke-Wallet: Ist die Anmeldung entfernt, kommst du nicht mehr an sie heran.",
     "deleteConfirm": "Alles löschen",
     "keepAccount": "Konto behalten",
     "deleteFailed": "Das Konto wurde nicht gelöscht. Versuche es gleich noch einmal."
