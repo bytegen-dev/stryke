@@ -55,7 +55,8 @@ export function CopyTrading({ mode, wallet, ready = true, openTrader, onTraderCl
       void load();
     };
     const first = setTimeout(tick, 0);
-    const id = setInterval(tick, 4_000);
+    // A hidden tab does not poll: what is shown is only a view of what the server does by itself.
+    const id = setInterval(() => document.visibilityState === "visible" && tick(), 8_000);
     return () => {
       clearTimeout(first);
       clearInterval(id);
