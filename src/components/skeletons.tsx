@@ -417,3 +417,20 @@ export function MarketSkeleton() {
     </Status>
   );
 }
+
+/** The Research screen: title, the four tabs, then a row of tiles over a table. */
+export function ResearchSkeleton() {
+  return (
+    <Status className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-4 w-full max-w-md" />
+      </div>
+      <Skeleton className="h-9 w-full max-w-md" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28" />)}
+      </div>
+      <Skeleton className="h-72" />
+    </Status>
+  );
+}
