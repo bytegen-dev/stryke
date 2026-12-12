@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CallScorecard } from "@/components/CallScorecard";
-import { PageHeader } from "@/components/shell/PageHeader";
+import { GuidedHeader } from "@/components/shell/SectionGuide";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("nav"))("calls"), description: (await getTranslations("pages"))("callsIntro") };
@@ -12,7 +12,7 @@ export default async function CallsPage() {
   const t = await getTranslations("pages");
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title={nav("calls")}>{t("callsIntro")}</PageHeader>
+      <GuidedHeader guide="calls" title={nav("calls")}>{t("callsIntro")}</GuidedHeader>
       <CallScorecard />
     </div>
   );
