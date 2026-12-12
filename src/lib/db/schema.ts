@@ -5,7 +5,7 @@ import type { Query } from "./query.ts";
  * first query (see `ensureSchema`); a migration tool comes when the tables need to change.
  *
  * Rules the code relies on (see src/lib/credits/ledger.ts):
- *   - credit_entries is only ever added to: an entry is never updated or deleted, and an account's balance is the sum of its entries.
+ *   - credit_entries is only ever added to: an entry is never updated or deleted (except when the whole account is deleted at its owner's request), and an account's balance is the sum of its entries.
  *   - accounts.balance is that sum kept up to date in the same statement that writes the entry, so a spend checks the balance and takes the credits as one step
  *     (two at once cannot both pass), and it can never go below zero.
  *   - idem_key is unique per account, so a retried request cannot charge twice.

@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { createMemoryAccountStore, createSqlAccountStore } from "../src/lib/accounts/store.ts";
+import { createSqlPushStore } from "../src/lib/push/store.ts";
+import { createSqlTradingKeyStore, tradingKeyId } from "../src/lib/perps/agents.ts";
+import { createSqlWatchStore } from "../src/lib/watch/store.ts";
+import { memoryPostgres } from "./helpers/pg.ts";
+
+const pg = memoryPostgres();
+after(() => pg.close());
+
+test("deleting an account removes everything kept for it and nothing of anyone else's, and the wallet can sign up again", async () => {
+  const accounts = createSqlAccountStore(pg.query);
+  const watches = createSqlWatchStore(pg.query);
+  const push = createSqlPushStore(pg.query);
+  const keys = createSqlTradingKeyStore(pg.query);
+  const mine = await accounts.upsertByWallet("WalletMine1111111111111111111111111111111111");
+  const other = await accounts.upsertByWallet("WalletOther111111111111111111111111111111111");
+  await accounts.resolveOrClaimDid(mine.wallet, { did: "did:privy:mine", provider: "google" });
+  for (const a of [mine, other]) {
+    const added = await watches.add(a.id, "solana", "Watched11111111111111111111111111111111111", {}, "SOL");
+    assert.ok(added.ok);
+    await watches.addAlerts(a.id, added.ok ? added.watch.id : "", [{ key: "k", kind: "stop", mint: "M", severity: "alert", title: "T", body: "B", at: 100 }]);
+    await push.add(a.id, { endpoint: `https://push.example/${a.id}`, p256dh: "p", auth: "a" });
+    await keys.put(tradingKeyId(a.id, "0xAbC"), { address: "0xabc", sealed: "sealed" });
+  }
+  await accounts.deleteAccount(mine.id);
+  const count = async (table: string, id: string) => Number((await pg.query(`SELECT count(*)::int AS n FROM ${table} WHERE account_id = $1`, [id]))[0].n);
+  for (const table of ["watched_wallets", "alerts", "push_subscriptions", "identities"]) {
+    assert.equal(await count(table, mine.id), 0, table);
+    if (table !== "identities") assert.equal(await count(table, other.id), 1, `${table} of the other account`);
+  }
+  assert.equal(await keys.get(tradingKeyId(mine.id, "0xAbC")), null);
+  assert.ok(await keys.get(tradingKeyId(other.id, "0xAbC")));
+  assert.equal(await accounts.get(mine.id), null);
+  assert.ok(await accounts.get(other.id));
+  const again = await accounts.upsertByWallet(mine.wallet);
+  assert.notEqual(again.id, mine.id);
+  await accounts.deleteAccount(mine.id); // asking twice is harmless
+});
+
+test("in memory, deleting an account frees its wallet and its login", async () => {
+  const accounts = createMemoryAccountStore();
+  const a = await accounts.upsertByWallet("WalletMem1111111111111111111111111111111111111");
+  await accounts.resolveOrClaimDid(a.wallet, { did: "did:privy:mem", provider: "email" });
+  await accounts.deleteAccount(a.id);
+  assert.equal(await accounts.get(a.id), null);
+  assert.equal(await accounts.loginOf(a.id), null);
+  const b = await accounts.upsertByWallet(a.wallet);
+  assert.notEqual(b.id, a.id);
+});

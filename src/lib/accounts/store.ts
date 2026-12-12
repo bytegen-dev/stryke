@@ -47,6 +47,12 @@ export interface AccountStore {
   setProfile(accountId: string, profile: UserProfile): Promise<void>;
   /** How the account's login signed in (email, google, ...), or null when it signs in with a wallet extension. For display and wording only. */
   loginOf(accountId: string): Promise<IdentityProvider | null>;
+  /**
+   * Deletes the account and everything kept for it: its watches and alerts, CoTraders and chats, push subscriptions, follows, trading keys, pictures, credit entries and
+   * the link to its login. The wallet is freed, so signing in again makes a new, empty account. On Postgres it runs one statement per table, accounts last, so a
+   * failure part way is finished by asking again. (The in-memory version only holds accounts and logins; the other in-memory stores keep nothing past the process.)
+   */
+  deleteAccount(accountId: string): Promise<void>;
 }
 
 export function createMemoryAccountStore(now: () => number = () => Math.floor(Date.now() / 1000)): AccountStore {
@@ -58,6 +64,16 @@ export function createMemoryAccountStore(now: () => number = () => Math.floor(Da
   const providerOfAccount = new Map<string, IdentityProvider>();
   const profiles = new Map<string, UserProfile>();
   const store: AccountStore = {
+    async deleteAccount(accountId) {
+      const account = byId.get(accountId);
+      if (account) byWallet.delete(account.wallet);
+      byId.delete(accountId);
+      profiles.delete(accountId);
+      providerOfAccount.delete(accountId);
+      const did = accountToDid.get(accountId);
+      if (did) didToAccount.delete(did);
+      accountToDid.delete(accountId);
+    },
     async getProfile(accountId) {
       return { ...(profiles.get(accountId) ?? NO_PROFILE) };
     },
@@ -111,6 +127,29 @@ const toAccount = (r: Record<string, unknown>): Account => ({ id: String(r.id), 
 
 export function createSqlAccountStore(query: Query): AccountStore {
   const store: AccountStore = {
+    async deleteAccount(accountId) {
+      await ensureSchema(query);
+      // Children before parents: the foreign keys to accounts and to watches and CoTraders would refuse the other way round. Keys of other kinds are named "<account id>:..." or "strike:<account id>".
+      const own = [
+        `DELETE FROM alerts WHERE account_id = $1`,
+        `DELETE FROM agent_messages WHERE account_id = $1`,
+        `DELETE FROM watched_wallets WHERE account_id = $1`,
+        `DELETE FROM agents WHERE account_id = $1`,
+        `DELETE FROM agent_providers WHERE account_id = $1`,
+        `DELETE FROM agent_usage WHERE account_id = $1`,
+        `DELETE FROM push_subscriptions WHERE account_id = $1`,
+        `DELETE FROM pnl_backgrounds WHERE account_id = $1`,
+        `DELETE FROM copy_events WHERE account_id = $1`,
+        `DELETE FROM copy_subs WHERE account_id = $1`,
+        `DELETE FROM copy_demo WHERE account_id = $1`,
+        `DELETE FROM paper_perps WHERE account_id = $1 OR starts_with(account_id, $1 || ':')`,
+        `DELETE FROM perp_trading_keys WHERE starts_with(id, $1 || ':') OR id IN ('strike:' || $1, 'strike-testnet:' || $1)`,
+        `DELETE FROM credit_entries WHERE account_id = $1`,
+        `DELETE FROM identities WHERE account_id = $1`,
+        `DELETE FROM accounts WHERE id = $1`,
+      ];
+      for (const text of own) await query(text, [accountId]);
+    },
     async getProfile(accountId) {
       await ensureSchema(query);
       const rows = await query(`SELECT display_name, avatar FROM accounts WHERE id = $1`, [accountId]);

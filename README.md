@@ -52,6 +52,10 @@ A wallet can be added by signing a message with it (proving it is the person's o
 
 A share button (on positions, finished trades, demo positions and a token's page) draws a picture of one trade's gain or loss: the token, the percent, what was invested and what it is worth or was sold for, and how long it was held. Download saves a PNG; Copy copies the picture. In the card's settings you can hide the "Paper trade" label, change the currency, and put a picture, a GIF or a short video of your own behind it (a video is saved as a video, with its sound; a browser can only copy a still). With balances hidden the card shows only the percent.
 
+### Deleting an account
+
+Account has a "Delete account" link. It removes the account and everything kept for it (watches, alerts, CoTraders and chats, push subscriptions, follows, trading keys, credit entries and the link to the login), then ends the session. The email address of a Google or email login is never stored here: only Privy holds it, and the `accounts.email` column stays empty. The Privy login itself is not deleted by this.
+
 ### Syncing
 
 Syncing reads what is new on the chain, rebuilds what the wallet holds from its whole trade record (first in, first out; free tokens held at zero cost), prices it, runs the rules and stores any new alerts. The first sync of a wallet is silent, so adding a wallet does not flood the person with alerts about old holdings.

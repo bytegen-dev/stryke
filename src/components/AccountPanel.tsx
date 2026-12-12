@@ -114,6 +114,26 @@ export function AccountPanel() {
   const [depositing, setDepositing] = useState(false);
   const depositWallets = useDepositWallets();
   const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const [working, setWorking] = useState(false);
+
+  /** Deletes the account and everything kept for it, then ends the session the way signing out does. */
+  async function deleteAccount() {
+    setWorking(true);
+    setDeleteFailed(false);
+    try {
+      const res = await fetch("/api/account", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: true }) });
+      if (!res.ok) throw new Error("failed");
+      setDeleting(false);
+      window.dispatchEvent(new Event(SIGNOUT_EVENT));
+      window.dispatchEvent(new Event(SESSION_EVENT));
+    } catch {
+      setDeleteFailed(true);
+    } finally {
+      setWorking(false);
+    }
+  }
 
   async function signOut() {
     setLeaving(true);
@@ -200,11 +220,26 @@ export function AccountPanel() {
             </p>
           )}
         </div>
+        <button type="button" onClick={() => setDeleting(true)} className="w-fit text-sm text-muted-foreground underline underline-offset-4 hover:text-destructive">
+          {t("deleteAccount")}
+        </button>
       </section>
       {login && privyEnabled() && <WalletKeys />}
       {login && <DepositDialog open={depositing} onClose={() => setDepositing(false)} wallets={depositWallets} initial={wallet} />}
       <Modal open={editing} onClose={() => setEditing(false)} title={t("editTitle")} className="sm:max-w-md">
         {editing && <ProfileForm wallet={wallet} displayName={displayName} avatar={avatar} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />}
+      </Modal>
+      <Modal open={deleting} onClose={() => !working && setDeleting(false)} title={t("deleteTitle")}>
+        <p className="text-sm leading-relaxed text-muted-foreground">{t("deleteText")}</p>
+        {deleteFailed && <p role="alert" className="text-sm text-destructive">{t("deleteFailed")}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <button type="button" onClick={() => setDeleting(false)} disabled={working} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary disabled:opacity-60">
+            {t("keepAccount")}
+          </button>
+          <button type="button" onClick={() => void deleteAccount()} disabled={working} className="cut-btn cut-btn-danger inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+            {t("deleteConfirm")}
+          </button>
+        </div>
       </Modal>
       <Modal open={confirming} onClose={() => setConfirming(false)} title={t("signOutTitle")}>
         <p className="text-sm leading-relaxed text-muted-foreground">

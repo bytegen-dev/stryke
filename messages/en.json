@@ -1928,7 +1928,13 @@
     "editTitle": "Edit your profile",
     "signOutTitle": "Sign out of Stryke?",
     "signOutText": "You will be signed out of Stryke CoTrader on this device. Your wallets, rules and alerts stay on your account, so you can sign back in and pick up where you left off.",
-    "staySignedIn": "Stay signed in"
+    "staySignedIn": "Stay signed in",
+    "deleteAccount": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteText": "This deletes your Stryke account and everything in it: the wallets you watch, your rules and alerts, your CoTraders and their chats, and your follows and settings. It cannot be undone. Your sign-in with Google or email stays with Privy, so signing in again starts a new, empty account. Funds in your own wallets are not touched.",
+    "deleteConfirm": "Delete everything",
+    "keepAccount": "Keep my account",
+    "deleteFailed": "The account was not deleted. Try again in a moment."
   },
   "searchIndex": {
     "overview": {
