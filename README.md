@@ -54,7 +54,7 @@ A share button (on positions, finished trades, demo positions and a token's page
 
 ### Deleting an account
 
-Account has a "Delete account" link. It removes the account and everything kept for it (watches, alerts, CoTraders and chats, push subscriptions, follows, trading keys, credit entries and the link to the login), then ends the session. The email address of a Google or email login is never stored here: only Privy holds it, and the `accounts.email` column stays empty. The Privy login itself is not deleted by this.
+Account has a "Delete account" link. It removes the account and everything kept for it (watches, alerts, CoTraders and chats, push subscriptions, follows, trading keys, credit entries and the link to the login), then ends the session. The email address of a Google or email login is never stored here: only Privy holds it, and the `accounts.email` column stays empty. A Privy login is deleted at Privy first through its API (`users.delete`); if Privy cannot remove it, nothing is deleted and the person is asked to try again.
 
 ### Syncing
 

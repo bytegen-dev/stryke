@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { createMemoryAccountStore, createSqlAccountStore } from "../src/lib/accounts/store.ts";
+import { deletePrivyUser } from "../src/lib/privy/server.ts";
 import { createSqlPushStore } from "../src/lib/push/store.ts";
 import { createSqlTradingKeyStore, tradingKeyId } from "../src/lib/perps/agents.ts";
 import { createSqlWatchStore } from "../src/lib/watch/store.ts";
@@ -24,6 +25,8 @@ test("deleting an account removes everything kept for it and nothing of anyone e
     await push.add(a.id, { endpoint: `https://push.example/${a.id}`, p256dh: "p", auth: "a" });
     await keys.put(tradingKeyId(a.id, "0xAbC"), { address: "0xabc", sealed: "sealed" });
   }
+  assert.equal(await accounts.didOf(mine.id), "did:privy:mine");
+  assert.equal(await accounts.didOf(other.id), null);
   await accounts.deleteAccount(mine.id);
   const count = async (table: string, id: string) => Number((await pg.query(`SELECT count(*)::int AS n FROM ${table} WHERE account_id = $1`, [id]))[0].n);
   for (const table of ["watched_wallets", "alerts", "push_subscriptions", "identities"]) {
@@ -48,4 +51,13 @@ test("in memory, deleting an account frees its wallet and its login", async () =
   assert.equal(await accounts.loginOf(a.id), null);
   const b = await accounts.upsertByWallet(a.wallet);
   assert.notEqual(b.id, a.id);
+});
+
+test("a Privy user is deleted, a user Privy no longer has counts as gone, and any other failure is reported", async () => {
+  const seen: string[] = [];
+  assert.equal(await deletePrivyUser("did:privy:a", async (id) => void seen.push(id)), "deleted");
+  assert.deepEqual(seen, ["did:privy:a"]);
+  assert.equal(await deletePrivyUser("did:privy:b", async () => Promise.reject(Object.assign(new Error("not found"), { status: 404 }))), "gone");
+  assert.equal(await deletePrivyUser("did:privy:c", async () => Promise.reject(Object.assign(new Error("server"), { status: 500 }))), "failed");
+  assert.equal(await deletePrivyUser("did:privy:d", async () => Promise.reject(new Error("network"))), "failed");
 });

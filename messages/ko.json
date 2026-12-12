@@ -1931,7 +1931,7 @@
     "staySignedIn": "로그인 유지",
     "deleteAccount": "계정 삭제",
     "deleteTitle": "계정을 삭제할까요?",
-    "deleteText": "Stryke 계정과 그 안의 모든 것(지켜보는 지갑, 규칙과 알림, CoTrader와 채팅, 팔로우와 설정)을 삭제합니다. 되돌릴 수 없습니다. Google 또는 이메일 로그인은 Privy에 남아 있으므로 다시 로그인하면 비어 있는 새 계정이 시작됩니다. 내 지갑의 자금은 건드리지 않습니다.",
+    "deleteText": "Stryke 계정과 그 안의 모든 것(지켜보는 지갑, 규칙과 알림, CoTrader와 채팅, 팔로우와 설정)을 삭제합니다. Google 또는 이메일 로그인도 Privy에서 삭제됩니다. 되돌릴 수 없습니다. 다시 로그인하면 비어 있는 새 계정이 시작됩니다. 내 지갑의 자금은 건드리지 않습니다.",
     "deleteConfirm": "모두 삭제",
     "keepAccount": "내 계정 유지",
     "deleteFailed": "계정을 삭제하지 못했습니다. 잠시 후 다시 시도하세요."

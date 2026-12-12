@@ -94,3 +94,16 @@ export function privyTokenOf(req: Request): string | null {
   const m = /^Bearer\s+(.+)$/i.exec((req.headers.get("authorization") ?? "").trim());
   return m ? m[1].trim() : null;
 }
+
+/**
+ * Deletes a Privy user (the login, with its embedded wallet record) by its DID, for an account being deleted. `gone` also covers a user Privy no longer has (404), so asking twice
+ * is fine; anything else is `failed`, and the caller keeps the account so the person can try again. `remove` is replaced in tests.
+ */
+export async function deletePrivyUser(did: string, remove: (did: string) => Promise<void> = async (id) => void (await client().users().delete(id))): Promise<"deleted" | "gone" | "failed"> {
+  try {
+    await remove(did);
+    return "deleted";
+  } catch (e) {
+    return (e as { status?: unknown })?.status === 404 ? "gone" : "failed";
+  }
+}

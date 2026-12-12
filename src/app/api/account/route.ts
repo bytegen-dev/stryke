@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cleanUserProfile } from "@/lib/accounts/profile.ts";
+import { deletePrivyUser, privyConfigured } from "@/lib/privy/server.ts";
 import { accountFor, sessionCookie } from "@/lib/server/auth.ts";
 import { getStores } from "@/lib/server/stores.ts";
 
@@ -17,12 +18,16 @@ export async function PUT(request: Request) {
   return NextResponse.json(profile, { headers: NO_STORE });
 }
 
-/** Deletes the signed-in account and everything kept for it, then clears the session. `DELETE` with `{ "confirm": true }`: nothing is deleted without it. It cannot be undone. */
+/** Deletes the signed-in account and everything kept for it, then clears the session. A Privy login is deleted at Privy first (502 and nothing deleted if that fails). `DELETE` with `{ "confirm": true }`: nothing is deleted without it. It cannot be undone. */
 export async function DELETE(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || (body as { confirm?: unknown }).confirm !== true) return NextResponse.json({ error: "Confirm that you want to delete your account." }, { status: 400, headers: NO_STORE });
-  await getStores().accounts.deleteAccount(account.id);
+  const { accounts } = getStores();
+  // The login goes first: if Privy cannot remove it the account is kept, so the person can try again (the DID is only known from the account).
+  const did = await accounts.didOf(account.id);
+  if (did && privyConfigured() && (await deletePrivyUser(did)) === "failed") return NextResponse.json({ error: "Your sign-in could not be removed. Try again in a moment." }, { status: 502, headers: NO_STORE });
+  await accounts.deleteAccount(account.id);
   return NextResponse.json({ ok: true }, { headers: { ...NO_STORE, "set-cookie": sessionCookie(null) } });
 }

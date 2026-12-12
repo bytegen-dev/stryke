@@ -1931,7 +1931,7 @@
     "staySignedIn": "Seguir conectado",
     "deleteAccount": "Eliminar cuenta",
     "deleteTitle": "¿Eliminar tu cuenta?",
-    "deleteText": "Esto elimina tu cuenta de Stryke y todo lo que contiene: las wallets que sigues, tus reglas y alertas, tus CoTraders y sus chats, y tus seguimientos y ajustes. No se puede deshacer. Tu inicio de sesión con Google o correo sigue en Privy, así que al volver a entrar empiezas con una cuenta nueva y vacía. Los fondos de tus propias wallets no se tocan.",
+    "deleteText": "Esto elimina tu cuenta de Stryke y todo lo que contiene: las wallets que sigues, tus reglas y alertas, tus CoTraders y sus chats, y tus seguimientos y ajustes. También quita de Privy tu inicio de sesión con Google o correo. No se puede deshacer. Al volver a entrar empiezas con una cuenta nueva y vacía. Los fondos de tus propias wallets no se tocan.",
     "deleteConfirm": "Eliminar todo",
     "keepAccount": "Conservar mi cuenta",
     "deleteFailed": "La cuenta no se eliminó. Inténtalo de nuevo en un momento."
