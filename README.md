@@ -93,6 +93,17 @@ The TypeScript client is generated from the program's IDL (`pnpm paper:client`) 
 
 To try it before anything is deployed, run `solana-test-validator`, deploy the program to it, make a price signer with `pnpm paper:key`, and run `scripts/paper-local.ts` with bun (`setup` once, then `e2e`): it builds every transaction with the app's own code, signs them as a wallet would, and checks spot trades on Solana and Base, a perps position from open to a keeper's settle, the ways a price can be wrong, a reset and a claim, against a real validator. To use the screen against that chain, start the app with `PAPER_RPC_URL=http://127.0.0.1:8899` and the same `PAPER_PRICE_SIGNER_SEED`.
 
+### Research
+
+Four tools under `/research`, each with its assumptions shown beside the result. The maths is in `src/lib/research/` with unit tests.
+
+- **Execution**: each of a watched Solana wallet's 20 most recent swaps against the middle price of its pool's one-minute candle; cost is the gap times the size, fees and tips included.
+- **Funding**: annualised funding and mark-vs-oracle gaps across Hyperliquid, Jupiter and Phoenix, with the widest gap per coin highlighted. It does not create alerts.
+- **Liquidity**: fees against impermanent loss for a full-range position in a token's deepest pools, and the price move the fees cover. Concentrated positions are not modelled; pools with no published fee are skipped.
+- **Tokenized stocks**: Solana stock tokens against Hyperliquid's price for the same stock, with a warning when US markets are closed.
+
+Each screen with a guide (Research, Demo, Perps, Predict) opens it the first time, after the app's own intro, and again from "How it works". Skip closes it at any step.
+
 ### Data
 
 Postgres. Production needs a [Neon](https://neon.tech) `DATABASE_URL`. In development without one, a local Postgres ([PGlite](https://pglite.dev)) keeps its data in `.data/postgres`, so it survives restarts, and a folder that will not open is set aside and replaced. Tests use memory.
@@ -183,6 +194,7 @@ The PR check runs the same four steps as `pnpm check` on Node 22.
 
 What is planned, in no set order (the [docs](https://replay.money/docs/cotrader/coming-soon) say the same, without dates):
 
+- **Research**: a strategy backtester that includes tokens that died, funding-gap alerts, and wallet-level execution reports beyond the 20 most recent swaps.
 - **Perps**: live and demo trading powered by Hyperliquid, and perps on Solana.
 - **Telegram**: talk to a CoTrader from a bot, with alerts there as well as in the app.
 - **Auto mode**: an optional mode where an agent trades on its own, within limits the person sets. Kept separate from everything else, because every other trade is the person's to approve.

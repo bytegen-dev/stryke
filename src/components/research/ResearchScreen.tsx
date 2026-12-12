@@ -11,6 +11,7 @@ import { Tabs } from "@/components/kit/Tabs";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useJson, type Loaded } from "@/components/research/useJson";
+import { ResearchGuide } from "@/components/research/ResearchGuide";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { RowsSkeleton, TilesSkeleton } from "@/components/skeletons";
 import { useMoney } from "@/components/SettingsProvider";
@@ -41,9 +42,11 @@ export function ResearchScreen() {
   const params = useSearchParams();
   const asked = params.get("tab");
   const tab: Tab = TABS.find((x) => x === asked) ?? "execution";
+  const [guiding, setGuiding] = useState(false);
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title={nav("research")}>{pages("researchIntro")}</PageHeader>
+      <ResearchGuide open={guiding} setOpen={setGuiding} />
+      <PageHeader title={nav("research")} guide={() => setGuiding(true)}>{pages("researchIntro")}</PageHeader>
       <div className="flex flex-col gap-6">
         <Tabs<Tab> label={t("tabsLabel")} value={tab} onChange={(id) => router.replace(id === "execution" ? path : `${path}?tab=${id}`, { scroll: false })} tabs={TABS.map((id) => ({ id, label: t(`tab_${id}`) }))} />
         {tab === "execution" ? <Execution /> : tab === "funding" ? <Funding /> : tab === "lp" ? <Liquidity /> : <Premium />}
