@@ -422,3 +422,63 @@ export function ResearchPremiumVisual() {
     </Stage>
   );
 }
+
+/** Wallets: any address can be watched, with nothing signed, and rules set for it. */
+export function WatchVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Search} label={t("vWaAddr")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={Eye} label={t("vWaWatch")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={ListChecks} label={t("vWaRules")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Trades: what is held now, the trades finished, and what each returned. */
+export function TradesVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Layers} label={t("vTrHold")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={ListChecks} label={t("vTrDone")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={TrendingUp} label={t("vTrResult")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Calls: a chat goes in, every called token is checked, and who calls well comes out. */
+export function CallsVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={ArrowDownToLine} label={t("vCaUpload")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={Search} label={t("vCaCheck")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Trophy} label={t("vCaBest")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** CoTraders: create one, choose how it speaks, ask it about your wallets. */
+export function AgentsVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Bot} label={t("vAgCreate")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={PenLine} label={t("vAgVoice")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Eye} label={t("vAgAsk")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}

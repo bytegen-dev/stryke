@@ -102,7 +102,7 @@ Four tools under `/research`, each with its assumptions shown beside the result.
 - **Liquidity**: fees against impermanent loss for a full-range position in a token's deepest pools, and the price move the fees cover. Concentrated positions are not modelled; pools with no published fee are skipped.
 - **Tokenized stocks**: Solana stock tokens against Hyperliquid's price for the same stock, with a warning when US markets are closed.
 
-Each screen with a guide (Research, Demo, Perps, Predict) opens it the first time, after the app's own intro, and again from "How it works". Skip closes it at any step.
+Each screen with a guide (Wallets, Alerts, Trades, Calls, CoTraders, Research, Demo, Perps, Predict) opens it the first time, after the app's own intro, and again from "How it works". Skip closes it at any step.
 
 ### Data
 
