@@ -1931,7 +1931,7 @@
     "staySignedIn": "Stay signed in",
     "deleteAccount": "Delete account",
     "deleteTitle": "Delete your account?",
-    "deleteText": "This deletes your Stryke account and everything in it: the wallets you watch, your rules and alerts, your CoTraders and their chats, and your follows and settings. It also removes your sign-in with Google or email from Privy. It cannot be undone. Signing in again starts a new, empty account. Funds in your own wallets are not touched.",
+    "deleteText": "This deletes your Stryke account and everything in it: the wallets you watch, your rules and alerts, your CoTraders and their chats, and your follows and settings. It also removes your sign-in with Google or email from Privy. It cannot be undone. Signing in again starts a new, empty account. Move any funds out of your Stryke wallet first: once the sign-in is removed, you can no longer reach it.",
     "deleteConfirm": "Delete everything",
     "keepAccount": "Keep my account",
     "deleteFailed": "The account was not deleted. Try again in a moment."

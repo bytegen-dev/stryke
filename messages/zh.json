@@ -1931,7 +1931,7 @@
     "staySignedIn": "保持登录",
     "deleteAccount": "删除账户",
     "deleteTitle": "删除你的账户?",
-    "deleteText": "这会删除你的 Stryke 账户及其中的一切:你关注的钱包、规则和提醒、CoTrader 及其聊天,以及你的关注和设置。你用 Google 或邮箱的登录信息也会从 Privy 中删除。此操作无法撤销。再次登录会得到一个全新的空账户。你自己钱包中的资金不会受影响。",
+    "deleteText": "这会删除你的 Stryke 账户及其中的一切:你关注的钱包、规则和提醒、CoTrader 及其聊天,以及你的关注和设置。你用 Google 或邮箱的登录信息也会从 Privy 中删除。此操作无法撤销。再次登录会得到一个全新的空账户。请先把资金转出 Stryke 钱包:登录信息一旦删除,你就再也无法访问它。",
     "deleteConfirm": "全部删除",
     "keepAccount": "保留我的账户",
     "deleteFailed": "账户未能删除。请稍后再试。"

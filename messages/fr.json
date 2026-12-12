@@ -1931,7 +1931,7 @@
     "staySignedIn": "Rester connecté",
     "deleteAccount": "Supprimer le compte",
     "deleteTitle": "Supprimer ton compte ?",
-    "deleteText": "Cela supprime ton compte Stryke et tout ce qu'il contient : les wallets que tu suis, tes règles et alertes, tes CoTraders et leurs chats, ainsi que tes suivis et réglages. Ta connexion avec Google ou l'e-mail est aussi retirée de Privy. Impossible d'annuler. En te reconnectant, tu repars d'un compte neuf et vide. Les fonds de tes propres wallets ne sont pas touchés.",
+    "deleteText": "Cela supprime ton compte Stryke et tout ce qu'il contient : les wallets que tu suis, tes règles et alertes, tes CoTraders et leurs chats, ainsi que tes suivis et réglages. Ta connexion avec Google ou l'e-mail est aussi retirée de Privy. Impossible d'annuler. En te reconnectant, tu repars d'un compte neuf et vide. Retire d'abord les fonds de ton wallet Stryke : une fois la connexion supprimée, tu n'y auras plus accès.",
     "deleteConfirm": "Tout supprimer",
     "keepAccount": "Garder mon compte",
     "deleteFailed": "Le compte n'a pas été supprimé. Réessaie dans un instant."
