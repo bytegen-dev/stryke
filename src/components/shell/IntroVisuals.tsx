@@ -362,3 +362,63 @@ export function StepText({ title, text, link }: { title: string; text: string; l
     </div>
   );
 }
+
+/** Research, step 1: a swap's price set against the market price of its minute; the gap is the cost. */
+export function ResearchExecutionVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Coins} label={t("vRsFill")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={LineChart} label={t("vRsMarket")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Gauge} label={t("vRsCost")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Research, step 2: the same coin pays different funding on two venues. */
+export function ResearchFundingVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={TrendingUp} label={t("vRsVenueA")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={TrendingDown} label={t("vRsVenueB")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Radar} label={t("vRsGap")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Research, step 3: what a pool would have paid in fees, against what price moves would have cost. */
+export function ResearchLiquidityVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Layers} label={t("vRsFees")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={ShieldAlert} label={t("vRsLoss")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={ListChecks} label={t("vRsNet")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
+
+/** Research, step 4: a stock token on Solana set against the stock's own price. */
+export function ResearchPremiumVisual() {
+  const t = useTranslations("intro");
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      <Node icon={Store} label={t("vRsToken")} visible={p >= 1} />
+      <Connector visible={p >= 2} />
+      <Node icon={DollarSign} label={t("vRsRef")} visible={p >= 2} />
+      <Connector visible={p >= 3} />
+      <Node icon={Gauge} label={t("vRsPrem")} visible={p >= 3} highlighted />
+    </Stage>
+  );
+}
