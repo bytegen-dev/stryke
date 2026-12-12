@@ -1928,7 +1928,13 @@
     "editTitle": "Edita tu perfil",
     "signOutTitle": "¿Cerrar sesión en Stryke?",
     "signOutText": "Cerrarás sesión en Stryke CoTrader en este dispositivo. Tus billeteras, reglas y alertas se quedan en tu cuenta, así que puedes volver a entrar y continuar donde lo dejaste.",
-    "staySignedIn": "Seguir conectado"
+    "staySignedIn": "Seguir conectado",
+    "deleteAccount": "Eliminar cuenta",
+    "deleteTitle": "¿Eliminar tu cuenta?",
+    "deleteText": "Esto elimina tu cuenta de Stryke y todo lo que contiene: las wallets que sigues, tus reglas y alertas, tus CoTraders y sus chats, y tus seguimientos y ajustes. No se puede deshacer. Tu inicio de sesión con Google o correo sigue en Privy, así que al volver a entrar empiezas con una cuenta nueva y vacía. Los fondos de tus propias wallets no se tocan.",
+    "deleteConfirm": "Eliminar todo",
+    "keepAccount": "Conservar mi cuenta",
+    "deleteFailed": "La cuenta no se eliminó. Inténtalo de nuevo en un momento."
   },
   "searchIndex": {
     "overview": {

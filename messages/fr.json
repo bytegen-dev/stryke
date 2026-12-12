@@ -1928,7 +1928,13 @@
     "editTitle": "Modifier votre profil",
     "signOutTitle": "Se déconnecter de Stryke ?",
     "signOutText": "Vous serez déconnecté de Stryke CoTrader sur cet appareil. Vos portefeuilles, règles et alertes restent sur votre compte : vous pourrez vous reconnecter et reprendre là où vous en étiez.",
-    "staySignedIn": "Rester connecté"
+    "staySignedIn": "Rester connecté",
+    "deleteAccount": "Supprimer le compte",
+    "deleteTitle": "Supprimer ton compte ?",
+    "deleteText": "Cela supprime ton compte Stryke et tout ce qu'il contient : les wallets que tu suis, tes règles et alertes, tes CoTraders et leurs chats, ainsi que tes suivis et réglages. Impossible d'annuler. Ta connexion avec Google ou l'e-mail reste chez Privy : en te reconnectant, tu repars d'un compte neuf et vide. Les fonds de tes propres wallets ne sont pas touchés.",
+    "deleteConfirm": "Tout supprimer",
+    "keepAccount": "Garder mon compte",
+    "deleteFailed": "Le compte n'a pas été supprimé. Réessaie dans un instant."
   },
   "searchIndex": {
     "overview": {
