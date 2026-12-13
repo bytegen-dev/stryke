@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { MARK } from "@/lib/brand";
+
+/** How many slices the logo is built from, a pixel and a half apart: its thickness. */
+const SLICES = 16;
 
 /** The five points of a star in the order one stroke draws them, on a circle of radius 1. */
 const STAR = Array.from({ length: 6 }, (_, i) => {
@@ -9,7 +13,7 @@ const STAR = Array.from({ length: 6 }, (_, i) => {
 });
 
 /**
- * A slowly turning pentagram in its rings behind the sign-in form, the summoning mark of the landing page. The pointer pushes its lines away like a finger in water,
+ * A slowly turning pentagram in its rings behind the sign-in form, the summoning mark of the landing page, with the Stryke mark swinging in depth at its centre. The pointer pushes its lines away like a finger in water,
  * and they ease back when it leaves. For less motion it stands still. The line colour follows the theme (it reads the element's CSS colour).
  */
 export function PentagramField() {
@@ -69,7 +73,6 @@ export function PentagramField() {
       ring(R, 1.5);
       star(R, turn, 1.5);
       ring(R * 0.382, 1);
-      star(R * 0.382, -turn * 2, 1);
     }
 
     const tick = (now: number) => {
@@ -122,5 +125,19 @@ export function PentagramField() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 size-full text-foreground opacity-[0.16]" />;
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 [container-type:size]">
+      <canvas ref={ref} className="absolute inset-0 size-full text-foreground opacity-[0.16]" />
+      {/* The mark in the middle ring, given depth by stacking slices of it, swinging on its upright axis. Kept muted so the form reads over it. */}
+      <div className="absolute inset-0 grid place-items-center [perspective:900px]">
+        <div className="mark3d relative size-[min(34cqw,30cqh)] [transform-style:preserve-3d]">
+          {Array.from({ length: SLICES }, (_, i) => (
+            <svg key={i} viewBox={MARK.viewBox} overflow="visible" className="absolute inset-0 size-full" style={{ transform: `translateZ(${(i - SLICES / 2) * 1.5}px)` }}>
+              <path d={MARK.d} fillRule="evenodd" fill={i === 0 || i === SLICES - 1 ? "color-mix(in srgb, var(--brand) 26%, var(--background))" : "color-mix(in srgb, var(--brand) 12%, var(--background))"} />
+            </svg>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -267,6 +267,13 @@
     "moversIntro": "지금 움직이는 Solana 토큰. 투자 조언이 아닙니다."
   },
   "signin": {
+    "panel": {
+      "headline": "모든 지갑 곁에 CoTrader 하나",
+      "rules": "직접 정한 규칙으로 지갑을 지켜봅니다.",
+      "alerts": "손절 또는 분할 매도 가격에 닿는 즉시 알려 줍니다.",
+      "drafts": "CoTrader가 주문을 작성하면, 먼저 확인하세요.",
+      "note": "내 지갑에서는 확인하기 전까지 아무것도 움직이지 않습니다."
+    },
     "title": "Stryke에 로그인",
     "text": "지갑 추적, 거래 규칙 설정, CoTrader 사용.",
     "securedBy": "보안 제공:",
