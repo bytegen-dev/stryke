@@ -211,7 +211,8 @@
     "switch": "Changer de CoTrader",
     "asleepTitle": "{name} est en pause",
     "wake": "Reprendre",
-    "asleepText": "Reprenez-le pour discuter."
+    "asleepText": "Reprenez-le pour discuter.",
+    "unread": "{count, plural, one {# nouveau message} other {# nouveaux messages}}"
   },
   "model": {
     "label": "Modèle",

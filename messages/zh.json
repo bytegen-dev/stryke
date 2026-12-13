@@ -211,7 +211,8 @@
     "switch": "切换 CoTrader",
     "asleepTitle": "{name} 已暂停",
     "wake": "恢复",
-    "asleepText": "恢复后即可聊天。"
+    "asleepText": "恢复后即可聊天。",
+    "unread": "{count} 条新消息"
   },
   "model": {
     "label": "模型",

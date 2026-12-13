@@ -9,6 +9,7 @@ import { usePerpsWallet } from "@/lib/perps/wallet.ts";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
 import { useScrollLock } from "@/components/useScrollLock";
+import { badgeText } from "@/components/shell/AlertsBell";
 import { clampY, DEFAULT_PLACE, DRAG_SLOP, FAB_KEY, nearestSide, readPlace, type FabPlace } from "@/lib/fabPlace.ts";
 import { pushToast } from "@/lib/toasts.ts";
 import { usePathname, useRouter } from "next/navigation";
@@ -911,6 +912,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
  * Everything it knows comes from the server, which lets it only read.
  */
 /** The gap between the floating button and the edge of the screen, and the least height it may be dragged to (below the phone's top bar). */
+const UNREAD_KEY = "replay:chat-unread";
 const FAB_GAP = () => (typeof window !== "undefined" && window.innerWidth >= 768 ? 24 : 16);
 const FAB_TOP = 64;
 
@@ -977,9 +979,33 @@ export function AgentChat() {
   const label = useRef<HTMLSpanElement>(null);
   // Which chats are on the screen now, for deciding whether a new answer has to be announced.
   const visible = useRef<Set<string>>(new Set());
+  // Messages that arrived in each chat while it was not on the screen, counted on the floating button. Kept in this browser so a reload does not lose them.
+  const [unread, setUnread] = useState<Record<string, number>>({});
+  const unreadRead = useRef(false);
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(UNREAD_KEY) ?? "{}") as Record<string, number>;
+        setUnread((now) => ({ ...saved, ...now }));
+      } catch {
+        /* nothing remembered: nothing is unread */
+      }
+      unreadRead.current = true;
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
+  useEffect(() => {
+    if (!unreadRead.current) return;
+    try {
+      localStorage.setItem(UNREAD_KEY, JSON.stringify(unread));
+    } catch {
+      /* the count is just not remembered */
+    }
+  }, [unread]);
   // Where the chat grew from: the button that was clicked, or the corner where it sits. (Not set when a pinned chat is unpinned: it is already there.)
   const origin = useRef<DOMRect | null>(null);
   const skipGrow = useRef(false);
+  const growing = useRef<string | null>(null);
   const [wide, setWide] = useState(false);
   // The chat docked as the right sidebar: only on a screen wide enough to leave the page room beside it.
   const [dockedId, setDockedId] = useState<string | null>(null);
@@ -1044,6 +1070,7 @@ export function AgentChat() {
       if (wide && pinByDefault) {
         const liveCount = pinned.filter((pid) => agents.some((a) => a.id === pid)).length;
         if (liveCount < MAX_PINNED) {
+          growing.current = id;
           setPinned((p) => [...p.filter((x) => x !== id), id]);
           setActiveId(id);
           setOpen(false);
@@ -1062,7 +1089,6 @@ export function AgentChat() {
       if (agents.length === 0) return router.push("/agents");
       const detail = (e as CustomEvent<{ id?: string; ask?: string }>).detail;
       const id = detail?.id && agents.some((a) => a.id === detail.id) ? detail.id : (activeId ?? active?.id ?? agents[0].id);
-      origin.current = null;
       if (detail?.ask) setPendingAsk({ agentId: id, text: detail.ask, nonce: Date.now() });
       openFor(id);
     },
@@ -1147,7 +1173,10 @@ export function AgentChat() {
   const dialogId = open && active && active.id !== dockNow ? active.id : null;
   const shown = [...(wide ? livePinned.filter((id) => id !== dockNow) : []), ...(dialogId && !(wide && isPinned(dialogId)) ? [dialogId] : []), ...(dockNow ? [dockNow] : [])];
   useEffect(() => {
-    visible.current = new Set(shown);
+    // A docked chat that is folded away is not on the screen.
+    visible.current = new Set(shown.filter((id) => !(id === dockNow && dockCollapsed)));
+    // What is on the screen has been read.
+    if ([...visible.current].some((id) => unread[id])) setUnread((all) => Object.fromEntries(Object.entries(all).filter(([id]) => !visible.current.has(id))));
     setOpenChats([...shown].sort());
   });
   useEffect(() => () => setOpenChats(NO_CHATS), []);
@@ -1159,7 +1188,9 @@ export function AgentChat() {
 
   /** An answer that comes while its chat is not on the screen is announced, and tapping the message brings the chat back. */
   const announce = (a: Mine, reply: string, title = tc("replied", { name: a.name })) => {
-    if (visible.current.has(a.id) || !settings.popups) return;
+    if (visible.current.has(a.id)) return;
+    setUnread((all) => ({ ...all, [a.id]: (all[a.id] ?? 0) + 1 }));
+    if (!settings.popups) return;
     pushToast({
       id: `reply:${a.id}:${clock()}`,
       title,
@@ -1252,16 +1283,23 @@ export function AgentChat() {
     return () => window.removeEventListener(NEW_POSITION_EVENT, on);
   }, []);
 
-  /** The box the chat grows out of and shrinks back into: the button that was clicked, else the corner where the button sits. */
+  /**
+   * Where the floating button sits, which every chat grows out of and shrinks back into, whatever opened it. The button is not on the screen while a chat is open
+   * (or when it is hidden), so its place is then worked out from where the person last left it.
+   */
   const cornerRect = () => {
     const box = fabBox.current?.getBoundingClientRect();
     if (box) return new DOMRect(place.side === "left" ? box.left : box.right - 56, box.bottom - 56, 56, 56);
-    const edge = window.innerWidth >= 768 ? 24 : 16;
-    return new DOMRect(window.innerWidth - edge - 56, window.innerHeight - edge - 56, 56, 56);
+    const gap = FAB_GAP();
+    const top = place.y === null ? window.innerHeight - gap - 56 : clampY(place.y, 56, window.innerHeight, FAB_TOP, gap);
+    return new DOMRect(place.side === "left" ? gap : window.innerWidth - gap - 56, top, 56, 56);
   };
   const flip = (to: DOMRect, from: DOMRect) => `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px, ${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width}, ${from.height / to.height})`;
 
-  // Opening: the dialog starts as the button and grows into place.
+  /** Grows a chat that has just appeared out of `from`. */
+  const grow = (el: HTMLElement, from: DOMRect) => el.animate([{ transform: flip(el.getBoundingClientRect(), from), opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+
+  // Opening: the dialog starts as the button and grows into place. (`origin` is set only when a docked chat is undocked: it then comes out of the sidebar.)
   useLayoutEffect(() => {
     const el = dialogId ? panels.current[dialogId] : null;
     if (!open || !el || motionReduced()) return;
@@ -1269,8 +1307,17 @@ export function AgentChat() {
       skipGrow.current = false;
       return;
     }
-    el.animate([{ transform: flip(el.getBoundingClientRect(), origin.current ?? cornerRect()), opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+    grow(el, origin.current ?? cornerRect());
+    origin.current = null;
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- it runs when the dialog opens, not each time the rest changes
+
+  // A chat that opens straight into a pinned window grows out of the button too.
+  useLayoutEffect(() => {
+    const el = growing.current ? panels.current[growing.current] : null;
+    if (!el) return;
+    growing.current = null;
+    if (!motionReduced()) grow(el, cornerRect());
+  }, [pinned]); // eslint-disable-line react-hooks/exhaustive-deps -- it runs when a chat is pinned by opening it
 
   // The page leaves room for the docked chat (AppShell reads this), and gives it back when the chat goes.
   useEffect(() => {
@@ -1289,7 +1336,7 @@ export function AgentChat() {
   // Docking: the chat fills out from where it was (or from its button) into the sidebar, revealed rather than stretched, while the page makes room.
   useLayoutEffect(() => {
     const el = dockNow ? panels.current[dockNow] : null;
-    const from = dockFrom.current ?? origin.current ?? (dockNow ? cornerRect() : null);
+    const from = dockFrom.current ?? (dockNow ? cornerRect() : null);
     dockFrom.current = null;
     if (!el || !from || motionReduced()) return;
     const to = el.getBoundingClientRect();
@@ -1413,6 +1460,9 @@ export function AgentChat() {
 
   // On a token's page the button asks about that token: its text says so, and pressing it sends the question.
   const tokenMint = /^\/(?:paper\/)?token\/([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(pathname)?.[1] ?? null;
+  const waiting = agents.reduce((n, a) => n + (unread[a.id] ?? 0), 0);
+  // With something unread, the button opens the chat it is in.
+  const fabTarget = unread[fab?.id ?? ""] ? fab?.id : (agents.find((a) => unread[a.id])?.id ?? fab?.id);
   const fabText = tokenMint ? tc("askName", { name }) : tc("chatWith", { name });
 
   // The button's width is whole pixels (the words are measured and rounded up, and every margin is in pixels), so the picture's edges fall on pixel rows and columns and its
@@ -1577,7 +1627,7 @@ export function AgentChat() {
           >
             <X className="size-3.5" aria-hidden />
           </button>
-          <button type="button" onPointerDown={onFabDown} onPointerMove={onFabMove} onPointerUp={onFabUp} onPointerCancel={() => { press.current = null; setDrag(null); }} onClick={(e) => { if (justDragged.current) return; origin.current = e.currentTarget.getBoundingClientRect(); if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(fab.id); }} aria-label={fabText} className={cn("cut-btn group flex touch-none items-center transition-[padding] duration-300 motion-reduce:transition-none", folded ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+          <button type="button" onPointerDown={onFabDown} onPointerMove={onFabMove} onPointerUp={onFabUp} onPointerCancel={() => { press.current = null; setDrag(null); }} onClick={(e) => { if (justDragged.current) return; if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(tokenMint ? fab.id : (fabTarget ?? fab.id)); }} aria-label={waiting ? `${fabText}. ${tc("unread", { count: waiting })}` : fabText} className={cn("cut-btn group flex touch-none items-center transition-[padding] duration-300 motion-reduce:transition-none", folded ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
             {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
             {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
                 clipped to the button's cut corners. */}
@@ -1594,6 +1644,11 @@ export function AgentChat() {
             </span>
             <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", folded ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>{fabText}</span>
           </button>
+          {waiting > 0 && (
+            <span aria-hidden className="pointer-events-none absolute -left-2 -top-2 z-10 grid h-6 min-w-6 place-items-center border border-primary bg-primary px-1 text-xs font-bold leading-none tabular-nums text-primary-foreground">
+              {badgeText(waiting)}
+            </span>
+          )}
         </div>
       )}
 
