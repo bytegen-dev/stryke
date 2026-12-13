@@ -2683,7 +2683,7 @@
     "noneTitle": "没有符合的代币",
     "noneBody": "请修改搜索或重置筛选。",
     "searchLabel": "搜索代币",
-    "searchPlaceholder": "搜索代号、名称或地址"
+    "searchPlaceholder": "代号、名称或地址"
   },
   "safety": {
     "dangerTitle": "高风险：投入的资金可能全部损失",

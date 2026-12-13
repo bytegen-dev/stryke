@@ -2683,7 +2683,7 @@
     "noneTitle": "No coins match",
     "noneBody": "Change the search or reset the filter.",
     "searchLabel": "Search coins",
-    "searchPlaceholder": "Search a ticker, name or address"
+    "searchPlaceholder": "Ticker, name or address"
   },
   "safety": {
     "dangerTitle": "High risk: you could lose what you put in",

@@ -201,7 +201,7 @@ export function MoversScreen() {
             <Choice<Move> label={t("moveLabel")} value={move} onChange={setMove} options={MOVES.map((value) => ({ value, label: t(`move_${value}`) }))} />
             <Choice<Flow> label={t("flowLabel")} value={flow} onChange={setFlow} options={FLOWS.map((value) => ({ value, label: t(`flow_${value}`) }))} />
           </SearchFilterBar>
-          <div className="flex w-full items-center gap-4 sm:w-auto">
+          <div className="flex w-full items-center gap-4 sm:ml-auto sm:w-auto">
             <Segmented<Sort> label={t("sortLabel")} value={sort} onChange={setSort} options={[{ value: "hot", label: t("hot"), Icon: Flame }, { value: "new", label: t("new"), Icon: Sparkles }]} />
             <button type="button" onClick={() => void reload()} disabled={busy} className="ml-auto flex h-9 items-center gap-2 text-xs text-muted-foreground hover:text-primary">
               {data && <span>{t("updated", { ago: ago(data.at / 1000, Math.max(now, data.at) / 1000) })}</span>}

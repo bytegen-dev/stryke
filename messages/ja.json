@@ -2683,7 +2683,7 @@
     "noneTitle": "該当するコインなし",
     "noneBody": "検索を変えるかフィルターをリセットしてください。",
     "searchLabel": "コインを検索",
-    "searchPlaceholder": "ティッカー、名前、アドレスで検索"
+    "searchPlaceholder": "ティッカー、名前、アドレス"
   },
   "safety": {
     "dangerTitle": "高リスク：投じた資金を失うおそれがあります",

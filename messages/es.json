@@ -2683,7 +2683,7 @@
     "noneTitle": "Ninguna moneda coincide",
     "noneBody": "Cambia la búsqueda o restablece el filtro.",
     "searchLabel": "Buscar monedas",
-    "searchPlaceholder": "Busca ticker, nombre o dirección"
+    "searchPlaceholder": "Ticker, nombre o dirección"
   },
   "safety": {
     "dangerTitle": "Riesgo alto: podrías perder lo que pongas",
