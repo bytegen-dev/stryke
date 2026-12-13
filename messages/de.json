@@ -1752,7 +1752,11 @@
     "strikeConfirmClose": "Strike-Position schließen",
     "strikeConfirmReal": "Dies platziert eine echte Order mit echtem Geld bei Strike, zum Preis dieses Moments.",
     "strikeConfirmTest": "Dies platziert eine Übungsorder im Strike-Testnet, zum Preis dieses Moments.",
-    "strikeNotNow": "Nicht jetzt"
+    "strikeNotNow": "Nicht jetzt",
+    "chartVolume": "Volumen",
+    "chartFull": "Vollbild",
+    "chartSmall": "Vollbild verlassen",
+    "chartNone": "Noch keine Kerzen in dieser Größe"
   },
   "demo": {
     "sentNotUpdated": "Es wurde gesendet, aber dein Konto ist noch nicht aktualisiert. Sieh gleich noch einmal nach.",

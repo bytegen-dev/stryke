@@ -1752,7 +1752,11 @@
     "strikeConfirmClose": "Strikeのポジションを決済",
     "strikeConfirmReal": "この時点の価格で、実際のお金でStrikeに実注文を出します。",
     "strikeConfirmTest": "この時点の価格で、Strikeのテストネットに練習用の注文を出します。",
-    "strikeNotNow": "今はしない"
+    "strikeNotNow": "今はしない",
+    "chartVolume": "出来高",
+    "chartFull": "全画面表示",
+    "chartSmall": "全画面を終了",
+    "chartNone": "この足はまだありません"
   },
   "demo": {
     "sentNotUpdated": "送信されましたが、口座がまだ更新されていません。少ししてからもう一度確認してください。",
