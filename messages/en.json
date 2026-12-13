@@ -261,7 +261,7 @@
     "walletsManage": "Manage your wallets in account settings",
     "perpsIntroStrike": "Go long or short on Strike's markets with leverage,\nwith an API wallet that can trade but never withdraw.",
     "researchIntro": "Check what your swaps cost, where funding differs between venues, what a pool would pay a liquidity provider, and how tokenized stocks trade against their price.",
-    "moversIntro": "See what Solana is buying right now."
+    "moversIntro": "What's pumping on Solana, right now."
   },
   "signin": {
     "title": "Sign in to Stryke",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "Movers",
-      "text": "See what Solana is buying right now."
+      "text": "What's pumping on Solana, right now."
     }
   },
   "search": {

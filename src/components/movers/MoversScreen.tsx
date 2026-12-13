@@ -1,6 +1,6 @@
 "use client";
 
-import { Flame, Info, RefreshCw, Rocket, Sparkles } from "lucide-react";
+import { Flame, RefreshCw, Rocket, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -51,13 +51,9 @@ export function MoversScreen() {
   const range = TIERS[tier];
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title={nav("movers")}>{pages("moversIntro")}</PageHeader>
+      <PageHeader title={nav("movers")} info={t("range", { min: compact(range.min), max: compact(range.max), liquidity: compact(range.liquidity) })}>{pages("moversIntro")}</PageHeader>
       <div className="flex flex-col gap-4">
         <Tabs<Tier> label={t("tiersLabel")} value={tier} onChange={setTier} tabs={(Object.keys(TIERS) as Tier[]).map((id) => ({ id, label: t(`tier_${id}`) }))} />
-        <p className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
-          <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          <span>{t("range", { min: compact(range.min), max: compact(range.max), liquidity: compact(range.liquidity) })}</span>
-        </p>
         <Section title={t("title")} action={<Segmented<Sort> label={t("sortLabel")} value={sort} onChange={setSort} options={[{ value: "hot", label: t("hot"), Icon: Flame }, { value: "new", label: t("new"), Icon: Sparkles }]} />}>
           {load.state === "error" ? (
             <EmptyState icon={RefreshCw} title={t("failedTitle")} action={<button type="button" onClick={reload} className="h-11 px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("tryAgain")}</button>}>{load.message || t("failedBody")}</EmptyState>

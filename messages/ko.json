@@ -261,7 +261,7 @@
     "walletsManage": "계정 설정에서 지갑 관리",
     "perpsIntroStrike": "Strike 시장에서 레버리지로 롱이나 숏을 잡으세요.\n거래는 되지만 출금은 안 되는 API 지갑을 사용합니다.",
     "researchIntro": "스왑에 드는 비용, 거래소 간 펀딩이 다른 곳, 풀이 유동성 공급자에게 주는 수익, 토큰화 주식이 기준 가격 대비 어떻게 거래되는지 확인하세요.",
-    "moversIntro": "지금 Solana에서 사들이는 코인을 확인하세요."
+    "moversIntro": "지금 Solana에서 급등하는 코인."
   },
   "signin": {
     "title": "Stryke에 로그인",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "무버스",
-      "text": "지금 Solana에서 사들이는 코인을 확인하세요."
+      "text": "지금 Solana에서 급등하는 코인."
     }
   },
   "search": {
