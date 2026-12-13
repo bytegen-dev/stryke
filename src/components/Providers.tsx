@@ -7,6 +7,7 @@ import { arbitrum, base, bsc, mainnet, robinhood } from "viem/chains";
 import { PrivySigner } from "@/components/paper/PrivySigner";
 import { PrivyFlow } from "@/components/PrivyFlow";
 import { PRIVY_APP_ID, privyEnabled } from "@/lib/privy/client.ts";
+import { elysium } from "@/lib/wallet/evm.ts";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "";
 
@@ -28,7 +29,7 @@ export function Providers({ children }: { children: ReactNode }) {
         loginMethods: ["email", "google", "passkey"],
         embeddedWallets: { solana: { createOnLogin: "off" } },
         // The EVM chains Privy's wallets may send on: the ones trades and transfers are offered on.
-        supportedChains: [mainnet, base, bsc, arbitrum, robinhood],
+        supportedChains: [mainnet, base, bsc, arbitrum, robinhood, elysium],
         defaultChain: mainnet,
         appearance: {
           theme: "dark",

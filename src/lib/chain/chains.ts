@@ -171,8 +171,8 @@ export const CHAINS: Record<ChainId, Chain> = {
   },
   elysium: {
     id: "elysium",
-    evmChainId: null, // 99901; wallets cannot send on it from here yet
-    kyber: null,
+    evmChainId: 99901,
+    kyber: "elysium",
     label: "Elysium",
     kind: "evm",
     // Kinetiq's Hyperliquid layer 2 (settles to HyperEVM), whose gas is HYPE. HYPE is priced from Hyperliquid (see the rates route), so this reference is only a placeholder.

@@ -1,4 +1,4 @@
-import { encodeFunctionData, erc20Abi, formatUnits, parseUnits } from "viem";
+import { defineChain, encodeFunctionData, erc20Abi, formatUnits, parseUnits } from "viem";
 import { robinhood } from "viem/chains";
 import type { Chain, ChainId } from "../chain/chains.ts";
 import type { TypedData } from "../perps/hyperliquid.ts";
@@ -137,8 +137,17 @@ export function findEvmWallets(timeoutMs = 400): Promise<{ id: string; name: str
 export class EvmCancelled extends Error {}
 const cancelled = (e: unknown) => typeof e === "object" && e !== null && ((e as { code?: unknown }).code === 4001 || /reject|denied|cancel/i.test(String((e as { message?: unknown }).message ?? "")));
 
+/** Elysium (Kinetiq's layer 2 on Hyperliquid, whose gas is HYPE), which viem does not come with. */
+export const elysium = defineChain({
+  id: 99901,
+  name: "Elysium",
+  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  rpcUrls: { default: { http: ["https://rpc.elysium.kinetiq.xyz"] } },
+  blockExplorers: { default: { name: "Elysium Explorer", url: "https://elysium.kinetiq.xyz/explorer" } },
+});
+
 /** Chains a wallet may not have yet: it is offered the chain's details, and asked to add it, the first time it is moved there. */
-const ADDABLE = [robinhood];
+const ADDABLE = [robinhood, elysium];
 
 /** Moves a wallet to a chain, adding the chain first when the wallet doesn't know it. */
 async function switchTo(provider: Eip1193, id: number): Promise<void> {
