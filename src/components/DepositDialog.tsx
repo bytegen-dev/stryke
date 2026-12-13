@@ -20,7 +20,7 @@ export interface DepositWallet {
 }
 
 /** The modules of a QR code for some text, as the squares that are dark: drawn as an SVG, so nothing is injected into the page. */
-function qrCells(text: string): { size: number; path: string } | null {
+export function qrCells(text: string): { size: number; path: string } | null {
   try {
     const { modules } = QRCode.create(text, { errorCorrectionLevel: "M" });
     const size = modules.size;
