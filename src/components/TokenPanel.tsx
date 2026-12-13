@@ -36,7 +36,7 @@ import { paperPerpHref, paperTokenHref } from "@/lib/paper/link.ts";
 import { matchPerpMarket } from "@/lib/perps/match.ts";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
 import { isDemoChain } from "@/lib/paper/book.ts";
-import { SafetyNotice } from "@/components/safety/Safety";
+import { SafetyShield } from "@/components/safety/Safety";
 import { PaperTokenSection } from "@/components/paper/PaperTokenSection";
 import { walletLabel } from "@/lib/watch/name.ts";
 import { RANGES, type ChartPoint, type Range } from "@/lib/tokens/chart.ts";
@@ -264,12 +264,12 @@ export function TokenPanel({ mint, paper = false, chain = "solana" }: { mint: st
       <WrapRow
         main={
           <>
-        <SafetyNotice mint={mint} chain={chain} showClear />
         <div className="flex min-w-0 items-center gap-4">
           <TokenLogo from={[t.logo, brief]} mint={t.mint} size={56} />
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{t.name}</h1>
+              <SafetyShield mint={mint} chain={chain} />
               {paper && (
                 <span className="inline-flex h-6 shrink-0 items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 text-xs font-bold text-primary">
                   <FlaskConical className="size-3.5" aria-hidden /> {nav("demo")}
