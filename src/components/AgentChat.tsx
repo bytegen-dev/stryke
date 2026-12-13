@@ -529,7 +529,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
         )}
         {/* The box and the button meet with no gap, as in Replay's forms. */}
         <div className="flex">
-          <div className="cut-bl relative h-11 min-w-0 flex-1">
+          <div className="cut-tl relative h-11 min-w-0 flex-1">
             <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder={tc("placeholder")} aria-label={tc("yourMessage")} maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent pr-11 pl-3 text-sm shadow-none focus-visible:ring-0" />
             <TooltipProvider delayDuration={100}>
               <Tooltip>
@@ -550,7 +550,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
               </Tooltip>
             </TooltipProvider>
           </div>
-          <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-tr cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
+          <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-br cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
             {tc("send")}
           </Button>
         </div>
@@ -1649,14 +1649,14 @@ export function AgentChat() {
             {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
             {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
                 clipped to the button's cut corners. */}
-            <span aria-hidden className={cn("fab-fx pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 [clip-path:polygon(0_0,calc(100%-var(--cut-in))_0,100%_var(--cut-in),100%_100%,var(--cut-in)_100%,0_calc(100%-var(--cut-in)))]", folded ? "opacity-0" : "opacity-100 group-hover:opacity-0 group-focus-visible:opacity-0")} />
-            {/* The picture sits in a 1px frame in the border colour, cut at its bottom-left corner (and its top-right while the button is folded to just the picture). The frame
+            <span aria-hidden className={cn("fab-fx pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 [clip-path:polygon(var(--cut-in)_0,100%_0,100%_calc(100%-var(--cut-in)),calc(100%-var(--cut-in))_100%,0_100%,0_var(--cut-in))]", folded ? "opacity-0" : "opacity-100 group-hover:opacity-0 group-focus-visible:opacity-0")} />
+            {/* The picture sits in a 1px frame in the border colour, cut at its top-left corner (and its bottom-right while the button is folded to just the picture). The frame
                 and the picture are cut on parallel diagonals, the picture's a little inside the frame's, so the frame shows as a border along the diagonal as well as the straight
                 sides, where a border on the image itself would stop at the cut. While the button is open, the picture's cut is 8.66px, not the button's 11px: the picture's corner is 4px in from the button's on both axes, which
                 would leave the two slants 4 x 1.41 = 5.66px apart; trimming the cut brings them to 4px, the same as the top, left and bottom. It fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin
                 when it opens. */}
-            <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(0_0,calc(100%_-_var(--tr))_0,100%_var(--tr),100%_100%,var(--bl)_100%,0_calc(100%_-_var(--bl)))] motion-reduce:transition-none", folded ? "size-[54px] [--tr:11px] [--tri:10.4px] [--bl:11px] [--bli:10.4px] group-hover:size-[46px] group-hover:[--tr:0px] group-hover:[--tri:0px] group-hover:[--bl:8.66px] group-hover:[--bli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--tr:0px] group-focus-visible:[--tri:0px] group-focus-visible:[--bl:8.66px] group-focus-visible:[--bli:8.07px]" : "size-[46px] [--tr:0px] [--tri:0px] [--bl:8.66px] [--bli:8.07px]")}>
-              <span className="block size-full [clip-path:polygon(0_0,calc(100%_-_var(--tri))_0,100%_var(--tri),100%_100%,var(--bli)_100%,0_calc(100%_-_var(--bli)))]">
+            <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(var(--tl)_0,100%_0,100%_calc(100%_-_var(--br)),calc(100%_-_var(--br))_100%,0_100%,0_var(--tl))] motion-reduce:transition-none", folded ? "size-[54px] [--br:11px] [--bri:10.4px] [--tl:11px] [--tli:10.4px] group-hover:size-[46px] group-hover:[--br:0px] group-hover:[--bri:0px] group-hover:[--tl:8.66px] group-hover:[--tli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--br:0px] group-focus-visible:[--bri:0px] group-focus-visible:[--tl:8.66px] group-focus-visible:[--tli:8.07px]" : "size-[46px] [--br:0px] [--bri:0px] [--tl:8.66px] [--tli:8.07px]")}>
+              <span className="block size-full [clip-path:polygon(var(--tli)_0,100%_0,100%_calc(100%_-_var(--bri)),calc(100%_-_var(--bri))_100%,0_100%,0_var(--tli))]">
                 <AgentLogo logo={fab.logo} size={52} fill always className="border-0" />
               </span>
             </span>

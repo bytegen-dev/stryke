@@ -332,12 +332,12 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
               if (address.trim()) void run(() => post({ wallet: address.trim(), chain }));
             }}
           >
-            {/* The box and the button meet with no gap, as in Replay's forms: the box has its bottom-left corner cut, the button its top-right. */}
+            {/* The box and the button meet with no gap, as in Replay's forms: the box has its top-left corner cut, the button its bottom-right. */}
             <div className="flex">
-              <div className="cut-bl h-11 min-w-0 flex-1">
+              <div className="cut-tl h-11 min-w-0 flex-1">
                 <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t("addressPlaceholder", { chain: chainOf(chain).label })} aria-label={t("address")} autoFocus className="h-full w-full rounded-none border-0 bg-transparent px-3 text-sm shadow-none focus-visible:ring-0" />
               </div>
-              <Button type="submit" disabled={busy || !address.trim()} className="cut-tr cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
+              <Button type="submit" disabled={busy || !address.trim()} className="cut-br cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
                 {busy && <MarkLoader className="size-4" />}
                 {t("trackShort")}
               </Button>

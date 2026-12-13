@@ -745,16 +745,16 @@ html[data-motion="reduce"] .figures-loop {
   .form-cta:not(:disabled):hover {
     box-shadow: 0 0 0 4px var(--cta-ring), 0 6px 22px -6px var(--cta-glow);
   }
-  /* The main buttons are cut at the top right and bottom left, like the cards. A clip-path would also clip the hover glow, so
+  /* The main buttons are cut at the top left and bottom right, like the cards. A clip-path would also clip the hover glow, so
      a cut button brightens instead. */
   .cut-both {
-    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
   }
   .form-cta.cut-both:not(:disabled):hover {
     box-shadow: none;
     filter: brightness(1.08);
   }
-  /* The tab selector: the first tab is cut at the bottom left and the last at the top right. No clip-path: the corner square is
+  /* The tab selector: the first tab is cut at the top left and the last at the bottom right. No clip-path: the corner square is
      painted half in the card's colour (hiding the tab's own corner) with a 1px diagonal exactly on the cut, so the line sits on the
      edge instead of being clipped. The diagonal matches the tab's border, or its fill when selected. */
   .cut-tab-first,
@@ -775,14 +775,14 @@ html[data-motion="reduce"] .figures-loop {
     pointer-events: none;
   }
   .cut-tab-first::after {
-    bottom: -1px;
+    top: -1px;
     left: -1px;
-    background: linear-gradient(to top right, var(--card) calc(50% - 0.6px), var(--tab-line) calc(50% - 0.6px), var(--tab-line) calc(50% + 0.6px), transparent calc(50% + 0.6px));
+    background: linear-gradient(to bottom right, var(--card) calc(50% - 0.6px), var(--tab-line) calc(50% - 0.6px), var(--tab-line) calc(50% + 0.6px), transparent calc(50% + 0.6px));
   }
   .cut-tab-last::after {
-    top: -1px;
+    bottom: -1px;
     right: -1px;
-    background: linear-gradient(to top right, transparent calc(50% - 0.6px), var(--tab-line) calc(50% - 0.6px), var(--tab-line) calc(50% + 0.6px), var(--card) calc(50% + 0.6px));
+    background: linear-gradient(to bottom right, transparent calc(50% - 0.6px), var(--tab-line) calc(50% - 0.6px), var(--tab-line) calc(50% + 0.6px), var(--card) calc(50% + 0.6px));
   }
   .form-cta:not(:disabled):hover::after {
     animation: sweep 0.75s cubic-bezier(0.3, 0.6, 0.2, 1);
@@ -1731,7 +1731,7 @@ html[data-motion="reduce"] .pulse-layer {
   .overscroll-bottom {
     box-shadow: 0 50vh 0 50vh var(--background);
   }
-  /* A box with its top-right and bottom-left corners cut at 45 degrees (cards and the Subscribe button). The fill and the
+  /* A box with its top-left and bottom-right corners cut at 45 degrees (cards and the Subscribe button). The fill and the
      1px edge are drawn on two layers behind the content, not with clip-path on the element itself, so dropdowns can still
      hang out past a card's edge. --edge and --fill are the two layer colours. */
   .cut-card,
@@ -1800,14 +1800,14 @@ html[data-motion="reduce"] .pulse-layer {
   .cut-btn::before {
     inset: -1px;
     background: var(--edge);
-    clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
   }
   .cut-card::after,
   .cut-dialog::after,
   .cut-btn::after {
     inset: 0;
     background: var(--fill);
-    clip-path: polygon(0 0, calc(100% - var(--cut-in)) 0, 100% var(--cut-in), 100% 100%, var(--cut-in) 100%, 0 calc(100% - var(--cut-in)));
+    clip-path: polygon(var(--cut-in) 0, 100% 0, 100% calc(100% - var(--cut-in)), calc(100% - var(--cut-in)) 100%, 0 100%, 0 var(--cut-in));
   }
 
   /* A pulse of light that circles a card's border, comet style: a bright head and a fading tail follow the card's cut outline.
@@ -1902,22 +1902,22 @@ html[data-motion="reduce"] .pulse-layer {
   /* Hover on the cut buttons: a slanted streak of light crosses the fill (inside the cut shape, since it is part of the fill
      layer), the button rises a pixel, and a glow in the brand colour follows its outline. --shine is the streak's colour. */
   .cut-btn,
-  .cut-tr {
+  .cut-br.cut-primary {
     --shine: color-mix(in srgb, var(--primary) 34%, transparent);
     --btn-glow: var(--primary);
   }
   .cut-btn.cut-btn-solid,
-  .cut-tr.cut-primary {
+  .cut-br.cut-primary {
     --shine: rgb(255 255 255 / 0.4);
   }
   .cut-btn::after,
-  .cut-tr::after {
+  .cut-br.cut-primary::after {
     background:
       linear-gradient(110deg, transparent 38%, var(--shine) 50%, transparent 62%) 135% 0 / 260% 100% no-repeat,
       var(--fill);
   }
   .cut-btn:not(:disabled):hover::after,
-  .cut-tr:not(:disabled):hover::after {
+  .cut-br.cut-primary:not(:disabled):hover::after {
     animation: streak 0.85s cubic-bezier(0.3, 0.6, 0.2, 1);
   }
   .cut-btn:not(:disabled):hover {
@@ -1925,25 +1925,25 @@ html[data-motion="reduce"] .pulse-layer {
     filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--btn-glow) 40%, transparent));
   }
   /* Ordinary buttons (outlined and filled): the same rise and glow, and the streak on the filled ones. */
-  [data-slot="button"]:not(.cut-btn):not(.cut-tr):not(.cut-both):not(.form-cta):not(:disabled):hover {
+  [data-slot="button"]:not(.cut-btn):not(.cut-br):not(.cut-both):not(.form-cta):not(:disabled):hover {
     transform: translateY(-1px);
     box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--primary) 50%, transparent);
   }
-  [data-slot="button"].bg-primary:not(.cut-tr):not(.form-cta) {
+  [data-slot="button"].bg-primary:not(.cut-br):not(.form-cta) {
     background-image: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / 0.4) 50%, transparent 62%);
     background-repeat: no-repeat;
     background-size: 260% 100%;
     background-position: 135% 0;
   }
-  [data-slot="button"].bg-primary:not(.cut-tr):not(.form-cta):not(:disabled):hover {
+  [data-slot="button"].bg-primary:not(.cut-br):not(.form-cta):not(:disabled):hover {
     animation: streak-plain 0.85s cubic-bezier(0.3, 0.6, 0.2, 1);
   }
 
-  /* Two pieces that sit edge to edge: an input with its bottom-left corner cut, and a button with its top-right corner cut (.cut-bl,
-     .cut-tr). Each is drawn like the cards: an edge layer and a fill layer behind transparent content, so the diagonals stay one
+  /* Two pieces that sit edge to edge: an input with its top-left corner cut, and a button with its bottom-right corner cut (.cut-tl,
+     .cut-br). Each is drawn like the cards: an edge layer and a fill layer behind transparent content, so the diagonals stay one
      pixel thick and no seam shows on the straight edges. --edge and --fill are the two layer colours. */
-  .cut-bl,
-  .cut-tr {
+  .cut-tl,
+  .cut-br {
     --c: 10px;
     --cin: calc(var(--c) - 0.59px);
     --edge: var(--input);
@@ -1953,48 +1953,48 @@ html[data-motion="reduce"] .pulse-layer {
     background: transparent !important;
     border-color: transparent !important;
   }
-  .cut-bl::before,
-  .cut-bl::after,
-  .cut-tr::before,
-  .cut-tr::after {
+  .cut-tl::before,
+  .cut-tl::after,
+  .cut-br::before,
+  .cut-br::after {
     content: "";
     position: absolute;
     z-index: -1;
     pointer-events: none;
   }
-  .cut-bl::before,
-  .cut-tr::before {
+  .cut-tl::before,
+  .cut-br::before {
     inset: -1px;
     background: var(--edge);
     clip-path: var(--poly-out);
   }
-  .cut-bl::after,
-  .cut-tr::after {
+  .cut-tl::after,
+  .cut-br::after {
     inset: 0;
     background: var(--fill);
     clip-path: var(--poly-in);
   }
-  .cut-bl {
-    --poly-out: polygon(0 0, 100% 0, 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
-    --poly-in: polygon(0 0, 100% 0, 100% 100%, var(--cin) 100%, 0 calc(100% - var(--cin)));
+  .cut-tl {
+    --poly-out: polygon(var(--c) 0, 100% 0, 100% 100%, 0 100%, 0 var(--c));
+    --poly-in: polygon(var(--cin) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cin));
   }
-  .cut-bl:focus-within {
+  .cut-tl:focus-within {
     --edge: var(--ring);
   }
-  .cut-bl:has([aria-invalid="true"]) {
+  .cut-tl:has([aria-invalid="true"]) {
     --edge: var(--destructive);
   }
   /* A filled, primary-coloured piece (the button). */
-  .cut-tr.cut-primary {
+  .cut-br.cut-primary {
     --edge: var(--primary);
     --fill: var(--primary);
   }
-  .cut-tr.cut-primary:not(:disabled):hover {
+  .cut-br.cut-primary:not(:disabled):hover {
     --fill: color-mix(in srgb, var(--primary) 80%, var(--card));
   }
-  .cut-tr {
-    --poly-out: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%);
-    --poly-in: polygon(0 0, calc(100% - var(--cin)) 0, 100% var(--cin), 100% 100%, 0 100%);
+  .cut-br {
+    --poly-out: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%);
+    --poly-in: polygon(0 0, 100% 0, 100% calc(100% - var(--cin)), calc(100% - var(--cin)) 100%, 0 100%);
   }
 
   .form-control-h {
@@ -2188,7 +2188,7 @@ html[data-motion="reduce"] .tex-hover:hover::before {
   background-size: 12px 12px;
   -webkit-mask-image: linear-gradient(155deg, #000 0%, rgb(0 0 0 / 0.5) 60%, rgb(0 0 0 / 0.18) 100%);
   mask-image: linear-gradient(155deg, #000 0%, rgb(0 0 0 / 0.5) 60%, rgb(0 0 0 / 0.18) 100%);
-  clip-path: polygon(0 0, calc(100% - var(--cut, 18px)) 0, 100% var(--cut, 18px), 100% 100%, var(--cut, 18px) 100%, 0 calc(100% - var(--cut, 18px)));
+  clip-path: polygon(var(--cut, 18px) 0, 100% 0, 100% calc(100% - var(--cut, 18px)), calc(100% - var(--cut, 18px)) 100%, 0 100%, 0 var(--cut, 18px));
   animation: tex-drift 6s linear infinite;
 }
 html[data-motion="reduce"] .tex-layer {

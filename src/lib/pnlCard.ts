@@ -359,16 +359,16 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
       ctx.restore();
     }
 
-    // The frame, with the cut corners (top right and bottom left) the app uses.
+    // The frame, with the cut corners (top left and bottom right) the app uses.
     const m = 28;
     const cut = 56;
     ctx.beginPath();
-    ctx.moveTo(m, m);
-    ctx.lineTo(CARD_W - m - cut, m);
-    ctx.lineTo(CARD_W - m, m + cut);
-    ctx.lineTo(CARD_W - m, CARD_H - m);
-    ctx.lineTo(m + cut, CARD_H - m);
-    ctx.lineTo(m, CARD_H - m - cut);
+    ctx.moveTo(m + cut, m);
+    ctx.lineTo(CARD_W - m, m);
+    ctx.lineTo(CARD_W - m, CARD_H - m - cut);
+    ctx.lineTo(CARD_W - m - cut, CARD_H - m);
+    ctx.lineTo(m, CARD_H - m);
+    ctx.lineTo(m, m + cut);
     ctx.closePath();
     // In the card's accent (by default the result's colour), the way the app draws a card's cut border, unless they left it off.
     if (!o.hideFrame) {
