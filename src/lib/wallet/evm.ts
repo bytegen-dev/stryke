@@ -1,4 +1,5 @@
 import { encodeFunctionData, erc20Abi, formatUnits, parseUnits } from "viem";
+import { robinhood } from "viem/chains";
 import type { Chain, ChainId } from "../chain/chains.ts";
 import type { TypedData } from "../perps/hyperliquid.ts";
 
@@ -136,13 +137,31 @@ export function findEvmWallets(timeoutMs = 400): Promise<{ id: string; name: str
 export class EvmCancelled extends Error {}
 const cancelled = (e: unknown) => typeof e === "object" && e !== null && ((e as { code?: unknown }).code === 4001 || /reject|denied|cancel/i.test(String((e as { message?: unknown }).message ?? "")));
 
+/** Chains a wallet may not have yet: it is offered the chain's details, and asked to add it, the first time it is moved there. */
+const ADDABLE = [robinhood];
+
+/** Moves a wallet to a chain, adding the chain first when the wallet doesn't know it. */
+async function switchTo(provider: Eip1193, id: number): Promise<void> {
+  const chainId = `0x${id.toString(16)}`;
+  const move = () => provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
+  try {
+    await move();
+  } catch (e) {
+    const chain = ADDABLE.find((c) => c.id === id);
+    // 4902 is a wallet saying it has no such chain (some say so only in words); turning the switch down is left as it is.
+    if (!chain || cancelled(e)) throw e;
+    await provider.request({ method: "wallet_addEthereumChain", params: [{ chainId, chainName: chain.name, nativeCurrency: chain.nativeCurrency, rpcUrls: chain.rpcUrls.default.http, blockExplorerUrls: [chain.blockExplorers.default.url] }] });
+    await move();
+  }
+}
+
 /** A signer for an account of an extension wallet: it switches the wallet to the chain first, then asks it to send. */
 export function injectedSigner(provider: Eip1193, address: string): EvmSigner {
   return {
     address,
     async sendTransaction(tx) {
       try {
-        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: `0x${tx.chainId.toString(16)}` }] });
+        await switchTo(provider, tx.chainId);
         const hash = await provider.request({ method: "eth_sendTransaction", params: [{ from: address, to: tx.to, data: tx.data, value: tx.value ? `0x${BigInt(tx.value).toString(16)}` : undefined }] });
         return hash as `0x${string}`;
       } catch (e) {
@@ -153,7 +172,7 @@ export function injectedSigner(provider: Eip1193, address: string): EvmSigner {
     async signTypedData(data) {
       try {
         // Wallets only sign typed data for the chain they are on, so they are moved to the one it names first.
-        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: `0x${data.domain.chainId.toString(16)}` }] });
+        await switchTo(provider, data.domain.chainId);
         const full = { ...data, types: { EIP712Domain: [{ name: "name", type: "string" }, { name: "version", type: "string" }, { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" }], ...data.types } };
         return (await provider.request({ method: "eth_signTypedData_v4", params: [address, JSON.stringify(full)] })) as `0x${string}`;
       } catch (e) {
