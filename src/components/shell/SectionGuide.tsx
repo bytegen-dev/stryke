@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import type { IconComponent } from "@/components/kit/kit";
 import { IntroDialog, type IntroStep, autoOpenIntro, introSeen } from "@/components/shell/IntroDialog";
-import { AgentsVisual, AlertsVisual, CallsVisual, RulesVisual, TradesVisual, WalletVisual, WatchVisual } from "@/components/shell/IntroVisuals";
+import { AgentsVisual, AgentWalletVisual, JournalVisual, PerpsCoTraderVisual, AlertsVisual, CallsVisual, RulesVisual, TradesVisual, WalletVisual, WatchVisual } from "@/components/shell/IntroVisuals";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
 
@@ -17,7 +17,7 @@ const GUIDES = {
   alerts: { key: "stryke:alerts-guided", prefix: "ga", parts: [{ icon: BellRing }, { visual: RulesVisual }, { visual: AlertsVisual }] as Part[] },
   trades: { key: "stryke:trades-guided", prefix: "gt", parts: [{ icon: ListChecks }, { visual: TradesVisual }] as Part[] },
   calls: { key: "stryke:calls-guided", prefix: "gc", parts: [{ icon: Trophy }, { visual: CallsVisual }] as Part[] },
-  agents: { key: "stryke:agents-guided", prefix: "gg", parts: [{ icon: Bot as IconComponent }, { visual: AgentsVisual }] as Part[] },
+  agents: { key: "stryke:agents-guided", prefix: "gg", parts: [{ icon: Bot as IconComponent }, { visual: AgentsVisual }, { visual: PerpsCoTraderVisual }, { visual: AgentWalletVisual }, { visual: JournalVisual }] as Part[] },
 };
 
 export type GuideId = keyof typeof GUIDES;

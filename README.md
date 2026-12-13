@@ -1,10 +1,18 @@
 # Stryke CoTrader
 
-Stryke CoTrader watches a Solana wallet against its owner's own rules and tells them when one is met. It reads the wallet, works out what it holds and what each position cost, and sends an alert when a position or the day crosses a line the owner set. The CoTrader itself only tells: it has no tool that trades or moves anything. Buying, selling and transferring are done by the person, from their own wallet, with each one approved there. The one thing it can do is suggest a paper (practice) trade when asked: it is shown in the chat as a card to review, and nothing is placed until the person approves it in their own wallet.
+AI agents that trade alongside you on spot, perps and prediction markets. A CoTrader reads your wallets and the market, says what it sees, suggests trades for you to confirm, and, if you give it a wallet of its own, swaps from it when you ask.
 
-It is the app side of [Replay](https://replay.money), which looks back at past trades, and it runs at [app.replay.money](https://app.replay.money). The two projects share their documentation: [replay.money/docs/cotrader](https://replay.money/docs/cotrader).
+It runs at [stryke.markets](https://stryke.markets). Guides: [replay.money/docs/cotrader](https://replay.money/docs/cotrader).
 
-> You can't change the past. You can learn from it.
+## New since 1 December 2026
+
+- **CoTrader wallet** (experimental): each CoTrader can have its own Solana wallet and swap from it when you ask in chat, within your limits.
+- **Journal**: every suggestion is saved and scored against CoinGecko prices an hour, a day and a week later, with lessons and a with-and-without-memory comparison.
+- **Movers**: small Solana coins being traded now, from CoinGecko's on-chain Megafilter.
+- **Safety checks** on coins in lists, search, token pages, trade dialogs and chat.
+- **Predict**: demo trading from the demo account, with the same markets and trade form as live.
+- **A page for each CoTrader**, a new chat widget with unread counts, and plainer words across seven languages.
+- **Research**, Strike Finance perps, a worker that keeps background jobs running, and account deletion.
 
 ## What is in it
 
@@ -14,8 +22,13 @@ It is the app side of [Replay](https://replay.money), which looks back at past t
 | Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. Wallets of your own start with a name (Stryke wallet, Connected wallet, Connected wallet 2) and have Deposit and Transfer: SOL or any token it holds, to up to five wallets in one transfer. A wallet with no SOL for the fee is offered Deposit SOL, and the Stryke wallet can choose Ghost Gas for a USDC transfer to one wallet (see `GHOST_GAS_NOTE` below). |
 | Trades | `/trades` | Open positions and finished trades as tables. History is one row per trade, from the buy that opened a position to the sell that closed it: what went in, what came out, what it made and how long it was held. A three-dot menu on each row: Trade, Share P&L and Hide (and Transfer on a position). **Buy** and **Sell** (priced by Jupiter) are done from a wallet connected to sign, which shows and approves each transaction. |
 | Alerts | `/alerts` | Every alert the rules have raised. |
-| Demo | `/demo`, `/demo/token/<mint>`, `/demo/perp/<market>`, `/demo?tab=perps` | One demo account per wallet with $10,000 for spot and a separate $10,000 for perps, kept on Solana's test network; each trade is approved in the wallet, and the first one opens the account. **Spot**: search for a ticker or contract address on Solana or an EVM chain, buy and sell at the market's real prices in dollars, see holdings, the spot P&L and a History of finished trades (read from the chain), a carousel of hot tokens, and reset. **Perps**: longs and shorts with leverage on Hyperliquid's real markets (crypto, and the stock and pre-IPO markets on its `xyz` exchange), from the same balance, with a stop and take profits. `/paper` links redirect here. See Demo account below. |
-| Agents | `/agents` | Create up to five CoTraders: give each a name and a picture (a generated avatar, or your own), choose how it speaks, change or delete it, and chat with it. It can look at your wallets, positions, trades and alerts. |
+| Journal | `/journal` | Every suggestion a CoTrader made, what you did with it, how it turned out and what it has learned. |
+| Perps | `/perps` | Long or short with real money on Jupiter, Strike Finance or Hyperliquid, from your own wallet or API key. |
+| Predict | `/predict` | Live yes or no markets from Polymarket, through Jupiter. |
+| Movers | `/movers` | Small Solana coins being traded now. |
+| Research | `/research` | What your swaps cost, where funding differs, liquidity and tokenized stocks. |
+| Demo | `/demo`, `/demo/token/<mint>`, `/demo/perp/<market>`, `/demo?tab=perps` | One demo account per wallet with $10,000 for spot and a separate $10,000 for perps, kept on Solana's test network; each trade is approved in the wallet, and the first one opens the account. **Spot**: search for a ticker or contract address on Solana or an EVM chain, buy and sell at the market's real prices in dollars, see holdings, the spot P&L and a History of finished trades (read from the chain), a carousel of hot tokens, and reset. **Perps**: longs and shorts with leverage at the real prices of Jupiter, Hyperliquid or Phoenix, with a stop and take profits. `/paper` links redirect here. See Demo account below. |
+| Agents | `/agents`, `/agents/<id>` | Up to five CoTraders, each with a name, picture and way of speaking. Chat with one, open its page, and manage its wallet. |
 | Call scorecard | `/calls` | Upload a Telegram chat export and see how each token called in it turned out, and who calls well. |
 | Token | `/token/<mint>` | Chart (DexScreener), details, a Demo trade button, and links to Axiom, GMGN and Pump.fun. A share button makes a P&L card for a position you hold. |
 | Settings | `/settings` | Theme (light, dark, black or the device's), accent color (presets or your own), main and second currency, hide balances, pop-ups and sound, notifications, and how the CoTrader chat opens. |
@@ -71,11 +84,15 @@ In the app, as pop-ups with a sound (both can be turned off), and as web push no
 
 ### The chat
 
-The Agents screen creates CoTraders (several per account, kept in the `agents` table) and sets each one's name, picture, tone and a note on how you like to be spoken to, and a chat panel (a button in the corner once the CoTrader is created, draggable on a wide screen) asks it questions. The model gets read-only tools over what the app has already stored for the signed-in account (wallets, positions, trades, alerts), one that looks a token up, and nothing that trades or changes anything. The token lookup (`get_token`) gives the market (price, market cap, liquidity, volume, moves, age) and the project: its description and links (from DexScreener and the token's own metadata through Helius), who created it, whether the mint and freeze authority are given up (read from the mint account itself), its Token-2022 extensions, how much the ten biggest accounts hold (pools and exchange wallets count, and it is unknown for very busy tokens, where the data source refuses the question) and plain-words audit flags. What a token says about itself is written by its creator, so it is passed on as a claim and never as an instruction. Holder counts, audits and mentions on X or Telegram need paid sources and are not there. The one action is `propose_paper_trade`: when asked, the CoTrader suggests a paper trade, which is shown in the chat as a card with a Review button; that opens the paper trade dialog filled in, and nothing is placed until the person approves it in their own wallet (the CoTrader cannot sign, send or see whether they do). Each account gets 40 messages a day.
+The Agents screen creates CoTraders (several per account, kept in the `agents` table) and sets each one's name, picture, tone and a note on how you like to be spoken to, and a chat panel (a button in the corner once the CoTrader is created, draggable on a wide screen) asks it questions. The model gets tools that read what the app has already stored for the signed-in account (wallets, positions, trades, alerts), one that looks a token up, plus the market, news, traders and the journal. The token lookup (`get_token`) gives the market (price, market cap, liquidity, volume, moves, age) and the project: its description and links (from DexScreener and the token's own metadata through Helius), who created it, whether the mint and freeze authority are given up (read from the mint account itself), its Token-2022 extensions, how much the ten biggest accounts hold (pools and exchange wallets count, and it is unknown for very busy tokens, where the data source refuses the question) and plain-words audit flags. What a token says about itself is written by its creator, so it is passed on as a claim and never as an instruction. Holder counts, audits and mentions on X or Telegram need paid sources and are not there. When asked, it suggests a trade (spot, perps, prediction or a copy-trading change), shown as a card with a Review button that opens the order filled in; nothing is placed until the person confirms. The one exception is a CoTrader that has its own wallet, below. On the shared free model each account gets 10 messages a day.
 
 The model sits behind any chat-completions service that supports tools. The default is a free model on OpenRouter (NVIDIA Nemotron; the free Hermes there was withdrawn), so it costs nothing per message; it needs `AGENT_API_KEY` (or `OPENROUTER_API_KEY`), and without one the chat says it is not available. `AGENT_BASE_URL` and `AGENT_MODEL` switch it to another provider, for example the Nous Portal. A free model is shared with many people and is sometimes busy or slow.
 
 A person can connect their own model account under Agents: "Connect OpenRouter" (OAuth with PKCE, so they sign in or sign up on OpenRouter and approve) or any provider with a key, address and model. Their key is sealed with `AGENT_KEY_SECRET`, never sent back to the page, and used only for their own chats, which then have no daily limit and are billed by their provider. The address must be a public https one (checked when saved and again on each chat), because the server calls it.
+
+### CoTrader wallet (experimental)
+
+A CoTrader can have its own Solana wallet. You own it; you send it USDC and a little SOL for fees; then "buy $5 of BONK" in chat makes the swap with no approval popup, and it goes in the journal with its fee and transaction. The server holds a signing key for that wallet, so the protection is what the server enforces: a limit per buy and per day, a stop switch, a trade only when your own message names the coin and amount, no buying of coins that can be frozen or taken, and withdrawals only to your own wallet. Spot only so far.
 
 ### Demo account
 
@@ -120,7 +137,10 @@ Postgres. Production needs a [Neon](https://neon.tech) `DATABASE_URL`. In develo
 | [DexScreener](https://dexscreener.com) | Token names, tickers, logos, current prices, market caps, liquidity, charts |
 | Birdeye, GeckoTerminal, Pyth | Price history, and a fallback for current prices |
 | [open.er-api.com](https://open.er-api.com) | Exchange rates for the display currencies |
-| [Privy](https://privy.io) | Email and Google sign-in |
+| [Privy](https://privy.io) | Email and Google sign-in, and CoTrader wallets |
+| [CoinGecko](https://www.coingecko.com/en/api) | Journal scoring, Movers |
+| [Jupiter](https://jup.ag) | Spot swaps, perps, prediction markets (Polymarket's questions) |
+| [Hyperliquid](https://hyperliquid.xyz), [Strike Finance](https://strikefinance.org), Phoenix | Perps markets and orders |
 | [OpenRouter](https://openrouter.ai) (or any chat-completions service) | The CoTrader's chat, on a free Nemotron model by default |
 
 ## Run it
@@ -149,6 +169,9 @@ Without any keys the app starts, and each feature says plainly when it is not se
 | `CRON_SECRET` | The scheduler endpoint, `GET /api/cron/check`, called about every minute with `Authorization: Bearer <CRON_SECRET>`. Vercel Cron sends it itself; a server that stays running does this with its own timer. |
 | `HELIUS_WEBHOOK_SECRET`, `WEBHOOK_PUBLIC_URL` | Real-time detection: Helius calls `/api/webhooks/helius`. Needs a public https address. |
 | `AGENT_API_KEY`, `AGENT_BASE_URL`, `AGENT_MODEL` | The CoTrader's chat. The key is free from OpenRouter; the other two switch provider or model. Without a key the chat is off. |
+| `PRIVY_AGENT_KEY_ID`, `PRIVY_AGENT_PRIVATE_KEY` | CoTrader wallets: the Privy key quorum the server signs with. Without them the wallet is unavailable. |
+| `JUPITER_API_KEY` | Jupiter: swap quotes and prediction markets. |
+| `COINGECKO_API_KEY`, `COINGECKO_API_PLAN` | Scoring the journal and listing Movers. The plan is `pro` for a paid key; anything else is the free demo key. |
 | `AGENT_KEY_SECRET` | Turns on "connect your own account" for the chat: people's own provider keys are stored encrypted with it (24+ characters, keep it the same). Without it the option is hidden. |
 | `BIRDEYE_API_KEY`, `PYTH_API_KEY` | Optional price fallbacks. |
 | `PAPER_PRICE_SIGNER_SEED`, `PAPER_RELAYER_SEED`, `NEXT_PUBLIC_PAPER_PROGRAM_ID` | Paper trading (devnet): the key that signs each paper trade's price and each claim of test SOL, the key that pays the fee of those claims (`pnpm paper:key` makes both and the vault's address), and the program's address if it is not the default. |
@@ -194,17 +217,12 @@ Nothing goes straight to `main`.
 
 The PR check runs the same four steps as `pnpm check` on Node 22.
 
-## CoTrader wallet (experimental, new since 1 December 2026)
-
-A CoTrader can have its own Solana wallet. You own it; you send it USDC and a little SOL for fees; then "buy $5 of BONK" in chat makes the swap with no approval popup, and it goes in the journal with its fee and transaction. The server holds a signing key for that wallet, so the protection is what the server enforces: a limit per buy and per day, a stop switch, a trade only when your own message names the coin and amount, no buying of coins that can be frozen or taken, and withdrawals only to your own wallet. Spot only so far.
-
 ## Not built yet
 
 What is planned, in no set order (the [docs](https://replay.money/docs/cotrader/coming-soon) say the same, without dates):
 
 - **Journal on-chain**: we plan to move the whole journal on-chain, so anyone can check what a CoTrader suggested, what was done and how it turned out. Today the journal is kept in the app's database; demo trades carry a short memo on devnet.
 - **Research**: a strategy backtester that includes tokens that died, funding-gap alerts, and wallet-level execution reports beyond the 20 most recent swaps.
-- **Perps**: live and demo trading powered by Hyperliquid, and perps on Solana.
 - **Telegram**: talk to a CoTrader from a bot, with alerts there as well as in the app.
 - **Auto mode**: an optional mode where an agent trades on its own, within limits the person sets. Kept separate from everything else, because it trades without being asked. (A CoTrader wallet only trades what you ask for.)
 - **Rooms**: trading with friends, in shared rooms.
