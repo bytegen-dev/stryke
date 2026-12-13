@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { hashSecret } from "@/lib/hash.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { callerIp } from "@/lib/server/auth.ts";
+import { poolCandles } from "@/lib/tokens/candles.ts";
 import { changeOver, isRange, parseOhlcv, RANGE_SPEC } from "@/lib/tokens/chart.ts";
 import { cachedJson } from "@/lib/tokens/fetch.ts";
 import { buildTokenInfo, type DexPair } from "@/lib/tokens/info.ts";
@@ -33,8 +34,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ mint: strin
     const s = RANGE_SPEC[range];
     const asked = Number(params.get("before"));
     const older = Number.isFinite(asked) && asked > 0 ? `&before_timestamp=${Math.floor(asked / 1000)}` : "";
-    const url = `https://api.geckoterminal.com/api/v2/networks/${chain.gecko}/pools/${encodeURIComponent(pool.address)}/ohlcv/${s.timeframe}?aggregate=${s.aggregate}&limit=${s.limit}&currency=usd${older}`;
-    const points = parseOhlcv(await cachedJson(url, range === "1D" ? 60_000 : 300_000));
+    const path = `/networks/${chain.gecko}/pools/${encodeURIComponent(pool.address)}/ohlcv/${s.timeframe}?aggregate=${s.aggregate}&limit=${s.limit}&currency=usd${older}`;
+    const points = parseOhlcv(await poolCandles(path, range === "1D" ? 60_000 : 300_000));
     return NextResponse.json({ range, points, change: changeOver(points) }, { headers: { "cache-control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "The price history is unavailable right now." }, { status: 502 });

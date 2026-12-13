@@ -5,7 +5,7 @@ import { keep, loadKept } from "./kept.ts";
 import { rugCheck } from "./rugcheck.ts";
 
 /** GoPlus's ids for the EVM chains the app trades on. */
-const GOPLUS: Record<string, number> = { ethereum: 1, base: 8453, bnb: 56, arbitrum: 42161 };
+const GOPLUS: Record<string, number> = { ethereum: 1, base: 8453, bnb: 56, arbitrum: 42161, robinhood: 4663 };
 async function solanaMints(mints: string[]): Promise<Safety[]> {
   const res = await solanaRpc<{ value?: unknown[] }>("mainnet", "getMultipleAccounts", [mints, { encoding: "jsonParsed", commitment: "confirmed" }], 6_000);
   return mints.map((m, i) => assessMint(m, res?.value?.[i]));
