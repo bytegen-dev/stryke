@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Flame, RefreshCw, Rocket, Sparkles } from "lucide-react";
+import { Bot, Flame, ListFilter, RefreshCw, Rocket, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
@@ -9,13 +9,14 @@ import { AGENT_EVENT } from "@/components/AgentChat";
 import { Segmented } from "@/components/CandleView";
 import { EmptyState, Pill } from "@/components/kit/kit";
 import { Tabs } from "@/components/kit/Tabs";
+import { Choice, SearchFilterBar } from "@/components/predict/PredictFilter";
 import { SafetyBadge } from "@/components/safety/Safety";
 import { useMoney } from "@/components/SettingsProvider";
 import { TokenLogo } from "@/components/TokenLogo";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAgo } from "@/components/useAgo";
-import { moverAsk, TIERS, WINDOWS, type Mover, type Sort, type Tier, type Window } from "@/lib/movers/movers.ts";
+import { FLOWS, moverAsk, MOVES, ORDERS, TIERS, viewMovers, WINDOWS, type Flow, type Move, type Mover, type Order, type Sort, type Tier, type Window } from "@/lib/movers/movers.ts";
 import { cn } from "@/lib/utils";
 import { useRemembered } from "@/components/useRemembered";
 
@@ -177,6 +178,17 @@ export function MoversScreen() {
   const [tier, setTier] = useRemembered<Tier>("movers-tier", "low", Object.keys(TIERS) as Tier[]);
   const [sort, setSort] = useRemembered<Sort>("movers-sort", "hot", ["hot", "new"]);
   const { data, error, fresh, now, busy, reload } = useFeed(`/api/movers?tier=${tier}&sort=${sort}`);
+  const [order, setOrder] = useRemembered<Order>("movers-order", "rank", [...ORDERS]);
+  const [move, setMove] = useRemembered<Move>("movers-move", "any", [...MOVES]);
+  const [flow, setFlow] = useRemembered<Flow>("movers-flow", "any", [...FLOWS]);
+  const [query, setQuery] = useState("");
+  const count = Number(order !== "rank") + Number(move !== "any") + Number(flow !== "any");
+  const reset = () => {
+    setOrder("rank");
+    setMove("any");
+    setFlow("any");
+  };
+  const rows = data ? viewMovers(data.rows, order, move, flow, query) : [];
   const range = TIERS[tier];
   return (
     <div className="flex flex-col gap-8">
@@ -184,7 +196,14 @@ export function MoversScreen() {
       <div className="flex flex-col gap-4">
         <Tabs<Tier> label={t("tiersLabel")} value={tier} onChange={setTier} tabs={(Object.keys(TIERS) as Tier[]).map((id) => ({ id, label: t(`tier_${id}`) }))} />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Segmented<Sort> label={t("sortLabel")} value={sort} onChange={setSort} options={[{ value: "hot", label: t("hot"), Icon: Flame }, { value: "new", label: t("new"), Icon: Sparkles }]} />
+          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:flex-1">
+            <SearchFilterBar query={query} onQuery={setQuery} count={count} onClear={reset} label={t("searchLabel")} placeholder={t("searchPlaceholder")}>
+              <Choice<Order> label={t("sortBy")} value={order} onChange={setOrder} options={ORDERS.map((value) => ({ value, label: t(`order_${value}`) }))} />
+              <Choice<Move> label={t("moveLabel")} value={move} onChange={setMove} options={MOVES.map((value) => ({ value, label: t(`move_${value}`) }))} />
+              <Choice<Flow> label={t("flowLabel")} value={flow} onChange={setFlow} options={FLOWS.map((value) => ({ value, label: t(`flow_${value}`) }))} />
+            </SearchFilterBar>
+            <Segmented<Sort> label={t("sortLabel")} value={sort} onChange={setSort} options={[{ value: "hot", label: t("hot"), Icon: Flame }, { value: "new", label: t("new"), Icon: Sparkles }]} />
+          </div>
           <button type="button" onClick={() => void reload()} disabled={busy} className="flex h-9 items-center gap-2 text-xs text-muted-foreground hover:text-primary">
             {data && <span>{t("updated", { ago: ago(data.at / 1000, Math.max(now, data.at) / 1000) })}</span>}
             <RefreshCw className={cn("size-3.5", busy && "motion-safe:animate-spin")} aria-label={t("refresh")} />
@@ -200,9 +219,13 @@ export function MoversScreen() {
           <div className="border border-border bg-secondary">
             <EmptyState icon={Rocket} title={t("emptyTitle")}>{t("emptyBody")}</EmptyState>
           </div>
+        ) : rows.length === 0 ? (
+          <div className="border border-border bg-secondary">
+            <EmptyState icon={ListFilter} title={t("noneTitle")} action={<button type="button" onClick={() => { reset(); setQuery(""); }} className="h-11 px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("reset")}</button>}>{t("noneBody")}</EmptyState>
+          </div>
         ) : (
           <ul key={`${tier}:${sort}`} className={cn(GRID, "stagger-in")}>
-            {data.rows.map((m) => (
+            {rows.map((m) => (
               <CoinCard key={m.mint} coin={m} at={data.at} fresh={fresh?.has(m.mint) ?? false} />
             ))}
           </ul>

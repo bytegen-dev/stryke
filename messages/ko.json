@@ -265,7 +265,7 @@
     "walletsManage": "계정 설정에서 지갑 관리",
     "perpsIntroStrike": "Strike 시장에서 레버리지로 롱이나 숏을 잡으세요.\n거래는 되지만 출금은 안 되는 API 지갑을 사용합니다.",
     "researchIntro": "스왑 비용, 펀딩 차이, 주식 토큰 가격을 확인하세요.",
-    "moversIntro": "지금 움직이는 Solana 토큰."
+    "moversIntro": "지금 움직이는 Solana 토큰. 투자 조언이 아닙니다."
   },
   "signin": {
     "title": "Stryke에 로그인",
@@ -2664,7 +2664,26 @@
     "updated": "업데이트 {ago}",
     "refresh": "새로고침",
     "justIn": "방금 등장",
-    "born": "시작 {ago}"
+    "born": "시작 {ago}",
+    "sortBy": "정렬",
+    "order_rank": "목록 순서",
+    "order_change": "1h 변동",
+    "order_volume": "거래량",
+    "order_liquidity": "유동성",
+    "order_value": "FDV",
+    "moveLabel": "1h 가격",
+    "move_any": "전체",
+    "move_up": "상승",
+    "move_down": "하락",
+    "flowLabel": "1h 거래",
+    "flow_any": "전체",
+    "flow_buys": "매수 우세",
+    "flow_sells": "매도 우세",
+    "reset": "초기화",
+    "noneTitle": "맞는 코인이 없습니다",
+    "noneBody": "검색어를 바꾸거나 필터를 초기화하세요.",
+    "searchLabel": "코인 검색",
+    "searchPlaceholder": "티커, 이름, 주소 검색"
   },
   "safety": {
     "dangerTitle": "고위험: 투입한 돈을 잃을 수 있습니다",

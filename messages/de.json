@@ -265,7 +265,7 @@
     "walletsManage": "Wallets in den Kontoeinstellungen verwalten",
     "perpsIntroStrike": "Geh bei Strike mit Hebel long oder short,\nmit einer API-Wallet, die handeln, aber nie abheben kann.",
     "researchIntro": "Sieh, was deine Swaps kosten, wo das Funding abweicht und wie Aktien-Token stehen.",
-    "moversIntro": "Solana-Token, die sich gerade bewegen."
+    "moversIntro": "Solana-Token, die sich gerade bewegen. Keine Anlageberatung."
   },
   "signin": {
     "title": "Bei Stryke anmelden",
@@ -2664,7 +2664,26 @@
     "updated": "Aktualisiert {ago}",
     "refresh": "Aktualisieren",
     "justIn": "Neu dabei",
-    "born": "Gestartet {ago}"
+    "born": "Gestartet {ago}",
+    "sortBy": "Sortieren nach",
+    "order_rank": "Listenfolge",
+    "order_change": "1h-Änderung",
+    "order_volume": "Volumen",
+    "order_liquidity": "Liquidität",
+    "order_value": "FDV",
+    "moveLabel": "Preis 1h",
+    "move_any": "Alle",
+    "move_up": "Gestiegen",
+    "move_down": "Gefallen",
+    "flowLabel": "Trades 1h",
+    "flow_any": "Alle",
+    "flow_buys": "Mehr Käufe",
+    "flow_sells": "Mehr Verkäufe",
+    "reset": "Zurücksetzen",
+    "noneTitle": "Keine passenden Coins",
+    "noneBody": "Ändere die Suche oder setze den Filter zurück.",
+    "searchLabel": "Coins suchen",
+    "searchPlaceholder": "Ticker, Name oder Adresse suchen"
   },
   "safety": {
     "dangerTitle": "Hohes Risiko: Du könntest deinen Einsatz verlieren",

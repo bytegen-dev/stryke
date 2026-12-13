@@ -265,7 +265,7 @@
     "walletsManage": "Gérer vos wallets dans les paramètres du compte",
     "perpsIntroStrike": "Prenez un long ou un short sur les marchés de Strike avec effet de levier,\navec un portefeuille API qui peut trader mais jamais retirer.",
     "researchIntro": "Voyez le coût de vos swaps, les écarts de funding et le prix des tokens d’actions.",
-    "moversIntro": "Les tokens Solana qui bougent en ce moment."
+    "moversIntro": "Les tokens Solana qui bougent en ce moment. Ceci n’est pas un conseil financier."
   },
   "signin": {
     "title": "Se connecter à Stryke",
@@ -2664,7 +2664,26 @@
     "updated": "Mis à jour {ago}",
     "refresh": "Actualiser",
     "justIn": "Nouveau",
-    "born": "Créé {ago}"
+    "born": "Créé {ago}",
+    "sortBy": "Trier par",
+    "order_rank": "Ordre de la liste",
+    "order_change": "Variation 1h",
+    "order_volume": "Volume",
+    "order_liquidity": "Liquidité",
+    "order_value": "FDV",
+    "moveLabel": "Prix 1h",
+    "move_any": "Tous",
+    "move_up": "En hausse",
+    "move_down": "En baisse",
+    "flowLabel": "Échanges 1h",
+    "flow_any": "Tous",
+    "flow_buys": "Plus d’achats",
+    "flow_sells": "Plus de ventes",
+    "reset": "Réinitialiser",
+    "noneTitle": "Aucun coin ne correspond",
+    "noneBody": "Modifiez la recherche ou réinitialisez le filtre.",
+    "searchLabel": "Rechercher des coins",
+    "searchPlaceholder": "Ticker, nom ou adresse"
   },
   "safety": {
     "dangerTitle": "Risque élevé : vous pourriez perdre votre mise",
