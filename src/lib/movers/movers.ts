@@ -14,6 +14,9 @@ export type Tier = keyof typeof TIERS;
 export const SORTS = { hot: "h1_trending", new: "pool_created_at_desc" } as const;
 export type Sort = keyof typeof SORTS;
 
+export const WINDOWS = ["m5", "h1", "h6", "h24"] as const;
+export type Window = (typeof WINDOWS)[number];
+
 export interface Mover {
   mint: string;
   pool: string;
@@ -33,6 +36,8 @@ export interface Mover {
   sellers: number;
   volumeUsd: number;
   changePct: number | null;
+  /** The price change over each window, in percent; null where the data has none. */
+  changes: Record<Window, number | null>;
 }
 
 export const moversPath = (tier: Tier, sort: Sort): string => {
@@ -63,7 +68,8 @@ export function parseMovers(body: unknown): Mover[] {
     if (fdvUsd <= 0 || liquidityUsd <= 0) continue;
     seen.add(mint);
     const h1 = obj(obj(a.transactions).h1);
-    const change = obj(a.price_change_percentage).h1;
+    const percents = obj(a.price_change_percentage);
+    const changes = Object.fromEntries(WINDOWS.map((w) => [w, percents[w] === undefined || percents[w] === null ? null : num(percents[w])])) as Mover["changes"];
     const created = Date.parse(String(a.pool_created_at ?? ""));
     out.push({
       mint,
@@ -79,7 +85,8 @@ export function parseMovers(body: unknown): Mover[] {
       buyers: num(h1.buyers),
       sellers: num(h1.sellers),
       volumeUsd: num(obj(a.volume_usd).h1),
-      changePct: change === undefined || change === null ? null : num(change),
+      changePct: changes.h1,
+      changes,
     });
   }
   return out;
