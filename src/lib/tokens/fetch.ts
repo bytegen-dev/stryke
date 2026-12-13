@@ -18,11 +18,11 @@ export class UpstreamError extends Error {
 }
 
 /** GETs a URL as JSON, remembering the answer for `ttlMs`. Throws UpstreamError for a non-2xx answer and the fetch's own error when it cannot be reached. */
-export async function cachedJson<T>(url: string, ttlMs: number): Promise<T> {
+export async function cachedJson<T>(url: string, ttlMs: number, headers?: Record<string, string>): Promise<T> {
   const m = memory();
   const hit = m.get(url);
   if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
-  const res = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(9_000) });
+  const res = await fetch(url, { headers: { accept: "application/json", ...headers }, signal: AbortSignal.timeout(9_000) });
   if (!res.ok) throw new UpstreamError(res.status);
   const value = (await res.json()) as T;
   if (m.size > 300) m.clear(); // never grows without bound
