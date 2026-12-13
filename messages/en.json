@@ -2328,6 +2328,8 @@
     "signingIn": "Signing in",
     "continueEmail": "Continue with email or Google",
     "waitingFor": "Waiting for {name}",
+    "or": "or",
+    "agreeFirst": "Tick the box to continue.",
     "useWallet": "Use a wallet instead",
     "connectWallet": "Connect wallet",
     "connect": "Connect",

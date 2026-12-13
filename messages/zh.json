@@ -2328,6 +2328,8 @@
     "signingIn": "正在登录",
     "continueEmail": "使用邮箱或 Google 继续",
     "waitingFor": "正在等待 {name}",
+    "or": "或",
+    "agreeFirst": "请先勾选同意框。",
     "useWallet": "改用钱包",
     "connectWallet": "连接钱包",
     "connect": "连接",

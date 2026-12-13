@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, Wallet } from "lucide-react";
+import { Check, Mail, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -29,6 +29,8 @@ export function ConnectButton({ className, size = "md", align = "end", variant =
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  // Set when a way in is pressed before the terms are agreed to: the box is then pointed out.
+  const [askTerms, setAskTerms] = useState(false);
   const finder = useRef<ReturnType<typeof watchWallets> | null>(null);
   // Email and Google sign-in (Privy) runs elsewhere in the page and reports here, so this button can say it is working and show what went wrong.
   const [privyBusy, setPrivyBusy] = useState(false);
@@ -112,28 +114,21 @@ export function ConnectButton({ className, size = "md", align = "end", variant =
 
   if (variant === "screen") {
     const working = busy !== null || privyBusy;
+    // The buttons always look ready; pressing one without the terms agreed says what is missing instead of doing nothing.
     return (
       <div className={cn("flex w-full flex-col gap-3", className)}>
-        <label className="mx-auto flex w-full items-start justify-center gap-2.5 text-center text-sm leading-relaxed text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={termsAccepted}
-            onChange={(event) => setTermsAccepted(event.target.checked)}
-            className="mt-0.5 size-4 shrink-0 accent-primary"
-          />
-          <span>
-            {t.rich("agree", { link: (chunks) => <a href={`${LANDING_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">{chunks}</a> })}
-          </span>
-        </label>
         {withPrivy && (
-          <button type="button" onClick={startPrivy} disabled={!termsAccepted || working} className="cut-btn cut-btn-solid inline-flex h-12 w-full items-center justify-center gap-2 text-sm font-bold disabled:opacity-60">
+          <button type="button" onClick={() => (termsAccepted ? startPrivy() : setAskTerms(true))} disabled={working} className="cut-btn cut-btn-solid inline-flex h-12 w-full items-center justify-center gap-2 text-sm font-bold disabled:opacity-60">
             {privyBusy ? <MarkLoader className="size-4" /> : <Mail className="size-4" aria-hidden />}
             {privyBusy ? t("signingIn") : t("continueEmail")}
           </button>
         )}
-        <button type="button" onClick={startWallet} disabled={!termsAccepted || working} aria-expanded={wallets.length > 1 ? choosing : undefined} className="mx-auto inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-60">
-          {busy ? <MarkLoader className="size-4" /> : null}
-          {busy ? t("waitingFor", { name: busy }) : withPrivy ? t("useWallet") : t("connectWallet")}
+        {withPrivy && (
+          <p className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">{t("or")}</p>
+        )}
+        <button type="button" onClick={() => (termsAccepted ? startWallet() : setAskTerms(true))} disabled={working} aria-expanded={wallets.length > 1 ? choosing : undefined} className="cut-btn inline-flex h-12 w-full items-center justify-center gap-2 text-sm font-bold disabled:opacity-60">
+          {busy ? <MarkLoader className="size-4" /> : <Wallet className="size-4" aria-hidden />}
+          {busy ? t("waitingFor", { name: busy }) : t("connectWallet")}
         </button>
         {choosing && (
           <div role="group" aria-label={t("chooseWallet")} className="flex flex-col gap-1 border border-border bg-popover p-2">
@@ -149,6 +144,20 @@ export function ConnectButton({ className, size = "md", align = "end", variant =
               </button>
             ))}
           </div>
+        )}
+        <label className="mt-2 flex cursor-pointer items-start justify-center gap-2.5 text-sm leading-relaxed text-muted-foreground">
+          <span className={cn("relative mt-1 grid size-4 shrink-0 place-items-center border transition-colors", askTerms && !termsAccepted ? "border-destructive" : "border-muted-foreground/60", "has-checked:border-primary has-checked:bg-primary has-focus-visible:ring-2 has-focus-visible:ring-ring")}>
+            <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} className="peer absolute inset-0 cursor-pointer appearance-none" />
+            <Check className="pointer-events-none size-3 text-primary-foreground opacity-0 peer-checked:opacity-100" strokeWidth={3.5} aria-hidden />
+          </span>
+          <span>
+            {t.rich("agree", { link: (chunks) => <a href={`${LANDING_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">{chunks}</a> })}
+          </span>
+        </label>
+        {askTerms && !termsAccepted && (
+          <p role="alert" className="text-center text-xs text-destructive">
+            {t("agreeFirst")}
+          </p>
         )}
         {note && (
           <p role="status" className="text-center text-xs leading-snug text-muted-foreground">

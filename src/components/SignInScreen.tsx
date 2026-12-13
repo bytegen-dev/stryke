@@ -4,7 +4,6 @@ import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Mark3d } from "@/components/Mark3d";
-import { PentagramField } from "@/components/PentagramField";
 import { BookOpen } from "lucide-react";
 import { DOCS, REPO_URL } from "@/lib/links.ts";
 
@@ -12,9 +11,8 @@ import { DOCS, REPO_URL } from "@/lib/links.ts";
 export function SignInScreen() {
   const t = useTranslations("signin");
   return (
-    <main className="grid min-h-dvh w-full flex-1 gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <section className="relative isolate flex min-w-0 flex-col px-2 py-2 sm:px-6">
-        <PentagramField />
+    <main className="relative z-10 bg-background grid min-h-dvh w-full flex-1 gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <section className="flex min-w-0 flex-col px-2 py-2 sm:px-6">
         <div className="flex items-center justify-between gap-3">
           <span className="bolt-hover inline-flex items-center gap-2.5">
             <BrandMark size={36} priority className="size-8" />
@@ -23,9 +21,9 @@ export function SignInScreen() {
           <LanguagePicker className="w-36" />
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
-          <div className="flex w-full max-w-sm flex-col gap-7">
-            <div className="flex flex-col gap-2 text-center">
-              <h1 className="font-heading text-3xl font-medium tracking-tight">{t("title")}</h1>
+          <div className="flex w-full max-w-sm flex-col gap-8">
+            <div className="flex flex-col gap-3 text-center">
+              <h1 className="font-heading text-4xl font-bold tracking-tight">{t("title")}</h1>
               <p className="text-sm leading-relaxed text-muted-foreground">{t("text")}</p>
             </div>
             <ConnectButton variant="screen" align="start" className="items-center" />
@@ -79,7 +77,12 @@ export function SignInScreen() {
         </footer>
       </section>
       {/* Words above and below, the mark in the space between. */}
-      <aside className="hidden flex-col bg-primary p-10 text-primary-foreground [clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] lg:flex xl:p-12">
+      <aside className="relative isolate hidden flex-col bg-primary p-10 text-primary-foreground [clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] lg:flex xl:p-12">
+        {/* The page's diagonal lines, here and only here on this screen. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--primary-foreground)_16%,transparent)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_70%)]"
+        />
         <h2 className="max-w-[16ch] font-heading text-4xl font-bold leading-[1.1] tracking-tight xl:text-5xl">{t("panel.headline")}</h2>
         <div className="grid min-h-0 flex-1 place-items-center py-6">
           <Mark3d className="size-[min(16rem,32vh)]" />

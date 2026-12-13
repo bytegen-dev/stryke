@@ -2328,6 +2328,8 @@
     "signingIn": "로그인 중",
     "continueEmail": "이메일 또는 Google로 계속",
     "waitingFor": "{name} 기다리는 중",
+    "or": "또는",
+    "agreeFirst": "계속하려면 체크해 주세요.",
     "useWallet": "대신 지갑 사용",
     "connectWallet": "지갑 연결",
     "connect": "연결",
