@@ -2570,8 +2570,6 @@
     "pickOption": "选择一个选项，查看走势图并买入“是”或“否”。",
     "searchOptions": "搜索名称",
     "otherOptions": "其他选项",
-    "accountLabel": "账户",
-    "liveLabel": "实盘",
     "notEnough": "你只有 {amount}。",
     "overMax": "单笔订单最多 {amount}。"
   },

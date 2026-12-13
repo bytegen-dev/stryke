@@ -12,7 +12,7 @@ import { EmptyState, GainPill, Pill, Section, StatTile } from "@/components/kit/
 import { LineChart } from "@/components/LineChart";
 import { OtherOptions, type Option } from "@/components/predict/EventCard";
 import { LiveTradeForm } from "@/components/predict/LiveTradeDialog";
-import { ModeSwitch } from "@/components/predict/TradeForm";
+import { ModeLink } from "@/components/predict/TradeForm";
 import { OddsBar } from "@/components/predict/OddsBar";
 import { predictCard } from "@/components/predict/predictCard";
 import { useJupiterWallet } from "@/components/perps/useJupiterWallet";
@@ -167,9 +167,9 @@ export function LiveMarketScreen({ id }: { id: string }) {
             )}
             <Section title={t("tradeTitle")} info={t("tradeInfo")}>
               <div className="flex flex-col gap-4 p-4">
-                <ModeSwitch mode="live" id={market.id} />
                 <LiveTradeForm key={market.id} event={event} market={market} closed={!detail.open} onPlaced={() => setTimeout(() => void loadMine(), 4000)} />
               </div>
+              <ModeLink mode="live" id={market.id} />
             </Section>
             <OtherOptions title={event.title} options={others} count={others.length + 1} />
           </div>

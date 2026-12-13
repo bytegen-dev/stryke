@@ -1,9 +1,8 @@
 "use client";
 
+import { FlaskConical, Zap } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Segmented } from "@/components/CandleView";
 import { MarkLoader } from "@/components/MarkLoader";
 import { Input } from "@/components/ui/input";
 import { POLY_ID_BASE } from "@/lib/predict/markets.ts";
@@ -14,17 +13,20 @@ export const cents = (n: number) => `${(n * 100).toFixed(1)}¢`;
 const QUICK = [10, 50, 100, 250];
 
 /**
- * The same question in the demo and with real money: Polymarket's number for it is in both ids. Null when the live market is not one Polymarket question, such as one name
- * of a sports line.
+ * The way to the same question on the other side, as spot and perps do it: "Live trading" from the demo, "Demo trade" from live, at the foot of the trade card.
+ * Polymarket's number for the question is in both ids. Nothing when the live market is not one Polymarket question, such as one name of a sports line.
  */
-export function ModeSwitch({ mode, id }: { mode: "demo" | "live"; id: string }) {
-  const t = useTranslations("predict");
-  const router = useRouter();
+export function ModeLink({ mode, id }: { mode: "demo" | "live"; id: string }) {
+  const demo = useTranslations("demo");
+  const token = useTranslations("token");
   const number = mode === "live" ? /^POLY-(\d+)$/.exec(id)?.[1] : /^\d+$/.test(id) && BigInt(id) > POLY_ID_BASE ? String(BigInt(id) - POLY_ID_BASE) : undefined;
   if (!number) return null;
+  const Icon = mode === "demo" ? Zap : FlaskConical;
   return (
-    <div className="self-start">
-      <Segmented label={t("accountLabel")} value={mode} onChange={(v) => v !== mode && router.push(v === "live" ? `/predict/market/POLY-${number}` : `/demo/predict/${POLY_ID_BASE + BigInt(number)}`)} options={[{ value: "demo", label: t("demoLabel") }, { value: "live", label: t("liveLabel") }]} />
+    <div className="flex border-t border-border px-4 py-3">
+      <Link href={mode === "demo" ? `/predict/market/POLY-${number}` : `/demo/predict/${POLY_ID_BASE + BigInt(number)}`} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+        <Icon className="size-4 text-primary" aria-hidden /> {mode === "demo" ? demo("liveTrading") : token("demoTrade")}
+      </Link>
     </div>
   );
 }

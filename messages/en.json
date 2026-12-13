@@ -2570,8 +2570,6 @@
     "pickOption": "Pick an option to see its chart and buy Yes or No.",
     "searchOptions": "Search names",
     "otherOptions": "Other options",
-    "accountLabel": "Account",
-    "liveLabel": "Live",
     "notEnough": "You only have {amount}.",
     "overMax": "One order can be {amount} at most."
   },
