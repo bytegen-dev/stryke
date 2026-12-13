@@ -73,6 +73,31 @@ pub mod paper_trading {
         instructions::user_perp::handle_user_set_perp_exits(ctx, market, stop_px, trims)
     }
 
+    /// Opens the wallet's prediction account with $10,000.
+    pub fn user_init_predict_account(ctx: Context<UserInitPredictAccount>) -> Result<()> {
+        instructions::user_predict::handle_user_init_predict_account(ctx)
+    }
+
+    /// Starts predictions over at $10,000, with nothing held.
+    pub fn user_reset_predict_account(ctx: Context<UserResetPredictAccount>) -> Result<()> {
+        instructions::user_predict::handle_user_reset_predict_account(ctx)
+    }
+
+    /// Buys `shares` (6 decimals) of a side of a question at the signed price.
+    pub fn user_buy_predict(ctx: Context<UserPredict>, shares: u64, quote: quote::PredictQuote) -> Result<()> {
+        instructions::user_predict::handle_user_buy_predict(ctx, shares, quote)
+    }
+
+    /// Sells `shares` at the signed price.
+    pub fn user_sell_predict(ctx: Context<UserPredict>, shares: u64, quote: quote::PredictQuote) -> Result<()> {
+        instructions::user_predict::handle_user_sell_predict(ctx, shares, quote)
+    }
+
+    /// Pays out a question's holdings at the signed result. Anyone may send it.
+    pub fn keeper_settle_predict(ctx: Context<KeeperSettlePredict>, market: u64, outcome: u8, expires_at: i64) -> Result<()> {
+        instructions::user_predict::handle_keeper_settle_predict(ctx, market, outcome, expires_at)
+    }
+
     /// Settles one position with prices the server signed: funding, liquidation, the stop and take profits. Anyone may send it.
     pub fn keeper_settle_perp(ctx: Context<KeeperSettlePerp>, quote: quote::PerpQuote) -> Result<()> {
         instructions::user_perp::handle_keeper_settle_perp(ctx, quote)

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { POLY_ID_BASE } from "@/lib/predict/program.ts";
+import { POLY_ID_BASE } from "@/lib/predict/markets.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { chanceOver } from "@/lib/server/jupiterMarket.ts";

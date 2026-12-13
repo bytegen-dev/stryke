@@ -7,10 +7,10 @@ import { TestSolDialog } from "@/components/paper/TestSolDialog";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { devnetSol } from "@/lib/paper/account";
 
-/** Test SOL a Predict trade needs for its fee and for the two token accounts it may open. */
+/** Test SOL a Predict order needs: its fee, and the rent of the prediction account the first one opens. */
 const NEEDED = 0.01;
 
-/** Said up front on a chain market when the wallet that signs has too little test SOL for the network fee. It shows only while there is something to do, and goes once the wallet holds enough. */
+/** Said up front on a market when the wallet that signs has too little test SOL for the network fee. It shows only while there is something to do, and goes once the wallet holds enough. */
 export function PredictSolNotice() {
   const t = useTranslations("predict");
   const c = useTranslations("common");

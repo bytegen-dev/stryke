@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createPublicKey, randomBytes, verify } from "node:crypto";
 import { test } from "node:test";
 import { decodeBase58 } from "../src/lib/base58.ts";
-import { buildPerpMessage, buildSpotMessage, PERP_MESSAGE_LENGTH, SPOT_MESSAGE_LENGTH } from "../src/lib/paper/message.ts";
+import { buildPerpMessage, buildPredictMessage, buildResultMessage, buildSpotMessage, PERP_MESSAGE_LENGTH, SPOT_MESSAGE_LENGTH } from "../src/lib/paper/message.ts";
 import { decimalsFromMintAccount, priceUnits } from "../src/lib/paper/price.ts";
 import { PAPER_PROGRAM_ID } from "../src/lib/paper/program.ts";
 import { priceSignerFromSeed } from "../src/lib/paper/signer.ts";
@@ -207,4 +207,11 @@ test("a token's decimals are read from the key's RPC, kept, and read from the pu
   assert.equal(await mainnetDecimals("MintC", (async () => reply(200)) as unknown as typeof fetch), null); // no such account
   delete process.env.HELIUS_API_KEY;
   forgetDecimals();
+});
+
+test("a prediction price and a result are the same bytes the program builds", () => {
+  const m = buildPredictMessage({ programId: PAPER_PROGRAM_ID, trader: addr(1), market: 1_000_561_261n, side: "no", action: "sell", price: 420_000n, tradeNumber: 7n, expiresAt: 1_700_000_000n });
+  assert.equal(hex(m), "737472796b652d64656d6f2d707265646963742d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101016d5aa33b000000000101a068060000000000070000000000000000f1536500000000");
+  const r = buildResultMessage({ programId: PAPER_PROGRAM_ID, trader: addr(1), market: 1_000_561_261n, outcome: "void", expiresAt: 1_700_000_000n });
+  assert.equal(hex(r), "737472796b652d64656d6f2d726573756c742d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101016d5aa33b000000000200f1536500000000");
 });

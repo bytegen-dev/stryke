@@ -151,6 +151,65 @@ pub fn verify_perp(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pub
     verify_signed(instructions, signer, &perp_message(program_id, trader, action, quote, number))
 }
 
+/// The price of one side of one question, as the instruction is given it.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PredictQuote {
+    /// The app's number for the question.
+    pub market: u64,
+    /// 0 yes, 1 no.
+    pub side: u8,
+    /// Dollars for one share, with 6 decimals: more than nothing and less than a dollar.
+    pub price: u64,
+    pub expires_at: i64,
+}
+
+const PREDICT_DOMAIN: &[u8] = b"stryke-demo-predict-v1";
+const RESULT_DOMAIN: &[u8] = b"stryke-demo-result-v1";
+/// Domain tag, program, trader, question, side, buy or sell, price, trade number, expiry.
+pub const PREDICT_MESSAGE_LEN: usize = 22 + 32 + 32 + 8 + 1 + 1 + 8 + 8 + 8;
+/// Domain tag, program, trader, question, outcome, expiry.
+pub const RESULT_MESSAGE_LEN: usize = 21 + 32 + 32 + 8 + 1 + 8;
+
+/// The exact bytes the price signer signs for buying (`action` 0) or selling (1) a side of a question.
+pub fn predict_message(program_id: &Pubkey, trader: &Pubkey, action: u8, quote: &PredictQuote, trade_number: u64) -> Vec<u8> {
+    let mut m = Vec::with_capacity(PREDICT_MESSAGE_LEN);
+    m.extend_from_slice(PREDICT_DOMAIN);
+    m.extend_from_slice(program_id.as_ref());
+    m.extend_from_slice(trader.as_ref());
+    m.extend_from_slice(&quote.market.to_le_bytes());
+    m.push(quote.side);
+    m.push(action);
+    m.extend_from_slice(&quote.price.to_le_bytes());
+    m.extend_from_slice(&trade_number.to_le_bytes());
+    m.extend_from_slice(&quote.expires_at.to_le_bytes());
+    m
+}
+
+/// The exact bytes the price signer signs to say how a question came out for one wallet's holdings.
+pub fn result_message(program_id: &Pubkey, trader: &Pubkey, market: u64, outcome: u8, expires_at: i64) -> Vec<u8> {
+    let mut m = Vec::with_capacity(RESULT_MESSAGE_LEN);
+    m.extend_from_slice(RESULT_DOMAIN);
+    m.extend_from_slice(program_id.as_ref());
+    m.extend_from_slice(trader.as_ref());
+    m.extend_from_slice(&market.to_le_bytes());
+    m.push(outcome);
+    m.extend_from_slice(&expires_at.to_le_bytes());
+    m
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn verify_predict(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pubkey, trader: &Pubkey, action: u8, quote: &PredictQuote, number: u64, now: i64) -> Result<()> {
+    require!(quote.side <= 1 && quote.price > 0 && quote.price < USD, PaperError::InvalidQuote);
+    fresh(quote.expires_at, now)?;
+    verify_signed(instructions, signer, &predict_message(program_id, trader, action, quote, number))
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn verify_result(instructions: &AccountInfo, program_id: &Pubkey, signer: &Pubkey, trader: &Pubkey, market: u64, outcome: u8, expires_at: i64, now: i64) -> Result<()> {
+    fresh(expires_at, now)?;
+    verify_signed(instructions, signer, &result_message(program_id, trader, market, outcome, expires_at))
+}
+
 const CLAIM_DOMAIN: &[u8] = b"replay-paper-claim-v1";
 /// Domain tag, program, wallet, expiry.
 pub const CLAIM_MESSAGE_LEN: usize = 21 + 32 + 32 + 8;
@@ -204,6 +263,18 @@ mod tests {
         let m = claim_message(&crate::id(), &Pubkey::new_from_array([1; 32]), 1_700_000_000);
         assert_eq!(m.len(), CLAIM_MESSAGE_LEN);
         assert_eq!(hex(&m), CLAIM_EXPECTED_HEX);
+    }
+
+    #[test]
+    fn the_prediction_messages_are_laid_out_as_the_server_builds_them() {
+        let trader = Pubkey::new_from_array([1; 32]);
+        let quote = PredictQuote { market: 1_000_561_261, side: 1, price: 420_000, expires_at: 1_700_000_000 };
+        let m = predict_message(&crate::id(), &trader, 1, &quote, 7);
+        assert_eq!(m.len(), PREDICT_MESSAGE_LEN);
+        assert_eq!(hex(&m), "737472796b652d64656d6f2d707265646963742d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101016d5aa33b000000000101a068060000000000070000000000000000f1536500000000");
+        let r = result_message(&crate::id(), &trader, 1_000_561_261, 2, 1_700_000_000);
+        assert_eq!(r.len(), RESULT_MESSAGE_LEN);
+        assert_eq!(hex(&r), "737472796b652d64656d6f2d726573756c742d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb0829188901010101010101010101010101010101010101010101010101010101010101016d5aa33b000000000200f1536500000000");
     }
 
     pub const SPOT_EXPECTED_HEX: &str = "737472796b652d64656d6f2d73706f742d7631a8128a2532934bc9b47456932b77ff373c1020d60c59d195f75f63cb08291889010101010101010101010101010101010101010101010101010101010101010102020202020202020202020202020202020202020202020202020202020202020006081a99be1c000000070000000000000000f1536500000000";

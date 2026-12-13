@@ -69,3 +69,12 @@ The claim instruction and the vault stay. The pSOL and pUSD instructions and the
 3. Price signing and the keeper.
 4. Screens: Demo, the token's Demo section, Perps in demo mode, history, P&L cards, the CoTrader's tools.
 5. Deploy to devnet (an upgrade of the same program, with `--arch v3`). The upgrade authority's key is needed for this.
+
+## Predictions
+
+A second account per wallet at the seeds `predict` + wallet, with its own $10,000, so predictions never spend spot or perps dollars. The questions, their prices and their results are Polymarket's.
+
+- `user_init_predict_account` (the first order does it), `user_reset_predict_account` (sent with the demo reset).
+- `user_buy_predict` and `user_sell_predict`: shares and prices have 6 decimals. The server signs Polymarket's ask (to buy) or bid (to sell) for one trader, question, side and trade number; the order does not move the price. A memo in the same transaction says what it was.
+- `keeper_settle_predict`: once Polymarket has resolved a question, the server signs the result and anyone may send it. A winning share pays $1, a losing one nothing, and each pays $0.50 when a question is called off. The page asks for it when it shows a resolved holding (`/api/predict/settle`).
+- Up to 20 holdings (a question's yes and no count apart).

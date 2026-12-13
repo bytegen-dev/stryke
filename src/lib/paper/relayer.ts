@@ -1,4 +1,4 @@
-import { address, appendTransactionMessageInstructions, createKeyPairSignerFromPrivateKeyBytes, createSolanaRpc, createTransactionMessage, getBase64EncodedWireTransaction, pipe, setTransactionMessageFeePayerSigner, setTransactionMessageLifetimeUsingBlockhash, signTransactionMessageWithSigners, type KeyPairSigner } from "@solana/kit";
+import { address, appendTransactionMessageInstructions, createKeyPairSignerFromPrivateKeyBytes, createSolanaRpc, createTransactionMessage, getBase64EncodedWireTransaction, pipe, setTransactionMessageFeePayerSigner, setTransactionMessageLifetimeUsingBlockhash, signTransactionMessageWithSigners, type Instruction, type KeyPairSigner } from "@solana/kit";
 import { rpcEndpoint } from "../server/solanaRpcProxy.ts";
 import { ed25519Instruction } from "./ed25519.ts";
 import { buildClaimMessage } from "./message.ts";
@@ -74,6 +74,11 @@ export async function sendClaim(wallet: string): Promise<string> {
   const approval = ed25519Instruction({ signer: signer.address, signature: signer.sign(message), message });
   const claim = await getUserClaimTestSolInstructionAsync({ payer, trader: address(wallet), expiresAt }, { programAddress });
 
+  return sendAsRelayer(payer, [approval, claim], "The test SOL couldn't be sent.", "The test SOL is taking too long. Check your balance in a minute.");
+}
+
+/** Sends instructions on devnet, signed and paid for by the relayer, and waits until the network has taken them. */
+export async function sendAsRelayer(payer: KeyPairSigner, instructions: Instruction[], failed: string, slow: string): Promise<string> {
   const r = rpc();
   const { value: latest } = await r.getLatestBlockhash({ commitment: "confirmed" }).send();
   const transaction = await signTransactionMessageWithSigners(
@@ -81,16 +86,16 @@ export async function sendClaim(wallet: string): Promise<string> {
       createTransactionMessage({ version: 0 }),
       (m) => setTransactionMessageFeePayerSigner(payer, m),
       (m) => setTransactionMessageLifetimeUsingBlockhash(latest, m),
-      (m) => appendTransactionMessageInstructions([approval, claim], m),
+      (m) => appendTransactionMessageInstructions(instructions, m),
     ),
   );
   const signature = await r.sendTransaction(getBase64EncodedWireTransaction(transaction), { encoding: "base64", preflightCommitment: "confirmed" }).send();
   for (let i = 0; i < 60; i++) {
     const { value } = await r.getSignatureStatuses([signature]).send();
     const s = value[0];
-    if (s?.err) throw new Error("The test SOL couldn't be sent.");
+    if (s?.err) throw new Error(failed);
     if (s?.confirmationStatus === "confirmed" || s?.confirmationStatus === "finalized") return signature;
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  throw new Error("The test SOL is taking too long. Check your balance in a minute.");
+  throw new Error(slow);
 }

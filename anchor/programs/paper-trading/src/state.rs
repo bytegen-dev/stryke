@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::constants::{MAX_HOLDINGS, MAX_POSITIONS, MAX_TRIMS};
+use crate::constants::{MAX_HOLDINGS, MAX_POSITIONS, MAX_STAKES, MAX_TRIMS};
 
 /// Program-wide settings: who may change them, and whose signature a price must carry. One account, at the `config` seed.
 #[account]
@@ -108,4 +108,34 @@ pub struct ClaimRecord {
     pub claimed_at: i64,
     pub lamports: u64,
     pub bump: u8,
+}
+
+/// Shares held in one side of one question. A winning share pays a dollar.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Debug, Default, PartialEq, Eq, InitSpace)]
+pub struct Stake {
+    /// The app's number for the question.
+    pub market: u64,
+    /// 0 yes, 1 no.
+    pub side: u8,
+    /// With 6 decimals.
+    pub shares: u64,
+    /// What they cost, in dollars with 6 decimals.
+    pub cost: u64,
+    /// When first bought, in seconds since 1970.
+    pub opened_at: i64,
+}
+
+/// One wallet's predictions, at the `predict` + wallet seeds. The balance is a number in this account, not real money.
+#[account]
+#[derive(InitSpace)]
+pub struct PredictAccount {
+    pub trader: Pubkey,
+    pub balance: u64,
+    /// Orders made. A signed price names the number it is for, so it works once.
+    pub trade_count: u64,
+    pub reset_count: u32,
+    pub bump: u8,
+    pub _reserved: [u8; 32],
+    #[max_len(MAX_STAKES)]
+    pub stakes: Vec<Stake>,
 }

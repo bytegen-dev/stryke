@@ -19,7 +19,9 @@ markPx: bigint;
 /** The oracle price: funding is counted on it. */
 oraclePx: bigint; 
 /** The hourly funding rate, with 12 decimals: positive when longs pay. */
-fundingHourly: bigint; maxLeverage: number; szDecimals: number; feePpm: number; expiresAt: bigint;  };
+fundingHourly: bigint; maxLeverage: number; szDecimals: number; 
+/** The taker fee of the venue the price comes from (Hyperliquid, Jupiter, Phoenix), in millionths. The price signer signs it with the rest, so it is part of the audit trail. */
+feePpm: number; expiresAt: bigint;  };
 
 export type PerpQuoteArgs = { 
 /** Hyperliquid's name for the market, in UTF-8, padded with zeros. */
@@ -31,7 +33,9 @@ markPx: number | bigint;
 /** The oracle price: funding is counted on it. */
 oraclePx: number | bigint; 
 /** The hourly funding rate, with 12 decimals: positive when longs pay. */
-fundingHourly: number | bigint; maxLeverage: number; szDecimals: number; feePpm: number; expiresAt: number | bigint;  };
+fundingHourly: number | bigint; maxLeverage: number; szDecimals: number; 
+/** The taker fee of the venue the price comes from (Hyperliquid, Jupiter, Phoenix), in millionths. The price signer signs it with the rest, so it is part of the audit trail. */
+feePpm: number; expiresAt: number | bigint;  };
 
 export function getPerpQuoteEncoder(): FixedSizeEncoder<PerpQuoteArgs> {
     return getStructEncoder([['market', fixEncoderSize(getBytesEncoder(), 32)], ['fillPx', getU64Encoder()], ['markPx', getU64Encoder()], ['oraclePx', getU64Encoder()], ['fundingHourly', getI64Encoder()], ['maxLeverage', getU8Encoder()], ['szDecimals', getU8Encoder()], ['feePpm', getU32Encoder()], ['expiresAt', getI64Encoder()]]);

@@ -86,7 +86,7 @@ function Events({ events, now }: { events: LiveEvent[]; now: number }) {
     const q = query.trim().toLowerCase();
     const list = events.filter((e) => (category === "all" || !categories.includes(category) || e.category === category) && (!q || e.title.toLowerCase().includes(q) || e.markets.some((m) => m.title.toLowerCase().includes(q))));
     return [...list].sort((a, b) => (sort === "traded" ? b.volume - a.volume : (a.close || Infinity) - (b.close || Infinity)));
-  }, [events, query, category, sort]);
+  }, [events, query, category, sort, categories]);
   const filters = (category !== "all" ? 1 : 0) + (sort !== "traded" ? 1 : 0);
   const label = (c: string) => (t.has(`cat_${c}`) ? t(`cat_${c}`) : c);
   return (

@@ -34,7 +34,7 @@ export function PredictTradeHost() {
 function Review({ proposal, agentId, onClose: close }: Omit<Opened, "key"> & { onClose: () => void }) {
   const t = useTranslations("predict");
   const [now] = useState(() => Math.floor(Date.now() / 1000));
-  const predict = usePredict(now);
+  const predict = usePredict(now, proposal.market);
   const made = useRef(false);
   const onClose = () => {
     window.dispatchEvent(new CustomEvent(PROPOSAL_RESULT_EVENT, { detail: { agentId, proposal, result: made.current ? "placed" : "declined" } }));

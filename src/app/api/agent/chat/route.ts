@@ -24,7 +24,6 @@ import { demoPerpsView } from "@/lib/server/demoPerps.ts";
 import { predictState } from "@/lib/server/predict.ts";
 import { liveEvents } from "@/lib/server/jupiterPredict.ts";
 import { listPositions, liveTradingOn, maxOrderUsd } from "@/lib/server/jupiterOrder.ts";
-import { SAMPLE_MARKETS } from "@/lib/predict/markets.ts";
 import { readLive } from "@/lib/server/livePerps.ts";
 import { readStrikeState } from "@/lib/server/strike.ts";
 import { liveView } from "@/lib/perps/live.ts";
@@ -104,7 +103,7 @@ export async function POST(request: Request) {
       // The prediction markets: the app's own on the chain when they can be read, the practice ones when not.
       predictMarkets: once(async () => {
         const s = await predictState();
-        return s.markets.length ? s.markets : SAMPLE_MARKETS;
+        return s.markets;
       }),
       strike: (net) => readStrikeState(account.id, net),
       journal: async (query) => recall(await getStores().journal.list(account.id, { limit: 500 }), query, Date.now()),

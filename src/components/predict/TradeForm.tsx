@@ -1,0 +1,102 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Segmented } from "@/components/CandleView";
+import { MarkLoader } from "@/components/MarkLoader";
+import { Input } from "@/components/ui/input";
+import { POLY_ID_BASE } from "@/lib/predict/markets.ts";
+import { cn } from "@/lib/utils";
+
+export type Side = "yes" | "no";
+export const cents = (n: number) => `${(n * 100).toFixed(1)}¢`;
+const QUICK = [10, 50, 100, 250];
+
+/**
+ * The same question in the demo and with real money: Polymarket's number for it is in both ids. Null when the live market is not one Polymarket question, such as one name
+ * of a sports line.
+ */
+export function ModeSwitch({ mode, id }: { mode: "demo" | "live"; id: string }) {
+  const t = useTranslations("predict");
+  const router = useRouter();
+  const number = mode === "live" ? /^POLY-(\d+)$/.exec(id)?.[1] : /^\d+$/.test(id) && BigInt(id) > POLY_ID_BASE ? String(BigInt(id) - POLY_ID_BASE) : undefined;
+  if (!number) return null;
+  return (
+    <div className="self-start">
+      <Segmented label={t("accountLabel")} value={mode} onChange={(v) => v !== mode && router.push(v === "live" ? `/predict/market/POLY-${number}` : `/demo/predict/${POLY_ID_BASE + BigInt(number)}`)} options={[{ value: "demo", label: t("demoLabel") }, { value: "live", label: t("liveLabel") }]} />
+    </div>
+  );
+}
+
+/**
+ * The order form of a prediction market, demo or live: yes or no with its price, how much, quick amounts, what comes of it, and one button. What differs between the two
+ * is passed in, so their layout cannot drift apart.
+ */
+export function TradeForm({ side, onSide, prices, amountLabel, note, amount, onAmount, unit, quick, rows, notices, action }: {
+  side: Side;
+  onSide: (side: Side) => void;
+  prices: { yes: number; no: number };
+  amountLabel: string;
+  /** Said beside the amount's label, such as the balance. */
+  note?: React.ReactNode;
+  amount: string;
+  onAmount: (value: string) => void;
+  unit: string;
+  /** The quick amounts; the dollar ones when left out. */
+  quick?: { label: string; value: string }[];
+  rows?: React.ReactNode;
+  notices?: React.ReactNode;
+  action: { label: string; onClick: () => void; disabled: boolean; busy?: boolean } | { label: string; href: string };
+}) {
+  const t = useTranslations("predict");
+  const cm = useTranslations("common");
+  return (
+    <>
+      <div role="radiogroup" aria-label={t("sideLabel")} className="grid grid-cols-2 gap-2">
+        {(["yes", "no"] as const).map((s) => (
+          <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => onSide(s)} className={cn("flex h-14 flex-col items-start justify-center border px-3 text-left transition-colors", side === s ? (s === "yes" ? "border-primary bg-primary/10 text-primary" : "border-accent bg-accent/10 text-accent") : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
+            <span className="text-sm font-bold">{s === "yes" ? t("yes") : t("no")}</span>
+            <span className="text-xs tabular-nums">{cents(prices[s])}</span>
+          </button>
+        ))}
+      </div>
+      <label className="flex flex-col gap-2">
+        <span className="flex items-baseline justify-between gap-3 text-sm font-bold">
+          {amountLabel}
+          {note && <span className="text-xs font-normal text-muted-foreground">{note}</span>}
+        </span>
+        <div className="flex h-11">
+          <Input inputMode="decimal" value={amount} onChange={(e) => onAmount(e.target.value.replace(",", ".").replace(/[^0-9.]/g, ""))} placeholder="0" aria-label={cm("amount")} className="h-full min-w-0 flex-1 rounded-none px-3 text-right text-sm tabular-nums" />
+          <span className="grid min-w-16 place-items-center border border-l-0 border-input bg-background/60 px-3 text-xs font-bold text-muted-foreground">{unit}</span>
+        </div>
+      </label>
+      <div className="flex flex-wrap gap-2">
+        {(quick ?? QUICK.map((v) => ({ label: `$${v}`, value: String(v) }))).map((q) => (
+          <button key={q.label} type="button" onClick={() => onAmount(q.value)} className="h-8 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground">
+            {q.label}
+          </button>
+        ))}
+      </div>
+      {notices}
+      {rows && <dl className="flex flex-col gap-2 border border-border bg-background/40 p-3 text-sm">{rows}</dl>}
+      {"href" in action ? (
+        <Link href={action.href} className="cut-btn cut-btn-solid inline-flex h-11 w-full items-center justify-center text-sm font-bold">{action.label}</Link>
+      ) : (
+        <button type="button" onClick={action.onClick} disabled={action.disabled} className="cut-btn cut-btn-solid inline-flex h-11 w-full items-center justify-center gap-2 text-sm font-bold">
+          {action.busy && <MarkLoader className="size-4" />}
+          {action.label}
+        </button>
+      )}
+    </>
+  );
+}
+
+export function TradeRow({ label, value, tone }: { label: React.ReactNode; value: string; tone?: "good" | "bad" }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={cn("font-bold tabular-nums", tone === "good" && "text-primary", tone === "bad" && "text-destructive")}>{value}</dd>
+    </div>
+  );
+}

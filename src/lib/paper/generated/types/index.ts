@@ -9,5 +9,7 @@
 export * from './holding';
 export * from './perpPosition';
 export * from './perpQuote';
+export * from './predictQuote';
 export * from './quote';
+export * from './stake';
 export * from './trim';

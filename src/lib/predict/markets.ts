@@ -1,5 +1,7 @@
-import { PREDICT_DEFS } from "./defs.ts";
-import { depthAt, openPool, type Pool } from "./pmamm.ts";
+/** Polymarket's question number is added to this, so a question has the same number in the app, in the demo account on the chain and in a memo. */
+export const POLY_ID_BASE = 10_000_000_000n;
+/** The most one order can spend, in demo dollars. */
+export const MAX_ORDER = 10_000;
 
 /** A yes/no market on a crypto question. The words of a question are data, kept as they were written. */
 export interface PredictMarket {
@@ -16,8 +18,6 @@ export interface PredictMarket {
   source?: { name: string; url: string; chance: number };
   /** The chance of YES now, 0 to 1. */
   chance: number;
-  /** The depth the pool opened with. */
-  L0: number;
   /** Start and end of the market, in seconds. */
   start: number;
   end: number;
@@ -26,23 +26,14 @@ export interface PredictMarket {
   traders: number;
   /** How it is decided, in the market's own words. */
   rules: string;
-  /** Set once decided: the side that won. */
-  winner?: "yes" | "no";
-  /** Where the market is on the chain, when it is traded there; without it the market is practice only. */
-  chain?: { address: string; yesMint: string; noMint: string; vault: string; poolYes: string; poolNo: string; collateral: string };
+  /** Set once decided: the side that won, or "void" when it was called off. */
+  winner?: "yes" | "no" | "void";
+  /** What one YES share sells and buys for now, 0 to 1, when the source gives both. */
+  bid?: number;
+  ask?: number;
 }
 
 const day = 86_400;
-
-/** The markets shown while the on-chain ones cannot be read (or have not been opened yet): the same questions, as practice. */
-export const SAMPLE_MARKETS: PredictMarket[] = PREDICT_DEFS;
-
-export const marketById = (id: string) => SAMPLE_MARKETS.find((m) => m.id === id) ?? null;
-
-/** The pool of a market at a moment: opened on its chance, with the depth it has left by then. */
-export function poolAt(m: PredictMarket, now: number): Pool {
-  return openPool(Math.max(1, depthAt(m.L0, m.start, m.end, now)), m.chance);
-}
 
 /** Seconds left, never below zero. */
 export const timeLeft = (m: PredictMarket, now: number) => Math.max(0, m.end - now);

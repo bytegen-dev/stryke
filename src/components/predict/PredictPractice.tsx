@@ -19,12 +19,10 @@ import { useRemembered } from "@/components/useRemembered";
 type View = "markets" | "positions";
 type Category = "all" | PredictMarket["category"];
 type Sort = "soon" | "traded";
-type Source = "all" | "stryke" | "polymarket";
 const CATEGORIES: Category[] = ["all", "crypto", "politics", "sports", "other"];
 const SORTS: Sort[] = ["traded", "soon"];
-const SOURCES: Source[] = ["all", "stryke", "polymarket"];
 
-/** The Predict tab of the Demo screen: yes/no markets to practice on, from Stryke and from Polymarket, and what the person holds in them. */
+/** The Predict tab of the Demo screen: yes/no markets to practice on, from Polymarket, and what the person holds in them. */
 export function PredictPractice() {
   const t = useTranslations("predict");
   const [view, setView] = useState<View>("markets");
@@ -54,27 +52,25 @@ function Markets({ now, markets }: { now: number; markets: PredictMarket[] }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useRemembered<Category>("predict-demo-category", "all", CATEGORIES);
   const [sort, setSort] = useRemembered<Sort>("predict-demo-sort", "traded", SORTS);
-  const [source, setSource] = useRemembered<Source>("predict-demo-source", "all", SOURCES);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = markets.filter((m) => (category === "all" || m.category === category) && (source === "all" || (source === "polymarket") === Boolean(m.source)) && (!q || [m.question, m.subject, m.group?.title ?? ""].some((x) => x.toLowerCase().includes(q))));
+    const list = markets.filter((m) => (category === "all" || m.category === category) && (!q || [m.question, m.subject, m.group?.title ?? ""].some((x) => x.toLowerCase().includes(q))));
     // The names of one event share a card, as on the live screen.
     const groups = new Map<string, PredictMarket[]>();
     for (const m of list) groups.set(m.group?.id ?? m.id, [...(groups.get(m.group?.id ?? m.id) ?? []), m]);
     const total = (g: PredictMarket[]) => g.reduce((n, m) => n + m.volume, 0);
     const soonest = (g: PredictMarket[]) => Math.min(...g.map((m) => m.end));
     return [...groups.values()].sort((x, y) => (sort === "traded" ? total(y) - total(x) : soonest(x) - soonest(y)));
-  }, [markets, query, category, sort, source]);
-  const filters = (category !== "all" ? 1 : 0) + (sort !== "traded" ? 1 : 0) + (source !== "all" ? 1 : 0);
+  }, [markets, query, category, sort]);
+  const filters = (category !== "all" ? 1 : 0) + (sort !== "traded" ? 1 : 0);
   return (
     <div className="flex flex-col gap-5">
-      <SearchFilterBar query={query} onQuery={setQuery} count={filters} onClear={() => { setCategory("all"); setSort("traded"); setSource("all"); }}>
-        <Choice label={t("sourceLabel")} value={source} onChange={setSource} options={SOURCES.map((x) => ({ value: x, label: t(`src_${x}`) }))} />
+      <SearchFilterBar query={query} onQuery={setQuery} count={filters} onClear={() => { setCategory("all"); setSort("traded"); }}>
         <Choice label={t("categoryLabel")} value={category} onChange={setCategory} options={CATEGORIES.map((c) => ({ value: c, label: t(`cat_${c}`) }))} />
         <Choice label={t("sortLabel")} value={sort} onChange={setSort} options={SORTS.map((x) => ({ value: x, label: t(`sort_${x}`) }))} />
       </SearchFilterBar>
       {shown.length === 0 ? (
-        <EmptyState icon={Target} title={t("noMarkets")} action={<button type="button" onClick={() => { setQuery(""); setCategory("all"); setSource("all"); }} className="inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("showAll")}</button>}>
+        <EmptyState icon={Target} title={t("noMarkets")} action={<button type="button" onClick={() => { setQuery(""); setCategory("all"); }} className="inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary">{t("showAll")}</button>}>
           {t("noMarketsText")}
         </EmptyState>
       ) : (
