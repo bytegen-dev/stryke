@@ -13,7 +13,7 @@ export default async function AgentPage() {
   const t = await getTranslations("pages");
   return (
     <div className="flex flex-col gap-8">
-      <GuidedHeader guide="agents" title={<SwipingTitle first={nav("agents")} second={"CoTraders\u2122"} />}>{t("agentsIntro")}</GuidedHeader>
+      <GuidedHeader guide="agents" title={<SwipingTitle first={nav("agents")} second={"CoTraders"} />}>{t("agentsIntro")}</GuidedHeader>
       <AgentPanel />
     </div>
   );

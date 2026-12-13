@@ -12,7 +12,6 @@ import { CadetIntro } from "@/components/CadetIntro";
 import { Hint } from "@/components/Hint";
 import { Pill, Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
-import { Zzz } from "@/components/kit/Zzz";
 import { Marquee } from "@/components/kit/Marquee";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ModelPicker, type Connection } from "@/components/ModelPicker";
@@ -370,9 +369,9 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
       </div>
 
       {agent && (
-        <div className="zzz-row flex items-center justify-between gap-4 border border-border bg-background/40 px-3 py-3">
+        <div className="flex items-center justify-between gap-4 border border-border bg-background/40 px-3 py-3">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="flex items-center gap-2 text-sm font-bold">{ta("sleepMode")} <Zzz on={draft.asleep} className="text-base" /></span>
+            <span className="flex items-center gap-2 text-sm font-bold">{ta("sleepMode")}</span>
             <span className="text-xs leading-relaxed text-muted-foreground">{ta("sleepText")}</span>
           </div>
           <Toggle on={draft.asleep} onChange={(asleep) => setDraft({ ...draft, asleep })} label={ta("sleepMode")} />
