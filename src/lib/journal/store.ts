@@ -127,7 +127,7 @@ export function createSqlJournalStore(query: Query): JournalStore {
       await ensureSchema(query);
       // Not worth working out in SQL which horizons are scored: take the entries old enough for the first horizon and not yet finished, and let the caller check.
       const rows = await query(
-        `SELECT ${COLUMNS} FROM journal_entries WHERE (status = 'pending' AND created_at <= to_timestamp(($1 - 3600000) / 1000.0)) OR (direction <> 0 AND created_at <= to_timestamp(($1 - 3600000) / 1000.0) AND settled = false) ORDER BY created_at ASC LIMIT ${Math.max(1, Math.trunc(limit))}`,
+        `SELECT ${COLUMNS} FROM journal_entries WHERE (status = 'pending' AND created_at <= to_timestamp(($1::bigint - 3600000) / 1000.0)) OR (direction <> 0 AND created_at <= to_timestamp(($1::bigint - 3600000) / 1000.0) AND settled = false) ORDER BY created_at ASC LIMIT ${Math.max(1, Math.trunc(limit))}`,
         [nowMs],
       );
       return rows.map(toEntry);
