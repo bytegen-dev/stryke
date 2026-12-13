@@ -3,7 +3,7 @@
 import { Gauge } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { IntroDialog, type IntroStep, introSeen } from "@/components/shell/IntroDialog";
+import { IntroDialog, type IntroStep, autoOpenIntro, introSeen } from "@/components/shell/IntroDialog";
 import { ResearchExecutionVisual, ResearchFundingVisual, ResearchPremiumVisual } from "@/components/shell/IntroVisuals";
 import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
 
@@ -20,12 +20,16 @@ export function ResearchGuide({ open, setOpen }: { open: boolean; setOpen: (open
   const t = useTranslations("intro");
   const steps: IntroStep[] = PARTS.map((part, i) => ({ ...part, title: t(`r${KEYS[i]}Title`), text: t(`r${KEYS[i]}Text`) }));
   useEffect(() => {
+    let cancel = () => {};
     const maybe = () => {
-      if (introSeen(WELCOME_KEY) && !introSeen(KEY)) setOpen(true);
+      if (introSeen(WELCOME_KEY) && !introSeen(KEY)) cancel = autoOpenIntro(() => setOpen(true));
     };
     maybe();
     window.addEventListener(WELCOME_CLOSED_EVENT, maybe);
-    return () => window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
+    return () => {
+      cancel();
+      window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
+    };
   }, [setOpen]);
   return <IntroDialog open={open} onClose={() => setOpen(false)} steps={steps} label={t("rLabel")} finish={t("rFinish")} storageKey={KEY} />;
 }

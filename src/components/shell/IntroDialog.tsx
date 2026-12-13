@@ -24,6 +24,30 @@ export function introSeen(key: string): boolean {
   }
 }
 
+/** Marks on an address that mean the person came to do one thing ("Create a CoTrader", "Add a wallet"), so no intro is put in front of it. */
+const ASKED = ["create", "add", "copy", "setup"];
+export function cameToDoSomething(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  return ASKED.some((p) => params.has(p));
+}
+
+let lastOpened = 0;
+
+/**
+ * Opens an intro by itself, unless it would be in the way: not over another dialog, not beside another intro that has just opened, and not when the person came
+ * to do something. One that is held back stays unseen, so it shows on a later visit. Returns what cancels it, for an effect's cleanup.
+ */
+export function autoOpenIntro(open: () => void): () => void {
+  if (cameToDoSomething()) return () => {};
+  // A moment later: a dialog that is closing right now (the welcome) has then let go of the screen.
+  const id = setTimeout(() => {
+    if (Date.now() - lastOpened < 500 || document.querySelector('[role="dialog"][data-state="open"]')) return;
+    lastOpened = Date.now();
+    open();
+  }, 0);
+  return () => clearTimeout(id);
+}
+
 /**
  * An intro in the shape of masumi-saas's onboarding: a welcome, then each idea as a diagram that builds itself beside the words, with dots, Skip, Back and Next
  * underneath. It moves on by itself every few seconds until the last step (not for someone who asks for reduced motion), and the button at the top left pauses it.

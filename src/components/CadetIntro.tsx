@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { CadetPicture } from "@/components/AgentLogo";
 import { addCadet } from "@/components/CadetBanner";
-import { IntroDialog, type IntroStep, introSeen } from "@/components/shell/IntroDialog";
+import { IntroDialog, type IntroStep, autoOpenIntro, introSeen } from "@/components/shell/IntroDialog";
 import { reveal, usePhase } from "@/components/shell/IntroVisuals";
 import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
 import { cn } from "@/lib/utils";
@@ -78,12 +78,16 @@ export function CadetIntro({ open, onOpen, onClose, onMakeOwn, onAdded }: { open
   const t = useTranslations("cadetIntro");
   useEffect(() => {
     if (introSeen(CADET_INTRO_KEY)) return;
-    if (introSeen(WELCOME_KEY)) {
-      const id = setTimeout(onOpen, 0);
-      return () => clearTimeout(id);
-    }
-    window.addEventListener(WELCOME_CLOSED_EVENT, onOpen, { once: true });
-    return () => window.removeEventListener(WELCOME_CLOSED_EVENT, onOpen);
+    let cancel = () => {};
+    const maybe = () => {
+      cancel = autoOpenIntro(onOpen);
+    };
+    if (introSeen(WELCOME_KEY)) maybe();
+    else window.addEventListener(WELCOME_CLOSED_EVENT, maybe, { once: true });
+    return () => {
+      cancel();
+      window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
+    };
   }, [onOpen]);
   const steps: IntroStep[] = [
     { title: t("w0Title"), text: t("w0Text") },

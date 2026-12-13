@@ -4,7 +4,7 @@ import { PerpsLogo } from "@/components/perps/PerpsLogo";
 import { ProviderChoice } from "@/components/perps/ProviderChoice";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { IntroDialog, type IntroStep, introSeen } from "@/components/shell/IntroDialog";
+import { IntroDialog, type IntroStep, autoOpenIntro, introSeen } from "@/components/shell/IntroDialog";
 import { PaperLeverageVisual, PerpsCoTraderVisual, PerpsDepositVisual, PerpsKeyVisual } from "@/components/shell/IntroVisuals";
 import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
 
@@ -37,12 +37,16 @@ export function PerpsGuide({ open, setOpen }: { open: boolean; setOpen: (open: b
   const t = useTranslations("intro");
   const steps: IntroStep[] = PARTS.map((part, i) => ({ ...part, title: t(`p${i}Title`), text: t(`p${i}Text`) }));
   useEffect(() => {
+    let cancel = () => {};
     const maybe = () => {
-      if (introSeen(WELCOME_KEY) && !introSeen(KEY)) setOpen(true);
+      if (introSeen(WELCOME_KEY) && !introSeen(KEY)) cancel = autoOpenIntro(() => setOpen(true));
     };
     maybe();
     window.addEventListener(WELCOME_CLOSED_EVENT, maybe);
-    return () => window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
+    return () => {
+      cancel();
+      window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
+    };
   }, [setOpen]);
   return <IntroDialog open={open} onClose={() => setOpen(false)} steps={steps} label={t("pLabel")} finish={t("startTrading")} storageKey={KEY} />;
 }
