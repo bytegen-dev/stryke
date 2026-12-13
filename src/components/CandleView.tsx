@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChartLoading } from "@/components/skeletons";
+import { Marquee } from "@/components/kit/Marquee";
 import { BUY, FillsPrimitive, SELL } from "@/components/fillsPrimitive";
 import type { TradeLines } from "@/lib/tradeLines.ts";
 import { tradeMarkers, type Closed, type FillMarker, type Opened } from "@/lib/perps/tradeMarkers.ts";
@@ -298,28 +299,31 @@ export function CandleView<K extends string = (typeof RANGES)[number]>({ url, pr
           </div>
         )}
       </div>
-      {/* The candle under the pointer in figures, the newest one otherwise. */}
-      <dl className="flex min-h-4 flex-wrap items-center gap-x-3 gap-y-0.5 px-2 text-xs tabular-nums">
-        {read &&
-          [
-            ["O", fmtAt(read.o)],
-            ["H", fmtAt(read.h)],
-            ["L", fmtAt(read.l)],
-            ["C", fmtAt(read.y)],
-          ].map(([name, value]) => (
-            <div key={name} className="flex gap-1">
-              <dt className="text-muted-foreground">{name}</dt>
-              <dd className="font-bold">{value}</dd>
-            </div>
-          ))}
-        {read && <div className={cn("font-bold", move >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(move)}</div>}
-        {read?.v !== undefined && (
-          <div className="flex gap-1">
-            <dt className="text-muted-foreground">{t("chartVolume")}</dt>
-            <dd className="font-bold">{fmtCompactUsd(read.v)}</dd>
-          </div>
+      {/* The candle under the pointer in figures, the newest one otherwise: one line, which slides to show the rest while it is pointed at, where there isn't room. */}
+      <Marquee onHover className="min-h-4 px-2 text-xs tabular-nums">
+        {read && (
+          <span className="inline-flex items-center gap-3">
+            {[
+              ["O", fmtAt(read.o)],
+              ["H", fmtAt(read.h)],
+              ["L", fmtAt(read.l)],
+              ["C", fmtAt(read.y)],
+            ].map(([name, value]) => (
+              <span key={name} className="inline-flex gap-1">
+                <span className="text-muted-foreground">{name}</span>
+                <span className="font-bold">{value}</span>
+              </span>
+            ))}
+            <span className={cn("font-bold", move >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(move)}</span>
+            {read.v !== undefined && (
+              <span className="inline-flex gap-1">
+                <span className="text-muted-foreground">{t("chartVolume")}</span>
+                <span className="font-bold">{fmtCompactUsd(read.v)}</span>
+              </span>
+            )}
+          </span>
         )}
-      </dl>
+      </Marquee>
       <div className={cn("relative w-full", full ? "min-h-0 flex-1" : "h-[26rem]")}>
         {!points && bare !== link && <ChartLoading className="absolute inset-0 h-full w-full" />}
         {!points && bare === link && <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">{t("chartNone")}</p>}
