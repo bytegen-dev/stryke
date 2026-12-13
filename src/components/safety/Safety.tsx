@@ -1,11 +1,11 @@
 "use client";
 
-import { ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
+import { Check, ShieldAlert, ShieldCheck, ShieldQuestion, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Hint } from "@/components/Hint";
 import { useJson } from "@/components/research/useJson";
-import type { Reason, Safety } from "@/lib/safety/safety.ts";
+import { checklist, UNKNOWN, type Reason, type Safety } from "@/lib/safety/safety.ts";
 import { cn } from "@/lib/utils";
 
 type Found = { tokens: Record<string, Safety> };
@@ -50,22 +50,39 @@ export function SafetyBadge({ safety }: { safety?: Safety }) {
 }
 
 /**
- * The shield beside a coin's name on its own page: its colour says what the check found, and its tooltip says it in words: when nothing was found, what was ruled out, and that
- * the price can still crash. Nothing while the check runs.
+ * The shield beside a coin's name on its own page: its colour says what the check found, and its tooltip lists each check with a tick or a cross, and that the price can
+ * still crash. Nothing while the check runs.
  */
 export function SafetyShield({ mint, chain }: { mint: string; chain: string }) {
   const t = useTranslations("safety");
   const say = useSay();
   const [load] = useJson<Found>(`/api/tokens/safety?chain=${chain}&mints=${mint}`);
   if (load.state === "loading") return null;
-  const found = load.state === "ready" ? load.data.tokens[mint] : undefined;
-  const level = found?.level ?? "unknown";
+  const found = (load.state === "ready" ? load.data.tokens[mint] : undefined) ?? UNKNOWN;
+  const { level } = found;
   const flagged = level === "danger" || level === "caution";
   const Icon = flagged ? ShieldAlert : level === "none" ? ShieldCheck : ShieldQuestion;
-  const text = flagged ? `${t(level === "danger" ? "dangerTitle" : "cautionTitle")}: ${found?.reasons.map(say).join(" ") ?? ""}` : t(level === "none" ? (chain === "solana" ? "clearSolana" : "clearEvm") : "unchecked");
+  const rows = checklist(found, chain).map(({ check, found: reasons }) => ({ check, passed: reasons.length === 0, text: reasons.length ? reasons.map(say).join(" ") : t(`check_${check}`) }));
+  const title = flagged ? t(level === "danger" ? "dangerTitle" : "cautionTitle") : null;
+  const after = level === "unknown" ? t("unchecked") : t("crash");
   return (
-    <Hint text={text} className={cn("inline-flex shrink-0 no-underline", level === "danger" ? "text-destructive" : level === "caution" ? "text-amber-400" : level === "none" ? "text-primary" : "text-muted-foreground")}>
-      <Icon className="size-5" strokeWidth={1.75} aria-label={text} />
+    <Hint
+      text={[title, ...rows.map((r) => r.text), after].filter(Boolean).join(" ")}
+      content={
+        <span className="flex flex-col gap-1.5">
+          {title && <span className="font-bold">{title}</span>}
+          {rows.map((r) => (
+            <span key={r.check} className="flex items-start gap-2">
+              {r.passed ? <Check className="mt-0.5 size-3.5 shrink-0 text-primary" strokeWidth={2.5} aria-hidden /> : <X className="mt-0.5 size-3.5 shrink-0 text-destructive" strokeWidth={2.5} aria-hidden />}
+              <span>{r.text}</span>
+            </span>
+          ))}
+          <span className={cn(rows.length > 0 && "border-t border-border pt-1.5 text-muted-foreground")}>{after}</span>
+        </span>
+      }
+      className={cn("inline-flex shrink-0 no-underline", level === "danger" ? "text-destructive" : level === "caution" ? "text-amber-400" : level === "none" ? "text-primary" : "text-muted-foreground")}
+    >
+      <Icon className="size-5" strokeWidth={1.75} aria-label={title ?? t(level === "unknown" ? "unchecked" : "clear")} />
     </Hint>
   );
 }
