@@ -108,7 +108,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
       <UserAvatar wallet={me.account.wallet} avatar={me.account.avatar} size={micro ? 36 : 32} />
       {!micro && (
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-bold">{display}</span>
+          <span className="truncate text-sm font-medium">{display}</span>
           <span className="text-xs capitalize text-muted-foreground">{ts("planLabel", { plan: me.account.plan })}</span>
         </span>
       )}
@@ -121,7 +121,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent side={micro ? "right" : "top"} align={micro ? "end" : "center"} sideOffset={8} className="w-56 gap-1 rounded-none border border-border p-1 ring-0">
         {ACCOUNT_PAGES.map(({ href, id, Icon, motion }) => (
-          <Link key={href} href={href} onClick={() => { setOpen(false); onNavigate(); }} aria-current={pathname === href ? "page" : undefined} className={cn("nav-link flex h-10 items-center gap-3 border-l-2 px-3 text-sm font-bold transition-colors", pathname === href ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground")}>
+          <Link key={href} href={href} onClick={() => { setOpen(false); onNavigate(); }} aria-current={pathname === href ? "page" : undefined} className={cn("nav-link flex h-10 items-center gap-3 border-l-2 px-3 text-sm font-medium transition-colors", pathname === href ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground")}>
             <Icon className={cn("ico size-4 shrink-0", motion)} /> <span className="truncate">{t(id)}</span>
           </Link>
         ))}
@@ -416,7 +416,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
               href={href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={cn("nav-link flex h-10 min-w-0 items-center gap-3 border-l-2 px-3 text-sm font-bold transition-colors", active ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground")}
+              className={cn("nav-link flex h-10 min-w-0 items-center gap-3 border-l-2 px-3 text-sm font-medium transition-colors", active ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground")}
             >
               <Icon className={cn("ico size-4 shrink-0", motion)} /> <span className="truncate">{label}</span>
               {href === "/alerts" && unseen > 0 && (
