@@ -2700,6 +2700,11 @@
       "done": "完成",
       "sent": "已发送，未确认",
       "failed": "失败"
-    }
+    },
+    "section": "CoTrader 钱包",
+    "sectionInfo": "每个 CoTrader 可拥有独立的 Solana 钱包，并按你在聊天中的要求交易。",
+    "manage": "管理",
+    "noWallet": "尚无钱包",
+    "unread": "无法读取钱包"
   }
 }

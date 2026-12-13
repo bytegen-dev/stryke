@@ -2700,6 +2700,11 @@
       "done": "完了",
       "sent": "送信済み・未確認",
       "failed": "失敗"
-    }
+    },
+    "section": "CoTrader のウォレット",
+    "sectionInfo": "各 CoTrader は専用の Solana ウォレットを持ち、チャットでの指示に従って取引できます。",
+    "manage": "管理",
+    "noWallet": "ウォレット未作成",
+    "unread": "ウォレットを読み込めません"
   }
 }
