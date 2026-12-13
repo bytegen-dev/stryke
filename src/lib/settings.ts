@@ -152,10 +152,27 @@ export function applySettings(s: Settings, systemPrefersLight: boolean, root: HT
 }
 
 /**
- * Runs in <head> before the page paints, so the right theme is there from the first frame (no flash of dark on a light device). It does the same thing as
- * applySettings, written out as plain JavaScript.
+ * The accent asked for in the address (`?accent=#ff0000`, `?accent=f00`, or a preset such as `?accent=violet`), and the address without it; null when none is asked for.
+ * A `#` typed as it is cuts the address short, so a colour that lands after the `#` is read from there. It uses nothing outside itself, because the script in <head> carries a copy of it.
  */
-export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="black"?"dark":s.theme==="light"||s.theme==="dark"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=l?"light":"dark";if(${JSON.stringify(ACCENT_IDS)}.indexOf(s.accent)>0)r.dataset.accent=s.accent;if(s.accent==="custom"&&/^#[0-9a-f]{6}$/i.test(s.customAccent)&&!(s.highContrast===true&&r.dataset.theme==="light")){var v=(${customAccentVars.toString()})(s.customAccent,r.dataset.theme);for(var k in v)r.style.setProperty(k,v[k])}if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
+export function accentFromUrl(search: string, hash: string, presets: string[]): { patch: { accent: string; customAccent?: string } | null; rest: string } | null {
+  const query = new URLSearchParams(search);
+  const given = query.get("accent");
+  if (given === null) return null;
+  const inHash = given === "" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hash);
+  const value = (inHash ? hash : given).toLowerCase();
+  const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/.exec(value);
+  const patch = presets.indexOf(value) >= 0 ? { accent: value } : hex ? { accent: "custom", customAccent: "#" + (hex[1].length === 3 ? hex[1].replace(/./g, "$&$&") : hex[1]) } : null;
+  query.delete("accent");
+  const left = query.toString();
+  return { patch, rest: (left ? "?" + left : "") + (inHash ? "" : hash) };
+}
+
+/**
+ * Runs in <head> before the page paints, so the right theme is there from the first frame (no flash of dark on a light device). It does the same thing as
+ * applySettings, written out as plain JavaScript. It also takes an accent from the address, saves it and drops it from the address, so that a later choice in Settings holds.
+ */
+export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");try{var a=(${accentFromUrl.toString()})(location.search,location.hash,${JSON.stringify(ACCENTS.map((x) => x.id))});if(a){if(a.patch){for(var p in a.patch)s[p]=a.patch[p];localStorage.setItem("${STORAGE_KEY}",JSON.stringify(s))}history.replaceState(history.state,"",location.pathname+a.rest)}}catch(e){}var t=s.theme==="black"?"dark":s.theme==="light"||s.theme==="dark"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=l?"light":"dark";if(${JSON.stringify(ACCENT_IDS)}.indexOf(s.accent)>0)r.dataset.accent=s.accent;if(s.accent==="custom"&&/^#[0-9a-f]{6}$/i.test(s.customAccent)&&!(s.highContrast===true&&r.dataset.theme==="light")){var v=(${customAccentVars.toString()})(s.customAccent,r.dataset.theme);for(var k in v)r.style.setProperty(k,v[k])}if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
 
 /** True when animation should be skipped: the viewer's own toggle, or the system setting. (Replay's own helper.) */
 export function motionReduced(): boolean {
