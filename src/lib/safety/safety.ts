@@ -1,13 +1,20 @@
 /**
  * What makes a coin dangerous to hold, read from the coin itself. "danger" means it can be taken, frozen or not sold back; "caution" means someone keeps a power worth
- * knowing about. "none" means none of these were found, which is not a promise that it can be sold: no sale is simulated on Solana. "unknown" means it could not be read.
+ * knowing about. "none" means none of these were found, which is not a promise that it can be sold: a sale is only tried on a coin's own page (sellTest.ts). "unknown" means it could not be read.
  */
 export type Level = "danger" | "caution" | "none" | "unknown";
 export type Code =
   | "freeze" | "delegate" | "frozenDefault" | "nonTransferable" | "hook" | "fee" | "mint" | "pausable"
-  | "honeypot" | "cannotSell" | "cannotBuy" | "ownerChange" | "sellTax" | "buyTax" | "blacklist" | "hiddenOwner" | "closedSource";
+  | "honeypot" | "cannotSell" | "cannotBuy" | "ownerChange" | "sellTax" | "buyTax" | "blacklist" | "hiddenOwner" | "closedSource" | "sellFailed";
 export interface Reason { code: Code; percent?: number }
-export interface Safety { level: Level; reasons: Reason[] }
+export interface Safety { level: Level; reasons: Reason[]; /** A holder's sale was tried (Solana). Absent when none could be. */ sellTest?: "sold" | "failed" }
+
+/** The coin's safety with what a test sale found: one that did not run is worth a caution, not proof of a trap. */
+export function withSellTest(safety: Safety, test: "sold" | "failed" | null): Safety {
+  if (!test || safety.level === "unknown") return safety;
+  if (test === "sold") return { ...safety, sellTest: test };
+  return { level: safety.level === "danger" ? "danger" : "caution", reasons: [...safety.reasons, { code: "sellFailed" }], sellTest: test };
+}
 
 export const UNKNOWN: Safety = { level: "unknown", reasons: [] };
 const DANGER: ReadonlySet<Code> = new Set<Code>(["freeze", "delegate", "frozenDefault", "nonTransferable", "hook", "honeypot", "cannotSell", "cannotBuy", "ownerChange"]);
@@ -78,7 +85,7 @@ export function assessEvm(record: unknown): Safety {
 /** What is looked for on each kind of chain, and the findings that fail each check. */
 const SOLANA_CHECKS = { freeze: ["freeze", "frozenDefault"], mint: ["mint"], move: ["delegate"], fee: ["fee"], transfer: ["nonTransferable", "hook", "pausable"] } satisfies Record<string, Code[]>;
 const EVM_CHECKS = { sell: ["honeypot", "cannotSell"], buy: ["cannotBuy"], tax: ["sellTax", "buyTax"], owner: ["ownerChange", "hiddenOwner"], pause: ["pausable", "blacklist"], mint: ["mint"], code: ["closedSource"] } satisfies Record<string, Code[]>;
-export type Check = keyof typeof SOLANA_CHECKS | keyof typeof EVM_CHECKS;
+export type Check = keyof typeof SOLANA_CHECKS | keyof typeof EVM_CHECKS | "sale";
 
 /**
  * Every check made on a coin that was read, each with what it found (nothing when it passed). A coin whose code is not published cannot be checked for the rest, so
@@ -88,5 +95,7 @@ export function checklist(safety: Safety, chain: string): { check: Check; found:
   if (safety.level === "unknown") return [];
   const checks = Object.entries(chain === "solana" ? SOLANA_CHECKS : EVM_CHECKS) as [Check, Code[]][];
   const all = checks.map(([check, codes]) => ({ check, found: safety.reasons.filter((r) => codes.includes(r.code)) }));
+  // The test sale leads: it is the question people have. No line when none could be tried.
+  if (safety.sellTest) all.unshift({ check: "sale", found: safety.reasons.filter((r) => r.code === "sellFailed") });
   return safety.reasons.some((r) => r.code === "closedSource") ? all.filter((c) => c.found.length) : all;
 }

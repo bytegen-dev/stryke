@@ -1,5 +1,6 @@
 import { solanaRpc } from "../chain/solanaRpc.ts";
-import { assessEvm, assessMint, UNKNOWN, type Safety } from "./safety.ts";
+import { assessEvm, assessMint, UNKNOWN, withSellTest, type Safety } from "./safety.ts";
+import { testSell, type SellTest } from "./sellTest.ts";
 
 /** GoPlus's ids for the EVM chains the app trades on. */
 const GOPLUS: Record<string, number> = { ethereum: 1, base: 8453, bnb: 56, arbitrum: 42161 };
@@ -42,6 +43,23 @@ export async function checkTokens(chain: string, addresses: string[]): Promise<R
     });
   }
   return out;
+}
+
+const sales = new Map<string, { at: number; test: SellTest | null }>();
+/** A test that said nothing (a busy data source, no holder to try) is asked again soon. */
+const RETRY_MS = 60_000;
+
+/** One Solana coin's safety with a holder's sale tried as well. It takes a few seconds, so it is for a coin's own page, not a list. */
+export async function checkWithSale(mint: string): Promise<Safety> {
+  const safety = (await checkTokens("solana", [mint]))[mint] ?? UNKNOWN;
+  if (safety.level === "unknown") return safety;
+  let hit = sales.get(mint);
+  if (!hit || Date.now() - hit.at >= (hit.test ? KEEP_MS : RETRY_MS)) {
+    if (sales.size > 2_000) sales.clear();
+    hit = { at: Date.now(), test: await testSell(mint) };
+    sales.set(mint, hit);
+  }
+  return withSellTest(safety, hit.test);
 }
 
 /** The list without the coins found dangerous. One that could not be checked stays, with nothing said about it. */
