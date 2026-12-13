@@ -476,8 +476,6 @@
     "free": "無料",
     "trendingTokens": "トレンドのトークン",
     "trendingOn": "<chain></chain>のトレンド",
-    "search": "検索",
-    "searchToken": "トークンを検索",
     "chain": "チェーン",
     "winRate": "勝率",
     "wonLost": "{wins}勝 · {losses}敗",
@@ -492,7 +490,9 @@
     "splitSpot": "現物 {spot}",
     "inPredictions": "予測に {amount}",
     "portfolio": "ポートフォリオ",
-    "inPerps": "無期限先物に {amount}"
+    "inPerps": "無期限先物に {amount}",
+    "dexVolume": "24h 出来高",
+    "tvl": "預かり資産"
   },
   "shell": {
     "home": "Stryke CoTraderの概要",
