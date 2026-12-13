@@ -2,10 +2,13 @@
 
 AI agents that trade alongside you on spot, perps and prediction markets. A CoTrader reads your wallets and the market, says what it sees, suggests trades for you to confirm, and, if you give it a wallet of its own, swaps from it when you ask.
 
-It runs at [stryke.markets](https://stryke.markets). Guides: [replay.money/docs/cotrader](https://replay.money/docs/cotrader).
+The app is at [app.stryke.markets](https://app.stryke.markets), the site at [stryke.markets](https://stryke.markets) and the guides at [stryke.markets/docs](https://stryke.markets/docs).
 
 ## New since 1 December 2026
 
+- **Robinhood Chain and Elysium**: Buy, Sell and Send work there too, through KyberSwap like the other EVM chains. Coins on Elysium have no safety checks yet, and the trade dialog says so.
+- **Copy trading** for perps: follow a Hyperliquid trader, on a demo account or from your own Hyperliquid wallet.
+- **A new look and sign-in page**: light, dark or the device's theme and seven languages, both changeable before signing in.
 - **CoTrader wallet** (experimental): each CoTrader can have its own Solana wallet and swap from it when you ask in chat, within your limits.
 - **Journal**: every suggestion is saved and scored against CoinGecko prices an hour, a day and a week later, with lessons and a with-and-without-memory comparison.
 - **Movers**: small Solana coins being traded now, from CoinGecko's on-chain Megafilter.
@@ -20,10 +23,10 @@ It runs at [stryke.markets](https://stryke.markets). Guides: [replay.money/docs/
 | --- | --- | --- |
 | Overview | `/dashboard` | Portfolio, P&L over 24 hours, 7 days or 30 days, open positions, latest alerts. |
 | Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. Wallets of your own start with a name (Stryke wallet, Connected wallet, Connected wallet 2) and have Deposit and Transfer: SOL or any token it holds, to up to five wallets in one transfer. A wallet with no SOL for the fee is offered Deposit SOL, and the Stryke wallet can choose Ghost Gas for a USDC transfer to one wallet (see `GHOST_GAS_NOTE` below). |
-| Trades | `/trades` | Open positions and finished trades as tables. History is one row per trade, from the buy that opened a position to the sell that closed it: what went in, what came out, what it made and how long it was held. A three-dot menu on each row: Trade, Share P&L and Hide (and Transfer on a position). **Buy** and **Sell** (priced by Jupiter) are done from a wallet connected to sign, which shows and approves each transaction. |
+| Trades | `/trades` | Open positions and finished trades as tables. History is one row per trade, from the buy that opened a position to the sell that closed it: what went in, what came out, what it made and how long it was held. A three-dot menu on each row: Trade, Share P&L and Hide (and Transfer on a position). **Buy** and **Sell** are done from a wallet connected to sign, which shows and approves each transaction: on Solana through Jupiter, and on Ethereum, Base, BNB Chain, Arbitrum, Robinhood Chain and Elysium through KyberSwap. |
 | Alerts | `/alerts` | Every alert the rules have raised. |
 | Journal | `/journal` | Every suggestion a CoTrader made, what you did with it, how it turned out and what it has learned. |
-| Perps | `/perps` | Long or short with real money on Jupiter, Strike Finance or Hyperliquid, from your own wallet or API key. |
+| Perps | `/perps` | Long or short with real money on Jupiter, Strike Finance or Hyperliquid, from your own wallet or API key, and copy a Hyperliquid trader. |
 | Predict | `/predict` | Live yes or no markets from Polymarket, through Jupiter. |
 | Movers | `/movers` | Small Solana coins being traded now. |
 | Research | `/research` | What your swaps cost, where funding differs, liquidity and tokenized stocks. |
@@ -136,6 +139,9 @@ Postgres. Production needs a [Neon](https://neon.tech) `DATABASE_URL`. In develo
 | Source | Used for |
 | --- | --- |
 | [Helius](https://helius.dev) | Wallet history, balances (SOL and USDC), token metadata, webhooks |
+| [Alchemy](https://alchemy.com) | EVM chains, and Solana devnet for the demo account |
+| [KyberSwap](https://kyberswap.com) | Swaps on the EVM chains |
+| [DefiLlama](https://defillama.com) | A chain's 24-hour DEX volume and value locked |
 | [DexScreener](https://dexscreener.com) | Token names, tickers, logos, current prices, market caps, liquidity, charts |
 | Birdeye, GeckoTerminal, Pyth | Price history, and a fallback for current prices |
 | [open.er-api.com](https://open.er-api.com) | Exchange rates for the display currencies |
@@ -171,6 +177,13 @@ Without any keys the app starts, and each feature says plainly when it is not se
 | `CRON_SECRET` | The scheduler endpoint, `GET /api/cron/check`, called about every minute with `Authorization: Bearer <CRON_SECRET>`. Vercel Cron sends it itself; a server that stays running does this with its own timer. |
 | `HELIUS_WEBHOOK_SECRET`, `WEBHOOK_PUBLIC_URL` | Real-time detection: Helius calls `/api/webhooks/helius`. Needs a public https address. |
 | `AGENT_API_KEY`, `AGENT_BASE_URL`, `AGENT_MODEL` | The CoTrader's chat. The key is free from OpenRouter; the other two switch provider or model. Without a key the chat is off. |
+| `ALCHEMY_API_KEY` | Reading EVM chains, and devnet for the demo account. |
+| `JOBS_ON_WORKER` | Set to `1` where a separate worker runs the background jobs (see [RAILWAY.md](RAILWAY.md)). |
+| `NEXT_PUBLIC_LANDING_URL` | The site the in-app guide and recap links open. |
+| `ADMIN_WALLET`, `ADMIN_PASSWORD` | The admin pages. |
+| `CRYPTOPANIC_API_KEY` | Optional: paid crypto news for CoTraders, in place of the free feeds. |
+| `JUPITER_LIVE_TRADING`, `JUPITER_LIVE_MAX_USD` | Live Jupiter trading is on unless the first is `0`; the second caps one order (250 dollars by default). |
+| `SOLANA_RPC_URL`, `PAPER_RPC_URL` | Optional: your own Solana endpoint, or a local validator for the demo account. |
 | `PRIVY_AGENT_KEY_ID`, `PRIVY_AGENT_PRIVATE_KEY` | CoTrader wallets: the Privy key quorum the server signs with. Without them the wallet is unavailable. |
 | `JUPITER_API_KEY` | Jupiter: swap quotes and prediction markets. |
 | `COINGECKO_API_KEY`, `COINGECKO_API_PLAN` | Scoring the journal and listing Movers. The plan is `pro` for a paid key; anything else is the free demo key. |
@@ -221,13 +234,15 @@ The PR check runs the same four steps as `pnpm check` on Node 22.
 
 ## Not built yet
 
-What is planned, in no set order (the [docs](https://replay.money/docs/cotrader/coming-soon) say the same, without dates):
+What is planned, in no set order (the [roadmap](https://stryke.markets/docs/roadmap) has more):
 
 - **Journal on-chain**: we plan to move the whole journal on-chain, so anyone can check what a CoTrader suggested, what was done and how it turned out. Today the journal is kept in the app's database; demo trades carry a short memo on devnet.
 - **Research**: a strategy backtester that includes tokens that died, funding-gap alerts, and wallet-level execution reports beyond the 20 most recent swaps.
 - **Telegram**: talk to a CoTrader from a bot, with alerts there as well as in the app.
 - **Auto mode**: an optional mode where an agent trades on its own, within limits the person sets. Kept separate from everything else, because it trades without being asked. (A CoTrader wallet only trades what you ask for.)
 - **Rooms**: trading with friends, in shared rooms.
+- **Nanobots**: a CoTrader hires them for the legwork.
+- **x402 payments**: a CoTrader pays for the data and compute it needs, request by request.
 - **Also planned**: alerts when a token's biggest holders sell (holder watch), text commands, personal API keys, webhooks, more AI agents, private transfers (shown in the transfer window, switched off), and billing and credits on sale.
 
 The Connections screen lists what is planned in the app. The accounts and credits ledger (an append-only record with holds, settling and idempotency keys) exists and is tested, but nothing is sold yet, so no credits are shown.
