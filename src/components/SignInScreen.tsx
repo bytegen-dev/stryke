@@ -18,7 +18,7 @@ export function SignInScreen() {
             <BrandMark size={36} priority className="size-8" />
             <Wordmark className="h-6" />
           </span>
-          <LanguagePicker className="w-36" />
+          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Stryke</p>
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="flex w-full max-w-sm flex-col gap-8">
@@ -38,7 +38,7 @@ export function SignInScreen() {
           </div>
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-3 pb-[env(safe-area-inset-bottom)]">
-          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Stryke</p>
+          <LanguagePicker className="w-36" />
           <nav
             aria-label={t("externalLinks")}
             className="flex items-center gap-2 sm:gap-4"
