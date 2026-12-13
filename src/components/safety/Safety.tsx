@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Hint } from "@/components/Hint";
 import { useJson } from "@/components/research/useJson";
-import { checklist, UNKNOWN, type Reason, type Safety } from "@/lib/safety/safety.ts";
+import { checklist, UNKNOWN, type Check as CheckId, type Reason, type Safety } from "@/lib/safety/safety.ts";
 import { cn } from "@/lib/utils";
 
 type Found = { tokens: Record<string, Safety> };
@@ -49,40 +49,55 @@ export function SafetyBadge({ safety }: { safety?: Safety }) {
   );
 }
 
+/** What each check's result reads as when it passes, and when it does not. */
+const RESULT: Record<CheckId, [string, string]> = {
+  sale: ["works", "failed"], freeze: ["off", "on"], move: ["off", "on"], fee: ["none", "yes"], transfer: ["none", "yes"],
+  sell: ["no", "yes"], buy: ["works", "blocked"], tax: ["none", "yes"], owner: ["none", "yes"], pause: ["off", "on"], mint: ["off", "on"], code: ["public", "hidden"],
+};
+
 /**
- * The shield beside a coin's name on its own page: its colour says what the check found, and its tooltip lists each check with a tick or a cross, and that the price can
- * still crash. Nothing while the check runs.
+ * The shield beside a coin's name on its own page: its colour says what the check found, and its tooltip is the list of checks, each with its result in a word and a
+ * tick or a cross. Nothing while the check runs.
  */
 export function SafetyShield({ mint, chain }: { mint: string; chain: string }) {
   const t = useTranslations("safety");
-  const say = useSay();
-  const [load] = useJson<Found>(`/api/tokens/safety?chain=${chain}&mints=${mint}`);
+  const [load] = useJson<Found>(`/api/tokens/safety?chain=${chain}&mints=${mint}&sell=1`);
   if (load.state === "loading") return null;
   const found = (load.state === "ready" ? load.data.tokens[mint] : undefined) ?? UNKNOWN;
   const { level } = found;
   const flagged = level === "danger" || level === "caution";
   const Icon = flagged ? ShieldAlert : level === "none" ? ShieldCheck : ShieldQuestion;
-  const rows = checklist(found, chain).map(({ check, found: reasons }) => ({ check, passed: reasons.length === 0, text: reasons.length ? reasons.map(say).join(" ") : t(`check_${check}`) }));
-  const title = flagged ? t(level === "danger" ? "dangerTitle" : "cautionTitle") : null;
-  const after = level === "unknown" ? t("unchecked") : t("crash");
+  const rows = checklist(found, chain).map(({ check, found: reasons }) => {
+    const passed = reasons.length === 0;
+    // A fee or a tax says how much.
+    const percent = reasons.find((r) => r.percent)?.percent;
+    return { check, passed, label: t(`check_${check}`), result: percent ? `${percent}%` : t(`result_${RESULT[check][passed ? 0 : 1]}`) };
+  });
+  const title = level === "unknown" ? t("unchecked") : t("checks");
+  const score = rows.length ? `${rows.filter((r) => r.passed).length}/${rows.length}` : "";
+  const spoken = [title, ...rows.map((r) => `${r.label}: ${r.result}`)].join(". ");
   return (
     <Hint
-      text={[title, ...rows.map((r) => r.text), after].filter(Boolean).join(" ")}
+      text={spoken}
       content={
-        <span className="flex flex-col gap-1.5">
-          {title && <span className="font-bold">{title}</span>}
-          {rows.map((r) => (
-            <span key={r.check} className="flex items-start gap-2">
-              {r.passed ? <Check className="mt-0.5 size-3.5 shrink-0 text-primary" strokeWidth={2.5} aria-hidden /> : <X className="mt-0.5 size-3.5 shrink-0 text-destructive" strokeWidth={2.5} aria-hidden />}
-              <span>{r.text}</span>
+        rows.length ? (
+          <span className="flex w-52 flex-col">
+            <span className="flex items-center justify-between gap-4 border-b border-border pb-2 font-bold">
+              {title} <span className="tabular-nums text-muted-foreground">{score}</span>
             </span>
-          ))}
-          <span className={cn(rows.length > 0 && "border-t border-border pt-1.5 text-muted-foreground")}>{after}</span>
-        </span>
+            {rows.map((r) => (
+              <span key={r.check} className="flex items-center gap-3 pt-2">
+                <span className="flex-1 text-muted-foreground">{r.label}</span>
+                <span className={cn("font-bold", !r.passed && "text-destructive")}>{r.result}</span>
+                {r.passed ? <Check className="size-3.5 shrink-0 text-primary" strokeWidth={2.5} aria-hidden /> : <X className="size-3.5 shrink-0 text-destructive" strokeWidth={2.5} aria-hidden />}
+              </span>
+            ))}
+          </span>
+        ) : undefined
       }
       className={cn("inline-flex shrink-0 no-underline", level === "danger" ? "text-destructive" : level === "caution" ? "text-amber-400" : level === "none" ? "text-primary" : "text-muted-foreground")}
     >
-      <Icon className="size-5" strokeWidth={1.75} aria-label={title ?? t(level === "unknown" ? "unchecked" : "clear")} />
+      <Icon className="size-5" strokeWidth={1.75} aria-label={spoken} />
     </Hint>
   );
 }
