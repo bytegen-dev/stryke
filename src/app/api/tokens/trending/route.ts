@@ -67,8 +67,7 @@ async function loadTokens(chain: ChainId, network: string): Promise<TrendingToke
     if (saved) keptTokens.set(chain, (k = { at: saved.at, tokens: saved.body }));
   }
   if (k && Date.now() - k.at < TOKENS_MS) return k.tokens;
-  const url = `https://api.geckoterminal.com/api/v2/networks/${network}/trending_pools?duration=1h&page=1&include=base_token`;
-  const res = await fetch(url, { headers: { accept: "application/json;version=20230302" }, signal: AbortSignal.timeout(9_000) }).catch(() => null);
+  const res = await trendingPools(network);
   if (!res?.ok) {
     // Busy or down: the last list read is better than none, however old.
     if (k) return k.tokens;
@@ -82,6 +81,21 @@ async function loadTokens(chain: ChainId, network: string): Promise<TrendingToke
   keptTokens.set(chain, { at, tokens });
   save(chain, "tokens", tokens, at);
   return tokens;
+}
+
+/**
+ * The chain's trending pools. With a paid CoinGecko key they come from its on-chain API (the same data as GeckoTerminal's, without the public limit of about 30 requests a
+ * minute); without one, or when that fails, from GeckoTerminal's public API.
+ */
+async function trendingPools(network: string): Promise<Response | null> {
+  const path = `/networks/${network}/trending_pools?duration=1h&page=1&include=base_token`;
+  const ask = (url: string, headers: Record<string, string>) => fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(9_000) }).catch(() => null);
+  const key = process.env.COINGECKO_API_KEY;
+  if (key && process.env.COINGECKO_API_PLAN === "pro") {
+    const res = await ask(`https://pro-api.coingecko.com/api/v3/onchain${path}`, { "x-cg-pro-api-key": key, accept: "application/json" });
+    if (res?.ok) return res;
+  }
+  return ask(`https://api.geckoterminal.com/api/v2${path}`, { accept: "application/json;version=20230302" });
 }
 
 /** The chain's DEX volume over the last day, or null when it cannot be read (the tokens still show). */
