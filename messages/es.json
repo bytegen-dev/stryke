@@ -127,7 +127,9 @@
       "analyze_market": "el historial de precios",
       "get_news": "las noticias",
       "recall_journal": "tu diario",
-      "other": "los datos de la app"
+      "other": "los datos de la app",
+      "get_wallet": "su wallet",
+      "trade_with_wallet": "una operación real"
     },
     "ask1": "¿Cómo van mis billeteras?",
     "ask2": "¿Cuál es mi mayor posición?",
@@ -2661,5 +2663,43 @@
     "reason_blacklist": "Se pueden bloquear direcciones.",
     "reason_hiddenOwner": "Tiene un propietario oculto.",
     "reason_closedSource": "Su código no está publicado."
+  },
+  "agentWallet": {
+    "open": "Wallet de {name}",
+    "title": "Wallet de {name}",
+    "intro": "Experimental, dinero real. {name} opera con el USDC de esta wallet cuando se lo pides en el chat, sin más aprobaciones y dentro de los límites de abajo.",
+    "unavailable": "Las wallets para CoTraders no están configuradas aquí.",
+    "create": "Crear wallet",
+    "deposit": "Envía USDC, y un poco de SOL para comisiones, a esta dirección en Solana",
+    "copy": "Copiar dirección",
+    "copied": "Dirección copiada",
+    "sol": "SOL para comisiones",
+    "needSol": "Añade al menos {min} SOL para poder pagar las comisiones de red.",
+    "trading": "Operaciones activadas",
+    "stopped": "Operaciones detenidas",
+    "perOrder": "Máximo por compra (USD)",
+    "perDay": "Máximo por día (USD)",
+    "save": "Guardar límites",
+    "saved": "Límites guardados",
+    "withdrawTo": "Retirar a tu wallet",
+    "withdrawUsdc": "Retirar todo el USDC",
+    "withdrawSol": "Retirar SOL",
+    "withdrawn": "Retirado",
+    "activity": "Actividad",
+    "none": "Nada todavía.",
+    "fee": "comisión {sol} SOL",
+    "view": "Ver",
+    "error": "No ha funcionado. Inténtalo de nuevo.",
+    "kind": {
+      "buy": "Compra",
+      "sell": "Venta",
+      "withdraw": "Retiro"
+    },
+    "status": {
+      "pending": "En curso",
+      "done": "Hecho",
+      "sent": "Enviado, sin confirmar",
+      "failed": "Fallido"
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { holdsMoney } from "@/lib/server/agentWallet.ts";
 import { NextResponse } from "next/server";
 import { cleanUserProfile } from "@/lib/accounts/profile.ts";
 import { deletePrivyUser, privyConfigured } from "@/lib/privy/server.ts";
@@ -25,6 +26,9 @@ export async function DELETE(request: Request) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || (body as { confirm?: unknown }).confirm !== true) return NextResponse.json({ error: "Confirm that you want to delete your account." }, { status: 400, headers: NO_STORE });
   const { accounts } = getStores();
+  // Money in a CoTrader's wallet would be lost with the login.
+  const holds = await holdsMoney(account.id).catch(() => null);
+  if (holds !== false) return NextResponse.json({ error: holds ? "A CoTrader's wallet still holds money. Withdraw it first." : "A CoTrader's wallet couldn't be checked. Try again in a moment." }, { status: 409, headers: NO_STORE });
   // The login goes first: if Privy cannot remove it the account is kept, so the person can try again (the DID is only known from the account).
   const did = await accounts.didOf(account.id);
   if (did && privyConfigured() && (await deletePrivyUser(did)) === "failed") return NextResponse.json({ error: "Your sign-in could not be removed. Try again in a moment." }, { status: 502, headers: NO_STORE });

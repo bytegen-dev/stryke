@@ -1,10 +1,11 @@
 "use client";
 
-import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle } from "lucide-react";
+import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT, CONNECTION_EVENT, useOpenChats } from "@/components/AgentChat";
 import Link from "next/link";
+import { AgentWalletDialog } from "@/components/AgentWalletDialog";
 import { AgentLogo } from "@/components/AgentLogo";
 import { CadetBanner } from "@/components/CadetBanner";
 import { CadetIntro } from "@/components/CadetIntro";
@@ -44,12 +45,14 @@ const openChat = (id: string) => window.dispatchEvent(new CustomEvent(AGENT_EVEN
 export function AgentPanel() {
   const t = useTranslations("agents");
   const c = useTranslations("common");
+  const tw = useTranslations("agentWallet");
   const opened = useOpenChats();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [editing, setEditing] = useState<{ agent: Agent | null } | null>(null);
   const [intro, setIntro] = useState(false);
   const [deleting, setDeleting] = useState<Agent | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const [wallet, setWallet] = useState<Agent | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [version, setVersion] = useState(0);
@@ -137,6 +140,16 @@ export function AgentPanel() {
                   <Marquee onHover className="text-xs text-muted-foreground">{t("toneLine", { label: t(`tone.${a.tone}`), text: t(`toneText.${a.tone}`) })}</Marquee>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
+                  <TooltipProvider delayDuration={100}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button type="button" onClick={() => setWallet(a)} aria-label={tw("open", { name: a.name })} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground">
+                          <Wallet className="size-5" aria-hidden />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top">{tw("open", { name: a.name })}</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                   {loaded.available && !a.asleep && (
                     <TooltipProvider delayDuration={100}>
                       <Tooltip>
@@ -186,6 +199,7 @@ export function AgentPanel() {
       )}
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
+      <AgentWalletDialog agent={wallet} onClose={() => setWallet(null)} />
       <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
     </div>
   );
@@ -200,12 +214,14 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
     setRemoving(true);
     try {
       const res = await fetch(`/api/agent/${a.id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("failed");
+      // A CoTrader whose wallet still holds money is kept, and the server says so.
+      const why = res.ok ? null : ((await res.json().catch(() => ({}))) as { error?: string }).error;
+      if (!res.ok) throw new Error(res.status === 409 && why ? why : t("deleteFailed"));
       onDeleting(null);
       onDeleted(a);
-    } catch {
+    } catch (e) {
       onDeleting(null);
-      onError(t("deleteFailed"));
+      onError(e instanceof Error ? e.message : t("deleteFailed"));
     } finally {
       setRemoving(false);
     }

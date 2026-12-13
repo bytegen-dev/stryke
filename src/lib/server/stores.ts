@@ -1,3 +1,4 @@
+import { createMemoryAgentWalletStore, createSqlAgentWalletStore, type AgentWalletStore } from "../agentWallet/store.ts";
 import { createMemoryJournalStore, createSqlJournalStore, type JournalStore } from "../journal/store.ts";
 import { createMemoryAgentStore, createSqlAgentStore, type AgentStore } from "../agent/store.ts";
 import { createMemoryCopyStore, createSqlCopyStore, type CopyStore } from "../copy/store.ts";
@@ -21,6 +22,7 @@ export interface Stores {
   tradingKeys: TradingKeyStore;
   copy: CopyStore;
   journal: JournalStore;
+  agentWallets: AgentWalletStore;
 }
 
 /**
@@ -30,7 +32,7 @@ export interface Stores {
 export function getStores(): Stores {
   const g = globalThis as { __replayStores?: Stores };
   // A set built before a store was added (the dev server keeps it across edits) is built again.
-  if (g.__replayStores?.journal) return g.__replayStores;
+  if (g.__replayStores?.agentWallets) return g.__replayStores;
   const query = neonQuery() ?? localQuery();
-  return (g.__replayStores = query ? { accounts: createSqlAccountStore(query), ledger: createSqlLedger(query), watches: createSqlWatchStore(query), push: createSqlPushStore(query), agent: createSqlAgentStore(query), pnl: createSqlPnlStore(query), tradingKeys: createSqlTradingKeyStore(query), copy: createSqlCopyStore(query), journal: createSqlJournalStore(query) } : { accounts: createMemoryAccountStore(), ledger: createMemoryLedger(), watches: createMemoryWatchStore(), push: createMemoryPushStore(), agent: createMemoryAgentStore(), pnl: createMemoryPnlStore(), tradingKeys: createMemoryTradingKeyStore(), copy: createMemoryCopyStore(), journal: createMemoryJournalStore() });
+  return (g.__replayStores = query ? { accounts: createSqlAccountStore(query), ledger: createSqlLedger(query), watches: createSqlWatchStore(query), push: createSqlPushStore(query), agent: createSqlAgentStore(query), pnl: createSqlPnlStore(query), tradingKeys: createSqlTradingKeyStore(query), copy: createSqlCopyStore(query), journal: createSqlJournalStore(query), agentWallets: createSqlAgentWalletStore(query) } : { accounts: createMemoryAccountStore(), ledger: createMemoryLedger(), watches: createMemoryWatchStore(), push: createMemoryPushStore(), agent: createMemoryAgentStore(), pnl: createMemoryPnlStore(), tradingKeys: createMemoryTradingKeyStore(), copy: createMemoryCopyStore(), journal: createMemoryJournalStore(), agentWallets: createMemoryAgentWalletStore() });
 }

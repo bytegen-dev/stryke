@@ -127,7 +127,9 @@
       "analyze_market": "価格の推移",
       "get_news": "ニュース",
       "recall_journal": "ジャーナル",
-      "other": "アプリのデータ"
+      "other": "アプリのデータ",
+      "get_wallet": "自分のウォレット",
+      "trade_with_wallet": "実際の取引"
     },
     "ask1": "ウォレットの調子はどう？",
     "ask2": "一番大きいポジションは？",
@@ -2661,5 +2663,43 @@
     "reason_blacklist": "アドレスが取引停止にされる可能性があります。",
     "reason_hiddenOwner": "隠れた所有者がいます。",
     "reason_closedSource": "コードが公開されていません。"
+  },
+  "agentWallet": {
+    "open": "{name} のウォレット",
+    "title": "{name} のウォレット",
+    "intro": "実験的な機能で、実際のお金を使います。チャットで頼むと、{name} はこのウォレットの USDC を追加の承認なしで、下の上限内で取引します。",
+    "unavailable": "ここでは CoTrader のウォレットは設定されていません。",
+    "create": "ウォレットを作成",
+    "deposit": "Solana でこのアドレスに USDC と手数料用の少量の SOL を送ってください",
+    "copy": "アドレスをコピー",
+    "copied": "アドレスをコピーしました",
+    "sol": "手数料用の SOL",
+    "needSol": "ネットワーク手数料の支払いに、{min} SOL 以上を追加してください。",
+    "trading": "取引はオンです",
+    "stopped": "取引は停止中です",
+    "perOrder": "1回の購入の上限 (USD)",
+    "perDay": "1日の上限 (USD)",
+    "save": "上限を保存",
+    "saved": "上限を保存しました",
+    "withdrawTo": "自分のウォレットに出金",
+    "withdrawUsdc": "USDC をすべて出金",
+    "withdrawSol": "SOL を出金",
+    "withdrawn": "出金しました",
+    "activity": "履歴",
+    "none": "まだありません。",
+    "fee": "手数料 {sol} SOL",
+    "view": "表示",
+    "error": "うまくいきませんでした。もう一度お試しください。",
+    "kind": {
+      "buy": "購入",
+      "sell": "売却",
+      "withdraw": "出金"
+    },
+    "status": {
+      "pending": "処理中",
+      "done": "完了",
+      "sent": "送信済み・未確認",
+      "failed": "失敗"
+    }
   }
 }

@@ -194,6 +194,10 @@ Nothing goes straight to `main`.
 
 The PR check runs the same four steps as `pnpm check` on Node 22.
 
+## CoTrader wallet (experimental, new since 1 December 2026)
+
+A CoTrader can have its own Solana wallet. You own it; you send it USDC and a little SOL for fees; then "buy $5 of BONK" in chat makes the swap with no approval popup, and it goes in the journal with its fee and transaction. The server holds a signing key for that wallet, so the protection is what the server enforces: a limit per buy and per day, a stop switch, a trade only when your own message names the coin and amount, no buying of coins that can be frozen or taken, and withdrawals only to your own wallet. Spot only so far.
+
 ## Not built yet
 
 What is planned, in no set order (the [docs](https://replay.money/docs/cotrader/coming-soon) say the same, without dates):
@@ -202,7 +206,7 @@ What is planned, in no set order (the [docs](https://replay.money/docs/cotrader/
 - **Research**: a strategy backtester that includes tokens that died, funding-gap alerts, and wallet-level execution reports beyond the 20 most recent swaps.
 - **Perps**: live and demo trading powered by Hyperliquid, and perps on Solana.
 - **Telegram**: talk to a CoTrader from a bot, with alerts there as well as in the app.
-- **Auto mode**: an optional mode where an agent trades on its own, within limits the person sets. Kept separate from everything else, because every other trade is the person's to approve.
+- **Auto mode**: an optional mode where an agent trades on its own, within limits the person sets. Kept separate from everything else, because it trades without being asked. (A CoTrader wallet only trades what you ask for.)
 - **Rooms**: trading with friends, in shared rooms.
 - **Also planned**: alerts when a token's biggest holders sell (holder watch), text commands, personal API keys, webhooks, more AI agents, private transfers (shown in the transfer window, switched off), and billing and credits on sale.
 

@@ -153,6 +153,8 @@ export function createSqlAccountStore(query: Query): AccountStore {
         `DELETE FROM copy_subs WHERE account_id = $1`,
         `DELETE FROM copy_demo WHERE account_id = $1`,
         `DELETE FROM journal_entries WHERE account_id = $1`,
+        `DELETE FROM agent_trades WHERE account_id = $1`,
+        `DELETE FROM agent_wallets WHERE account_id = $1`,
         `DELETE FROM paper_perps WHERE account_id = $1 OR starts_with(account_id, $1 || ':')`,
         `DELETE FROM perp_trading_keys WHERE starts_with(id, $1 || ':') OR id IN ('strike:' || $1, 'strike-testnet:' || $1)`,
         `DELETE FROM credit_entries WHERE account_id = $1`,
