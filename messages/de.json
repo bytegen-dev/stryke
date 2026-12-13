@@ -492,7 +492,8 @@
     "portfolio": "Portfolio",
     "inPerps": "{amount} in Perps",
     "dexVolume": "Volumen 24h",
-    "tvl": "Gebundener Wert"
+    "tvl": "Gebundener Wert",
+    "coinPrice": "{coin}-Preis"
   },
   "shell": {
     "home": "Stryke CoTrader Übersicht",

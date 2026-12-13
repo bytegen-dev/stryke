@@ -492,7 +492,8 @@
     "portfolio": "Portefeuille",
     "inPerps": "{amount} en perps",
     "dexVolume": "Volume 24h",
-    "tvl": "Valeur bloquée"
+    "tvl": "Valeur bloquée",
+    "coinPrice": "Prix {coin}"
   },
   "shell": {
     "home": "Aperçu de Stryke CoTrader",

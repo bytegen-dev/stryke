@@ -492,7 +492,8 @@
     "portfolio": "Portfolio",
     "inPerps": "{amount} in perps",
     "dexVolume": "24h volume",
-    "tvl": "Value locked"
+    "tvl": "Value locked",
+    "coinPrice": "{coin} price"
   },
   "shell": {
     "home": "Stryke CoTrader overview",
