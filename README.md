@@ -198,6 +198,7 @@ The PR check runs the same four steps as `pnpm check` on Node 22.
 
 What is planned, in no set order (the [docs](https://replay.money/docs/cotrader/coming-soon) say the same, without dates):
 
+- **Journal on-chain**: we plan to move the whole journal on-chain, so anyone can check what a CoTrader suggested, what was done and how it turned out. Today the journal is kept in the app's database; demo trades carry a short memo on devnet.
 - **Research**: a strategy backtester that includes tokens that died, funding-gap alerts, and wallet-level execution reports beyond the 20 most recent swaps.
 - **Perps**: live and demo trading powered by Hyperliquid, and perps on Solana.
 - **Telegram**: talk to a CoTrader from a bot, with alerts there as well as in the app.
