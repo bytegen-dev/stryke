@@ -3,6 +3,7 @@ import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
 import { LanguagePicker } from "@/components/LanguagePicker";
+import { Mark3d } from "@/components/Mark3d";
 import { PentagramField } from "@/components/PentagramField";
 import { BookOpen } from "lucide-react";
 import { DOCS, REPO_URL } from "@/lib/links.ts";
@@ -77,10 +78,13 @@ export function SignInScreen() {
           </nav>
         </footer>
       </section>
-      {/* The middle is left open for a picture; until there is one the panel is the theme's colour. */}
+      {/* Words above and below, the mark in the space between. */}
       <aside className="hidden flex-col bg-primary p-10 text-primary-foreground [clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] lg:flex xl:p-12">
         <h2 className="max-w-[16ch] font-heading text-4xl font-bold leading-[1.1] tracking-tight xl:text-5xl">{t("panel.headline")}</h2>
-        <ul className="mt-auto flex flex-col pt-10">
+        <div className="grid min-h-0 flex-1 place-items-center py-6">
+          <Mark3d className="size-[min(16rem,32vh)]" />
+        </div>
+        <ul className="flex flex-col">
           {(["rules", "alerts", "drafts"] as const).map((row) => (
             <li key={row} className="border-t border-primary-foreground/25 py-3.5 text-sm last:border-b">
               {t(`panel.${row}`)}
