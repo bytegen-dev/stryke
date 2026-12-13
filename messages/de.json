@@ -1756,7 +1756,10 @@
     "chartVolume": "Volumen",
     "chartFull": "Vollbild",
     "chartSmall": "Vollbild verlassen",
-    "chartNone": "Noch keine Kerzen in dieser Größe"
+    "chartNone": "Noch keine Kerzen in dieser Größe",
+    "chartSettings": "Chart-Einstellungen",
+    "chartFigures": "Kurswerte",
+    "chartTrades": "Meine Trades"
   },
   "demo": {
     "sentNotUpdated": "Es wurde gesendet, aber dein Konto ist noch nicht aktualisiert. Sieh gleich noch einmal nach.",

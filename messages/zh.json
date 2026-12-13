@@ -1756,7 +1756,10 @@
     "chartVolume": "成交量",
     "chartFull": "全屏",
     "chartSmall": "退出全屏",
-    "chartNone": "该周期暂无K线"
+    "chartNone": "该周期暂无K线",
+    "chartSettings": "图表设置",
+    "chartFigures": "价格数值",
+    "chartTrades": "我的交易"
   },
   "demo": {
     "sentNotUpdated": "已发送，但账户尚未更新。请稍后再查看。",

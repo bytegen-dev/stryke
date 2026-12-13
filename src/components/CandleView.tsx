@@ -1,7 +1,7 @@
 "use client";
 
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
-import { Maximize2, Minimize2, Minus, Plus } from "lucide-react";
+import { Check, Maximize2, Minimize2, Minus, Plus, Settings2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -11,10 +11,12 @@ import { BUY, FillsPrimitive, SELL } from "@/components/fillsPrimitive";
 import type { TradeLines } from "@/lib/tradeLines.ts";
 import { tradeMarkers, type Closed, type FillMarker, type Opened } from "@/lib/perps/tradeMarkers.ts";
 import { fmtChange, fmtCompactUsd } from "@/lib/tokens/format.ts";
-import { RANGES, type Candle } from "@/lib/tokens/chart.ts";
+import { INTERVALS, type Candle, type Interval } from "@/lib/tokens/chart.ts";
 import { cn } from "@/lib/utils";
 import { useRemembered } from "@/components/useRemembered";
 
+/** The candle size a chart opens on. */
+const FIRST: Interval = "15m";
 const UP = "#3ddc97";
 const DOWN = "#f0616d";
 /** The colours of the average entry and exit lines. */
@@ -36,6 +38,45 @@ export function useChartTheme(): "light" | "dark" {
 }
 
 /** The small square a buy (green, plus) or a sell (red, minus) is drawn as, for the legend and the tooltip. */
+type Toggle = "on" | "off";
+const TOGGLE = ["on", "off"] as const;
+const ICON_BUTTON = "grid size-8 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:text-primary aria-expanded:text-primary";
+
+/** The chart's settings, dropped down from a button. It is drawn inside the chart, so it is there in full screen too. */
+function ChartSettings({ label, value, toggles }: { label: string; /** The price or market cap switch, where the coin has both. */ value: ReactNode; toggles: { id: string; label: string; value: Toggle; set: (v: Toggle) => void }[] }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={label} title={label} className={ICON_BUTTON}>
+        <Settings2 className="size-3.5" aria-hidden />
+      </button>
+      {open && (
+        <div role="group" aria-label={label} className="absolute right-0 top-full z-20 mt-1 flex w-56 flex-col border border-border bg-popover text-xs">
+          {value && <div className="flex justify-center border-b border-border p-2">{value}</div>}
+          {toggles.map((x) => (
+            <button key={x.id} type="button" role="switch" aria-checked={x.value === "on"} onClick={() => x.set(x.value === "on" ? "off" : "on")} className="flex items-center justify-between gap-3 px-3 py-2.5 text-left font-bold transition-colors hover:bg-primary/5">
+              <span className={x.value === "on" ? undefined : "text-muted-foreground"}>{x.label}</span>
+              <Check className={cn("size-3.5 text-primary", x.value !== "on" && "invisible")} strokeWidth={2.5} aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** A row of choices joined in one box, one of them chosen. Each keeps to one line, so a long word in another language widens the box rather than wrapping. */
 export function Segmented<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string; Icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }> }[] }) {
   return (
@@ -86,16 +127,16 @@ function drawLines(on: { series: ISeriesApi<"Candlestick">; lines: IPriceLine[] 
 const decimalsFor = (mag: number) => (mag >= 0 ? 2 : Math.min(12, 3 - mag));
 
 /**
- * A price's candlestick chart with its range buttons, for a perps market or a token: it can be zoomed and dragged, and a square sits on the candle of each of the trader's own
- * buys (green, under it) and sells (red, over it). `url` is asked for each range and answers `{ points: Candle[] }`. When there are no candles to draw, `onFail` is called and
+ * A price's candlestick chart with its candle sizes, for a perps market or a token: it can be zoomed and dragged, and a square sits on the candle of each of the trader's own
+ * buys (green, under it) and sells (red, over it). `url` is asked for each size and answers `{ points: Candle[] }`. When there are no candles to draw, `onFail` is called and
  * the caller shows something else. `price` only sets how many decimals are drawn. `lines` are the average entry and exit of the latest trade, drawn across the chart. With a
  * `supply` (the token's coins), a switch turns the chart from the price to the market cap: every candle, square and line is that many times its price.
  */
-export function CandleView<K extends string = (typeof RANGES)[number]>({ url, price, open, closed, lines, supply, onFail, choices = RANGES as unknown as readonly K[], first = choices[0] }: { /** What the buttons over the chart offer (ranges unless said), and the one it opens on. */ choices?: readonly K[]; first?: K; url: (range: K) => string; price: number; /** The trader's open positions here. */ open: Opened[]; /** Their finished trades here. */ closed: Closed[]; lines?: TradeLines; /** How many coins the token has, which turns its price into its market cap. */ supply?: number | null; onFail: () => void }) {
+export function CandleView({ url, price, open, closed, lines, supply, onFail }: { url: (size: Interval) => string; price: number; /** The trader's open positions here. */ open: Opened[]; /** Their finished trades here. */ closed: Closed[]; lines?: TradeLines; /** How many coins the token has, which turns its price into its market cap. */ supply?: number | null; onFail: () => void }) {
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const theme = useChartTheme();
-  const [range, setRange] = useRemembered<K>(`chart-${choices.join("-")}`, first, choices as K[]);
+  const [range, setRange] = useRemembered<Interval>("chart-interval", FIRST, INTERVALS);
   /** The choice that had too few candles to draw, when it is not the one the chart opens on. */
   const [bare, setBare] = useState<string | null>(null);
   /** The candle under the pointer, for the readout; the newest one when it is not on the chart. */
@@ -105,6 +146,10 @@ export function CandleView<K extends string = (typeof RANGES)[number]>({ url, pr
   const [laid, setLaid] = useState(false);
   const full = native || laid;
   const [view, setView] = useRemembered<"price" | "mcap">("chart-view", "price", ["price", "mcap"]);
+  // What the chart shows, chosen under its settings button and the same on every chart.
+  const [volumeShown, setVolumeShown] = useRemembered<Toggle>("chart-volume", "on", TOGGLE);
+  const [readoutShown, setReadoutShown] = useRemembered<Toggle>("chart-readout", "on", TOGGLE);
+  const [tradesShown, setTradesShown] = useRemembered<Toggle>("chart-trades", "on", TOGGLE);
   /** What each price is multiplied by: the supply when the market cap is shown, else nothing. */
   const k = view === "mcap" && supply && supply > 0 ? supply : 1;
   const mcap = k !== 1;
@@ -148,9 +193,9 @@ export function CandleView<K extends string = (typeof RANGES)[number]>({ url, pr
 
   useEffect(() => {
     latest.current = points;
-    latestFills.current = shown;
+    latestFills.current = tradesShown === "on" ? shown : [];
     latestCloses.current = closes;
-    latestLines.current = { lines, k };
+    latestLines.current = { lines: tradesShown === "on" ? lines : undefined, k };
   });
 
   // A range, read from the start: the newest candles.
@@ -167,7 +212,7 @@ export function CandleView<K extends string = (typeof RANGES)[number]>({ url, pr
       .catch(() => alive && none());
     // Only the chart the page opens on gives way to another: a choice with nothing to draw says so and keeps the buttons.
     function none() {
-      if (range === first) onFail();
+      if (range === FIRST) onFail();
       else setBare(link);
     }
     return () => {
@@ -186,7 +231,7 @@ export function CandleView<K extends string = (typeof RANGES)[number]>({ url, pr
       layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: light ? "#3a4a46" : "#9fb3ad", fontFamily: "JetBrains Mono, monospace", attributionLogo: false },
       grid: { vertLines: { visible: false }, horzLines: { color: light ? "#0001" : "#ffffff0d" } },
       rightPriceScale: { borderVisible: false },
-      timeScale: { borderVisible: false, timeVisible: !["1d", "30D", "1Y"].includes(range) },
+      timeScale: { borderVisible: false, timeVisible: range !== "1d" },
       crosshair: { mode: 0 },
     });
     const series = api.addSeries(CandlestickSeries, {
@@ -243,15 +288,23 @@ export function CandleView<K extends string = (typeof RANGES)[number]>({ url, pr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new view (price or market cap) makes a new chart, which paints for itself
   }, [points]);
 
+  // Volume off gives its room back to the candles.
   useEffect(() => {
-    chart.current?.fills.set(shown, closes);
-  }, [shown, closes]);
+    const on = chart.current;
+    if (!on) return;
+    on.volume.applyOptions({ visible: volumeShown === "on" });
+    on.series.priceScale().applyOptions({ scaleMargins: { top: 0.12, bottom: volumeShown === "on" ? 0.22 : 0.08 } });
+  }, [volumeShown, host, theme, range, mag, link, mcap]);
+
+  useEffect(() => {
+    chart.current?.fills.set(tradesShown === "on" ? shown : [], closes);
+  }, [shown, closes, tradesShown, host, theme, range, mag, link, mcap]);
 
   // The lines follow the latest trade: a new trade replaces them, and they are drawn again at the market cap when that is shown.
   useEffect(() => {
-    drawLines(chart.current, lines, k, t("avgEntryLine"), t("avgExitLine"), t("liqLine"));
+    drawLines(chart.current, tradesShown === "on" ? lines : undefined, k, t("avgEntryLine"), t("avgExitLine"), t("liqLine"));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `lineKey` stands for `lines`
-  }, [lineKey, k]);
+  }, [lineKey, k, tradesShown, host, theme, range, mag, link, mcap]);
 
   // Full screen is the browser's own where it has one for any element, else the chart laid over the page (an iPhone has none). Laid over, it is put straight into the page's
   // body, as a box inside it would otherwise hold it.
@@ -280,16 +333,27 @@ export function CandleView<K extends string = (typeof RANGES)[number]>({ url, pr
     <div ref={box} className={cn("flex flex-col gap-2 px-2 pb-2 pt-3", full && "bg-background", laid && "fixed inset-0 z-[60]")}>
       {/* The controls are one row that wraps as a whole (the ranges, then the price or market cap switch), and what the chart shows (lines and squares) is its own row below, so neither squeezes the other. */}
       <div className="flex flex-col gap-2 px-2">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <Segmented label={c("price")} value={range} onChange={setRange} options={choices.map((r) => ({ value: r, label: r }))} />
-          <div className="ml-auto flex items-center gap-2">
-            {supply && supply > 0 && <Segmented label={c("price")} value={view} onChange={setView} options={[{ value: "price" as const, label: c("price") }, { value: "mcap" as const, label: t("chartMcap") }]} />}
-            <button type="button" onClick={toggleFull} aria-label={t(full ? "chartSmall" : "chartFull")} title={t(full ? "chartSmall" : "chartFull")} className="grid size-8 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:text-primary">
+        {/* One row: the choices (which scroll on a screen too narrow for them), then the settings and full screen. */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 overflow-x-auto [scrollbar-width:none]">
+            <Segmented label={c("price")} value={range} onChange={setRange} options={INTERVALS.map((r) => ({ value: r, label: r }))} />
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <ChartSettings
+              label={t("chartSettings")}
+              value={supply && supply > 0 ? <Segmented label={c("price")} value={view} onChange={setView} options={[{ value: "price" as const, label: c("price") }, { value: "mcap" as const, label: t("chartMcap") }]} /> : null}
+              toggles={[
+                { id: "readout", label: t("chartFigures"), value: readoutShown, set: setReadoutShown },
+                { id: "volume", label: t("chartVolume"), value: volumeShown, set: setVolumeShown },
+                { id: "trades", label: t("chartTrades"), value: tradesShown, set: setTradesShown },
+              ]}
+            />
+            <button type="button" onClick={toggleFull} aria-label={t(full ? "chartSmall" : "chartFull")} title={t(full ? "chartSmall" : "chartFull")} className={ICON_BUTTON}>
               {full ? <Minimize2 className="size-3.5" aria-hidden /> : <Maximize2 className="size-3.5" aria-hidden />}
             </button>
           </div>
         </div>
-        {(lines?.entry || lines?.exit || lines?.liq || fills.length > 0) && (
+        {tradesShown === "on" && (lines?.entry || lines?.exit || lines?.liq || fills.length > 0) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
             {lines?.entry ? <LegendItem swatch={<span className="h-0.5 w-4" style={{ background: ENTRY }} />} label={t("avgEntryLine")} /> : null}
             {lines?.exit ? <LegendItem swatch={<span className="h-0.5 w-4" style={{ background: EXIT }} />} label={t("avgExitLine")} /> : null}
@@ -300,7 +364,7 @@ export function CandleView<K extends string = (typeof RANGES)[number]>({ url, pr
         )}
       </div>
       {/* The candle under the pointer in figures, the newest one otherwise: one line, which slides to show the rest while it is pointed at, where there isn't room. */}
-      <Marquee onHover className="min-h-4 px-2 text-xs tabular-nums">
+      {readoutShown === "on" && <Marquee onHover className="min-h-4 px-2 text-xs tabular-nums">
         {read && (
           <span className="inline-flex items-center gap-3">
             {[
@@ -323,7 +387,7 @@ export function CandleView<K extends string = (typeof RANGES)[number]>({ url, pr
             )}
           </span>
         )}
-      </Marquee>
+      </Marquee>}
       <div className={cn("relative w-full", full ? "min-h-0 flex-1" : "h-[26rem]")}>
         {!points && bare !== link && <ChartLoading className="absolute inset-0 h-full w-full" />}
         {!points && bare === link && <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">{t("chartNone")}</p>}

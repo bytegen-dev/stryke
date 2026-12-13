@@ -4,7 +4,6 @@ import { TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { CandleView } from "@/components/CandleView";
-import { INTERVALS } from "@/lib/tokens/chart.ts";
 import { Section } from "@/components/kit/kit";
 import { ChartLoading } from "@/components/skeletons";
 import type { Closed, Opened } from "@/lib/perps/tradeMarkers.ts";
@@ -29,7 +28,7 @@ export function TokenChart({ address, chain, pool, price, supply, fills, lines, 
   if (failed) return <TokenEmbedChart address={address} chain={chain} pool={pool} fallback={fallback} extra={extra} />;
   return (
     <Section title={cm("price")} icon={TrendingUp} action={extra}>
-      <CandleView choices={INTERVALS} first="15m" url={(r) => `/api/tokens/${address}/chart?range=${r}${chain === "solana" ? "" : `&chain=${chain}`}`} price={price} open={fills.open} closed={fills.closed} lines={lines} supply={supply} onFail={() => setFailed(true)} />
+      <CandleView url={(r) => `/api/tokens/${address}/chart?range=${r}${chain === "solana" ? "" : `&chain=${chain}`}`} price={price} open={fills.open} closed={fills.closed} lines={lines} supply={supply} onFail={() => setFailed(true)} />
     </Section>
   );
 }

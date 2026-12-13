@@ -1756,7 +1756,10 @@
     "chartVolume": "出来高",
     "chartFull": "全画面表示",
     "chartSmall": "全画面を終了",
-    "chartNone": "この足はまだありません"
+    "chartNone": "この足はまだありません",
+    "chartSettings": "チャート設定",
+    "chartFigures": "価格の数値",
+    "chartTrades": "自分の取引"
   },
   "demo": {
     "sentNotUpdated": "送信されましたが、口座がまだ更新されていません。少ししてからもう一度確認してください。",

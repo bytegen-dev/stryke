@@ -1756,7 +1756,10 @@
     "chartVolume": "Volumen",
     "chartFull": "Pantalla completa",
     "chartSmall": "Salir de pantalla completa",
-    "chartNone": "Aún no hay velas de este tamaño"
+    "chartNone": "Aún no hay velas de este tamaño",
+    "chartSettings": "Ajustes del gráfico",
+    "chartFigures": "Cifras de precio",
+    "chartTrades": "Mis operaciones"
   },
   "demo": {
     "sentNotUpdated": "Se envió, pero tu cuenta aún no se ha actualizado. Vuelve a comprobarlo en un momento.",

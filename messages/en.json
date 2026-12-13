@@ -1756,7 +1756,10 @@
     "chartVolume": "Volume",
     "chartFull": "Full screen",
     "chartSmall": "Leave full screen",
-    "chartNone": "No candles at this size yet"
+    "chartNone": "No candles at this size yet",
+    "chartSettings": "Chart settings",
+    "chartFigures": "Price figures",
+    "chartTrades": "My trades"
   },
   "demo": {
     "sentNotUpdated": "It was sent, but your account hasn’t updated yet. Check again in a moment.",
