@@ -3,6 +3,8 @@
  * liquidity floor so a coin that cannot be sold again is left out. The size is the fully diluted value: a market cap is usually not known for a coin this new.
  */
 
+import type { Safety } from "../safety/safety.ts";
+
 export const TIERS = {
   low: { min: 2_000, max: 15_000, liquidity: 3_000 },
   mid: { min: 50_000, max: 150_000, liquidity: 10_000 },
@@ -19,6 +21,8 @@ export interface Mover {
   name: string;
   /** The coin's own picture, when its data has one (https only). */
   logo: string | null;
+  /** Set by the server; a dangerous coin is left out before it gets here. */
+  safety?: Safety;
   fdvUsd: number;
   liquidityUsd: number;
   createdAt: number | null;

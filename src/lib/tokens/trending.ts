@@ -1,3 +1,5 @@
+import type { Safety } from "../safety/safety.ts";
+
 /** A token that is trending on Solana: what to show on a card, and a day of its price for the picture behind it. */
 export interface TrendingToken {
   mint: string;
@@ -11,6 +13,8 @@ export interface TrendingToken {
   spark: number[];
   /** The token's picture, when the data source has one. */
   logo?: string | null;
+  /** Set by the server; a dangerous coin is left out before it gets here. */
+  safety?: Safety;
 }
 
 /** The coins that are money here, not something to trade into: wrapped SOL and the dollar stablecoins. */

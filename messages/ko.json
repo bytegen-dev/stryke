@@ -2696,5 +2696,32 @@
     "tryAgain": "다시 시도",
     "emptyTitle": "이 범위에 코인이 없습니다",
     "emptyBody": "지금은 해당하는 코인이 없습니다. 다른 규모를 선택해 보세요."
+  },
+  "safety": {
+    "dangerTitle": "고위험: 투입한 돈을 잃을 수 있습니다",
+    "cautionTitle": "주의하세요",
+    "danger": "위험",
+    "caution": "주의",
+    "accept": "위험을 이해했으며 그래도 구매하겠습니다.",
+    "checking": "안전 검사 중…",
+    "clear": "위험 신호가 발견되지 않았습니다. 팔 수 있다는 증거는 아닙니다.",
+    "unchecked": "안전 검사를 하지 못했습니다. 안전하지 않다고 여기세요.",
+    "reason_freeze": "생성자가 코인을 동결할 수 있습니다.",
+    "reason_delegate": "특정 주소가 코인을 옮기거나 소각할 수 있습니다.",
+    "reason_frozenDefault": "새 보유자는 동결된 상태로 시작할 수 있습니다.",
+    "reason_nonTransferable": "전송할 수 없습니다.",
+    "reason_hook": "전송할 때마다 추가 코드가 실행되며 막을 수 있습니다.",
+    "reason_fee": "전송할 때마다 {percent}% 수수료.",
+    "reason_mint": "언제든 추가 발행할 수 있습니다.",
+    "reason_pausable": "전송이 중지될 수 있습니다.",
+    "reason_honeypot": "허니팟: 팔 수 없습니다.",
+    "reason_cannotSell": "전부 팔지 못할 수 있습니다.",
+    "reason_cannotBuy": "살 수 없습니다.",
+    "reason_ownerChange": "소유자가 잔액을 바꿀 수 있습니다.",
+    "reason_sellTax": "팔 때 {percent}% 세금.",
+    "reason_buyTax": "살 때 {percent}% 세금.",
+    "reason_blacklist": "주소의 거래가 차단될 수 있습니다.",
+    "reason_hiddenOwner": "숨은 소유자가 있습니다.",
+    "reason_closedSource": "코드가 공개되지 않았습니다."
   }
 }

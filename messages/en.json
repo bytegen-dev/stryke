@@ -2696,5 +2696,32 @@
     "tryAgain": "Try again",
     "emptyTitle": "No coins in this range",
     "emptyBody": "Nothing matches right now. Try another size."
+  },
+  "safety": {
+    "dangerTitle": "High risk: you could lose what you put in",
+    "cautionTitle": "Be careful",
+    "danger": "Risky",
+    "caution": "Caution",
+    "accept": "I understand the risk and still want to buy.",
+    "checking": "Running safety checks…",
+    "clear": "No red flags found. This does not prove the coin can be sold.",
+    "unchecked": "Safety checks couldn’t run. Treat this coin as unsafe.",
+    "reason_freeze": "Its creator can freeze your coins.",
+    "reason_delegate": "One address can move or burn your coins.",
+    "reason_frozenDefault": "New holders may start frozen.",
+    "reason_nonTransferable": "It can’t be transferred.",
+    "reason_hook": "Extra code runs on every transfer and can block it.",
+    "reason_fee": "{percent}% fee on every transfer.",
+    "reason_mint": "More can be created at any time.",
+    "reason_pausable": "Transfers can be paused.",
+    "reason_honeypot": "Honeypot: it can’t be sold.",
+    "reason_cannotSell": "You may not be able to sell all of it.",
+    "reason_cannotBuy": "It can’t be bought.",
+    "reason_ownerChange": "The owner can change your balance.",
+    "reason_sellTax": "{percent}% tax when you sell.",
+    "reason_buyTax": "{percent}% tax when you buy.",
+    "reason_blacklist": "Addresses can be blocked from trading.",
+    "reason_hiddenOwner": "It has a hidden owner.",
+    "reason_closedSource": "Its code isn’t published."
   }
 }

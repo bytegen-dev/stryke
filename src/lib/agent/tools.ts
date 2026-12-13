@@ -5,6 +5,7 @@ import { isEvm, isMint } from "../tokens/search.ts";
 import type { TokenProject } from "../tokens/project.ts";
 import type { HolderRow } from "../tokens/floorHolders.ts";
 import { cleanProposal, type Proposal } from "./paperTrade.ts";
+import type { Safety } from "../safety/safety.ts";
 import { cleanPerpProposal, findMarket } from "./perpTrade.ts";
 import { cleanStrikeProposal, type StrikeState } from "./strikeProposal.ts";
 import type { PerpMarket } from "../perps/markets.ts";
@@ -46,6 +47,8 @@ export interface ToolContext {
   token?: (mint: string, chain?: string) => Promise<TokenInfo | null>;
   /** The chain an 0x address trades on, when the person did not say. */
   chainOf?: (address: string) => Promise<string | null>;
+  /** Whether the coin can be frozen, taken or not sold back. Missing where there is no source. */
+  safety?: (mint: string, chain: string) => Promise<Safety>;
   /** What is known of the token beyond its market: its links, who made it, what its creator can still do. Missing where there is no source. */
   project?: (mint: string, info: TokenInfo | null) => Promise<TokenProject | null>;
   /** A token's biggest holders and what each paid, lowest entry first. Missing where there is no source. */
@@ -516,10 +519,11 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       const chain = isMint(mint) ? "solana" : isChainId(asked) && asked !== "solana" ? asked : ctx.chainOf ? await ctx.chainOf(mint) : null;
       if (!chain) return { mint, found: false, note: "No trading pool was found for this address on any chain the app reads (Ethereum, Base, BNB Chain, Arbitrum). It may be dead, brand new or on another chain." };
       const info = ctx.token ? await ctx.token(mint, chain) : null;
+      const safety = ctx.safety ? await ctx.safety(mint, chain).catch(() => null) : null;
       const same = (a: string) => (chain === "solana" ? a === mint : a.toLowerCase() === mint.toLowerCase());
       const mine = ctx.watches.filter((w) => w.chain === chain).flatMap((w) => w.view.filter((v) => same(v.mint)).map((v) => ({ wallet: label(w), unit: w.unit, tokens: round(v.tokens, 2), cost: round(v.cost), value: round(v.value), gain_percent: round(v.gainPct, 1), received_free: v.free, opened: iso(v.openedAt) })));
       const project = ctx.project && chain === "solana" ? projectForTool(await ctx.project(mint, info).catch(() => null)) : undefined;
-      if (!info) return { mint, chain, found: false, note: "The market data has no pool for this token (it may be dead or brand new).", ...(project ? { project } : {}), your_positions: mine };
+      if (!info) return { mint, chain, found: false, note: "The market data has no pool for this token (it may be dead or brand new).", ...(safety ? { safety } : {}), ...(project ? { project } : {}), your_positions: mine };
       const age = info.createdAt ? ageWords(Math.max(0, (Date.now() - info.createdAt) / 1000)) : null;
       return {
         mint,
@@ -535,6 +539,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         pools: info.pools,
         biggest_pool: info.topPool ? { exchange: info.topPool.dex, pair: info.topPool.pair } : null,
         age,
+        ...(safety ? { safety } : {}),
         ...(project ? { project } : {}),
         your_positions: mine,
       };
@@ -573,6 +578,9 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
           : undefined;
       const cleaned = cleanProposal(args, known, isChainId(chain) ? chain : "solana");
       if (!cleaned.ok) return { error: cleaned.error };
+      // A buy of a coin that can be frozen or taken is never put in front of the person. Selling is always allowed.
+      if (cleaned.proposal.side === "buy" && ctx.safety && (await ctx.safety(mint, chain).catch(() => null))?.level === "danger")
+        return { error: "The safety check found this coin high risk (it can be frozen, taken or not sold back), so a buy is not suggested. Tell the person why, using get_token's safety." };
       if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
       return { suggested: true, note: "The person is being shown this to review. Nothing has been placed: they approve it in their own wallet, and you cannot see whether they do. Say it is ready for them to review, and do not say it was placed." };
     }
