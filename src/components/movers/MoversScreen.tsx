@@ -8,9 +8,9 @@ import { AGENT_EVENT } from "@/components/AgentChat";
 import { Segmented } from "@/components/CandleView";
 import { EmptyState, Section } from "@/components/kit/kit";
 import { Tabs } from "@/components/kit/Tabs";
-import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { useJson } from "@/components/research/useJson";
 import { useMoney } from "@/components/SettingsProvider";
+import { TokenLogo } from "@/components/TokenLogo";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { RowsSkeleton } from "@/components/skeletons";
 import { useAgo } from "@/components/useAgo";
@@ -61,7 +61,7 @@ export function MoversScreen() {
                     <tr key={m.mint} className="border-b border-border last:border-0">
                       <Td>
                         <Link href={`/token/${m.mint}`} className="flex items-center gap-2 hover:text-primary">
-                          <WalletAvatar address={m.mint} />
+                          <TokenLogo from={[m.logo]} mint={m.mint} size={28} />
                           <span className="flex flex-col"><span className="font-bold">{m.symbol}</span><span className="max-w-40 truncate text-xs text-muted-foreground">{m.name}</span></span>
                         </Link>
                       </Td>
