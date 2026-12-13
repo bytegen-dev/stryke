@@ -1665,11 +1665,8 @@ html[data-motion="reduce"] .pulse-layer {
   button:not([role="combobox"]) {
     font-family: var(--font-heading);
   }
-  /* Headings and the cut-corner buttons lean as the logo does; other text in the same face stays upright. */
+  /* Screen titles and the cut-corner buttons lean as the logo does; box titles and other text in the same face stay upright. */
   h1,
-  h2,
-  h3,
-  h4,
   .cut-btn {
     font-style: italic;
   }
