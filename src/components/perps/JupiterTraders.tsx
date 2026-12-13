@@ -20,6 +20,7 @@ import { paperPerpHref } from "@/lib/paper/link.ts";
 import { COPY_LEVERAGES, MAX_COPY_AMOUNT, MIN_COPY_AMOUNT } from "@/lib/perps/jupiterCopy.ts";
 import { JUP_WINDOWS, type JupTrader, type JupWindow } from "@/lib/perps/jupiterTraders.ts";
 import { cn } from "@/lib/utils";
+import { useRemembered } from "@/components/useRemembered";
 
 const PAGE = 10;
 const link = "inline-flex h-9 items-center px-1 text-sm font-bold underline underline-offset-4 transition-[color,transform] hover:text-primary active:scale-95 disabled:opacity-50";
@@ -40,8 +41,8 @@ export function JupiterTraders({ copy = false }: { copy?: boolean }) {
   const c = useTranslations("common");
   const fmt = useMoney();
   const [board, setBoard] = useState<Record<JupWindow, JupTrader[]> | "failed" | null>(null);
-  const [window, setWindow] = useState<JupWindow>("week");
-  const [sort, setSort] = useState<"profit" | "size">("profit");
+  const [window, setWindow] = useRemembered<JupWindow>("jup-traders-window", "week", JUP_WINDOWS);
+  const [sort, setSort] = useRemembered<"profit" | "size">("jup-traders-sort", "profit", ["profit", "size"]);
   const [follows, setFollows] = useState<Follow[]>([]);
   const [page, setPage] = useState(0);
   const [copying, setCopying] = useState<JupTrader | null>(null);

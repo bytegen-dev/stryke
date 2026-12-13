@@ -14,6 +14,7 @@ import { TraderRowsSkeleton } from "@/components/skeletons";
 import { shortMint } from "@/lib/format.ts";
 import { WINDOWS, type Trader, type TraderSort, type Window } from "@/lib/perps/traders.ts";
 import { cn } from "@/lib/utils";
+import { useRemembered } from "@/components/useRemembered";
 
 const PAGE = 10;
 const link = "inline-flex h-11 items-center px-1 text-sm font-bold underline underline-offset-4 hover:text-primary";
@@ -26,8 +27,8 @@ export function PerpTraders({ onCopy, onWatch, copying = [], watching = [], clas
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const fmt = useMoney();
-  const [window, setWindow] = useState<Window>("month");
-  const [sort, setSort] = useState<TraderSort>("pnl");
+  const [window, setWindow] = useRemembered<Window>("traders-window", "month", WINDOWS);
+  const [sort, setSort] = useRemembered<TraderSort>("traders-sort", "pnl", ["pnl", "roi"]);
   const [state, setState] = useState<{ key: string; traders: Trader[] } | "failed" | null>(null);
   const [page, setPage] = useState(0);
   const [chosen, setViewing] = useState<Trader | null>(null);

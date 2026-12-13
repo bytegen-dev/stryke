@@ -14,6 +14,7 @@ import { PredictSkeleton } from "@/components/skeletons";
 import { useMoney } from "@/components/SettingsProvider";
 import type { PredictMarket } from "@/lib/predict/markets.ts";
 import { cn } from "@/lib/utils";
+import { useRemembered } from "@/components/useRemembered";
 
 type View = "markets" | "positions";
 type Category = "all" | PredictMarket["category"];
@@ -51,9 +52,9 @@ function Markets({ now, markets }: { now: number; markets: PredictMarket[] }) {
   const t = useTranslations("predict");
   const money = useMoney();
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<Category>("all");
-  const [sort, setSort] = useState<Sort>("traded");
-  const [source, setSource] = useState<Source>("all");
+  const [category, setCategory] = useRemembered<Category>("predict-demo-category", "all", CATEGORIES);
+  const [sort, setSort] = useRemembered<Sort>("predict-demo-sort", "traded", SORTS);
+  const [source, setSource] = useRemembered<Source>("predict-demo-source", "all", SOURCES);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = markets.filter((m) => (category === "all" || m.category === category) && (source === "all" || (source === "polymarket") === Boolean(m.source)) && (!q || [m.question, m.subject, m.group?.title ?? ""].some((x) => x.toLowerCase().includes(q))));

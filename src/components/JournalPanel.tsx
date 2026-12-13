@@ -16,6 +16,7 @@ import { latestScore } from "@/lib/journal/score.ts";
 import type { JournalStats } from "@/lib/journal/stats.ts";
 import { HORIZONS, type JournalEntry, type JournalStatus } from "@/lib/journal/types.ts";
 import { cn } from "@/lib/utils";
+import { useRemembered } from "@/components/useRemembered";
 
 type Filter = "all" | JournalStatus;
 const FILTERS: Filter[] = ["all", "taken", "declined", "skipped", "pending"];
@@ -196,7 +197,7 @@ export function JournalPanel() {
   const t = useTranslations("journal");
   const f = useFormatter();
   const me = useMe();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useRemembered<Filter>("journal-filter", "all", FILTERS);
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());

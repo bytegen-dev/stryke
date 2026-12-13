@@ -23,6 +23,7 @@ import { useMoney, useSettings } from "@/components/SettingsProvider";
 import { useAgo } from "@/components/useAgo";
 import type { PnlCardData } from "@/lib/pnlCard.ts";
 import { chanceHistory, stateOf, type PredictMarket } from "@/lib/predict/markets.ts";
+import { useRemembered } from "@/components/useRemembered";
 
 type Range = "1d" | "1w" | "all";
 
@@ -36,7 +37,7 @@ export function MarketScreen({ id }: { id: string }) {
   const ago = useAgo();
   // Only used once the positions are read (the skeleton shows until then), so the server's clock never reaches the page.
   const [now] = useState(() => Math.floor(Date.now() / 1000));
-  const [range, setRange] = useState<Range>("all");
+  const [range, setRange] = useRemembered<Range>("predict-range", "all", ["1d", "1w", "all"]);
   const predict = usePredict(now);
   const market = predict.markets.find((m) => m.id === id) ?? null;
   // A question from Polymarket has a real history; one of Stryke's own has none, so it shows a made-up run that ends on today's chance.
