@@ -21,7 +21,8 @@
     "expand": "Expand sidebar",
     "collapse": "Collapse sidebar",
     "search": "Search",
-    "research": "Research"
+    "research": "Research",
+    "movers": "Movers"
   },
   "settings": {
     "intro": "How the app looks and how amounts are shown. These are saved in this browser.",
@@ -259,7 +260,8 @@
     "walletsDefaultNote": "Setting a wallet as your default keeps it as your default everywhere in the app.",
     "walletsManage": "Manage your wallets in account settings",
     "perpsIntroStrike": "Go long or short on Strike's markets with leverage,\nwith an API wallet that can trade but never withdraw.",
-    "researchIntro": "Check what your swaps cost, where funding differs between venues, what a pool would pay a liquidity provider, and how tokenized stocks trade against their price."
+    "researchIntro": "Check what your swaps cost, where funding differs between venues, what a pool would pay a liquidity provider, and how tokenized stocks trade against their price.",
+    "moversIntro": "Small Solana coins being traded right now."
   },
   "signin": {
     "title": "Sign in to Stryke",
@@ -2191,6 +2193,10 @@
     "research": {
       "title": "Research",
       "text": "What your swaps cost, where funding differs, what a liquidity position would earn, and how tokenized stocks trade"
+    },
+    "movers": {
+      "title": "Movers",
+      "text": "Small Solana coins being traded right now."
     }
   },
   "search": {
@@ -2667,5 +2673,29 @@
     "colLiquidity": "Pool liquidity",
     "premNone": "No Solana token found",
     "premAssumptions": "The token is the deepest Solana pool of a token named like the ticker with an x after it (TSLA gives TSLAx), found by search. Check the address before you trade it, because anyone can make a token with that name. Pools under $25,000 of liquidity are left out. The reference is Hyperliquid's oracle price for the stock."
+  },
+  "movers": {
+    "tiersLabel": "Coin size",
+    "tier_low": "Small",
+    "tier_mid": "Medium",
+    "tier_high": "Larger",
+    "range": "Value {min} to {max}, liquidity {liquidity} or more.",
+    "warning": "Coins this new can fall to zero. This is data, not advice.",
+    "title": "Coins",
+    "sortLabel": "Order",
+    "hot": "Hot now",
+    "new": "New",
+    "coin": "Coin",
+    "value": "Value",
+    "liquidity": "Liquidity",
+    "change": "1h",
+    "buysSells": "1h buys / sells",
+    "age": "Pool age",
+    "ask": "Ask",
+    "failedTitle": "Couldn't load the coins",
+    "failedBody": "Try again in a moment.",
+    "tryAgain": "Try again",
+    "emptyTitle": "No coins in this range",
+    "emptyBody": "Nothing matches right now. Try another size."
   }
 }

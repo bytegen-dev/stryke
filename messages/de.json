@@ -21,7 +21,8 @@
     "expand": "Seitenleiste ausklappen",
     "collapse": "Seitenleiste einklappen",
     "search": "Suchen",
-    "research": "Recherche"
+    "research": "Recherche",
+    "movers": "Movers"
   },
   "settings": {
     "intro": "Wie die App aussieht und wie Beträge angezeigt werden. Das wird in diesem Browser gespeichert.",
@@ -259,7 +260,8 @@
     "walletsDefaultNote": "Wenn du eine Wallet als Standard festlegst, bleibt sie in der ganzen App deine Standard-Wallet.",
     "walletsManage": "Wallets in den Kontoeinstellungen verwalten",
     "perpsIntroStrike": "Geh bei Strike mit Hebel long oder short,\nmit einer API-Wallet, die handeln, aber nie abheben kann.",
-    "researchIntro": "Prüfe, was deine Swaps kosten, wo sich Funding zwischen Börsen unterscheidet, was ein Pool einem Liquiditätsgeber zahlt und wie tokenisierte Aktien gegen ihren Kurs gehandelt werden."
+    "researchIntro": "Prüfe, was deine Swaps kosten, wo sich Funding zwischen Börsen unterscheidet, was ein Pool einem Liquiditätsgeber zahlt und wie tokenisierte Aktien gegen ihren Kurs gehandelt werden.",
+    "moversIntro": "Kleine Solana-Coins, die gerade gehandelt werden."
   },
   "signin": {
     "title": "Bei Stryke anmelden",
@@ -2191,6 +2193,10 @@
     "research": {
       "title": "Recherche",
       "text": "Was deine Swaps kosten, wo Funding abweicht, was eine Liquiditätsposition einbringt und wie tokenisierte Aktien gehandelt werden"
+    },
+    "movers": {
+      "title": "Movers",
+      "text": "Kleine Solana-Coins, die gerade gehandelt werden."
     }
   },
   "search": {
@@ -2667,5 +2673,29 @@
     "colLiquidity": "Pool-Liquidität",
     "premNone": "Kein Solana-Token gefunden",
     "premAssumptions": "Der Token ist der tiefste Solana-Pool eines Tokens, der wie das Kürzel mit einem x dahinter heißt (TSLA ergibt TSLAx), gefunden per Suche. Prüfe die Adresse, bevor du ihn handelst, denn jeder kann einen Token mit diesem Namen erstellen. Pools unter 25.000 $ Liquidität bleiben außen vor. Die Referenz ist Hyperliquids Oracle-Preis für die Aktie."
+  },
+  "movers": {
+    "tiersLabel": "Coin-Größe",
+    "tier_low": "Klein",
+    "tier_mid": "Mittel",
+    "tier_high": "Größer",
+    "range": "Wert {min} bis {max}, Liquidität ab {liquidity}.",
+    "warning": "So neue Coins können auf null fallen. Das sind Daten, keine Beratung.",
+    "title": "Coins",
+    "sortLabel": "Reihenfolge",
+    "hot": "Gerade gefragt",
+    "new": "Neu",
+    "coin": "Coin",
+    "value": "Wert",
+    "liquidity": "Liquidität",
+    "change": "1 h",
+    "buysSells": "Käufe / Verkäufe 1 h",
+    "age": "Pool-Alter",
+    "ask": "Fragen",
+    "failedTitle": "Coins konnten nicht geladen werden",
+    "failedBody": "Versuche es gleich noch einmal.",
+    "tryAgain": "Erneut versuchen",
+    "emptyTitle": "Keine Coins in diesem Bereich",
+    "emptyBody": "Gerade passt nichts. Probiere eine andere Größe."
   }
 }
