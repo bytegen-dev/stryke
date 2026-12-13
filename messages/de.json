@@ -261,7 +261,7 @@
     "walletsManage": "Wallets in den Kontoeinstellungen verwalten",
     "perpsIntroStrike": "Geh bei Strike mit Hebel long oder short,\nmit einer API-Wallet, die handeln, aber nie abheben kann.",
     "researchIntro": "Prüfe, was deine Swaps kosten, wo sich Funding zwischen Börsen unterscheidet, was ein Pool einem Liquiditätsgeber zahlt und wie tokenisierte Aktien gegen ihren Kurs gehandelt werden.",
-    "moversIntro": "Kleine Solana-Coins, die gerade gehandelt werden."
+    "moversIntro": "Sieh, was auf Solana gerade gekauft wird."
   },
   "signin": {
     "title": "Bei Stryke anmelden",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "Movers",
-      "text": "Kleine Solana-Coins, die gerade gehandelt werden."
+      "text": "Sieh, was auf Solana gerade gekauft wird."
     }
   },
   "search": {
@@ -2679,8 +2679,7 @@
     "tier_low": "Klein",
     "tier_mid": "Mittel",
     "tier_high": "Größer",
-    "range": "FDV {min} bis {max}, Liquidität ab {liquidity}.",
-    "warning": "So neue Coins können auf null fallen. Das sind Daten, keine Beratung.",
+    "range": "FDV {min}–{max}, Liquidität ab {liquidity}. Totalverlust möglich.",
     "title": "Coins",
     "sortLabel": "Reihenfolge",
     "hot": "Gefragt",

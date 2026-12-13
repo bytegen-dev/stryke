@@ -261,7 +261,7 @@
     "walletsManage": "在账户设置中管理你的钱包",
     "perpsIntroStrike": "在 Strike 的市场用杠杆做多或做空，\n使用只能交易、不能提现的 API 钱包。",
     "researchIntro": "查看你的兑换花了多少、各平台的资金费率在哪里不同、资金池会给流动性提供者带来多少收益,以及代币化股票相对其价格的交易情况。",
-    "moversIntro": "当前正在交易的 Solana 小市值代币。"
+    "moversIntro": "看看 Solana 上大家现在在买什么。"
   },
   "signin": {
     "title": "登录 Stryke",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "异动币",
-      "text": "当前正在交易的 Solana 小市值代币。"
+      "text": "看看 Solana 上大家现在在买什么。"
     }
   },
   "search": {
@@ -2679,8 +2679,7 @@
     "tier_low": "小",
     "tier_mid": "中",
     "tier_high": "较大",
-    "range": "FDV {min} 至 {max}，流动性 {liquidity} 以上。",
-    "warning": "如此新的代币可能归零。这些是数据，不是建议。",
+    "range": "FDV {min}–{max}，流动性 {liquidity} 以上。可能归零。",
     "title": "代币",
     "sortLabel": "排序",
     "hot": "热门",

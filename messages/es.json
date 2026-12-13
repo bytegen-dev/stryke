@@ -261,7 +261,7 @@
     "walletsManage": "Gestiona tus wallets en los ajustes de la cuenta",
     "perpsIntroStrike": "Ve largo o corto en los mercados de Strike con apalancamiento,\ncon una wallet API que puede operar pero nunca retirar.",
     "researchIntro": "Comprueba lo que cuestan tus swaps, dónde difiere el funding entre plataformas, lo que pagaría un pool a un proveedor de liquidez y cómo cotizan las acciones tokenizadas frente a su precio.",
-    "moversIntro": "Monedas pequeñas de Solana que se están negociando ahora."
+    "moversIntro": "Mira qué se está comprando ahora en Solana."
   },
   "signin": {
     "title": "Inicia sesión en Stryke",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "Movers",
-      "text": "Monedas pequeñas de Solana que se están negociando ahora."
+      "text": "Mira qué se está comprando ahora en Solana."
     }
   },
   "search": {
@@ -2679,8 +2679,7 @@
     "tier_low": "Pequeñas",
     "tier_mid": "Medianas",
     "tier_high": "Mayores",
-    "range": "FDV de {min} a {max}, liquidez de {liquidity} o más.",
-    "warning": "Monedas tan nuevas pueden caer a cero. Son datos, no consejos.",
+    "range": "FDV {min}–{max}, liquidez {liquidity}+. Pueden caer a cero.",
     "title": "Monedas",
     "sortLabel": "Orden",
     "hot": "En auge",
