@@ -3,7 +3,7 @@
 import { ChevronRight, Clock, Search } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PolymarketIcon } from "@/components/BrandIcons";
 import { Pill } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -50,6 +50,20 @@ function OptionsDialog({ title, options, from, onClose }: { title: string; optio
   const all = from && load.state === "ready" ? from.read(load.data) : options;
   const q = query.trim().toLowerCase();
   const shown = q ? all.filter((o) => o.title.toLowerCase().includes(q)) : all;
+  // An edge of the list fades only while there is more to scroll to past it.
+  const list = useRef<HTMLUListElement>(null);
+  const [more, setMore] = useState({ above: false, below: false });
+  const measure = () => {
+    const el = list.current;
+    if (!el) return;
+    const next = { above: el.scrollTop > 1, below: el.scrollHeight - el.clientHeight - el.scrollTop > 1 };
+    setMore((was) => (was.above === next.above && was.below === next.below ? was : next));
+  };
+  useEffect(() => {
+    const frame = requestAnimationFrame(measure);
+    return () => cancelAnimationFrame(frame);
+  }, [shown.length, loading]);
+  const fade = `linear-gradient(to bottom, ${more.above ? "transparent" : "black"}, black 2.5rem, black calc(100% - 2.5rem), ${more.below ? "transparent" : "black"})`;
   return (
     <Modal open onClose={onClose} title={title} className="sm:max-w-lg">
       <div className="flex flex-col gap-3">
@@ -58,7 +72,7 @@ function OptionsDialog({ title, options, from, onClose }: { title: string; optio
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchOptions")} aria-label={t("searchOptions")} className="pl-9" />
         </div>
-        <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
+        <ul ref={list} onScroll={measure} style={{ maskImage: fade, WebkitMaskImage: fade }} className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
           {shown.map((o) => <li key={o.id}><OptionRow option={o} /></li>)}
           {loading && <li><Skeleton className="h-12 w-full" /></li>}
           {shown.length === 0 && !loading && <li className="py-6 text-center text-sm text-muted-foreground">{t("noMarkets")}</li>}
