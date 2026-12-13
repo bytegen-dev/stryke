@@ -391,7 +391,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const unrealizedPredict = predict ? (toUnit(predict.unrealized, "USD") ?? 0) : 0;
   const total = open ? unrealizedSpot + unrealizedPerps + unrealizedPredict : pnl + (perpsPnl ?? 0);
   const pnlFigure = figure(total, unit);
-  /** When the wallets were last read, for the Spot tile. */
+  /** When the wallets were last read, for the Portfolio tile. */
   const syncedNote = lastChecked === null ? t("readingWallets") : t("synced", { when: ago(lastChecked, now) });
   const sign = (n: number, u: Unit) => `${n > 0 ? "+" : ""}${figure(n, u).main}`;
   const pnlSplitBase = open ? (typeof perps === "object" && perps && perps.unrealized !== 0 ? t("split", { spot: sign(unrealizedSpot, unit), perps: sign(perps.unrealized, "USD") }) : null) : perpsPnlUsd !== 0 ? t("split", { spot: sign(pnl, unit), perps: sign(perpsPnlUsd, "USD") }) : null;
@@ -399,9 +399,11 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const coins = positions.filter((p) => counted.some((w) => w.unit === p.unit)).reduce((sum, p) => sum + (toUnit(p.value ?? 0, p.unit) ?? 0), 0);
   // What open prediction positions are worth now counts too, so a buy moves money from the wallet's USDC into a position instead of making it disappear.
   const predictValue = predict ? (toUnit(predict.value, "USD") ?? 0) : 0;
-  const portfolioFigure = figure(balance + coins + predictValue, unit);
+  // Portfolio is everything held: the watched wallets, open predictions and what is in the perps account.
+  const perpsValue = typeof perps === "object" && perps ? (toUnit(perps.value, "USD") ?? 0) : 0;
+  const portfolioFigure = figure(balance + coins + predictValue + perpsValue, unit);
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
-  const portfolioSub = (sameUnit && unit !== "USD" && settings.second === NATIVE && !settings.hideBalances ? nativeAndStable(balance + coins, stable, nativeUsd(unit), unit) : null) ?? portfolioFigure.sub;
+  const portfolioSub = (perpsValue === 0 && sameUnit && unit !== "USD" && settings.second === NATIVE && !settings.hideBalances ? nativeAndStable(balance + coins, stable, nativeUsd(unit), unit) : null) ?? portfolioFigure.sub;
 
   // The same positions the list below shows: dead tokens and dust are left out here too.
   const near = nearRules(data.watches.map((w) => ({ ...w, view: w.view.filter((p) => p.value !== null && !isDust({ value: p.value, unit: w.unit }, nativeUsd)) })));
@@ -413,7 +415,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label={t("spot")} href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.filter((w) => !data.free?.includes(w.wallet)).length, max: data.max }), predictValue > 0 ? t("inPredictions", { amount: fmt(predictValue, unit) }) : null, syncedNote].filter(Boolean).join(" · ")} />
+        <StatTile icon={Wallet} label={t("portfolio")} href="/wallets" loading={hasWallets && (lastChecked === null || (counted.length === 0 && ratesLoading))} value={!hasWallets ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.filter((w) => !data.free?.includes(w.wallet)).length, max: data.max }), predictValue > 0 ? t("inPredictions", { amount: fmt(predictValue, unit) }) : null, perpsValue > 0 ? t("inPerps", { amount: fmt(perpsValue, unit) }) : null, syncedNote].filter(Boolean).join(" · ")} />
         <PerpsTile summary={perps} />
         <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <PnlSwitch /> : undefined} controls={hasWallets ? <div className="h-5">{!open && <PnlToggle />}</div> : undefined} controlsBelow corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && (lastChecked === null || (!pnlAvailable && ratesLoading))} value={!hasWallets || lastChecked === null || (!pnlAvailable && ratesLoading) ? DASHES : pnlAvailable ? pnlFigure.main : t("noPrice")} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit].filter(Boolean).join(" · ")} />
         <SplitStatTile top={{ icon: Bot, label: t("agents"), value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: t("alerts24h"), value: alertsToday, href: "/alerts" }} />

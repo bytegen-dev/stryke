@@ -422,7 +422,6 @@
     "synced": "同期 {when}",
     "split": "現物 {spot} · パーペチュアル {perps}",
     "addToSee": "ウォレットを追加すると表示されます",
-    "spot": "現物",
     "perps": "パーペチュアル",
     "noPrice": "価格なし",
     "notRead": "未取得",
@@ -491,7 +490,9 @@
     "recentTrades": "最近の取引",
     "splitPredict": "予測 {amount}",
     "splitSpot": "現物 {spot}",
-    "inPredictions": "予測に {amount}"
+    "inPredictions": "予測に {amount}",
+    "portfolio": "ポートフォリオ",
+    "inPerps": "無期限先物に {amount}"
   },
   "shell": {
     "home": "Stryke CoTraderの概要",

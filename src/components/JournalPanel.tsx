@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { Brain, ChevronDown, Lightbulb, NotebookPen } from "lucide-react";
+import { Brain, ChevronDown, Lightbulb, ListChecks, NotebookPen, SkipForward, TrendingUp, Trophy } from "lucide-react";
 import { EmptyState, GainPill, Pill, Section, StatTile } from "@/components/kit/kit";
 import { SignInGate } from "@/components/SignInGate";
 import { JournalSkeleton } from "@/components/skeletons";
@@ -233,10 +233,10 @@ export function JournalPanel() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={NotebookPen} label={t("tileTotal")} value={f.number(stats.total)} hint={t("tileTotalHint", { count: stats.waiting })} />
-        <StatTile icon={NotebookPen} label={t("tilePlaced")} value={winRate} tone={stats.placed.scored && stats.placed.wins * 2 >= stats.placed.scored ? "good" : stats.placed.scored ? "bad" : undefined} hint={stats.placed.scored ? t("tilePlacedHint", { wins: stats.placed.wins, scored: stats.placed.scored }) : t("tileNone")} />
-        <StatTile icon={NotebookPen} label={t("tileAvg")} value={stats.placed.avgReturnPct === null ? "–" : `${stats.placed.avgReturnPct > 0 ? "+" : ""}${f.number(stats.placed.avgReturnPct, { maximumFractionDigits: 1 })}%`} tone={stats.placed.avgReturnPct === null ? undefined : stats.placed.avgReturnPct > 0 ? "good" : "bad"} hint={t("tileAvgHint")} />
-        <StatTile icon={NotebookPen} label={t("tilePassed")} value={missedRate} hint={stats.passed.scored ? t("tilePassedHint", { wins: stats.passed.wouldHaveWon, scored: stats.passed.scored }) : t("tileNone")} />
+        <StatTile icon={ListChecks} label={t("tileTotal")} value={f.number(stats.total)} hint={t("tileTotalHint", { count: stats.waiting })} />
+        <StatTile icon={Trophy} label={t("tilePlaced")} value={winRate} tone={stats.placed.scored && stats.placed.wins * 2 >= stats.placed.scored ? "good" : stats.placed.scored ? "bad" : undefined} hint={stats.placed.scored ? t("tilePlacedHint", { wins: stats.placed.wins, scored: stats.placed.scored }) : t("tileNone")} />
+        <StatTile icon={TrendingUp} label={t("tileAvg")} value={stats.placed.avgReturnPct === null ? "–" : `${stats.placed.avgReturnPct > 0 ? "+" : ""}${f.number(stats.placed.avgReturnPct, { maximumFractionDigits: 1 })}%`} tone={stats.placed.avgReturnPct === null ? undefined : stats.placed.avgReturnPct > 0 ? "good" : "bad"} hint={t("tileAvgHint")} />
+        <StatTile icon={SkipForward} label={t("tilePassed")} value={missedRate} hint={stats.passed.scored ? t("tilePassedHint", { wins: stats.passed.wouldHaveWon, scored: stats.passed.scored }) : t("tileNone")} />
       </div>
 
       {lessons.length > 0 && (

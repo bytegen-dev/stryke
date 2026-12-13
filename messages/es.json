@@ -422,7 +422,6 @@
     "synced": "Sincronizado {when}",
     "split": "Spot {spot} · Perps {perps}",
     "addToSee": "Añade una billetera para verlo",
-    "spot": "Spot",
     "perps": "Perps",
     "noPrice": "Aún sin precio",
     "notRead": "Sin leer",
@@ -491,7 +490,9 @@
     "recentTrades": "Operaciones recientes",
     "splitPredict": "Predicciones {amount}",
     "splitSpot": "Spot {spot}",
-    "inPredictions": "{amount} en predicciones"
+    "inPredictions": "{amount} en predicciones",
+    "portfolio": "Cartera",
+    "inPerps": "{amount} en perps"
   },
   "shell": {
     "home": "Resumen de Stryke CoTrader",

@@ -422,7 +422,6 @@
     "synced": "已同步 {when}",
     "split": "现货 {spot} · 永续 {perps}",
     "addToSee": "添加钱包后即可查看",
-    "spot": "现货",
     "perps": "永续",
     "noPrice": "暂无价格",
     "notRead": "未读取",
@@ -491,7 +490,9 @@
     "recentTrades": "最近交易",
     "splitPredict": "预测 {amount}",
     "splitSpot": "现货 {spot}",
-    "inPredictions": "预测中 {amount}"
+    "inPredictions": "预测中 {amount}",
+    "portfolio": "资产组合",
+    "inPerps": "合约中 {amount}"
   },
   "shell": {
     "home": "Stryke CoTrader 概览",
