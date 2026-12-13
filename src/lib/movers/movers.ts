@@ -17,6 +17,8 @@ export interface Mover {
   pool: string;
   symbol: string;
   name: string;
+  /** The coin's own picture, when its data has one (https only). */
+  logo: string | null;
   fdvUsd: number;
   liquidityUsd: number;
   createdAt: number | null;
@@ -64,6 +66,7 @@ export function parseMovers(body: unknown): Mover[] {
       pool: String(a.address ?? ""),
       symbol: label(token.symbol, 16) || mint.slice(0, 4),
       name: label(token.name, 40),
+      logo: /^https:\/\//.test(String(token.image_url ?? "")) ? String(token.image_url) : null,
       fdvUsd,
       liquidityUsd,
       createdAt: Number.isFinite(created) ? created : null,
