@@ -1,14 +1,16 @@
 "use client";
 
-import { Copy } from "lucide-react";
+import { Check, Copy, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
+import { Tabs } from "@/components/kit/Tabs";
+import { qrCells } from "@/components/DepositDialog";
+import { UnitField } from "@/components/WatchPanel";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useMoney } from "@/components/SettingsProvider";
-import { Input } from "@/components/ui/input";
 import type { Agent } from "@/lib/agent/profile.ts";
 import type { AgentTrade } from "@/lib/agentWallet/store.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -38,7 +40,9 @@ export function AgentWalletDialog({ agent, onClose }: { agent: Agent | null; onC
 
 function Body({ agent }: { agent: Agent }) {
   const t = useTranslations("agentWallet");
+  const cm = useTranslations("common");
   const money = useMoney();
+  const [tab, setTab] = useState<"deposit" | "withdraw" | "limits" | "activity">("deposit");
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -55,8 +59,10 @@ function Body({ agent }: { agent: Agent }) {
   }, [url, t]);
 
   useEffect(() => {
-    void load();
+    void Promise.resolve().then(load);
   }, [load]);
+
+  const copy = () => void navigator.clipboard.writeText(data?.wallet?.address ?? "").then(() => pushToast({ id: `copied:${Date.now()}`, title: t("copied"), body: shortMint(data?.wallet?.address ?? ""), tone: "good", kind: "info", silent: true }));
 
   async function send(what: string, method: "POST" | "PATCH", body: object, said?: string) {
     setBusy(what);
@@ -75,13 +81,14 @@ function Body({ agent }: { agent: Agent }) {
   }
 
   const alert = error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>;
+  const intro = <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />{t("intro", { name: agent.name })}</p>;
   if (!data) return alert || <div className="grid h-32 place-items-center"><MarkLoader className="size-6" /></div>;
   if (!data.available) return <p className="text-sm text-muted-foreground">{t("unavailable")}</p>;
 
   if (!data.wallet) {
     return (
       <>
-        <p className="text-sm leading-relaxed text-muted-foreground">{t("intro", { name: agent.name })}</p>
+        {intro}
         {alert}
         <button type="button" onClick={() => void send("create", "POST", { action: "create" })} disabled={busy !== null} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
           {busy === "create" && <MarkLoader className="size-4" />} {t("create")}
@@ -93,74 +100,103 @@ function Body({ agent }: { agent: Agent }) {
   const { wallet, holdings, trades = [], own = [], minSol = 0 } = data;
   const symbol = (mint: string) => trades.find((x) => x.mint === mint)?.symbol ?? shortMint(mint);
   const destination = own.includes(to) ? to : (own[0] ?? "");
+  const lowSol = !holdings || holdings.sol < minSol;
+  const changed = limits !== null && (Number(limits.order) !== wallet.maxOrderUsd || Number(limits.day) !== wallet.maxDayUsd);
+  const qr = qrCells(wallet.address);
 
   return (
     <>
-      <p className="text-sm leading-relaxed text-muted-foreground">{t("intro", { name: agent.name })}</p>
+      {intro}
       {alert}
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-bold">{t("deposit")}</span>
-        <button type="button" onClick={() => void navigator.clipboard.writeText(wallet.address).then(() => pushToast({ id: `copied:${Date.now()}`, title: t("copied"), body: shortMint(wallet.address), tone: "good", kind: "info", silent: true }))} className="flex items-center gap-2 border border-border bg-secondary px-3 py-2.5 text-left text-xs transition-colors hover:border-primary/50">
-          <span className="min-w-0 flex-1 break-all">{wallet.address}</span>
-          <Copy className="size-4 shrink-0" aria-label={t("copy")} />
-        </button>
-      </div>
-
-      {holdings && (
-        <dl className="grid grid-cols-2 gap-px border border-border bg-border text-sm">
-          <div className="bg-secondary px-3 py-2.5"><dt className="text-xs text-muted-foreground">USDC</dt><dd className="font-bold">{money(holdings.usdc, "USD")}</dd></div>
-          <div className="bg-secondary px-3 py-2.5"><dt className="text-xs text-muted-foreground">{t("sol")}</dt><dd className="font-bold">{holdings.sol.toFixed(4)} SOL</dd></div>
-          {holdings.tokens.map((x) => (
-            <div key={x.mint} className="bg-secondary px-3 py-2.5"><dt className="text-xs text-muted-foreground">{symbol(x.mint)}</dt><dd className="font-bold">{x.amount.toLocaleString()}</dd></div>
-          ))}
-        </dl>
-      )}
-      {holdings && holdings.sol < minSol && <p className="text-xs text-destructive">{t("needSol", { min: minSol })}</p>}
-
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-bold">{wallet.stopped ? t("stopped") : t("trading")}</span>
-        <Toggle on={!wallet.stopped} onChange={(on) => void send("stop", "PATCH", { stopped: !on })} label={t("trading")} disabled={busy !== null} />
-      </div>
-
-      {limits && (
-        <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void send("limits", "PATCH", { maxOrderUsd: Number(limits.order), maxDayUsd: Number(limits.day) }, t("saved")); }}>
-          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-bold">{t("perOrder")}<Input type="number" min={1} value={limits.order} onChange={(e) => setLimits({ ...limits, order: e.target.value })} className="h-11 rounded-none" /></label>
-          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-bold">{t("perDay")}<Input type="number" min={1} value={limits.day} onChange={(e) => setLimits({ ...limits, day: e.target.value })} className="h-11 rounded-none" /></label>
-          <button type="submit" disabled={busy !== null} className={cn(link, "h-11")}>{t("save")}</button>
-        </form>
-      )}
-
-      {own.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold">{t("withdrawTo")}</span>
-          {own.map((a) => (
-            <button key={a} type="button" role="radio" aria-checked={a === destination} onClick={() => setTo(a)} className={cn("flex items-center gap-2 border px-3 py-2 text-left text-xs transition-colors", a === destination ? "border-primary bg-primary/10" : "border-border hover:border-primary/50")}>
-              <WalletAvatar address={a} size={20} />
-              <span>{shortMint(a)}</span>
-            </button>
-          ))}
-          <div className="flex flex-wrap gap-4">
-            <button type="button" className={link} disabled={busy !== null || !(holdings && holdings.usdc > 0)} onClick={() => void send("usdc", "POST", { action: "withdraw", asset: "usdc", to: destination }, t("withdrawn"))}>{t("withdrawUsdc")}</button>
-            <button type="button" className={link} disabled={busy !== null || !(holdings && holdings.sol > 0)} onClick={() => void send("sol", "POST", { action: "withdraw", asset: "sol", to: destination }, t("withdrawn"))}>{t("withdrawSol")}</button>
+      <div className="border border-border bg-secondary">
+        <div className="flex items-start justify-between gap-3 px-4 py-3.5">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-xs text-muted-foreground">{t("balance")}</span>
+            <span className="font-heading text-3xl font-medium tabular-nums">{money(holdings?.usdc ?? 0, "USD")}</span>
+            <span className={cn("text-xs text-muted-foreground", lowSol && "text-destructive")}>{t("feeSol", { sol: (holdings?.sol ?? 0).toFixed(4) })}</span>
           </div>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="text-xs font-bold">{wallet.stopped ? t("stopped") : t("trading")}</span>
+            <Toggle on={!wallet.stopped} onChange={(on) => void send("stop", "PATCH", { stopped: !on })} label={t("trading")} disabled={busy !== null} />
+          </div>
+        </div>
+        {holdings && holdings.tokens.length > 0 && (
+          <ul className="border-t border-border">
+            {holdings.tokens.map((x) => (
+              <li key={x.mint} className="flex justify-between gap-3 border-b border-border px-4 py-2 text-sm last:border-b-0"><span className="font-bold">{symbol(x.mint)}</span><span className="tabular-nums">{x.amount.toLocaleString()}</span></li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <Tabs label={t("title", { name: agent.name })} value={tab} onChange={setTab} tabs={[{ id: "deposit", label: cm("deposit") }, { id: "withdraw", label: cm("withdraw") }, { id: "limits", label: t("limits") }, { id: "activity", label: t("activity") }]} />
+
+      {tab === "deposit" && (
+        <div className="flex flex-col items-center gap-3">
+          {qr && (
+            <svg viewBox={`-1 -1 ${qr.size + 2} ${qr.size + 2}`} role="img" aria-label={t("qr")} className="size-40" shapeRendering="crispEdges">
+              <rect x="-1" y="-1" width={qr.size + 2} height={qr.size + 2} fill="#fff" />
+              <path d={qr.path} fill="#000" />
+            </svg>
+          )}
+          <div className="flex w-full">
+            <span className="min-w-0 flex-1 break-all border border-r-0 border-input bg-background/60 px-3 py-2.5 text-xs">{wallet.address}</span>
+            <button type="button" onClick={copy} aria-label={t("copy")} className="grid w-12 shrink-0 place-items-center border border-input bg-secondary transition-colors hover:text-primary">
+              <Copy className="size-4" aria-hidden />
+            </button>
+          </div>
+          <p className="text-center text-xs text-muted-foreground">{t("depositHint", { min: minSol })}</p>
         </div>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-bold">{t("activity")}</span>
-        {trades.length === 0 && <p className="text-sm text-muted-foreground">{t("none")}</p>}
-        {trades.map((x) => (
-          <div key={x.id} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border py-1.5 text-xs">
-            <span className="font-bold">{t(`kind.${x.kind}`)} {x.symbol}{x.usd > 0 && <> · {money(x.usd, "USD")}</>}</span>
-            <span className={cn("text-muted-foreground", x.status === "failed" && "text-destructive")}>
-              {t(`status.${x.status}`)}{x.feeSol !== null && <> · {t("fee", { sol: x.feeSol })}</>}
-              {x.signature && <> · <a href={`https://solscan.io/tx/${x.signature}`} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">{t("view")}</a></>}
-            </span>
-            {x.error && <span className="w-full text-destructive">{x.error}</span>}
+      {tab === "withdraw" && (own.length === 0 ? <p className="text-sm text-muted-foreground">{t("noOwn")}</p> : (
+        <div className="flex flex-col gap-3">
+          <span className="text-sm font-bold">{t("withdrawTo")}</span>
+          <div role="radiogroup" aria-label={t("withdrawTo")} className="flex flex-col border border-border">
+            {own.map((a) => (
+              <button key={a} type="button" role="radio" aria-checked={a === destination} onClick={() => setTo(a)} className={cn("flex items-center gap-2.5 border-b border-border px-3 py-2.5 text-left text-xs transition-colors last:border-b-0", a === destination ? "bg-primary/10" : "hover:bg-secondary")}>
+                <WalletAvatar address={a} size={20} />
+                <span className="flex-1">{shortMint(a)}</span>
+                {a === destination && <Check className="size-4 text-primary" aria-hidden />}
+              </button>
+            ))}
           </div>
-        ))}
-      </div>
+          <button type="button" className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60" disabled={busy !== null || !(holdings && holdings.usdc > 0)} onClick={() => void send("usdc", "POST", { action: "withdraw", asset: "usdc", to: destination }, t("withdrawn"))}>
+            {busy === "usdc" && <MarkLoader className="size-4" />} {t("withdrawUsdc")}
+          </button>
+          <button type="button" className={cn(link, "self-center")} disabled={busy !== null || !(holdings && holdings.sol > 0)} onClick={() => void send("sol", "POST", { action: "withdraw", asset: "sol", to: destination }, t("withdrawn"))}>{t("withdrawSol")}</button>
+        </div>
+      ))}
+
+      {tab === "limits" && limits && (
+        <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void send("limits", "PATCH", { maxOrderUsd: Number(limits.order), maxDayUsd: Number(limits.day) }, t("saved")); }}>
+          <div className="flex items-center justify-between gap-3 text-sm font-bold"><span>{t("perOrder")}</span><UnitField label={t("perOrder")} unit="USD" placeholder="10" value={limits.order} onChange={(order) => setLimits({ ...limits, order })} /></div>
+          <div className="flex items-center justify-between gap-3 text-sm font-bold"><span>{t("perDay")}</span><UnitField label={t("perDay")} unit="USD" placeholder="50" value={limits.day} onChange={(day) => setLimits({ ...limits, day })} /></div>
+          <button type="submit" disabled={busy !== null || !changed} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+            {busy === "limits" && <MarkLoader className="size-4" />} {t("save")}
+          </button>
+        </form>
+      )}
+
+      {tab === "activity" && (
+        <ul className="flex flex-col">
+          {trades.length === 0 && <li className="py-6 text-center text-sm text-muted-foreground">{t("none")}</li>}
+          {trades.map((x) => (
+            <li key={x.id} className="flex flex-col gap-0.5 border-b border-border py-2.5 last:border-b-0">
+              <div className="flex items-baseline justify-between gap-3 text-sm font-bold">
+                <span>{t(`kind.${x.kind}`)} {x.symbol}</span>
+                {x.usd > 0 && <span className="tabular-nums">{money(x.usd, "USD")}</span>}
+              </div>
+              <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
+                <span className={cn(x.status === "failed" && "text-destructive")}>{t(`status.${x.status}`)}{x.feeSol !== null && <> · {t("fee", { sol: x.feeSol })}</>}</span>
+                {x.signature && <a href={`https://solscan.io/tx/${x.signature}`} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">{t("view")}</a>}
+              </div>
+              {x.error && <span className="text-xs text-destructive">{x.error}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

@@ -41,7 +41,7 @@ export function CotraderWallets() {
   }, []);
 
   useEffect(() => {
-    void load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   if (rows.length === 0) return null;
