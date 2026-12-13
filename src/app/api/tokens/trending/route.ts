@@ -11,7 +11,9 @@ import { parseTrending, type TrendingToken } from "@/lib/tokens/trending.ts";
 const LIMIT = 12;
 
 /** DefiLlama's name for each chain whose DEX volume it totals. */
-const LLAMA: Partial<Record<ChainId, string>> = { solana: "solana", ethereum: "ethereum", base: "base", bnb: "bsc", arbitrum: "arbitrum" };
+const LLAMA: Partial<Record<ChainId, string>> = { solana: "solana", ethereum: "ethereum", base: "base", bnb: "bsc", arbitrum: "arbitrum", robinhood: "robinhood", elysium: "elysium" };
+/** The names the same chains go by in DefiLlama's list of value locked. */
+const LLAMA_TVL: Partial<Record<ChainId, string>> = { solana: "Solana", ethereum: "Ethereum", base: "Base", bnb: "BSC", arbitrum: "Arbitrum", robinhood: "Robinhood Chain", elysium: "Elysium" };
 
 /** Each chain's list is kept for three minutes for everyone, so many open pages cost the data source one request per chain (it allows about 30 a minute). */
 const TOKENS_MS = 180_000;
@@ -59,6 +61,25 @@ interface Volume {
   usd24h: number;
   /** Percent change from the 24 hours before, or null. */
   change: number | null;
+  /** Dollars locked in the chain's apps, or null. */
+  tvlUsd?: number | null;
+}
+
+/** One list holds every chain's value locked, so it is asked for once for all of them. */
+let keptTvl: { at: number; byName: Map<string, number> } | null = null;
+async function loadTvl(chain: ChainId): Promise<number | null> {
+  if (!keptTvl || Date.now() - keptTvl.at >= VOLUME_MS) {
+    try {
+      const res = await fetch("https://api.llama.fi/v2/chains", { cache: "no-store", signal: AbortSignal.timeout(9_000) });
+      if (res.ok) {
+        const list = (await res.json()) as { name?: unknown; tvl?: unknown }[];
+        keptTvl = { at: Date.now(), byName: new Map(list.flatMap((c) => (typeof c.name === "string" && typeof c.tvl === "number" && c.tvl > 0 ? [[c.name, c.tvl] as const] : []))) };
+      }
+    } catch {
+      /* the last list, if there is one */
+    }
+  }
+  return keptTvl?.byName.get(LLAMA_TVL[chain] ?? "") ?? null;
 }
 
 async function loadTokens(chain: ChainId, network: string): Promise<TrendingToken[]> {
@@ -135,7 +156,7 @@ async function loadVolume(chain: ChainId): Promise<Volume | null> {
  * Tokens trending on a chain right now (Solana unless another is asked for), with the chain's DEX volume over the last day: for the paper trading screen's card and the
  * Overview's trending bar.
  *
- *   GET /api/tokens/trending?chain=base   ->   { chain, tokens: TrendingToken[], volume: { usd24h, change } | null }
+ *   GET /api/tokens/trending?chain=base   ->   { chain, tokens: TrendingToken[], volume: { usd24h, change, tvlUsd } | null }
  *
  * 400 a chain with no trending data, 429 too many, 502 the data source is unavailable.
  */
@@ -147,7 +168,8 @@ export async function GET(request: Request) {
   const network = chain ? CHAINS[chain].gecko : null;
   if (!chain || !network) return NextResponse.json({ error: "There is no trending list for that chain." }, { status: 400 });
   try {
-    const [tokens, volume] = await Promise.all([loadTokens(chain, network), loadVolume(chain)]);
+    const [tokens, dex, tvlUsd] = await Promise.all([loadTokens(chain, network), loadVolume(chain), loadTvl(chain)]);
+    const volume = dex && { ...dex, tvlUsd };
     // Checked as the list is served, not as it is kept: a saved list is never shown unchecked.
     return NextResponse.json({ chain, tokens: await withoutDangerous(chain, tokens), volume }, { headers: { "cache-control": "no-store" } });
   } catch {

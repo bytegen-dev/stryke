@@ -476,8 +476,6 @@
     "free": "免费",
     "trendingTokens": "热门代币",
     "trendingOn": "<chain></chain> 热门",
-    "search": "搜索",
-    "searchToken": "搜索代币",
     "chain": "链",
     "winRate": "胜率",
     "wonLost": "{wins} 胜 · {losses} 负",
@@ -492,7 +490,9 @@
     "splitSpot": "现货 {spot}",
     "inPredictions": "预测中 {amount}",
     "portfolio": "资产组合",
-    "inPerps": "合约中 {amount}"
+    "inPerps": "合约中 {amount}",
+    "dexVolume": "24h 成交量",
+    "tvl": "锁仓量"
   },
   "shell": {
     "home": "Stryke CoTrader 概览",

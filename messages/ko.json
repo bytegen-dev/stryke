@@ -476,8 +476,6 @@
     "free": "무료",
     "trendingTokens": "인기 토큰",
     "trendingOn": "<chain></chain> 인기",
-    "search": "검색",
-    "searchToken": "토큰 검색",
     "chain": "체인",
     "winRate": "승률",
     "wonLost": "{wins}승 · {losses}패",
@@ -492,7 +490,9 @@
     "splitSpot": "현물 {spot}",
     "inPredictions": "예측에 {amount}",
     "portfolio": "포트폴리오",
-    "inPerps": "선물에 {amount}"
+    "inPerps": "선물에 {amount}",
+    "dexVolume": "24h 거래량",
+    "tvl": "예치 자산"
   },
   "shell": {
     "home": "Stryke CoTrader 개요",

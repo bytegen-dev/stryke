@@ -476,8 +476,6 @@
     "free": "Gratis",
     "trendingTokens": "Token im Trend",
     "trendingOn": "Im Trend auf <chain></chain>",
-    "search": "Suchen",
-    "searchToken": "Token suchen",
     "chain": "Chain",
     "winRate": "Trefferquote",
     "wonLost": "{wins} gewonnen · {losses} verloren",
@@ -492,7 +490,9 @@
     "splitSpot": "Spot {spot}",
     "inPredictions": "{amount} in Prognosen",
     "portfolio": "Portfolio",
-    "inPerps": "{amount} in Perps"
+    "inPerps": "{amount} in Perps",
+    "dexVolume": "Volumen 24h",
+    "tvl": "Gebundener Wert"
   },
   "shell": {
     "home": "Stryke CoTrader Übersicht",

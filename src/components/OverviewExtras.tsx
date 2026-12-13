@@ -1,14 +1,13 @@
 "use client";
 
-import { PaperSearchDialog } from "@/components/paper/PaperSearch";
-import { ArrowLeftRight, Crosshair, Flame, LineChart as LineChartIcon, Search, Trophy } from "lucide-react";
+import { ArrowLeftRight, Crosshair, Flame, LineChart as LineChartIcon, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EmptyState, GainPill, Pill, Section } from "@/components/kit/kit";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { DOWN, LineChart, UP } from "@/components/LineChart";
-import { useMoney } from "@/components/SettingsProvider";
+import { useMoney, useNativeUsd } from "@/components/SettingsProvider";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { ScrambleText } from "@/components/kit/ScrambleText";
 import { LIVE_CHAINS, type Chain, type ChainId } from "@/lib/chain/chains.ts";
@@ -239,7 +238,7 @@ const TREND_CHAINS: Chain[] = LIVE_CHAINS.filter((c) => c.gecko !== null);
 /** How long each chain stays up before the bar moves to the next one, in milliseconds. Kept in step with the .trend-timer animation in globals.css. */
 export const TREND_MS = 14_000;
 
-type ChainTrend = { tokens: TrendingToken[]; volume: { usd24h: number; change: number | null } | null };
+type ChainTrend = { tokens: TrendingToken[]; volume: { usd24h: number; change: number | null; tvlUsd?: number | null } | null };
 
 /** Each chain's list is kept in this browser and not asked for again for three minutes, so coming back to the Overview (or the bar coming round again) shows it at once. */
 const TREND_KEEP_MS = 180_000;
@@ -269,8 +268,6 @@ function keep(chain: ChainId, trend: ChainTrend): void {
 export function TrendingSection() {
   const t = useTranslations("overview");
   const [at, setAt] = useState(0);
-  // The search is the same window as the Spot search: choosing a token opens its page. The bar holds still while it is open.
-  const [searching, setSearching] = useState(false);
   const [trends, setTrends] = useState<Partial<Record<ChainId, ChainTrend | "failed">>>({});
   const asked = useRef(new Set<ChainId>());
   // Reduced motion is known only in the browser: until then the bar holds still, as it will for anyone who asked for less motion.
@@ -331,10 +328,10 @@ export function TrendingSection() {
   // Moves on to the next chain every TREND_MS, unless the pointer is on the bar or focus is in it. Picking a chain starts the wait again.
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (!moving || held || searching) return;
+    if (!moving || held) return;
     const id = setTimeout(() => setAt((a) => (a + 1) % TREND_CHAINS.length), TREND_MS);
     return () => clearTimeout(id);
-  }, [moving, held, searching, at]);
+  }, [moving, held, at]);
 
   // The underline under the chains is one bar that slides to the chain showing: placed straight on the element, measured from that chain's tab (and again when the row
   // changes size). The first placing does not slide.
@@ -380,13 +377,8 @@ export function TrendingSection() {
             {t.rich("trendingOn", { chain: () => <ScrambleText text={chain.label} /> })}
           </TitleSlide>
         </h2>
-        <button type="button" onClick={() => setSearching(true)} className="group cut-card pulse-soft ml-auto flex h-9 w-28 min-w-0 items-center gap-2 whitespace-nowrap px-4 text-left text-sm font-normal text-muted-foreground transition-colors [--cut:9px] hover:text-foreground sm:w-72">
-          <Search className="size-4 shrink-0 transition-colors group-hover:text-primary" strokeWidth={1.75} aria-hidden />
-          <span className="sm:hidden">{t("search")}</span>
-          <span className="hidden sm:inline">{t("searchToken")}</span>
-        </button>
+        <ChainFigures chain={chain} volume={trend && trend !== "failed" ? trend.volume : null} />
       </div>
-      <PaperSearchDialog open={searching} onClose={() => setSearching(false)} live />
 
       <AnimatedHeight>
       {/* The chains: one underline slides to the one showing. */}
@@ -466,6 +458,30 @@ export function TrendingSection() {
 }
 
 /** Lets what is inside change height without the box jumping: the height follows the content and eases to each new one (not at all with reduced motion). */
+/** The showing chain in figures: what its coin costs, what was traded on its exchanges over a day, and what is locked in its apps. A figure that isn't known is left out. */
+function ChainFigures({ chain, volume }: { chain: Chain; volume: ChainTrend["volume"] }) {
+  const t = useTranslations("overview");
+  const price = useNativeUsd()(chain.native.symbol);
+  const figures = [
+    price !== null ? { id: "price", label: chain.native.symbol, value: fmtPrice(price), change: null, wide: false } : null,
+    volume ? { id: "volume", label: t("dexVolume"), value: fmtCompactUsd(volume.usd24h), change: volume.change, wide: false } : null,
+    volume?.tvlUsd ? { id: "tvl", label: t("tvl"), value: fmtCompactUsd(volume.tvlUsd), change: null, wide: true } : null,
+  ].filter((f) => f !== null);
+  return (
+    <dl className="ml-auto flex shrink-0 items-center gap-4 text-xs sm:gap-6">
+      {figures.map((f) => (
+        <div key={f.id} className={cn("flex-col items-end", f.wide ? "hidden md:flex" : f.id === "volume" ? "hidden sm:flex" : "flex")}>
+          <dt className="text-muted-foreground">{f.label}</dt>
+          <dd className="flex items-baseline gap-1.5 text-sm font-bold tabular-nums">
+            {f.value}
+            {f.change !== null && <span className={cn("text-xs", f.change >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(f.change)}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** A title that is too long for its room is faded at both edges, and while it is pointed at (or focused) it slides to show the rest and back. A title that fits stays as it is. */
 function TitleSlide({ children }: { children: React.ReactNode }) {
   const box = useRef<HTMLSpanElement>(null);
