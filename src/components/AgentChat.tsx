@@ -402,7 +402,9 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
           // Nothing said yet: who you are talking to, large, and a few things to ask, at the bottom by the box they would be typed in.
           <div className="flex flex-1 flex-col justify-end gap-5">
             <div className="flex flex-1 flex-col items-center justify-center gap-3 py-2 text-center">
-              <AgentLogo logo={logo} size={112} always />
+              <div className="corners corners-on w-fit p-1.5">
+                <AgentLogo logo={logo} size={112} always />
+              </div>
               <p className="font-heading text-2xl font-medium tracking-tight">{tc("hello", { name })}</p>
               <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{tc("intro", { name })}</p>
             </div>
