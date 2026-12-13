@@ -2642,7 +2642,8 @@
     "up": "Hausse",
     "down": "Baisse",
     "upChance": "{pct} % hausse",
-    "downChance": "{pct} % baisse"
+    "downChance": "{pct} % baisse",
+    "cat_updown": "Hausse ou baisse"
   },
   "research": {
     "failedTitle": "Chargement impossible",
