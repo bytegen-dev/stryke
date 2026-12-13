@@ -2,7 +2,7 @@
 
 import { UserAvatar } from "@/components/UserAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, FlaskConical, Gauge, NotebookPen, Rocket } from "lucide-react";
+import { LogOut, Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, FlaskConical, Gauge, NotebookPen, Rocket } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import { AgentChat } from "@/components/AgentChat";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, PolymarketIcon, XIcon } from "@/components/BrandIcons";
 import { PerpsNavLogo } from "@/components/perps/PerpsLogo";
+import { SignOutDialog } from "@/components/SignOutDialog";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
 import { ShellSkeleton } from "@/components/skeletons";
 import { SignInScreen } from "@/components/SignInScreen";
@@ -92,6 +93,8 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
   const t = useTranslations("nav");
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const ta = useTranslations("account");
   const me = useMe();
   if (!me) return <div className={micro ? "h-10" : "h-14"} aria-hidden />;
   const display = me.account.displayName || shortMint(me.account.wallet);
@@ -117,6 +120,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
     </button>
   );
   return (
+    <>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent side={micro ? "right" : "top"} align={micro ? "end" : "center"} sideOffset={8} className="w-56 gap-1 rounded-none border border-border p-1 ring-0">
@@ -125,8 +129,13 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
             <Icon className={cn("ico size-4 shrink-0", motion)} /> <span className="truncate">{t(id)}</span>
           </Link>
         ))}
+        <button type="button" onClick={() => { setOpen(false); setLeaving(true); }} className="nav-link flex h-10 items-center gap-3 border-l-2 border-t border-l-transparent border-t-border px-3 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive">
+          <LogOut className="size-4 shrink-0" aria-hidden /> <span className="truncate">{ta("signOut")}</span>
+        </button>
       </PopoverContent>
     </Popover>
+    <SignOutDialog open={leaving} onClose={() => setLeaving(false)} />
+    </>
   );
 }
 
