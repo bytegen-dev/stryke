@@ -2700,6 +2700,11 @@
       "done": "완료",
       "sent": "전송됨, 미확인",
       "failed": "실패"
-    }
+    },
+    "section": "CoTrader 지갑",
+    "sectionInfo": "각 CoTrader는 전용 Solana 지갑을 갖고 채팅 요청에 따라 거래할 수 있습니다.",
+    "manage": "관리",
+    "noWallet": "아직 지갑 없음",
+    "unread": "지갑을 읽지 못했습니다"
   }
 }

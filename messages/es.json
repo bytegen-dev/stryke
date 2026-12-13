@@ -2700,6 +2700,11 @@
       "done": "Hecho",
       "sent": "Enviado, sin confirmar",
       "failed": "Fallido"
-    }
+    },
+    "section": "Wallets de CoTraders",
+    "sectionInfo": "Cada CoTrader puede tener su propia wallet de Solana y operar con ella cuando se lo pidas en el chat.",
+    "manage": "Gestionar",
+    "noWallet": "Aún sin wallet",
+    "unread": "No se pudo leer la wallet"
   }
 }
