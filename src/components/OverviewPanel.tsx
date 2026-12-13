@@ -208,7 +208,7 @@ function AgentsAndAlerts({ agents, alerts, now, className }: { agents: Agent[] |
             <div className="h-9 animate-pulse bg-border/40" />
           </div>
         ) : agents.length === 0 ? (
-          <CadetBanner />
+          <CadetBanner flat />
         ) : (
           <ScrollAfter rows={5}>
             <AgentRows agents={agents} />
