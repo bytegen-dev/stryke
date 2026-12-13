@@ -49,6 +49,27 @@ export function SafetyBadge({ safety }: { safety?: Safety }) {
   );
 }
 
+/**
+ * The shield beside a coin's name on its own page: its colour says what the check found, and its tooltip says it in words, including that finding nothing does not prove
+ * the coin can be sold. Nothing while the check runs.
+ */
+export function SafetyShield({ mint, chain }: { mint: string; chain: string }) {
+  const t = useTranslations("safety");
+  const say = useSay();
+  const [load] = useJson<Found>(`/api/tokens/safety?chain=${chain}&mints=${mint}`);
+  if (load.state === "loading") return null;
+  const found = load.state === "ready" ? load.data.tokens[mint] : undefined;
+  const level = found?.level ?? "unknown";
+  const flagged = level === "danger" || level === "caution";
+  const Icon = flagged ? ShieldAlert : level === "none" ? ShieldCheck : ShieldQuestion;
+  const text = flagged ? `${t(level === "danger" ? "dangerTitle" : "cautionTitle")}: ${found?.reasons.map(say).join(" ") ?? ""}` : t(level === "none" ? "clear" : "unchecked");
+  return (
+    <Hint text={text} className={cn("inline-flex shrink-0 no-underline", level === "danger" ? "text-destructive" : level === "caution" ? "text-amber-400" : level === "none" ? "text-primary" : "text-muted-foreground")}>
+      <Icon className="size-5" strokeWidth={1.75} aria-label={text} />
+    </Hint>
+  );
+}
+
 /** The same for a row that is itself a button: one word, with no tooltip to focus. */
 export function SafetyWord({ safety }: { safety?: Safety }) {
   const t = useTranslations("safety");
@@ -57,10 +78,10 @@ export function SafetyWord({ safety }: { safety?: Safety }) {
 }
 
 /**
- * What the safety check found about one coin. With `onBlocked` (a buy) a dangerous coin has to be accepted first, and buying waits while the check runs; `showClear`
- * also says when nothing was found, and what that does not prove.
+ * What the safety check found about one coin, in a buy window. With `onBlocked` a dangerous coin has to be accepted first, and buying waits while the check runs. When
+ * nothing was found it says nothing.
  */
-export function SafetyNotice({ mint, chain = "solana", showClear, onBlocked, className }: { mint: string; chain?: string; showClear?: boolean; onBlocked?: (blocked: boolean) => void; className?: string }) {
+export function SafetyNotice({ mint, chain = "solana", onBlocked, className }: { mint: string; chain?: string; onBlocked?: (blocked: boolean) => void; className?: string }) {
   const t = useTranslations("safety");
   const say = useSay();
   const [load] = useJson<Found>(`/api/tokens/safety?chain=${chain}&mints=${mint}`);
@@ -70,15 +91,13 @@ export function SafetyNotice({ mint, chain = "solana", showClear, onBlocked, cla
   const blocked = level === null || (level === "danger" && accepted !== mint);
   useEffect(() => onBlocked?.(blocked), [blocked, onBlocked]);
   if (level === null) return onBlocked ? <p role="status" className={cn("text-xs text-muted-foreground", className)}>{t("checking")}</p> : null;
-  if (level === "none" || level === "unknown") {
-    if (level === "none" && !showClear) return null;
-    const Icon = level === "none" ? ShieldCheck : ShieldQuestion;
+  if (level === "none") return null;
+  if (level === "unknown")
     return (
       <p className={cn("flex items-start gap-2 text-xs leading-relaxed text-muted-foreground", className)}>
-        <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden /> <span>{t(level === "none" ? "clear" : "unchecked")}</span>
+        <ShieldQuestion className="mt-0.5 size-3.5 shrink-0" aria-hidden /> <span>{t("unchecked")}</span>
       </p>
     );
-  }
   const bad = level === "danger";
   return (
     <div role="alert" className={cn("flex flex-col gap-2 border px-3 py-2.5 text-sm leading-relaxed", bad ? "border-destructive/50 bg-destructive/10" : "border-amber-400/40 bg-amber-400/10", className)}>
