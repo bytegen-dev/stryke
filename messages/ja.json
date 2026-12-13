@@ -212,7 +212,8 @@
     "asleepTitle": "{name} は一時停止中です",
     "wake": "再開",
     "asleepText": "チャットするには再開してください。",
-    "unread": "新着メッセージ {count} 件"
+    "unread": "新着メッセージ {count} 件",
+    "hello": "こんにちは、{name}です"
   },
   "model": {
     "label": "モデル",

@@ -22,7 +22,6 @@ import type { JournalEntry } from "@/lib/journal/types.ts";
 interface Loaded {
   agents: Agent[];
   connection: Connection;
-  chat: boolean;
 }
 
 interface WalletSummary {
@@ -55,8 +54,8 @@ export function AgentPage({ id }: { id: string }) {
   const load = useCallback(async () => {
     const res = await fetch("/api/agent", { cache: "no-store" }).catch(() => null);
     if (!res?.ok) return setLoaded("failed");
-    const j = (await res.json()) as { agents: Agent[]; available: boolean; provider: { model: string } | null };
-    setLoaded({ agents: j.agents, chat: j.available, connection: { own: j.provider !== null, model: j.provider?.model ?? DEFAULT_MODEL } });
+    const j = (await res.json()) as { agents: Agent[]; provider: { model: string } | null };
+    setLoaded({ agents: j.agents, connection: { own: j.provider !== null, model: j.provider?.model ?? DEFAULT_MODEL } });
     // The wallet and the suggestions come after, so the page is not held back by the chain.
     void fetch(`/api/agent/${id}/wallet`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setWallet).catch(() => {});
     void fetch("/api/journal", { cache: "no-store" })
@@ -105,7 +104,7 @@ export function AgentPage({ id }: { id: string }) {
           <p className="text-sm text-muted-foreground">{t("toneLine", { label: t(`tone.${agent.tone}`), text: t(`toneText.${agent.tone}`) })}</p>
         </div>
         <div className="flex w-full items-center gap-4 sm:w-auto">
-          {loaded.chat && !agent.asleep && (
+          {!agent.asleep && (
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id } }))} className="cut-btn cut-btn-solid inline-flex h-11 flex-1 items-center justify-center gap-2 px-6 text-sm font-bold sm:flex-none">
               <MessagesSquare className="size-4" aria-hidden /> {t("chatWith", { name: agent.name })}
             </button>

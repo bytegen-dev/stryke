@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle, Wallet } from "lucide-react";
+import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT, CONNECTION_EVENT, useOpenChats } from "@/components/AgentChat";
@@ -139,17 +139,7 @@ export function AgentPanel() {
                   <Marquee onHover className="text-xs text-muted-foreground">{t("toneLine", { label: t(`tone.${a.tone}`), text: t(`toneText.${a.tone}`) })}</Marquee>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
-                  <TooltipProvider delayDuration={100}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button type="button" onClick={() => setWallet(a)} aria-label={tw("open", { name: a.name })} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground">
-                          <Wallet className="size-5" aria-hidden />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">{tw("open", { name: a.name })}</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                  {loaded.available && !a.asleep && (
+                  {!a.asleep && (
                     <TooltipProvider delayDuration={100}>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -171,6 +161,7 @@ export function AgentPanel() {
                     </PopoverTrigger>
                     <PopoverContent align="end" className="w-48 gap-0 rounded-none bg-card p-1 shadow-none ring-0 border border-border">
                       {[
+                        { label: tw("open", { name: a.name }), run: () => setWallet(a), show: true },
                         { label: c("edit"), run: () => setEditing({ agent: a }), show: true },
                         { label: t("makeDefault"), run: () => void makeDefault(a.id), show: !a.isDefault && !a.asleep && loaded.agents.length > 1 },
                         { label: c("delete"), run: () => setDeleting(a), show: true, danger: true },
