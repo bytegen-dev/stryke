@@ -17,7 +17,7 @@ import { allowance, approveTx, buildEvmSwap, EvmCancelled, findEvmWallets, injec
 import { HIGH_IMPACT_PCT, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE_BPS, type Side } from "@/lib/wallet/swap.ts";
 
 /** Coin kept back from a buy for the network fee: more on Ethereum, where fees are higher. */
-const GAS_RESERVE: Partial<Record<ChainId, number>> = { ethereum: 0.003, bnb: 0.002, base: 0.0003, arbitrum: 0.0003 };
+const GAS_RESERVE: Partial<Record<ChainId, number>> = { ethereum: 0.003, bnb: 0.002, base: 0.0003, arbitrum: 0.0003, robinhood: 0.0003 };
 
 /**
  * Buying or selling a token on an EVM chain from one of the person's own wallets there (a Privy wallet, or an extension wallet they connected). Priced and built by

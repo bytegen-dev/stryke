@@ -156,8 +156,8 @@ export const CHAINS: Record<ChainId, Chain> = {
   },
   robinhood: {
     id: "robinhood",
-    evmChainId: null,
-    kyber: null,
+    evmChainId: 4663,
+    kyber: "robinhood",
     label: "Robinhood Chain",
     kind: "evm",
     native: { symbol: "ETH", name: "Ether", price: wrapped("robinhood", "0x0000000000000000000000000000000000000000") },
