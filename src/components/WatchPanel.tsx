@@ -549,7 +549,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
                   <Send className="size-4 shrink-0" aria-hidden /> {c("transfer")}
                 </button>
               )}
-              <Link href={`/trades?wallet=${watch.id}`} onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
+              <Link href={`/wallets?tab=trades&wallet=${watch.id}`} onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                 <ArrowLeftRight className="size-4 shrink-0" aria-hidden /> {nav("trades")}
               </Link>
               {onMove && !isFirst && (
@@ -597,7 +597,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label={t("portfolio")} loading={first || checking} value={portfolio === null ? (first ? DASHES : c("notRead")) : portfolioFigure.main} hint={[portfolioSub, balance !== null && coinsValue > 0 ? c("inTokens", { amount: fmt(coinsValue, watch.unit) }) : null].filter(Boolean).join(" · ") || NO_HINT} />
         <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} corner={<ShareButton onClick={() => shareCard && setCard(shareCard)} disabled={first || shareCard === null} />} controls={<div className="h-5">{!showOpen && <PnlToggle />}</div>} loading={first || checking} hint={first ? NO_HINT : (pnlFigure.sub ?? NO_HINT)} value={first ? DASHES : pnlFigure.main} tone={first || pnlValue === 0 ? undefined : pnlValue > 0 ? "good" : "bad"} />
-        <StatTile icon={Layers} label={t("openPositions")} value={watch.view.length} href={`/trades?wallet=${watch.id}`} />
+        <StatTile icon={Layers} label={t("openPositions")} value={watch.view.length} href={`/wallets?tab=trades&wallet=${watch.id}`} />
         <StatTile icon={ShieldAlert} label={t("rulesOn")} value={t("ofTotal", { on, total: RULES_TOTAL })} onPress={() => { setRulesOpen(true); document.getElementById(`rules-${watch.id}`)?.parentElement?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} />
       </div>
 
