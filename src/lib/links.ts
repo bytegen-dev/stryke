@@ -6,8 +6,8 @@ export const REPO_URL = "https://github.com/bytegen-dev/stryke";
 /** The site's address as people read it, on anything shared away from the app (the foot of a P&L card). */
 export const SITE_HOST = "stryke.markets";
 
-/** Where the terms are when nothing is set: the earlier site, until Stryke has a terms page of its own. */
-export const DEFAULT_LANDING_URL = "https://replay.money";
+/** Stryke's own site, when nothing is set. */
+export const DEFAULT_LANDING_URL = "https://stryke.markets";
 
 /** The address of the site with the terms (not this app's) from what was set: an http or https address without a trailing slash, else the default. */
 export function landingUrlFrom(raw: string | undefined): string {

@@ -46,12 +46,12 @@ test("every entry goes somewhere: an address, a docs page or an action", () => {
 
 test("links: the landing address is a clean http(s) address, else the default", async () => {
   const { landingUrlFrom, DEFAULT_LANDING_URL } = await import("../src/lib/links.ts");
-  assert.equal(DEFAULT_LANDING_URL, "https://replay.money");
+  assert.equal(DEFAULT_LANDING_URL, "https://stryke.markets");
   assert.equal(landingUrlFrom(undefined), DEFAULT_LANDING_URL);
   assert.equal(landingUrlFrom(""), DEFAULT_LANDING_URL);
-  assert.equal(landingUrlFrom("  https://replay.example.com/  "), "https://replay.example.com");
+  assert.equal(landingUrlFrom("  https://stryke.example.com/  "), "https://stryke.example.com");
   assert.equal(landingUrlFrom("http://localhost:3100"), "http://localhost:3100");
-  assert.equal(landingUrlFrom("replay.money"), DEFAULT_LANDING_URL);
+  assert.equal(landingUrlFrom("stryke.markets"), DEFAULT_LANDING_URL);
   assert.equal(landingUrlFrom("javascript:alert(1)"), DEFAULT_LANDING_URL);
   assert.equal(landingUrlFrom("https://a.b c"), DEFAULT_LANDING_URL);
 });
