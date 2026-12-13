@@ -195,19 +195,19 @@ export function MoversScreen() {
       <PageHeader title={nav("movers")} info={t("range", { min: compact(range.min), max: compact(range.max), liquidity: compact(range.liquidity) })}>{pages("moversIntro")}</PageHeader>
       <div className="flex flex-col gap-4">
         <Tabs<Tier> label={t("tiersLabel")} value={tier} onChange={setTier} tabs={(Object.keys(TIERS) as Tier[]).map((id) => ({ id, label: t(`tier_${id}`) }))} />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:flex-1">
-            <SearchFilterBar query={query} onQuery={setQuery} count={count} onClear={reset} label={t("searchLabel")} placeholder={t("searchPlaceholder")}>
-              <Choice<Order> label={t("sortBy")} value={order} onChange={setOrder} options={ORDERS.map((value) => ({ value, label: t(`order_${value}`) }))} />
-              <Choice<Move> label={t("moveLabel")} value={move} onChange={setMove} options={MOVES.map((value) => ({ value, label: t(`move_${value}`) }))} />
-              <Choice<Flow> label={t("flowLabel")} value={flow} onChange={setFlow} options={FLOWS.map((value) => ({ value, label: t(`flow_${value}`) }))} />
-            </SearchFilterBar>
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchFilterBar query={query} onQuery={setQuery} count={count} onClear={reset} label={t("searchLabel")} placeholder={t("searchPlaceholder")}>
+            <Choice<Order> label={t("sortBy")} value={order} onChange={setOrder} options={ORDERS.map((value) => ({ value, label: t(`order_${value}`) }))} />
+            <Choice<Move> label={t("moveLabel")} value={move} onChange={setMove} options={MOVES.map((value) => ({ value, label: t(`move_${value}`) }))} />
+            <Choice<Flow> label={t("flowLabel")} value={flow} onChange={setFlow} options={FLOWS.map((value) => ({ value, label: t(`flow_${value}`) }))} />
+          </SearchFilterBar>
+          <div className="flex w-full items-center gap-4 sm:w-auto">
             <Segmented<Sort> label={t("sortLabel")} value={sort} onChange={setSort} options={[{ value: "hot", label: t("hot"), Icon: Flame }, { value: "new", label: t("new"), Icon: Sparkles }]} />
+            <button type="button" onClick={() => void reload()} disabled={busy} className="ml-auto flex h-9 items-center gap-2 text-xs text-muted-foreground hover:text-primary">
+              {data && <span>{t("updated", { ago: ago(data.at / 1000, Math.max(now, data.at) / 1000) })}</span>}
+              <RefreshCw className={cn("size-3.5", busy && "motion-safe:animate-spin")} aria-label={t("refresh")} />
+            </button>
           </div>
-          <button type="button" onClick={() => void reload()} disabled={busy} className="flex h-9 items-center gap-2 text-xs text-muted-foreground hover:text-primary">
-            {data && <span>{t("updated", { ago: ago(data.at / 1000, Math.max(now, data.at) / 1000) })}</span>}
-            <RefreshCw className={cn("size-3.5", busy && "motion-safe:animate-spin")} aria-label={t("refresh")} />
-          </button>
         </div>
         {error !== null ? (
           <div className="border border-border bg-secondary">
