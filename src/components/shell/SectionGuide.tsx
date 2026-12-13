@@ -4,7 +4,7 @@ import { Bot, ListChecks, Trophy, Wallet, BellRing } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import type { IconComponent } from "@/components/kit/kit";
-import { IntroDialog, type IntroStep, introSeen } from "@/components/shell/IntroDialog";
+import { IntroDialog, type IntroStep, autoOpenIntro, introSeen } from "@/components/shell/IntroDialog";
 import { AgentsVisual, AlertsVisual, CallsVisual, RulesVisual, TradesVisual, WalletVisual, WatchVisual } from "@/components/shell/IntroVisuals";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
@@ -32,12 +32,16 @@ export function GuidedHeader({ guide, title, children }: { guide: GuideId; title
   const [open, setOpen] = useState(false);
   const steps: IntroStep[] = parts.map((part, i) => ({ ...part, title: t(`${prefix}${i}Title`), text: t(`${prefix}${i}Text`) }));
   useEffect(() => {
+    let cancel = () => {};
     const maybe = () => {
-      if (introSeen(WELCOME_KEY) && !introSeen(key)) setOpen(true);
+      if (introSeen(WELCOME_KEY) && !introSeen(key)) cancel = autoOpenIntro(() => setOpen(true));
     };
     maybe();
     window.addEventListener(WELCOME_CLOSED_EVENT, maybe);
-    return () => window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
+    return () => {
+      cancel();
+      window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
+    };
   }, [key]);
   return (
     <>
