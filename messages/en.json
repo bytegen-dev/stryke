@@ -2585,7 +2585,10 @@
     "alertLoss": "Prediction down {pct}%",
     "alertGain": "Prediction up {pct}%",
     "alertClaim": "Prediction ready to collect",
-    "noHistory": "No price history for this market yet."
+    "noHistory": "No price history for this market yet.",
+    "seeAll": "See all {count} options",
+    "pickOption": "Pick an option to see its chart and buy Yes or No.",
+    "searchOptions": "Search names"
   },
   "research": {
     "tabsLabel": "Research tools",

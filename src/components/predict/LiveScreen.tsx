@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PolymarketIcon } from "@/components/BrandIcons";
 import { EmptyState, Pill } from "@/components/kit/kit";
 import { Tabs } from "@/components/kit/Tabs";
+import { EventDialog, marketPage, OptionRow } from "@/components/predict/EventDialog";
 import { OddsBar } from "@/components/predict/OddsBar";
 import { PredictGuide } from "@/components/predict/PredictGuide";
 import { PredictSettingsDialog } from "@/components/predict/PredictSettingsDialog";
@@ -16,7 +17,7 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { PredictSkeleton } from "@/components/skeletons";
 import { useMoney } from "@/components/SettingsProvider";
 import { useAgo } from "@/components/useAgo";
-import type { LiveEvent, LiveMarket } from "@/lib/predict/live.ts";
+import type { LiveEvent } from "@/lib/predict/live.ts";
 
 type Sort = "traded" | "soon";
 const SORTS: Sort[] = ["traded", "soon"];
@@ -111,9 +112,9 @@ function EventCard({ event, now, label }: { event: LiveEvent; now: number; label
   const t = useTranslations("predict");
   const money = useMoney();
   const ago = useAgo();
+  const [open, setOpen] = useState(false);
   const single = event.markets.length === 1 ? event.markets[0] : null;
   const rest = event.marketCount - event.markets.length;
-  const page = (m: LiveMarket) => `/predict/market/${encodeURIComponent(m.id)}`;
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
@@ -134,7 +135,7 @@ function EventCard({ event, now, label }: { event: LiveEvent; now: number; label
   const card = "tex-hover corners relative flex h-full flex-col gap-4 border border-border bg-secondary p-4 transition-colors duration-300 hover:border-primary/50";
   if (single) {
     return (
-      <Link href={page(single)} className={`${card} corners-move focus-visible:border-primary/50 focus-visible:outline-none`}>
+      <Link href={marketPage(single)} className={`${card} corners-move focus-visible:border-primary/50 focus-visible:outline-none`}>
         {body}
         <div className="mt-auto flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3 text-sm font-bold tabular-nums">
@@ -148,23 +149,20 @@ function EventCard({ event, now, label }: { event: LiveEvent; now: number; label
     );
   }
   return (
-    <div className={card}>
+    <div className={`${card} corners-move`}>
+      {/* The whole card opens every option; the rows sit above it and go straight to one. */}
+      <button type="button" onClick={() => setOpen(true)} aria-label={t("seeAll", { count: event.marketCount })} className="absolute inset-0 focus-visible:outline focus-visible:outline-primary" />
       {body}
-      <ul className="mt-auto flex flex-col gap-2">
-        {event.markets.map((m) => (
-          <li key={m.id}>
-            <Link href={page(m)} className="flex w-full flex-col gap-1 text-left transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none">
-              <span className="flex w-full items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate">{m.title}</span>
-                <span className="shrink-0 font-bold tabular-nums text-primary">{Math.round(m.yes * 100)}%</span>
-              </span>
-              <OddsBar chance={m.yes} className="w-full" />
-            </Link>
-          </li>
-        ))}
-        {rest > 0 && <li className="text-xs text-muted-foreground">{t("moreMarkets", { count: rest })}</li>}
+      <ul className="relative mt-auto flex flex-col gap-2">
+        {event.markets.map((m) => <li key={m.id}><OptionRow market={m} /></li>)}
       </ul>
+      {rest > 0 && (
+        <button type="button" onClick={() => setOpen(true)} className="relative inline-flex h-9 w-full items-center justify-center border border-primary/50 text-sm font-bold text-primary transition-colors hover:bg-primary/10">
+          {t("seeAll", { count: event.marketCount })}
+        </button>
+      )}
       {volume}
+      {open && <EventDialog event={event} onClose={() => setOpen(false)} />}
     </div>
   );
 }

@@ -2585,7 +2585,10 @@
     "alertLoss": "予測が{pct}%下落",
     "alertGain": "予測が{pct}%上昇",
     "alertClaim": "予測を受け取れます",
-    "noHistory": "この市場にはまだ価格履歴がありません。"
+    "noHistory": "この市場にはまだ価格履歴がありません。",
+    "seeAll": "全 {count} 件の選択肢を見る",
+    "pickOption": "選択肢を選ぶと、チャートを見て Yes か No を購入できます。",
+    "searchOptions": "名前で検索"
   },
   "research": {
     "tabsLabel": "リサーチツール",

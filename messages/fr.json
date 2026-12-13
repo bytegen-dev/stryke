@@ -2585,7 +2585,10 @@
     "alertLoss": "Prédiction en baisse de {pct} %",
     "alertGain": "Prédiction en hausse de {pct} %",
     "alertClaim": "Prédiction prête à encaisser",
-    "noHistory": "Ce marché n'a pas encore d'historique de prix."
+    "noHistory": "Ce marché n'a pas encore d'historique de prix.",
+    "seeAll": "Voir les {count} options",
+    "pickOption": "Choisissez une option pour voir son graphique et acheter Oui ou Non.",
+    "searchOptions": "Rechercher un nom"
   },
   "research": {
     "tabsLabel": "Outils de recherche",
