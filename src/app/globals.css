@@ -32,6 +32,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-brand: var(--brand);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -57,6 +58,7 @@
   --popover: #0a0c0d;
   --popover-foreground: #f6f8f8;
   --primary: #3dffbd;
+  --brand: #3dffbd; /* the logo: mint whatever accent is chosen */
   --primary-foreground: #000000;
   --secondary: #0b0d0e;
   --secondary-foreground: #f6f8f8;
@@ -95,6 +97,7 @@
   --popover: #ffffff;
   --popover-foreground: #0b171b;
   --primary: #0c8f69;
+  --brand: #0c8f69;
   --primary-foreground: #ffffff;
   --secondary: #e4eeee;
   --secondary-foreground: #0b171b;
@@ -128,6 +131,7 @@
     --popover: #ffffff;
     --popover-foreground: #0b171b;
     --primary: #0c8f69;
+    --brand: #0c8f69;
     --primary-foreground: #ffffff;
     --secondary: #e4eeee;
     --secondary-foreground: #0b171b;

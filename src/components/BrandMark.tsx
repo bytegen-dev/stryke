@@ -10,7 +10,7 @@ import { MARK, WORDMARK } from "@/lib/brand";
  */
 export function BrandMark({ size, className }: { size: number; className?: string; priority?: boolean }) {
   return (
-    <svg viewBox={MARK.viewBox} width={size} height={size} overflow="visible" className={cn("bolt shrink-0 text-primary", className)} aria-hidden focusable={false}>
+    <svg viewBox={MARK.viewBox} width={size} height={size} overflow="visible" className={cn("bolt shrink-0 text-brand", className)} aria-hidden focusable={false}>
       <path d={MARK.d} fill="currentColor" fillRule="evenodd" className="bolt-body" />
       <g className="bolt-flash">
         <path d={MARK.d} fillRule="evenodd" />
