@@ -1,6 +1,7 @@
 "use client";
 
 import { UserAvatar } from "@/components/UserAvatar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, ArrowLeftRight, FlaskConical, Gauge, NotebookPen, Rocket } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -42,6 +43,7 @@ import { SyncOnOpen } from "@/components/SyncOnOpen";
 const PAGES: { href: string; id: string; label: string; Icon: IconComponent; motion: string }[] = [
   { href: "/dashboard", id: "overview", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
   { href: "/agents", id: "agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
+  { href: "/journal", id: "journal", label: "Journal", Icon: NotebookPen, motion: "ico-tilt" },
   { href: "/wallets", id: "wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/trades", id: "trades", label: "Trades", Icon: ArrowLeftRight, motion: "ico-swap" },
   { href: "/perps", id: "perps", label: "Perps", Icon: PerpsNavLogo, motion: "ico-bob" },
@@ -49,11 +51,14 @@ const PAGES: { href: string; id: string; label: string; Icon: IconComponent; mot
   { href: "/movers", id: "movers", label: "Movers", Icon: Rocket, motion: "ico-bob" },
   { href: "/research", id: "research", label: "Research", Icon: Gauge, motion: "ico-scan" },
   { href: "/demo", id: "demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
-  { href: "/journal", id: "journal", label: "Journal", Icon: NotebookPen, motion: "ico-tilt" },
   { href: "/alerts", id: "alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/calls", id: "calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
-  { href: "/connections", id: "connections", label: "Connections", Icon: Plug, motion: "ico-plug" },
+];
+
+/** The screens about the person rather than the market: in the menu that opens from who is signed in, at the sidebar's foot. */
+const ACCOUNT_PAGES: typeof PAGES = [
   { href: "/account", id: "account", label: "Account", Icon: UserRound, motion: "ico-bob" },
+  { href: "/connections", id: "connections", label: "Connections", Icon: Plug, motion: "ico-plug" },
   { href: "/settings", id: "settings", label: "Settings", Icon: Settings, motion: "ico-spin" },
 ];
 
@@ -79,33 +84,48 @@ const WIDTH_KEY = "replay:sidebar-width";
 /** Viewport narrower than this has no room for the full sidebar: it collapses to the micro rail so the page content is not cramped. */
 const AUTO_COLLAPSE_BELOW = 1024;
 
-/** The sidebar's foot: who is signed in, linking to the account screen. In micro mode it is just the avatar. */
+/** The sidebar's foot: who is signed in, opening the account menu (Account, Connections, Settings). In micro mode it is just the avatar. */
 function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void; micro: boolean; /** Called in micro mode when the avatar is hovered, so the shared tooltip can show the name and plan. */ onEnter?: (e: React.MouseEvent<HTMLElement>, label: string) => void }) {
   const ts = useTranslations("shell");
+  const t = useTranslations("nav");
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
   const me = useMe();
   if (!me) return <div className={micro ? "h-10" : "h-14"} aria-hidden />;
   const display = me.account.displayName || shortMint(me.account.wallet);
-  const link = (
-    <Link
-      href="/account"
-      onClick={onNavigate}
+  const current = ACCOUNT_PAGES.some((p) => p.href === pathname);
+  const trigger = (
+    <button
+      type="button"
       title={me.account.wallet}
       onMouseEnter={micro && onEnter ? (e) => onEnter(e, `${display} · ${ts("planLabel", { plan: me.account.plan })}`) : undefined}
-      className={cn("bg-background/40 transition-colors hover:border-primary/50", micro ? "grid size-9 place-items-center" : "pulse-once flex items-center gap-3 border border-border px-3 py-2.5")}
+      className={cn("bg-background/40 transition-colors hover:border-primary/50", micro ? "grid size-9 place-items-center" : "pulse-once flex w-full items-center gap-3 border border-border px-3 py-2.5 text-left", current && "border-primary/50")}
     >
       {!micro && <span aria-hidden className="pulse-layer" />}
       {/* In micro mode the avatar fills its 36px box; the avatar keeps its own border so there is no double frame. */}
       <UserAvatar wallet={me.account.wallet} avatar={me.account.avatar} size={micro ? 36 : 32} />
       {!micro && (
-        <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-bold">{display}</span>
           <span className="text-xs capitalize text-muted-foreground">{ts("planLabel", { plan: me.account.plan })}</span>
         </span>
       )}
+      {!micro && <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "rotate-180")} aria-hidden />}
       {micro && <span className="sr-only">{display} (account)</span>}
-    </Link>
+    </button>
   );
-  return link;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent side={micro ? "right" : "top"} align={micro ? "end" : "center"} sideOffset={8} className="w-56 gap-1 rounded-none border border-border p-1 ring-0">
+        {ACCOUNT_PAGES.map(({ href, id, Icon, motion }) => (
+          <Link key={href} href={href} onClick={() => { setOpen(false); onNavigate(); }} aria-current={pathname === href ? "page" : undefined} className={cn("nav-link flex h-10 items-center gap-3 border-l-2 px-3 text-sm font-bold transition-colors", pathname === href ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground")}>
+            <Icon className={cn("ico size-4 shrink-0", motion)} /> <span className="truncate">{t(id)}</span>
+          </Link>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 /** A link's name in the person's language: only "Docs" is a word, the others are brands. */
