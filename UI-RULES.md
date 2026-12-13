@@ -13,7 +13,7 @@ Look at Replay first, every time, for anything that looks or behaves like a dial
 ## Look
 
 - True black ground (in Dark), mint for action and gains, a cool blue-teal accent. Use the tokens (`bg-background`, `bg-secondary`, `bg-card`, `text-primary`, `text-muted-foreground`, `border-border`, `text-destructive`), never raw hex. Light theme and high contrast come from the same tokens.
-- Saira for headings and buttons, in italic on headings and cut-corner buttons; JetBrains Mono for body text, numbers and tables. Sentence case everywhere. No all-caps labels.
+- Saira for headings and buttons, in italic on screen titles and cut-corner buttons only; JetBrains Mono for body text, numbers and tables. Sentence case everywhere. No all-caps labels.
 - Corners are square (`--radius: 0`). Do not round anything.
 - Gains are `text-primary`, losses `text-destructive`.
 
