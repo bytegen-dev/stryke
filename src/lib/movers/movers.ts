@@ -6,7 +6,7 @@
 export const TIERS = {
   low: { min: 2_000, max: 15_000, liquidity: 3_000 },
   mid: { min: 50_000, max: 150_000, liquidity: 10_000 },
-  high: { min: 150_000, max: 500_000, liquidity: 25_000 },
+  high: { min: 150_000, max: 1_000_000, liquidity: 25_000 },
 } as const;
 export type Tier = keyof typeof TIERS;
 export const SORTS = { hot: "h1_trending", new: "pool_created_at_desc" } as const;

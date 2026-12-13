@@ -17,7 +17,7 @@ import { useAgo } from "@/components/useAgo";
 import { moverAsk, TIERS, type Mover, type Sort, type Tier } from "@/lib/movers/movers.ts";
 import { cn } from "@/lib/utils";
 
-const compact = (n: number) => `$${n >= 1000 ? `${Math.round(n / 1000)}k` : n}`;
+const compact = (n: number) => `$${n >= 1_000_000 ? `${n / 1_000_000}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : n}`;
 const Th = ({ children, right }: { children?: React.ReactNode; right?: boolean }) => <th className={cn("whitespace-nowrap px-4 py-2 font-normal", right && "text-right")}>{children}</th>;
 const Td = ({ children, right, className }: { children?: React.ReactNode; right?: boolean; className?: string }) => <td className={cn("whitespace-nowrap px-4 py-3 tabular-nums", right && "text-right", className)}>{children}</td>;
 
