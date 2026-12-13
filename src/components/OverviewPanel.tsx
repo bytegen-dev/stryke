@@ -5,7 +5,7 @@ import { BellRing, Bot, Check, ChevronLeft, ChevronRight, Layers, MessagesSquare
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AGENT_EVENT, useOpenChats } from "@/components/AgentChat";
+import { AGENT_EVENT, AGENT_PROFILE_EVENT, useOpenChats } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
 import { CadetBanner } from "@/components/CadetBanner";
 import { AlertList } from "@/components/AlertsPanel";
@@ -50,12 +50,17 @@ function useAgents(signedIn: boolean): Agent[] | null {
   useEffect(() => {
     if (!signedIn) return;
     let alive = true;
-    fetch("/api/agent", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<{ agents?: Agent[] }>) : null))
-      .then((j) => alive && Array.isArray(j?.agents) && setAgents(j.agents))
-      .catch(() => {});
+    const read = () =>
+      void fetch("/api/agent", { cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<{ agents?: Agent[] }>) : null))
+        .then((j) => alive && Array.isArray(j?.agents) && setAgents(j.agents))
+        .catch(() => {});
+    read();
+    // Read again when a CoTrader is added or changed (the Cadet card here, the chat), so the box follows without a reload.
+    window.addEventListener(AGENT_PROFILE_EVENT, read);
     return () => {
       alive = false;
+      window.removeEventListener(AGENT_PROFILE_EVENT, read);
     };
   }, [signedIn]);
   return agents;
