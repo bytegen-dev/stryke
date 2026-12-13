@@ -2,7 +2,7 @@ import { MIN_ORDER_USD, type LiveEvent } from "../predict/live.ts";
 import { stateOf, type PredictMarket } from "../predict/markets.ts";
 
 /**
- * A prediction market trade the CoTrader suggests: buying YES or NO in one market with an amount of pUSD. Like every suggestion it places nothing: the person reviews it in the
+ * A prediction market trade the CoTrader suggests: buying YES or NO in one market with an amount of demo dollars. Like every suggestion it places nothing: the person reviews it in the
  * trade box, filled in, at the price of that moment, and nothing happens until they press the button there. A CoTrader cannot sign or place anything.
  */
 export interface PredictProposal {
@@ -12,7 +12,7 @@ export interface PredictProposal {
   /** The question, for showing. */
   question: string;
   side: "yes" | "no";
-  /** Dollars of pUSD to spend (USDC when `live`). */
+  /** Demo dollars to spend (USDC when `live`). */
   amount: number;
   /** A real-money trade on a live Polymarket market, through Jupiter, rather than a practice one. */
   live?: boolean;

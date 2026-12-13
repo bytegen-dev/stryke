@@ -7,36 +7,42 @@
  */
 
 import { assertIsInstructionWithAccounts, containsBytes, fixEncoderSize, getBytesEncoder, type Address, type Instruction, type InstructionWithData, type ReadonlyUint8Array } from '@solana/kit';
-import { parseAdminInitConfigInstruction, parseAdminSetPriceSignerInstruction, parseAdminWithdrawVaultInstruction, parseKeeperSettlePerpInstruction, parseUserBuyInstruction, parseUserClaimTestSolInstruction, parseUserClosePerpInstruction, parseUserInitDemoAccountInstruction, parseUserOpenPerpInstruction, parseUserResetDemoAccountInstruction, parseUserSellInstruction, parseUserSetPerpExitsInstruction, type ParsedAdminInitConfigInstruction, type ParsedAdminSetPriceSignerInstruction, type ParsedAdminWithdrawVaultInstruction, type ParsedKeeperSettlePerpInstruction, type ParsedUserBuyInstruction, type ParsedUserClaimTestSolInstruction, type ParsedUserClosePerpInstruction, type ParsedUserInitDemoAccountInstruction, type ParsedUserOpenPerpInstruction, type ParsedUserResetDemoAccountInstruction, type ParsedUserSellInstruction, type ParsedUserSetPerpExitsInstruction } from '../instructions';
+import { parseAdminInitConfigInstruction, parseAdminSetPriceSignerInstruction, parseAdminWithdrawVaultInstruction, parseKeeperSettlePerpInstruction, parseKeeperSettlePredictInstruction, parseUserBuyInstruction, parseUserBuyPredictInstruction, parseUserClaimTestSolInstruction, parseUserClosePerpInstruction, parseUserInitDemoAccountInstruction, parseUserInitPredictAccountInstruction, parseUserOpenPerpInstruction, parseUserResetDemoAccountInstruction, parseUserResetPredictAccountInstruction, parseUserSellInstruction, parseUserSellPredictInstruction, parseUserSetPerpExitsInstruction, type ParsedAdminInitConfigInstruction, type ParsedAdminSetPriceSignerInstruction, type ParsedAdminWithdrawVaultInstruction, type ParsedKeeperSettlePerpInstruction, type ParsedKeeperSettlePredictInstruction, type ParsedUserBuyInstruction, type ParsedUserBuyPredictInstruction, type ParsedUserClaimTestSolInstruction, type ParsedUserClosePerpInstruction, type ParsedUserInitDemoAccountInstruction, type ParsedUserInitPredictAccountInstruction, type ParsedUserOpenPerpInstruction, type ParsedUserResetDemoAccountInstruction, type ParsedUserResetPredictAccountInstruction, type ParsedUserSellInstruction, type ParsedUserSellPredictInstruction, type ParsedUserSetPerpExitsInstruction } from '../instructions';
 
 export const PAPER_TRADING_PROGRAM_ADDRESS = 'CK5tcBAbDEuygUUD1VeCnaW9duBAp9PhLhhVey6PmPVz' as Address<'CK5tcBAbDEuygUUD1VeCnaW9duBAp9PhLhhVey6PmPVz'>;
 
-export enum PaperTradingAccount { ClaimRecord, DemoAccount, GlobalConfig }
+export enum PaperTradingAccount { ClaimRecord, DemoAccount, GlobalConfig, PredictAccount }
 
 export function identifyPaperTradingAccount(account: { data: ReadonlyUint8Array } | ReadonlyUint8Array): PaperTradingAccount {
 const data = 'data' in account ? account.data : account;
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([57, 229, 0, 9, 65, 62, 96, 7])), 0)) { return PaperTradingAccount.ClaimRecord; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([115, 100, 43, 86, 64, 71, 21, 9])), 0)) { return PaperTradingAccount.DemoAccount; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([149, 8, 156, 202, 160, 252, 176, 217])), 0)) { return PaperTradingAccount.GlobalConfig; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([10, 199, 122, 142, 218, 245, 7, 210])), 0)) { return PaperTradingAccount.PredictAccount; }
 throw new Error("The provided account could not be identified as a paperTrading account.")
 }
 
-export enum PaperTradingInstruction { AdminInitConfig, AdminSetPriceSigner, AdminWithdrawVault, UserClaimTestSol, UserInitDemoAccount, UserResetDemoAccount, UserBuy, UserSell, UserOpenPerp, UserClosePerp, UserSetPerpExits, KeeperSettlePerp }
+export enum PaperTradingInstruction { AdminInitConfig, AdminSetPriceSigner, AdminWithdrawVault, KeeperSettlePerp, KeeperSettlePredict, UserBuy, UserBuyPredict, UserClaimTestSol, UserClosePerp, UserInitDemoAccount, UserInitPredictAccount, UserOpenPerp, UserResetDemoAccount, UserResetPredictAccount, UserSell, UserSellPredict, UserSetPerpExits }
 
 export function identifyPaperTradingInstruction(instruction: { data: ReadonlyUint8Array } | ReadonlyUint8Array): PaperTradingInstruction {
 const data = 'data' in instruction ? instruction.data : instruction;
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([231, 149, 184, 6, 150, 168, 5, 161])), 0)) { return PaperTradingInstruction.AdminInitConfig; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([109, 130, 182, 68, 166, 215, 129, 115])), 0)) { return PaperTradingInstruction.AdminSetPriceSigner; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([104, 13, 82, 172, 52, 229, 136, 35])), 0)) { return PaperTradingInstruction.AdminWithdrawVault; }
-if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([223, 246, 146, 185, 184, 161, 2, 12])), 0)) { return PaperTradingInstruction.UserClaimTestSol; }
-if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([78, 116, 200, 173, 12, 109, 18, 160])), 0)) { return PaperTradingInstruction.UserInitDemoAccount; }
-if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([110, 87, 172, 243, 91, 26, 30, 166])), 0)) { return PaperTradingInstruction.UserResetDemoAccount; }
-if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([90, 234, 206, 165, 93, 56, 248, 213])), 0)) { return PaperTradingInstruction.UserBuy; }
-if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([101, 147, 202, 252, 228, 93, 188, 139])), 0)) { return PaperTradingInstruction.UserSell; }
-if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([190, 3, 66, 177, 126, 204, 16, 134])), 0)) { return PaperTradingInstruction.UserOpenPerp; }
-if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([51, 36, 124, 253, 211, 229, 203, 38])), 0)) { return PaperTradingInstruction.UserClosePerp; }
-if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([47, 78, 175, 177, 79, 145, 232, 91])), 0)) { return PaperTradingInstruction.UserSetPerpExits; }
 if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([57, 36, 53, 247, 174, 179, 106, 51])), 0)) { return PaperTradingInstruction.KeeperSettlePerp; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([84, 250, 233, 166, 163, 213, 36, 91])), 0)) { return PaperTradingInstruction.KeeperSettlePredict; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([90, 234, 206, 165, 93, 56, 248, 213])), 0)) { return PaperTradingInstruction.UserBuy; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([9, 79, 234, 167, 195, 16, 105, 186])), 0)) { return PaperTradingInstruction.UserBuyPredict; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([223, 246, 146, 185, 184, 161, 2, 12])), 0)) { return PaperTradingInstruction.UserClaimTestSol; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([51, 36, 124, 253, 211, 229, 203, 38])), 0)) { return PaperTradingInstruction.UserClosePerp; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([78, 116, 200, 173, 12, 109, 18, 160])), 0)) { return PaperTradingInstruction.UserInitDemoAccount; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([116, 225, 95, 25, 243, 203, 74, 136])), 0)) { return PaperTradingInstruction.UserInitPredictAccount; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([190, 3, 66, 177, 126, 204, 16, 134])), 0)) { return PaperTradingInstruction.UserOpenPerp; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([110, 87, 172, 243, 91, 26, 30, 166])), 0)) { return PaperTradingInstruction.UserResetDemoAccount; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([1, 9, 156, 95, 135, 2, 199, 233])), 0)) { return PaperTradingInstruction.UserResetPredictAccount; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([101, 147, 202, 252, 228, 93, 188, 139])), 0)) { return PaperTradingInstruction.UserSell; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([101, 162, 51, 198, 147, 10, 216, 45])), 0)) { return PaperTradingInstruction.UserSellPredict; }
+if (containsBytes(data, fixEncoderSize(getBytesEncoder(), 8).encode(new Uint8Array([47, 78, 175, 177, 79, 145, 232, 91])), 0)) { return PaperTradingInstruction.UserSetPerpExits; }
 throw new Error("The provided instruction could not be identified as a paperTrading instruction.")
 }
 
@@ -44,15 +50,20 @@ export type ParsedPaperTradingInstruction<TProgram extends string = 'CK5tcBAbDEu
 | { instructionType: PaperTradingInstruction.AdminInitConfig } & ParsedAdminInitConfigInstruction<TProgram>
 | { instructionType: PaperTradingInstruction.AdminSetPriceSigner } & ParsedAdminSetPriceSignerInstruction<TProgram>
 | { instructionType: PaperTradingInstruction.AdminWithdrawVault } & ParsedAdminWithdrawVaultInstruction<TProgram>
-| { instructionType: PaperTradingInstruction.UserClaimTestSol } & ParsedUserClaimTestSolInstruction<TProgram>
-| { instructionType: PaperTradingInstruction.UserInitDemoAccount } & ParsedUserInitDemoAccountInstruction<TProgram>
-| { instructionType: PaperTradingInstruction.UserResetDemoAccount } & ParsedUserResetDemoAccountInstruction<TProgram>
-| { instructionType: PaperTradingInstruction.UserBuy } & ParsedUserBuyInstruction<TProgram>
-| { instructionType: PaperTradingInstruction.UserSell } & ParsedUserSellInstruction<TProgram>
-| { instructionType: PaperTradingInstruction.UserOpenPerp } & ParsedUserOpenPerpInstruction<TProgram>
-| { instructionType: PaperTradingInstruction.UserClosePerp } & ParsedUserClosePerpInstruction<TProgram>
-| { instructionType: PaperTradingInstruction.UserSetPerpExits } & ParsedUserSetPerpExitsInstruction<TProgram>
 | { instructionType: PaperTradingInstruction.KeeperSettlePerp } & ParsedKeeperSettlePerpInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.KeeperSettlePredict } & ParsedKeeperSettlePredictInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserBuy } & ParsedUserBuyInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserBuyPredict } & ParsedUserBuyPredictInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserClaimTestSol } & ParsedUserClaimTestSolInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserClosePerp } & ParsedUserClosePerpInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserInitDemoAccount } & ParsedUserInitDemoAccountInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserInitPredictAccount } & ParsedUserInitPredictAccountInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserOpenPerp } & ParsedUserOpenPerpInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserResetDemoAccount } & ParsedUserResetDemoAccountInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserResetPredictAccount } & ParsedUserResetPredictAccountInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserSell } & ParsedUserSellInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserSellPredict } & ParsedUserSellPredictInstruction<TProgram>
+| { instructionType: PaperTradingInstruction.UserSetPerpExits } & ParsedUserSetPerpExitsInstruction<TProgram>
 
 
         export function parsePaperTradingInstruction<TProgram extends string>(
@@ -67,24 +78,34 @@ case PaperTradingInstruction.AdminSetPriceSigner: { assertIsInstructionWithAccou
 return { instructionType: PaperTradingInstruction.AdminSetPriceSigner, ...parseAdminSetPriceSignerInstruction(instruction) }; }
 case PaperTradingInstruction.AdminWithdrawVault: { assertIsInstructionWithAccounts(instruction);
 return { instructionType: PaperTradingInstruction.AdminWithdrawVault, ...parseAdminWithdrawVaultInstruction(instruction) }; }
-case PaperTradingInstruction.UserClaimTestSol: { assertIsInstructionWithAccounts(instruction);
-return { instructionType: PaperTradingInstruction.UserClaimTestSol, ...parseUserClaimTestSolInstruction(instruction) }; }
-case PaperTradingInstruction.UserInitDemoAccount: { assertIsInstructionWithAccounts(instruction);
-return { instructionType: PaperTradingInstruction.UserInitDemoAccount, ...parseUserInitDemoAccountInstruction(instruction) }; }
-case PaperTradingInstruction.UserResetDemoAccount: { assertIsInstructionWithAccounts(instruction);
-return { instructionType: PaperTradingInstruction.UserResetDemoAccount, ...parseUserResetDemoAccountInstruction(instruction) }; }
-case PaperTradingInstruction.UserBuy: { assertIsInstructionWithAccounts(instruction);
-return { instructionType: PaperTradingInstruction.UserBuy, ...parseUserBuyInstruction(instruction) }; }
-case PaperTradingInstruction.UserSell: { assertIsInstructionWithAccounts(instruction);
-return { instructionType: PaperTradingInstruction.UserSell, ...parseUserSellInstruction(instruction) }; }
-case PaperTradingInstruction.UserOpenPerp: { assertIsInstructionWithAccounts(instruction);
-return { instructionType: PaperTradingInstruction.UserOpenPerp, ...parseUserOpenPerpInstruction(instruction) }; }
-case PaperTradingInstruction.UserClosePerp: { assertIsInstructionWithAccounts(instruction);
-return { instructionType: PaperTradingInstruction.UserClosePerp, ...parseUserClosePerpInstruction(instruction) }; }
-case PaperTradingInstruction.UserSetPerpExits: { assertIsInstructionWithAccounts(instruction);
-return { instructionType: PaperTradingInstruction.UserSetPerpExits, ...parseUserSetPerpExitsInstruction(instruction) }; }
 case PaperTradingInstruction.KeeperSettlePerp: { assertIsInstructionWithAccounts(instruction);
 return { instructionType: PaperTradingInstruction.KeeperSettlePerp, ...parseKeeperSettlePerpInstruction(instruction) }; }
+case PaperTradingInstruction.KeeperSettlePredict: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.KeeperSettlePredict, ...parseKeeperSettlePredictInstruction(instruction) }; }
+case PaperTradingInstruction.UserBuy: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserBuy, ...parseUserBuyInstruction(instruction) }; }
+case PaperTradingInstruction.UserBuyPredict: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserBuyPredict, ...parseUserBuyPredictInstruction(instruction) }; }
+case PaperTradingInstruction.UserClaimTestSol: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserClaimTestSol, ...parseUserClaimTestSolInstruction(instruction) }; }
+case PaperTradingInstruction.UserClosePerp: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserClosePerp, ...parseUserClosePerpInstruction(instruction) }; }
+case PaperTradingInstruction.UserInitDemoAccount: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserInitDemoAccount, ...parseUserInitDemoAccountInstruction(instruction) }; }
+case PaperTradingInstruction.UserInitPredictAccount: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserInitPredictAccount, ...parseUserInitPredictAccountInstruction(instruction) }; }
+case PaperTradingInstruction.UserOpenPerp: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserOpenPerp, ...parseUserOpenPerpInstruction(instruction) }; }
+case PaperTradingInstruction.UserResetDemoAccount: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserResetDemoAccount, ...parseUserResetDemoAccountInstruction(instruction) }; }
+case PaperTradingInstruction.UserResetPredictAccount: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserResetPredictAccount, ...parseUserResetPredictAccountInstruction(instruction) }; }
+case PaperTradingInstruction.UserSell: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserSell, ...parseUserSellInstruction(instruction) }; }
+case PaperTradingInstruction.UserSellPredict: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserSellPredict, ...parseUserSellPredictInstruction(instruction) }; }
+case PaperTradingInstruction.UserSetPerpExits: { assertIsInstructionWithAccounts(instruction);
+return { instructionType: PaperTradingInstruction.UserSetPerpExits, ...parseUserSetPerpExitsInstruction(instruction) }; }
                 default: throw new Error(`Unrecognized instruction type: ${instructionType as string}`);
             }
         }

@@ -74,3 +74,13 @@ export async function fetchPerpPrice(o: { market: string; action: "open-long" | 
 
 /** Whether the price still has this many seconds to run. */
 export const stillGood = (p: { expiresAt: number }, seconds = 25): boolean => p.expiresAt - Math.floor(Date.now() / 1000) > seconds;
+
+/** A price the server has signed for one prediction order. `price` is dollars per share with 6 decimals, as text. */
+export interface SignedPredictPrice {
+  market: string;
+  price: string;
+  expiresAt: number;
+  signer: string;
+  signature: Uint8Array;
+  message: Uint8Array;
+}

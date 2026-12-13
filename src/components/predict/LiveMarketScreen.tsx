@@ -11,7 +11,8 @@ import { BotIcon } from "@/components/kit/BotIcon";
 import { EmptyState, GainPill, Pill, Section, StatTile } from "@/components/kit/kit";
 import { LineChart } from "@/components/LineChart";
 import { OtherOptions, type Option } from "@/components/predict/EventCard";
-import { LiveTradeDialog } from "@/components/predict/LiveTradeDialog";
+import { LiveTradeForm } from "@/components/predict/LiveTradeDialog";
+import { ModeSwitch } from "@/components/predict/TradeForm";
 import { OddsBar } from "@/components/predict/OddsBar";
 import { predictCard } from "@/components/predict/predictCard";
 import { useJupiterWallet } from "@/components/perps/useJupiterWallet";
@@ -39,7 +40,6 @@ export function LiveMarketScreen({ id }: { id: string }) {
   const [range, setRange] = useRemembered<Range>("predict-range", "all", ["1d", "1w", "all"]);
   const [detail, setDetail] = useState<LiveMarketDetail | null | "failed">(null);
   const [mine, setMine] = useState<LivePosition[]>([]);
-  const [trade, setTrade] = useState<Side | null>(null);
   const [card, setCard] = useState<PnlCardData | null>(null);
 
   useEffect(() => {
@@ -166,16 +166,9 @@ export function LiveMarketScreen({ id }: { id: string }) {
               </Section>
             )}
             <Section title={t("tradeTitle")} info={t("tradeInfo")}>
-              <div className="flex flex-col gap-3 p-4">
-                <div className="grid grid-cols-2 gap-2">
-                  {(["yes", "no"] as const).map((s) => (
-                    <button key={s} type="button" disabled={!detail.open} onClick={() => setTrade(s)} className={`flex h-14 flex-col items-start justify-center border px-3 text-left transition-colors disabled:opacity-50 ${s === "yes" ? "border-primary/50 text-primary hover:bg-primary/10" : "border-accent/50 text-accent hover:bg-accent/10"}`}>
-                      <span className="text-sm font-bold">{t("buyAction", { side: sideName(s) })}</span>
-                      <span className="text-xs tabular-nums">{((s === "yes" ? market.yes : market.no) * 100).toFixed(1)}¢</span>
-                    </button>
-                  ))}
-                </div>
-                {!detail.open && <p className="text-xs text-muted-foreground">{t("marketClosed")}</p>}
+              <div className="flex flex-col gap-4 p-4">
+                <ModeSwitch mode="live" id={market.id} />
+                <LiveTradeForm key={market.id} event={event} market={market} closed={!detail.open} onPlaced={() => setTimeout(() => void loadMine(), 4000)} />
               </div>
             </Section>
             <OtherOptions title={event.title} options={others} count={others.length + 1} />
@@ -193,7 +186,6 @@ export function LiveMarketScreen({ id }: { id: string }) {
           )}
         </div>
       </div>
-      {trade && <LiveTradeDialog open onClose={() => setTrade(null)} event={event} market={market} initial={{ side: trade, amount: 0 }} onPlaced={() => setTimeout(() => void loadMine(), 4000)} />}
     </div>
   );
 }

@@ -1,6 +1,11 @@
 import { address, appendTransactionMessageInstructions, compileTransaction, createNoopSigner, createSolanaRpc, createTransactionMessage, getBase64Encoder, getBase64EncodedWireTransaction, pipe, setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash, type Address, type Instruction } from "@solana/kit";
 import { getUserBuyInstructionAsync } from "./generated/instructions/userBuy";
 import { getUserClosePerpInstructionAsync } from "./generated/instructions/userClosePerp";
+import { getUserBuyPredictInstructionAsync } from "./generated/instructions/userBuyPredict";
+import { getUserInitPredictAccountInstructionAsync } from "./generated/instructions/userInitPredictAccount";
+import { getUserResetPredictAccountInstructionAsync } from "./generated/instructions/userResetPredictAccount";
+import { getUserSellPredictInstructionAsync } from "./generated/instructions/userSellPredict";
+import { findPredictAccountPda } from "./generated/pdas/predictAccount";
 import { getUserInitDemoAccountInstructionAsync } from "./generated/instructions/userInitDemoAccount";
 import { getUserOpenPerpInstructionAsync } from "./generated/instructions/userOpenPerp";
 import { getUserResetDemoAccountInstructionAsync } from "./generated/instructions/userResetDemoAccount";
@@ -11,7 +16,7 @@ import { marketBytes } from "./book.ts";
 import { ed25519Instruction } from "./ed25519.ts";
 import type { PaperSide } from "./message.ts";
 import { PAPER_PROGRAM_ID, PAPER_RPC, PRICE_SCALE, USD_UNIT } from "./program.ts";
-import type { SignedPerpPrice, SignedPrice } from "./signedPrice.ts";
+import type { SignedPerpPrice, SignedPredictPrice, SignedPrice } from "./signedPrice.ts";
 
 /** The network the demo account is on, as a wallet names it. */
 export const PAPER_CHAIN = "solana:devnet";
@@ -41,9 +46,28 @@ export async function buildInitAccountTx(trader: string): Promise<Uint8Array> {
   return compile(address(trader), [await initIx(trader)]);
 }
 
-/** Starts the demo account over: nothing held or open, $10,000 again. */
+/** Whether the wallet has opened its prediction account. */
+async function hasPredictAccount(trader: string): Promise<boolean> {
+  const [pda] = await findPredictAccountPda({ trader: address(trader) }, { programAddress });
+  const { value } = await createSolanaRpc(PAPER_RPC).getAccountInfo(pda, { encoding: "base64", commitment: "confirmed" }).send();
+  return value !== null;
+}
+
+/** Starts the demo account over: nothing held or open, and $10,000 again in each balance, predictions included. */
 export async function buildResetTx(trader: string): Promise<Uint8Array> {
-  return compile(address(trader), [await getUserResetDemoAccountInstructionAsync({ trader: signerFor(trader) }, { programAddress })]);
+  const reset = [await getUserResetDemoAccountInstructionAsync({ trader: signerFor(trader) }, { programAddress })] as Instruction[];
+  if (await hasPredictAccount(trader)) reset.push(await getUserResetPredictAccountInstructionAsync({ trader: signerFor(trader) }, { programAddress }));
+  return compile(address(trader), reset);
+}
+
+/** A prediction buy or sell at a signed price. `shares` has 6 decimals. `init` opens the prediction account first. */
+export async function buildPredictTx(o: { trader: string; action: PaperSide; side: "yes" | "no"; shares: bigint; price: SignedPredictPrice; init?: boolean }): Promise<Uint8Array> {
+  const quote = { market: BigInt(o.price.market), side: o.side === "yes" ? 0 : 1, price: BigInt(o.price.price), expiresAt: BigInt(o.price.expiresAt) };
+  const input = { trader: signerFor(o.trader), shares: o.shares, quote };
+  const order = o.action === "buy" ? await getUserBuyPredictInstructionAsync(input, { programAddress }) : await getUserSellPredictInstructionAsync(input, { programAddress });
+  const open = o.init ? [await getUserInitPredictAccountInstructionAsync({ trader: signerFor(o.trader) }, { programAddress })] : [];
+  const memo = tradeMemo({ kind: "predict", action: o.action, side: o.side, market: o.price.market, shares: Number(o.shares) / 1_000_000, price: Number(o.price.price) / 1_000_000 });
+  return compile(address(o.trader), [...open, ed25519Instruction(o.price), order, memo]);
 }
 
 /** A spot buy or sell at a signed price: the server's signature, then the trade. `amount` is in the token's smallest unit. `init` opens the account first. */

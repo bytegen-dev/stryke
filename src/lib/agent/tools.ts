@@ -344,7 +344,7 @@ TOOLS.push({
     properties: {
       market: { type: "string", description: "The market's id, as get_predict_markets shows it." },
       side: { type: "string", enum: ["yes", "no"], description: "Which side to buy." },
-      amount: { type: "number", description: "The dollars of pUSD to spend." },
+      amount: { type: "number", description: "The demo dollars to spend." },
     },
     additionalProperties: false,
     required: ["market", "side", "amount"],
@@ -747,7 +747,6 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
         ends: new Date(m.end * 1000).toISOString(),
         traded_usd: round(m.volume, 0),
         how_decided: m.rules,
-        practice_only: !m.chain,
       }));
     }
     if (name === "get_live_markets") {

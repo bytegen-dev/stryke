@@ -128,6 +128,55 @@ export interface ClaimFields {
   expiresAt: bigint;
 }
 
+export interface PredictFields {
+  programId: string;
+  trader: string;
+  /** The app's number for the question. */
+  market: bigint;
+  side: "yes" | "no";
+  action: PaperSide;
+  /** Dollars for one share, with 6 decimals. */
+  price: bigint;
+  tradeNumber: bigint;
+  expiresAt: bigint;
+}
+
+/** How a question came out: a side won, or it was called off and each share pays half. */
+export type Outcome = "yes" | "no" | "void";
+export const OUTCOME_BYTE: Record<Outcome, number> = { yes: 0, no: 1, void: 2 };
+
+const PREDICT_DOMAIN = new TextEncoder().encode("stryke-demo-predict-v1");
+const RESULT_DOMAIN = new TextEncoder().encode("stryke-demo-result-v1");
+export const PREDICT_MESSAGE_LENGTH = 120;
+export const RESULT_MESSAGE_LENGTH = 102;
+
+/** A prediction price: the tag, the program, the trader, the question, the side, buy or sell, the price, the trade number and the expiry. */
+export function buildPredictMessage(q: PredictFields): Uint8Array {
+  const w = writer(PREDICT_MESSAGE_LENGTH);
+  w.bytes(PREDICT_DOMAIN);
+  w.bytes(key("The program", q.programId));
+  w.bytes(key("The trader", q.trader));
+  w.u64(q.market);
+  w.u8(q.side === "yes" ? 0 : 1);
+  w.u8(q.action === "buy" ? 0 : 1);
+  w.u64(q.price);
+  w.u64(q.tradeNumber);
+  w.i64(q.expiresAt);
+  return w.out;
+}
+
+/** A question's result for one wallet: the tag, the program, the trader, the question, the outcome and the expiry. */
+export function buildResultMessage(q: { programId: string; trader: string; market: bigint; outcome: Outcome; expiresAt: bigint }): Uint8Array {
+  const w = writer(RESULT_MESSAGE_LENGTH);
+  w.bytes(RESULT_DOMAIN);
+  w.bytes(key("The program", q.programId));
+  w.bytes(key("The trader", q.trader));
+  w.u64(q.market);
+  w.u8(OUTCOME_BYTE[q.outcome]);
+  w.i64(q.expiresAt);
+  return w.out;
+}
+
 const CLAIM_DOMAIN = new TextEncoder().encode("replay-paper-claim-v1");
 export const CLAIM_MESSAGE_LENGTH = 93;
 

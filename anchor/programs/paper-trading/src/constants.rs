@@ -72,3 +72,11 @@ pub const DAILY_CLAIM_LIMIT: u32 = 50;
 /// How long a window of claims is, in seconds: a day.
 #[constant]
 pub const CLAIM_WINDOW_SECS: i64 = 86_400;
+
+/// The seed of a wallet's prediction account: practice dollars for yes and no questions, apart from spot and perps.
+#[constant]
+pub const PREDICT_ACCOUNT_SEED: &[u8] = b"predict";
+
+/// The most question sides held at once.
+#[constant]
+pub const MAX_STAKES: u32 = 20_u32;

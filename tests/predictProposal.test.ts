@@ -3,7 +3,10 @@ import { test } from "node:test";
 import { cleanLivePredictProposal, cleanPredictProposal, describePredictProposal, readPredictProposal } from "../src/lib/agent/predictProposal.ts";
 import { readProposals } from "../src/lib/agent/paperTrade.ts";
 import { runTool } from "../src/lib/agent/tools.ts";
-import { SAMPLE_MARKETS, stateOf } from "../src/lib/predict/markets.ts";
+import { stateOf, type PredictMarket } from "../src/lib/predict/markets.ts";
+
+const question = (id: string, chance: number): PredictMarket => ({ id, question: `Question ${id}?`, subject: "Polymarket", category: "crypto", chance, start: 0, end: 4_000_000_000, volume: 1_000, traders: 0, rules: "" });
+const SAMPLE_MARKETS = [question("10000000001", 0.4), question("10000000002", 0.7)];
 
 const now = Math.floor(Date.now() / 1000);
 const open = SAMPLE_MARKETS.find((m) => stateOf(m, now) === "open")!;

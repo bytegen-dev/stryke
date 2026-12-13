@@ -8,7 +8,6 @@ import { AGENT_EVENT } from "@/components/AgentChat";
 import { BotIcon } from "@/components/kit/BotIcon";
 import { PolymarketIcon } from "@/components/BrandIcons";
 import { Segmented } from "@/components/CandleView";
-import { MarkLoader } from "@/components/MarkLoader";
 import { LineChart } from "@/components/LineChart";
 import { EmptyState, GainPill, Pill, Section, StatTile } from "@/components/kit/kit";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
@@ -22,7 +21,7 @@ import { MarketSkeleton } from "@/components/skeletons";
 import { useMoney, useSettings } from "@/components/SettingsProvider";
 import { useAgo } from "@/components/useAgo";
 import type { PnlCardData } from "@/lib/pnlCard.ts";
-import { chanceHistory, stateOf, type PredictMarket } from "@/lib/predict/markets.ts";
+import { chanceHistory, stateOf } from "@/lib/predict/markets.ts";
 import { useRemembered } from "@/components/useRemembered";
 
 type Range = "1d" | "1w" | "all";
@@ -38,9 +37,9 @@ export function MarketScreen({ id }: { id: string }) {
   // Only used once the positions are read (the skeleton shows until then), so the server's clock never reaches the page.
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   const [range, setRange] = useRemembered<Range>("predict-range", "all", ["1d", "1w", "all"]);
-  const predict = usePredict(now);
+  const predict = usePredict(now, id);
   const market = predict.markets.find((m) => m.id === id) ?? null;
-  // A question from Polymarket has a real history; one of Stryke's own has none, so it shows a made-up run that ends on today's chance.
+  // Polymarket's own history; a made-up run ending on today's chance stands in until it arrives.
   const real = Boolean(market?.source);
   const [past, setPast] = useState<{ x: number; y: number }[] | null>(null);
   useEffect(() => {
@@ -82,8 +81,7 @@ export function MarketScreen({ id }: { id: string }) {
       <Link href="/demo?tab=predict" className="inline-flex w-fit items-center gap-2 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> {t("allMarkets")}
       </Link>
-      {market.chain && <PredictSolNotice />}
-      {market.source && !market.chain && !(predict.pusd && predict.pusd > 0) && <OpenPool market={market} reload={predict.reload} />}
+      <PredictSolNotice />
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 border border-border bg-background/60 px-2 py-0.5 text-xs font-bold text-muted-foreground">
@@ -102,7 +100,6 @@ export function MarketScreen({ id }: { id: string }) {
             <span className="text-accent">{t("noChance", { pct: 100 - yes })}</span>
           </div>
           <OddsBar chance={market.chance} />
-          {market.source && market.chain && <p className="text-xs text-muted-foreground">{t("marketSays", { pct: Math.round(market.source.chance * 100) })}</p>}
         </div>
       </div>
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
@@ -167,53 +164,15 @@ export function MarketScreen({ id }: { id: string }) {
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-3 text-sm leading-relaxed">
               <p><span className="font-bold">{t("howDecided")}</span> <Linked text={market.rules} /></p>
-              {market.source ? (
+              {market.source && (
                 <a href={market.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 font-bold text-primary underline underline-offset-4 hover:opacity-80">
                   {t("viewSource")} <ExternalLink className="size-3.5" aria-hidden /> <span className="sr-only">{t("newTab")}</span>
                 </a>
-              ) : (
-                <p className="text-muted-foreground">{t("resolverNote")}</p>
               )}
             </div>
           </div>
           </div>
       </div>
-    </div>
-  );
-}
-
-/** A question from Polymarket that has no practice pool yet: one press opens it on the chain at Polymarket's odds, so trades settle on Solana's test network. Until then trades are kept in this browser. */
-function OpenPool({ market, reload }: { market: PredictMarket; reload: () => Promise<void> }) {
-  const t = useTranslations("predict");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const open = async () => {
-    if (busy) return;
-    setBusy(true);
-    setProblem(null);
-    try {
-      const r = await fetch("/api/predict/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: market.id }) });
-      if (!r.ok) throw new Error("no");
-      await reload();
-    } catch {
-      setProblem(t("openFailed"));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border border-border bg-secondary p-3">
-      <div className="grid size-8 shrink-0 place-items-center border border-border text-primary">
-        <PolymarketIcon className="size-4" />
-      </div>
-      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-        <p className="text-sm text-pretty">{t("openText")}</p>
-        {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
-      </div>
-      <button type="button" onClick={open} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap px-4 text-sm font-bold">
-        {busy && <MarkLoader className="size-4" />}
-        {t("openAction")}
-      </button>
     </div>
   );
 }

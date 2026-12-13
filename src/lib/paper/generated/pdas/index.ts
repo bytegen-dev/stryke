@@ -9,4 +9,5 @@
 export * from './claimRecord';
 export * from './config';
 export * from './demoAccount';
+export * from './predictAccount';
 export * from './vault';

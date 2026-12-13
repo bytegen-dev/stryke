@@ -183,6 +183,328 @@
       ]
     },
     {
+      "name": "keeper_settle_perp",
+      "docs": [
+        "Settles one position with prices the server signed: funding, liquidation, the stop and take profits. Anyone may send it."
+      ],
+      "discriminator": [
+        57,
+        36,
+        53,
+        247,
+        174,
+        179,
+        106,
+        51
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "demo_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  109,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "demo_account.trader",
+                "account": "DemoAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "quote",
+          "type": {
+            "defined": {
+              "name": "PerpQuote"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "keeper_settle_predict",
+      "docs": [
+        "Pays out a question's holdings at the signed result. Anyone may send it."
+      ],
+      "discriminator": [
+        84,
+        250,
+        233,
+        166,
+        163,
+        213,
+        36,
+        91
+      ],
+      "accounts": [
+        {
+          "name": "predict_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  101,
+                  100,
+                  105,
+                  99,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "predict_account.trader",
+                "account": "PredictAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "market",
+          "type": "u64"
+        },
+        {
+          "name": "outcome",
+          "type": "u8"
+        },
+        {
+          "name": "expires_at",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "user_buy",
+      "docs": [
+        "Buys `amount` (in the token's smallest unit) at the signed price. The ed25519 instruction with the price comes right before this one."
+      ],
+      "discriminator": [
+        90,
+        234,
+        206,
+        165,
+        93,
+        56,
+        248,
+        213
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "signer": true,
+          "relations": [
+            "demo_account"
+          ]
+        },
+        {
+          "name": "demo_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  109,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "quote",
+          "type": {
+            "defined": {
+              "name": "Quote"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "user_buy_predict",
+      "docs": [
+        "Buys `shares` (6 decimals) of a side of a question at the signed price."
+      ],
+      "discriminator": [
+        9,
+        79,
+        234,
+        167,
+        195,
+        16,
+        105,
+        186
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "signer": true,
+          "relations": [
+            "predict_account"
+          ]
+        },
+        {
+          "name": "predict_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  101,
+                  100,
+                  105,
+                  99,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "shares",
+          "type": "u64"
+        },
+        {
+          "name": "quote",
+          "type": {
+            "defined": {
+              "name": "PredictQuote"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "user_claim_test_sol",
       "docs": [
         "Gives the wallet its test SOL from the vault, once. The server's approval (an ed25519 instruction naming the wallet and `expires_at`) comes right before this one."
@@ -292,6 +614,88 @@
       ]
     },
     {
+      "name": "user_close_perp",
+      "docs": [
+        "Closes `fraction_bps` (10,000 is all) of the position on the quote's market."
+      ],
+      "discriminator": [
+        51,
+        36,
+        124,
+        253,
+        211,
+        229,
+        203,
+        38
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "signer": true,
+          "relations": [
+            "demo_account"
+          ]
+        },
+        {
+          "name": "demo_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  109,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "fraction_bps",
+          "type": "u16"
+        },
+        {
+          "name": "quote",
+          "type": {
+            "defined": {
+              "name": "PerpQuote"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "user_init_demo_account",
       "docs": [
         "Opens the wallet's demo account with $10,000."
@@ -341,40 +745,41 @@
       "args": []
     },
     {
-      "name": "user_reset_demo_account",
+      "name": "user_init_predict_account",
       "docs": [
-        "Starts the demo account over at $10,000, with nothing held or open."
+        "Opens the wallet's prediction account with $10,000."
       ],
       "discriminator": [
-        110,
-        87,
-        172,
+        116,
+        225,
+        95,
+        25,
         243,
-        91,
-        26,
-        30,
-        166
+        203,
+        74,
+        136
       ],
       "accounts": [
         {
           "name": "trader",
-          "signer": true,
-          "relations": [
-            "demo_account"
-          ]
+          "writable": true,
+          "signer": true
         },
         {
-          "name": "demo_account",
+          "name": "predict_account",
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [
-                  100,
+                  112,
+                  114,
                   101,
-                  109,
-                  111
+                  100,
+                  105,
+                  99,
+                  116
                 ]
               },
               {
@@ -383,173 +788,13 @@
               }
             ]
           }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
         }
       ],
       "args": []
-    },
-    {
-      "name": "user_buy",
-      "docs": [
-        "Buys `amount` (in the token's smallest unit) at the signed price. The ed25519 instruction with the price comes right before this one."
-      ],
-      "discriminator": [
-        90,
-        234,
-        206,
-        165,
-        93,
-        56,
-        248,
-        213
-      ],
-      "accounts": [
-        {
-          "name": "trader",
-          "signer": true,
-          "relations": [
-            "demo_account"
-          ]
-        },
-        {
-          "name": "demo_account",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  100,
-                  101,
-                  109,
-                  111
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "trader"
-              }
-            ]
-          }
-        },
-        {
-          "name": "config",
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  99,
-                  111,
-                  110,
-                  102,
-                  105,
-                  103
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "name": "instructions",
-          "address": "Sysvar1nstructions1111111111111111111111111"
-        }
-      ],
-      "args": [
-        {
-          "name": "amount",
-          "type": "u64"
-        },
-        {
-          "name": "quote",
-          "type": {
-            "defined": {
-              "name": "Quote"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "user_sell",
-      "docs": [
-        "Sells `amount` at the signed price."
-      ],
-      "discriminator": [
-        101,
-        147,
-        202,
-        252,
-        228,
-        93,
-        188,
-        139
-      ],
-      "accounts": [
-        {
-          "name": "trader",
-          "signer": true,
-          "relations": [
-            "demo_account"
-          ]
-        },
-        {
-          "name": "demo_account",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  100,
-                  101,
-                  109,
-                  111
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "trader"
-              }
-            ]
-          }
-        },
-        {
-          "name": "config",
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  99,
-                  111,
-                  110,
-                  102,
-                  105,
-                  103
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "name": "instructions",
-          "address": "Sysvar1nstructions1111111111111111111111111"
-        }
-      ],
-      "args": [
-        {
-          "name": "amount",
-          "type": "u64"
-        },
-        {
-          "name": "quote",
-          "type": {
-            "defined": {
-              "name": "Quote"
-            }
-          }
-        }
-      ]
     },
     {
       "name": "user_open_perp",
@@ -656,19 +901,116 @@
       ]
     },
     {
-      "name": "user_close_perp",
+      "name": "user_reset_demo_account",
       "docs": [
-        "Closes `fraction_bps` (10,000 is all) of the position on the quote's market."
+        "Starts the demo account over at $10,000, with nothing held or open."
       ],
       "discriminator": [
-        51,
-        36,
-        124,
-        253,
-        211,
-        229,
-        203,
-        38
+        110,
+        87,
+        172,
+        243,
+        91,
+        26,
+        30,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "signer": true,
+          "relations": [
+            "demo_account"
+          ]
+        },
+        {
+          "name": "demo_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  109,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "user_reset_predict_account",
+      "docs": [
+        "Starts predictions over at $10,000, with nothing held."
+      ],
+      "discriminator": [
+        1,
+        9,
+        156,
+        95,
+        135,
+        2,
+        199,
+        233
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "signer": true,
+          "relations": [
+            "predict_account"
+          ]
+        },
+        {
+          "name": "predict_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  101,
+                  100,
+                  105,
+                  99,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "user_sell",
+      "docs": [
+        "Sells `amount` at the signed price."
+      ],
+      "discriminator": [
+        101,
+        147,
+        202,
+        252,
+        228,
+        93,
+        188,
+        139
       ],
       "accounts": [
         {
@@ -724,14 +1066,99 @@
       ],
       "args": [
         {
-          "name": "fraction_bps",
-          "type": "u16"
+          "name": "amount",
+          "type": "u64"
         },
         {
           "name": "quote",
           "type": {
             "defined": {
-              "name": "PerpQuote"
+              "name": "Quote"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "user_sell_predict",
+      "docs": [
+        "Sells `shares` at the signed price."
+      ],
+      "discriminator": [
+        101,
+        162,
+        51,
+        198,
+        147,
+        10,
+        216,
+        45
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "signer": true,
+          "relations": [
+            "predict_account"
+          ]
+        },
+        {
+          "name": "predict_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  101,
+                  100,
+                  105,
+                  99,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trader"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "shares",
+          "type": "u64"
+        },
+        {
+          "name": "quote",
+          "type": {
+            "defined": {
+              "name": "PredictQuote"
             }
           }
         }
@@ -807,82 +1234,6 @@
           }
         }
       ]
-    },
-    {
-      "name": "keeper_settle_perp",
-      "docs": [
-        "Settles one position with prices the server signed: funding, liquidation, the stop and take profits. Anyone may send it."
-      ],
-      "discriminator": [
-        57,
-        36,
-        53,
-        247,
-        174,
-        179,
-        106,
-        51
-      ],
-      "accounts": [
-        {
-          "name": "payer",
-          "signer": true
-        },
-        {
-          "name": "demo_account",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  100,
-                  101,
-                  109,
-                  111
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "demo_account.trader",
-                "account": "DemoAccount"
-              }
-            ]
-          }
-        },
-        {
-          "name": "config",
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  99,
-                  111,
-                  110,
-                  102,
-                  105,
-                  103
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "name": "instructions",
-          "address": "Sysvar1nstructions1111111111111111111111111"
-        }
-      ],
-      "args": [
-        {
-          "name": "quote",
-          "type": {
-            "defined": {
-              "name": "PerpQuote"
-            }
-          }
-        }
-      ]
     }
   ],
   "accounts": [
@@ -924,10 +1275,24 @@
         176,
         217
       ]
+    },
+    {
+      "name": "PredictAccount",
+      "discriminator": [
+        10,
+        199,
+        122,
+        142,
+        218,
+        245,
+        7,
+        210
+      ]
     }
   ],
   "events": [
     {
+      "name": "DemoReset",
       "discriminator": [
         18,
         249,
@@ -937,10 +1302,10 @@
         25,
         74,
         97
-      ],
-      "name": "DemoReset"
+      ]
     },
     {
+      "name": "PerpClosed",
       "discriminator": [
         25,
         220,
@@ -950,10 +1315,10 @@
         187,
         1,
         4
-      ],
-      "name": "PerpClosed"
+      ]
     },
     {
+      "name": "PerpExitsSet",
       "discriminator": [
         35,
         183,
@@ -963,10 +1328,10 @@
         195,
         99,
         148
-      ],
-      "name": "PerpExitsSet"
+      ]
     },
     {
+      "name": "PerpOpened",
       "discriminator": [
         37,
         3,
@@ -976,10 +1341,36 @@
         220,
         178,
         142
-      ],
-      "name": "PerpOpened"
+      ]
     },
     {
+      "name": "PredictSettled",
+      "discriminator": [
+        26,
+        49,
+        210,
+        126,
+        143,
+        22,
+        89,
+        160
+      ]
+    },
+    {
+      "name": "PredictTrade",
+      "discriminator": [
+        248,
+        108,
+        62,
+        128,
+        212,
+        142,
+        75,
+        131
+      ]
+    },
+    {
+      "name": "SpotTrade",
       "discriminator": [
         247,
         150,
@@ -989,8 +1380,7 @@
         24,
         169,
         164
-      ],
-      "name": "SpotTrade"
+      ]
     }
   ],
   "errors": [
@@ -1137,357 +1527,6 @@
   ],
   "types": [
     {
-      "docs": [
-        "The account was started over."
-      ],
-      "name": "DemoReset",
-      "type": {
-        "fields": [
-          {
-            "name": "trader",
-            "type": "pubkey"
-          },
-          {
-            "name": "reset_count",
-            "type": "u32"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "A position (or part of one) closed: by the person, by a stop, by a take profit, or by liquidation."
-      ],
-      "name": "PerpClosed",
-      "type": {
-        "fields": [
-          {
-            "name": "trader",
-            "type": "pubkey"
-          },
-          {
-            "name": "market",
-            "type": {
-              "array": [
-                "u8",
-                32
-              ]
-            }
-          },
-          {
-            "name": "side",
-            "type": "u8"
-          },
-          {
-            "name": "size",
-            "type": "u64"
-          },
-          {
-            "name": "entry_px",
-            "type": "u64"
-          },
-          {
-            "name": "exit_px",
-            "type": "u64"
-          },
-          {
-            "name": "leverage",
-            "type": "u8"
-          },
-          {
-            "name": "margin_in",
-            "type": "u64"
-          },
-          {
-            "docs": [
-              "What came back less what went in, after both fees and funding."
-            ],
-            "name": "pnl",
-            "type": "i64"
-          },
-          {
-            "name": "fees",
-            "type": "u64"
-          },
-          {
-            "name": "funding",
-            "type": "i64"
-          },
-          {
-            "name": "opened_at",
-            "type": "i64"
-          },
-          {
-            "docs": [
-              "0 closed by the person, 1 stop, 2 take profit, 3 liquidated."
-            ],
-            "name": "reason",
-            "type": "u8"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "A position's stop or take profits changed."
-      ],
-      "name": "PerpExitsSet",
-      "type": {
-        "fields": [
-          {
-            "name": "trader",
-            "type": "pubkey"
-          },
-          {
-            "name": "market",
-            "type": {
-              "array": [
-                "u8",
-                32
-              ]
-            }
-          },
-          {
-            "name": "stop_px",
-            "type": "u64"
-          },
-          {
-            "name": "trims",
-            "type": {
-              "vec": {
-                "defined": {
-                  "name": "Trim"
-                }
-              }
-            }
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "A position opened, or added to."
-      ],
-      "name": "PerpOpened",
-      "type": {
-        "fields": [
-          {
-            "name": "trader",
-            "type": "pubkey"
-          },
-          {
-            "name": "market",
-            "type": {
-              "array": [
-                "u8",
-                32
-              ]
-            }
-          },
-          {
-            "docs": [
-              "0 long, 1 short."
-            ],
-            "name": "side",
-            "type": "u8"
-          },
-          {
-            "name": "leverage",
-            "type": "u8"
-          },
-          {
-            "name": "size",
-            "type": "u64"
-          },
-          {
-            "name": "px",
-            "type": "u64"
-          },
-          {
-            "name": "margin",
-            "type": "u64"
-          },
-          {
-            "name": "fee",
-            "type": "u64"
-          },
-          {
-            "name": "trade_number",
-            "type": "u64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "A spot trade that happened, for the app to show and total."
-      ],
-      "name": "SpotTrade",
-      "type": {
-        "fields": [
-          {
-            "name": "trader",
-            "type": "pubkey"
-          },
-          {
-            "name": "token",
-            "type": "pubkey"
-          },
-          {
-            "docs": [
-              "0 for a buy, 1 for a sell."
-            ],
-            "name": "side",
-            "type": "u8"
-          },
-          {
-            "name": "amount",
-            "type": "u64"
-          },
-          {
-            "name": "price",
-            "type": "u64"
-          },
-          {
-            "name": "decimals",
-            "type": "u8"
-          },
-          {
-            "docs": [
-              "Dollars spent (a buy) or received (a sell)."
-            ],
-            "name": "usd",
-            "type": "u64"
-          },
-          {
-            "docs": [
-              "For a sell: what was received less its share of the cost. Zero for a buy."
-            ],
-            "name": "realized_pnl",
-            "type": "i64"
-          },
-          {
-            "name": "trade_number",
-            "type": "u64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "PerpQuote",
-      "docs": [
-        "A perp market's prices from Hyperliquid at one moment, as the instruction is given them. The server signs these fields (with the trader, the action and a number)."
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "market",
-            "docs": [
-              "Hyperliquid's name for the market, in UTF-8, padded with zeros."
-            ],
-            "type": {
-              "array": [
-                "u8",
-                32
-              ]
-            }
-          },
-          {
-            "name": "fill_px",
-            "docs": [
-              "What a market order on this side fills at (the book's price), with 12 decimals. For a close or a settle, the closing side's."
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "mark_px",
-            "docs": [
-              "The mark price: liquidation, stops and take profits are measured against it."
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "oracle_px",
-            "docs": [
-              "The oracle price: funding is counted on it."
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "funding_hourly",
-            "docs": [
-              "The hourly funding rate, with 12 decimals: positive when longs pay."
-            ],
-            "type": "i64"
-          },
-          {
-            "name": "max_leverage",
-            "type": "u8"
-          },
-          {
-            "name": "sz_decimals",
-            "type": "u8"
-          },
-          {
-            "name": "fee_ppm",
-            "docs": [
-              "The taker fee of the venue the price comes from (Hyperliquid, Jupiter, Phoenix), in millionths. The price signer signs it with the rest, so it is part of the audit trail."
-            ],
-            "type": "u32"
-          },
-          {
-            "name": "expires_at",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Quote",
-      "docs": [
-        "The price a spot trade is made at, as the instruction is given it. The server signs these fields (with the trader, the side and the trade number)."
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "token",
-            "docs": [
-              "The token's key (see `Holding::token`). Nothing on devnet is read at this address."
-            ],
-            "type": "pubkey"
-          },
-          {
-            "name": "decimals",
-            "docs": [
-              "The token's decimals, so a price per whole token applies to an amount in the smallest unit."
-            ],
-            "type": "u8"
-          },
-          {
-            "name": "price",
-            "docs": [
-              "Dollars for one whole token, with 12 decimals."
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "expires_at",
-            "docs": [
-              "When the price stops being usable, in seconds since 1970."
-            ],
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
       "name": "ClaimRecord",
       "docs": [
         "That a wallet has claimed its test SOL, at the `claim` + wallet seeds. Its existence is the limit: a second claim cannot create it again."
@@ -1606,6 +1645,25 @@
       }
     },
     {
+      "name": "DemoReset",
+      "docs": [
+        "The account was started over."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "reset_count",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
       "name": "GlobalConfig",
       "docs": [
         "Program-wide settings: who may change them, and whose signature a price must carry. One account, at the `config` seed."
@@ -1694,6 +1752,173 @@
           {
             "name": "decimals",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PerpClosed",
+      "docs": [
+        "A position (or part of one) closed: by the person, by a stop, by a take profit, or by liquidation."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "size",
+            "type": "u64"
+          },
+          {
+            "name": "entry_px",
+            "type": "u64"
+          },
+          {
+            "name": "exit_px",
+            "type": "u64"
+          },
+          {
+            "name": "leverage",
+            "type": "u8"
+          },
+          {
+            "name": "margin_in",
+            "type": "u64"
+          },
+          {
+            "name": "pnl",
+            "docs": [
+              "What came back less what went in, after both fees and funding."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "fees",
+            "type": "u64"
+          },
+          {
+            "name": "funding",
+            "type": "i64"
+          },
+          {
+            "name": "opened_at",
+            "type": "i64"
+          },
+          {
+            "name": "reason",
+            "docs": [
+              "0 closed by the person, 1 stop, 2 take profit, 3 liquidated."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PerpExitsSet",
+      "docs": [
+        "A position's stop or take profits changed."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "stop_px",
+            "type": "u64"
+          },
+          {
+            "name": "trims",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "Trim"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PerpOpened",
+      "docs": [
+        "A position opened, or added to."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "side",
+            "docs": [
+              "0 long, 1 short."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "leverage",
+            "type": "u8"
+          },
+          {
+            "name": "size",
+            "type": "u64"
+          },
+          {
+            "name": "px",
+            "type": "u64"
+          },
+          {
+            "name": "margin",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "trade_number",
+            "type": "u64"
           }
         ]
       }
@@ -1824,6 +2049,399 @@
       }
     },
     {
+      "name": "PerpQuote",
+      "docs": [
+        "A perp market's prices from Hyperliquid at one moment, as the instruction is given them. The server signs these fields (with the trader, the action and a number)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "docs": [
+              "Hyperliquid's name for the market, in UTF-8, padded with zeros."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "fill_px",
+            "docs": [
+              "What a market order on this side fills at (the book's price), with 12 decimals. For a close or a settle, the closing side's."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "mark_px",
+            "docs": [
+              "The mark price: liquidation, stops and take profits are measured against it."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "oracle_px",
+            "docs": [
+              "The oracle price: funding is counted on it."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "funding_hourly",
+            "docs": [
+              "The hourly funding rate, with 12 decimals: positive when longs pay."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "max_leverage",
+            "type": "u8"
+          },
+          {
+            "name": "sz_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "fee_ppm",
+            "docs": [
+              "The taker fee of the venue the price comes from (Hyperliquid, Jupiter, Phoenix), in millionths. The price signer signs it with the rest, so it is part of the audit trail."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PredictAccount",
+      "docs": [
+        "One wallet's predictions, at the `predict` + wallet seeds. The balance is a number in this account, not real money."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "balance",
+            "type": "u64"
+          },
+          {
+            "name": "trade_count",
+            "docs": [
+              "Orders made. A signed price names the number it is for, so it works once."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "reset_count",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "stakes",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "Stake"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PredictQuote",
+      "docs": [
+        "The price of one side of one question, as the instruction is given it."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "docs": [
+              "The app's number for the question."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "side",
+            "docs": [
+              "0 yes, 1 no."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "price",
+            "docs": [
+              "Dollars for one share, with 6 decimals: more than nothing and less than a dollar."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PredictSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u64"
+          },
+          {
+            "name": "outcome",
+            "docs": [
+              "0 yes won, 1 no won, 2 called off (each share pays half a dollar)."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "realized_pnl",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PredictTrade",
+      "docs": [
+        "A prediction bought or sold."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "docs": [
+              "The app's number for the question."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "side",
+            "docs": [
+              "0 yes, 1 no."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "action",
+            "docs": [
+              "0 for a buy, 1 for a sell."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "shares",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "usd",
+            "docs": [
+              "Dollars spent (a buy) or received (a sell)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "realized_pnl",
+            "docs": [
+              "For a sell: what was received less its share of the cost. Zero for a buy."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "trade_number",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Quote",
+      "docs": [
+        "The price a spot trade is made at, as the instruction is given it. The server signs these fields (with the trader, the side and the trade number)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "token",
+            "docs": [
+              "The token's key (see `Holding::token`). Nothing on devnet is read at this address."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "decimals",
+            "docs": [
+              "The token's decimals, so a price per whole token applies to an amount in the smallest unit."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "price",
+            "docs": [
+              "Dollars for one whole token, with 12 decimals."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "expires_at",
+            "docs": [
+              "When the price stops being usable, in seconds since 1970."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SpotTrade",
+      "docs": [
+        "A spot trade that happened, for the app to show and total."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "token",
+            "type": "pubkey"
+          },
+          {
+            "name": "side",
+            "docs": [
+              "0 for a buy, 1 for a sell."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "usd",
+            "docs": [
+              "Dollars spent (a buy) or received (a sell)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "realized_pnl",
+            "docs": [
+              "For a sell: what was received less its share of the cost. Zero for a buy."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "trade_number",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Stake",
+      "docs": [
+        "Shares held in one side of one question. A winning share pays a dollar."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "docs": [
+              "The app's number for the question."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "side",
+            "docs": [
+              "0 yes, 1 no."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "shares",
+            "docs": [
+              "With 6 decimals."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "cost",
+            "docs": [
+              "What they cost, in dollars with 6 decimals."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "opened_at",
+            "docs": [
+              "When first bought, in seconds since 1970."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
       "name": "Trim",
       "docs": [
         "A take profit: close `fraction_bps` (of the size the position opened with) when the mark price reaches `px`."
@@ -1876,7 +2494,7 @@
     {
       "name": "DEMO_ACCOUNT_SEED",
       "docs": [
-        "The seed of a wallet's demo account: practice dollars for spot and perps together."
+        "The seed of a wallet's demo account: practice dollars for spot, and apart from them for perps."
       ],
       "type": "bytes",
       "value": "[100, 101, 109, 111]"
@@ -1893,6 +2511,14 @@
       ],
       "type": "u8",
       "value": "18"
+    },
+    {
+      "name": "MAX_FEE_PPM",
+      "docs": [
+        "The most a signed quote may charge as a taker fee, in millionths: 1%. The price signer sets the venue's real fee, and this stops a mistake from charging more."
+      ],
+      "type": "u32",
+      "value": "10000"
     },
     {
       "name": "MAX_HOLDINGS",
@@ -1919,6 +2545,14 @@
       "value": "300"
     },
     {
+      "name": "MAX_STAKES",
+      "docs": [
+        "The most question sides held at once."
+      ],
+      "type": "u32",
+      "value": "20"
+    },
+    {
       "name": "MAX_TRIMS",
       "docs": [
         "The most take-profit levels on one position."
@@ -1933,6 +2567,14 @@
       ],
       "type": "u64",
       "value": "10000000"
+    },
+    {
+      "name": "PREDICT_ACCOUNT_SEED",
+      "docs": [
+        "The seed of a wallet's prediction account: practice dollars for yes and no questions, apart from spot and perps."
+      ],
+      "type": "bytes",
+      "value": "[112, 114, 101, 100, 105, 99, 116]"
     },
     {
       "name": "PRICE_SCALE",
@@ -1953,7 +2595,7 @@
     {
       "name": "STARTING_BALANCE",
       "docs": [
-        "What a new (or reset) demo account starts with: $10,000. Only a number kept in the account. No real money moves."
+        "What a new (or reset) demo account starts with, for spot and again for perps: $10,000 each. Only numbers kept in the account. No real money moves."
       ],
       "type": "u64",
       "value": "10000000000"
@@ -1978,14 +2620,6 @@
       "name": "VAULT_SEED",
       "type": "bytes",
       "value": "[118, 97, 117, 108, 116]"
-    },
-    {
-      "name": "MAX_FEE_PPM",
-      "docs": [
-        "The most a signed quote may charge as a taker fee, in millionths: 1%."
-      ],
-      "type": "u32",
-      "value": "10000"
     }
   ]
 }
