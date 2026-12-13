@@ -19,6 +19,7 @@ test("rows are one per coin, with the last hour's numbers and a ticker stripped 
   assert.equal(rows[0].symbol, "CONb");
   assert.equal(rows[0].buys, 1680);
   assert.equal(rows[0].changePct, -37.02);
+  assert.deepEqual(rows[0].changes, { m5: null, h1: -37.02, h6: null, h24: null });
   assert.ok(moverAsk(rows[0]).includes(MINT));
 });
 
