@@ -118,7 +118,7 @@ export function MarketScreen({ id }: { id: string }) {
               <div className="px-2">
                 <Segmented label={t("rangeLabel")} value={range} onChange={setRange} options={[{ value: "1d", label: "1d" }, { value: "1w", label: "1w" }, { value: "all", label: t("rangeAll") }]} />
               </div>
-              <LineChart series={[{ key: "yes", label: t("yes"), points: series, area: true }]} yFormat={(n) => `${Math.round(n)}%`} zeroBaseline={false} compact ariaLabel={t("chartAria", { question: market.question })} />
+              <LineChart series={[{ key: "yes", label: market.upDown ? t("up") : t("yes"), points: series, area: true }]} yFormat={(n) => `${Math.round(n)}%`} zeroBaseline={false} compact ariaLabel={t("chartAria", { question: market.question })} />
             </div>
           </Section>
           {/* On a phone the trade box comes right after the chart; on a wide screen it sits beside the chart and the details. */}
@@ -133,10 +133,10 @@ export function MarketScreen({ id }: { id: string }) {
                         <li key={p.side} className="flex flex-col gap-3 p-4">
                           <div className="flex items-center justify-between gap-3">
                             <span className="flex items-center gap-2">
-                              <Pill tone={p.side === "yes" ? "good" : "muted"}>{p.side === "yes" ? t("yes") : t("no")}</Pill>
+                              <Pill tone={p.side === "yes" ? "good" : "muted"}>{market.upDown ? t(p.side === "yes" ? "up" : "down") : t(p.side)}</Pill>
                               <GainPill pct={gain} />
                             </span>
-                            <ShareButton disabled={!(p.cost > 0)} onClick={() => setCard(predictCard({ side: p.side, cost: p.cost, worth: p.worth, marketId: market.id }, market.question, settings.hideBalances))} />
+                            <ShareButton disabled={!(p.cost > 0)} onClick={() => setCard(predictCard({ side: p.side, cost: p.cost, worth: p.worth, marketId: market.id, upDown: market.upDown }, market.question, settings.hideBalances))} />
                           </div>
                           <div className="flex items-end justify-between gap-3">
                             <div className="flex flex-col gap-0.5">

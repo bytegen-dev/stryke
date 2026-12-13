@@ -28,8 +28,8 @@ export function MarketCard({ market, now }: { market: PredictMarket; now: number
       <h3 className="font-heading text-base font-medium leading-snug">{market.question}</h3>
       <div className="mt-auto flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3 text-sm font-bold tabular-nums">
-          <span className="text-primary">{t("yesChance", { pct: yes })}</span>
-          <span className="text-accent">{t("noChance", { pct: 100 - yes })}</span>
+          <span className="text-primary">{t(market.upDown ? "upChance" : "yesChance", { pct: yes })}</span>
+          <span className="text-accent">{t(market.upDown ? "downChance" : "noChance", { pct: 100 - yes })}</span>
         </div>
         <OddsBar chance={market.chance} />
         <p className="text-xs text-muted-foreground">

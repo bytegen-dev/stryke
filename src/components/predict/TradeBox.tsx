@@ -42,7 +42,7 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
   const tooMuch = !buying && valid && n > held + 1e-9;
   const short = buying && valid && balance !== null && n > balance + 1e-9;
   const overMax = buying && valid && n > MAX_ORDER;
-  const sideName = side === "yes" ? t("yes") : t("no");
+  const sideName = market.upDown ? t(side === "yes" ? "up" : "down") : t(side);
 
   const set = (fn: () => void) => {
     fn();
@@ -99,6 +99,7 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
           <Segmented label={t("modeLabel")} value={mode} onChange={(v) => set(() => { setMode(v); setAmount(""); })} options={[{ value: "buy", label: t("buy") }, { value: "sell", label: t("sell") }]} />
         </div>
         <TradeForm
+          upDown={market.upDown}
           side={side}
           onSide={(s) => set(() => setSide(s))}
           prices={{ yes: sharePrice(market, "yes", mode), no: sharePrice(market, "no", mode) }}
@@ -125,7 +126,7 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
           }
         />
       </div>
-      <ModeLink mode="demo" id={market.id} />
+      <ModeLink mode="demo" id={market.id} upDown={market.upDown} />
       <Modal open={confirming} onClose={() => setConfirming(false)} title={buying ? t("confirmBuyTitle") : t("confirmSellTitle")}>
         <div className="flex flex-col gap-4">
           <dl className="flex flex-col gap-2 border border-border bg-background/40 p-3 text-sm">

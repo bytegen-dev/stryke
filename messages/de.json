@@ -2571,7 +2571,11 @@
     "searchOptions": "Namen suchen",
     "otherOptions": "Weitere Optionen",
     "notEnough": "Du hast nur {amount}.",
-    "overMax": "Eine Order kann höchstens {amount} sein."
+    "overMax": "Eine Order kann höchstens {amount} sein.",
+    "up": "Rauf",
+    "down": "Runter",
+    "upChance": "{pct} % rauf",
+    "downChance": "{pct} % runter"
   },
   "research": {
     "failedTitle": "Konnte nicht geladen werden",

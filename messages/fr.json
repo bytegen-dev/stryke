@@ -2571,7 +2571,11 @@
     "searchOptions": "Rechercher un nom",
     "otherOptions": "Autres options",
     "notEnough": "Vous n’avez que {amount}.",
-    "overMax": "Un ordre ne peut pas dépasser {amount}."
+    "overMax": "Un ordre ne peut pas dépasser {amount}.",
+    "up": "Hausse",
+    "down": "Baisse",
+    "upChance": "{pct} % hausse",
+    "downChance": "{pct} % baisse"
   },
   "research": {
     "failedTitle": "Chargement impossible",

@@ -20,3 +20,14 @@ test("the demo lists every Polymarket question of a live event, under its own nu
 test("a question ending within the hour is not listed", () => {
   assert.deepEqual(fromLiveEvents([{ ...event([market("POLY-5", "A")]), close: now + 600 }], now), []);
 });
+
+test("an Up or Down round is one question, priced for both sides", () => {
+  const round = { ...event([{ id: "POLY-77-0", title: "Up", yes: 0.6, no: 0.45, volume: 1 }, { id: "POLY-77-1", title: "Down", yes: 0.45, no: 0.6, volume: 1 }]), title: "Bitcoin Up or Down", close: now + 600 };
+  const [m, ...rest] = fromLiveEvents([round], now);
+  assert.equal(rest.length, 0);
+  assert.equal(m.id, String(POLY_ID_BASE + 77n));
+  assert.equal(m.upDown, true);
+  assert.equal(m.ask, 0.6);
+  assert.equal(m.bid, 1 - 0.45);
+  assert.deepEqual(fromLiveEvents([{ ...round, close: now + 30 }], now), []);
+});

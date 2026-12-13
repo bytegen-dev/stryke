@@ -6,9 +6,10 @@ import { priceSigner } from "@/lib/paper/signer.ts";
 import { sharePrice, SHARE_UNIT } from "@/lib/predict/price.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { accountFor } from "@/lib/server/auth.ts";
-import { polymarketById } from "@/lib/server/polymarket.ts";
+import { polymarketById, ROUND_CUTOFF_SECONDS } from "@/lib/server/polymarket.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
+const ROUND_QUOTE_SECONDS = 30;
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers: NO_STORE });
 
 /**
@@ -46,7 +47,9 @@ export async function POST(request: Request) {
   if (!found.tradable) return fail("This market is no longer trading.", 409);
 
   const price = BigInt(Math.round(sharePrice(found.market, side, action) * SHARE_UNIT));
-  const expiresAt = BigInt(Math.floor(Date.now() / 1000) + QUOTE_TTL_SECONDS);
+  // A round's price moves by the second, so its quote is short and never outlives the cut-off.
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAt = BigInt(found.market.upDown ? Math.min(now + ROUND_QUOTE_SECONDS, found.market.end - ROUND_CUTOFF_SECONDS / 2) : now + QUOTE_TTL_SECONDS);
   const message = buildPredictMessage({ programId: PAPER_PROGRAM_ID, trader, market: BigInt(market), side, action, price, tradeNumber: BigInt(tradeNumber), expiresAt });
   const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
   return NextResponse.json({ market, price: price.toString(), expiresAt: Number(expiresAt), signer: signer.address, signature: b64(signer.sign(message)), message: b64(message) }, { headers: NO_STORE });

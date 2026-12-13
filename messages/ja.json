@@ -2571,7 +2571,11 @@
     "searchOptions": "名前で検索",
     "otherOptions": "ほかの選択肢",
     "notEnough": "残高は {amount} だけです。",
-    "overMax": "1 回の注文は {amount} までです。"
+    "overMax": "1 回の注文は {amount} までです。",
+    "up": "上昇",
+    "down": "下落",
+    "upChance": "上昇 {pct}%",
+    "downChance": "下落 {pct}%"
   },
   "research": {
     "failedTitle": "読み込めませんでした",
