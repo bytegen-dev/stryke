@@ -2570,8 +2570,6 @@
     "pickOption": "選択肢を選ぶと、チャートを見て Yes か No を購入できます。",
     "searchOptions": "名前で検索",
     "otherOptions": "ほかの選択肢",
-    "accountLabel": "アカウント",
-    "liveLabel": "ライブ",
     "notEnough": "残高は {amount} だけです。",
     "overMax": "1 回の注文は {amount} までです。"
   },

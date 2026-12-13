@@ -2570,8 +2570,6 @@
     "pickOption": "Choisissez une option pour voir son graphique et acheter Oui ou Non.",
     "searchOptions": "Rechercher un nom",
     "otherOptions": "Autres options",
-    "accountLabel": "Compte",
-    "liveLabel": "Réel",
     "notEnough": "Vous n’avez que {amount}.",
     "overMax": "Un ordre ne peut pas dépasser {amount}."
   },
