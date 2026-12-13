@@ -21,7 +21,8 @@
     "expand": "Déployer la barre latérale",
     "collapse": "Réduire la barre latérale",
     "search": "Rechercher",
-    "research": "Recherche"
+    "research": "Recherche",
+    "movers": "Movers"
   },
   "settings": {
     "intro": "L’apparence de l’app et l’affichage des montants. Ces réglages sont enregistrés dans ce navigateur.",
@@ -259,7 +260,8 @@
     "walletsDefaultNote": "Définir un wallet par défaut le garde par défaut dans toute l'application.",
     "walletsManage": "Gérer vos wallets dans les paramètres du compte",
     "perpsIntroStrike": "Prenez un long ou un short sur les marchés de Strike avec effet de levier,\navec un portefeuille API qui peut trader mais jamais retirer.",
-    "researchIntro": "Vérifie ce que coûtent tes swaps, où le funding diffère entre plateformes, ce qu'un pool rapporterait à un fournisseur de liquidité et comment les actions tokenisées s'échangent par rapport à leur cours."
+    "researchIntro": "Vérifie ce que coûtent tes swaps, où le funding diffère entre plateformes, ce qu'un pool rapporterait à un fournisseur de liquidité et comment les actions tokenisées s'échangent par rapport à leur cours.",
+    "moversIntro": "Petites cryptos Solana échangées en ce moment."
   },
   "signin": {
     "title": "Se connecter à Stryke",
@@ -2191,6 +2193,10 @@
     "research": {
       "title": "Recherche",
       "text": "Ce que coûtent tes swaps, où le funding diffère, ce que rapporterait une position de liquidité et comment s'échangent les actions tokenisées"
+    },
+    "movers": {
+      "title": "Movers",
+      "text": "Petites cryptos Solana échangées en ce moment."
     }
   },
   "search": {
@@ -2667,5 +2673,29 @@
     "colLiquidity": "Liquidité du pool",
     "premNone": "Aucun token Solana trouvé",
     "premAssumptions": "Le token est le pool Solana le plus profond d'un token nommé comme le symbole suivi d'un x (TSLA donne TSLAx), trouvé par recherche. Vérifie l'adresse avant de l'échanger, car n'importe qui peut créer un token avec ce nom. Les pools de moins de 25 000 $ de liquidité sont écartés. La référence est le prix oracle de Hyperliquid pour l'action."
+  },
+  "movers": {
+    "tiersLabel": "Taille de la crypto",
+    "tier_low": "Petites",
+    "tier_mid": "Moyennes",
+    "tier_high": "Plus grandes",
+    "range": "Valeur de {min} à {max}, liquidité d’au moins {liquidity}.",
+    "warning": "Des cryptos aussi récentes peuvent tomber à zéro. Ce sont des données, pas des conseils.",
+    "title": "Cryptos",
+    "sortLabel": "Ordre",
+    "hot": "En vogue",
+    "new": "Nouvelles",
+    "coin": "Crypto",
+    "value": "Valeur",
+    "liquidity": "Liquidité",
+    "change": "1 h",
+    "buysSells": "Achats / ventes 1 h",
+    "age": "Âge du pool",
+    "ask": "Demander",
+    "failedTitle": "Impossible de charger les cryptos",
+    "failedBody": "Réessayez dans un instant.",
+    "tryAgain": "Réessayer",
+    "emptyTitle": "Aucune crypto dans cette tranche",
+    "emptyBody": "Rien ne correspond pour l’instant. Essayez une autre taille."
   }
 }

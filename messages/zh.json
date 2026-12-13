@@ -21,7 +21,8 @@
     "expand": "展开侧边栏",
     "collapse": "收起侧边栏",
     "search": "搜索",
-    "research": "研究"
+    "research": "研究",
+    "movers": "异动币"
   },
   "settings": {
     "intro": "应用的外观和金额的显示方式。这些设置保存在此浏览器中。",
@@ -259,7 +260,8 @@
     "walletsDefaultNote": "将某个钱包设为默认后，它会在整个应用中一直作为默认钱包。",
     "walletsManage": "在账户设置中管理你的钱包",
     "perpsIntroStrike": "在 Strike 的市场用杠杆做多或做空，\n使用只能交易、不能提现的 API 钱包。",
-    "researchIntro": "查看你的兑换花了多少、各平台的资金费率在哪里不同、资金池会给流动性提供者带来多少收益,以及代币化股票相对其价格的交易情况。"
+    "researchIntro": "查看你的兑换花了多少、各平台的资金费率在哪里不同、资金池会给流动性提供者带来多少收益,以及代币化股票相对其价格的交易情况。",
+    "moversIntro": "当前正在交易的 Solana 小市值代币。"
   },
   "signin": {
     "title": "登录 Stryke",
@@ -2191,6 +2193,10 @@
     "research": {
       "title": "研究",
       "text": "兑换成本、资金费率差异、流动性仓位的收益,以及代币化股票的交易情况"
+    },
+    "movers": {
+      "title": "异动币",
+      "text": "当前正在交易的 Solana 小市值代币。"
     }
   },
   "search": {
@@ -2667,5 +2673,29 @@
     "colLiquidity": "池内流动性",
     "premNone": "未找到 Solana 代币",
     "premAssumptions": "代币是名称为代码后加一个 x(TSLA 对应 TSLAx)的代币中,通过搜索找到的最深的 Solana 资金池。交易前请核对地址,因为任何人都能创建同名代币。流动性低于 25,000 美元的资金池不计入。参考价是 Hyperliquid 对该股票的预言机价格。"
+  },
+  "movers": {
+    "tiersLabel": "代币规模",
+    "tier_low": "小",
+    "tier_mid": "中",
+    "tier_high": "较大",
+    "range": "估值 {min} 至 {max}，流动性 {liquidity} 以上。",
+    "warning": "如此新的代币可能归零。这些是数据，不是建议。",
+    "title": "代币",
+    "sortLabel": "排序",
+    "hot": "热门",
+    "new": "最新",
+    "coin": "代币",
+    "value": "估值",
+    "liquidity": "流动性",
+    "change": "1小时",
+    "buysSells": "1小时买 / 卖",
+    "age": "池龄",
+    "ask": "询问",
+    "failedTitle": "无法加载代币",
+    "failedBody": "请稍后再试。",
+    "tryAgain": "重试",
+    "emptyTitle": "此区间暂无代币",
+    "emptyBody": "当前没有符合的代币，请换一个规模。"
   }
 }

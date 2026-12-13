@@ -21,7 +21,8 @@
     "expand": "Expandir la barra lateral",
     "collapse": "Contraer la barra lateral",
     "search": "Buscar",
-    "research": "Investigación"
+    "research": "Investigación",
+    "movers": "Movers"
   },
   "settings": {
     "intro": "Cómo se ve la app y cómo se muestran los importes. Se guarda en este navegador.",
@@ -259,7 +260,8 @@
     "walletsDefaultNote": "Si marcas una wallet como predeterminada, seguirá siéndolo en toda la app.",
     "walletsManage": "Gestiona tus wallets en los ajustes de la cuenta",
     "perpsIntroStrike": "Ve largo o corto en los mercados de Strike con apalancamiento,\ncon una wallet API que puede operar pero nunca retirar.",
-    "researchIntro": "Comprueba lo que cuestan tus swaps, dónde difiere el funding entre plataformas, lo que pagaría un pool a un proveedor de liquidez y cómo cotizan las acciones tokenizadas frente a su precio."
+    "researchIntro": "Comprueba lo que cuestan tus swaps, dónde difiere el funding entre plataformas, lo que pagaría un pool a un proveedor de liquidez y cómo cotizan las acciones tokenizadas frente a su precio.",
+    "moversIntro": "Monedas pequeñas de Solana que se están negociando ahora."
   },
   "signin": {
     "title": "Inicia sesión en Stryke",
@@ -2191,6 +2193,10 @@
     "research": {
       "title": "Investigación",
       "text": "Lo que cuestan tus swaps, dónde difiere el funding, lo que ganaría una posición de liquidez y cómo cotizan las acciones tokenizadas"
+    },
+    "movers": {
+      "title": "Movers",
+      "text": "Monedas pequeñas de Solana que se están negociando ahora."
     }
   },
   "search": {
@@ -2667,5 +2673,29 @@
     "colLiquidity": "Liquidez del pool",
     "premNone": "No se encontró ningún token de Solana",
     "premAssumptions": "El token es el pool de Solana más profundo de un token que se llama como el símbolo con una x detrás (TSLA da TSLAx), encontrado por búsqueda. Comprueba la dirección antes de operarlo, porque cualquiera puede crear un token con ese nombre. Los pools con menos de 25.000 $ de liquidez se dejan fuera. La referencia es el precio del oráculo de Hyperliquid para la acción."
+  },
+  "movers": {
+    "tiersLabel": "Tamaño de la moneda",
+    "tier_low": "Pequeñas",
+    "tier_mid": "Medianas",
+    "tier_high": "Mayores",
+    "range": "Valor de {min} a {max}, liquidez de {liquidity} o más.",
+    "warning": "Monedas tan nuevas pueden caer a cero. Son datos, no consejos.",
+    "title": "Monedas",
+    "sortLabel": "Orden",
+    "hot": "En auge",
+    "new": "Nuevas",
+    "coin": "Moneda",
+    "value": "Valor",
+    "liquidity": "Liquidez",
+    "change": "1 h",
+    "buysSells": "Compras / ventas 1 h",
+    "age": "Edad del pool",
+    "ask": "Preguntar",
+    "failedTitle": "No se pudieron cargar las monedas",
+    "failedBody": "Inténtalo de nuevo en un momento.",
+    "tryAgain": "Reintentar",
+    "emptyTitle": "No hay monedas en este rango",
+    "emptyBody": "Nada coincide ahora. Prueba otro tamaño."
   }
 }
