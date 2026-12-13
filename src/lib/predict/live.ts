@@ -35,7 +35,7 @@ export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 /** The smallest order Jupiter takes, in dollars. */
 export const MIN_ORDER_USD = 5;
 
-/** Jupiter prices and volumes are in micro dollars. */
+/** Jupiter's prices and an event's volume are in micro dollars; a single market's volume is already in dollars. */
 export const microToDollars = (n: number) => n / 1_000_000;
 
 /** One open position in a live market, in dollars. `claimable` once the market has settled in its favour. */
