@@ -1,8 +1,10 @@
 import { useTranslations } from "next-intl";
+import { Fragment } from "react";
 import { ThemeMenu } from "@/components/ThemeSelector";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
+import { FormSummon } from "@/components/FormSummon";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Mark3d } from "@/components/Mark3d";
 import { BookOpen } from "lucide-react";
@@ -57,7 +59,8 @@ export function SignInScreen() {
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,var(--hatch)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_55%)] lg:hidden"
       />
-      <section className="flex min-w-0 flex-col px-2 py-2 sm:px-6">
+      <section className="relative isolate flex min-w-0 flex-col px-2 py-2 sm:px-6">
+        <FormSummon />
         <div className="flex items-center justify-between gap-3">
           <span className="bolt-hover inline-flex items-center gap-2.5">
             <BrandMark size={36} priority className="size-8" />
@@ -69,7 +72,22 @@ export function SignInScreen() {
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="flex w-full max-w-sm flex-col gap-8">
             <div className="flex flex-col gap-3 text-center">
-              <h1 className="font-heading text-4xl font-bold tracking-tight">{t("title")}</h1>
+              <h1 className="font-heading text-4xl font-bold tracking-tight">
+                {/* "Stryke" is drawn as the wordmark, with its lightning y, sat on the text's baseline at the height of its capitals. */}
+                {t("title")
+                  .split("Stryke")
+                  .map((part, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && (
+                        <>
+                          <Wordmark className="inline h-[1.03em] align-[-0.33em]" />
+                          <span className="sr-only">Stryke</span>
+                        </>
+                      )}
+                      {part}
+                    </Fragment>
+                  ))}
+              </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">{t("text")}</p>
             </div>
             <ConnectButton variant="screen" align="start" className="items-center" />
@@ -85,8 +103,8 @@ export function SignInScreen() {
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-3 pb-[env(safe-area-inset-bottom)]">
           <div className="flex items-center gap-2">
-            <LanguagePicker className="w-36" />
-            <ThemeMenu />
+            <LanguagePicker className="w-36 border-muted-foreground/60 bg-background" />
+            <ThemeMenu className="border-muted-foreground/60 bg-background text-foreground" />
           </div>
           <p className="text-xs text-muted-foreground lg:hidden">{copyright}</p>
           <div className="max-lg:hidden">{links}</div>
