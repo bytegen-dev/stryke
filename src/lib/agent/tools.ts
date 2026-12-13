@@ -332,13 +332,13 @@ TOOLS.push({
 
 TOOLS.push({
   name: "get_predict_markets",
-  description: "The prediction markets on the Predict screen: each a yes or no question about crypto, with its id, the chance of YES now (what the market prices it at, in percent), whether it is open, when it ends, the dollars traded, and how it is decided. Traded with practice pUSD, not real money. Use it when the person asks about prediction markets, what the market thinks, or before suggesting a trade in one.",
-  input_schema: { type: "object", properties: {}, additionalProperties: false },
+  description: "The prediction markets on the Predict screen: each a yes or no Polymarket question, the most traded first, at most 40 (give words to find others), with its id, the chance of YES now (what the market prices it at, in percent), whether it is open, when it ends, the dollars traded, and how it is decided. Traded with demo dollars, not real money. Use it when the person asks about prediction markets, what the market thinks, or before suggesting a trade in one.",
+  input_schema: { type: "object", properties: { query: { type: "string", description: "Words the question must contain, such as a coin or a name." } }, additionalProperties: false },
 });
 
 TOOLS.push({
   name: "propose_predict_trade",
-  description: "Suggests buying YES or NO in one prediction market for the person to review. It places nothing: the person is shown the trade box, filled in, at the price of that moment, and nothing happens until they press its button. Use it only when the person asks for such a trade or says yes to your offer of one, with the market, side and amount they want (ask if they have not said). Read get_predict_markets first for the market's id. It is practice pUSD, never real money.",
+  description: "Suggests buying YES or NO in one prediction market for the person to review. It places nothing: the person is shown the trade box, filled in, at the price of that moment, and nothing happens until they press its button. Use it only when the person asks for such a trade or says yes to your offer of one, with the market, side and amount they want (ask if they have not said). Read get_predict_markets first for the market's id. It is demo dollars, never real money.",
   input_schema: {
     type: "object",
     properties: {
@@ -739,7 +739,9 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
     if (name === "get_predict_markets") {
       if (!ctx.predictMarkets) return { error: "Prediction markets can't be read right now." };
       const now = Math.floor(Date.now() / 1000);
-      return (await ctx.predictMarkets()).map((m) => ({
+      const words = typeof args.query === "string" ? args.query.toLowerCase().split(/\s+/).filter(Boolean) : [];
+      const found = (await ctx.predictMarkets()).filter((m) => words.every((w) => m.question.toLowerCase().includes(w))).sort((a, b) => b.volume - a.volume);
+      return found.slice(0, 40).map((m) => ({
         id: m.id,
         question: m.question,
         chance_of_yes_percent: round(m.chance * 100, 1),
@@ -803,7 +805,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext): P
       const cleaned = cleanPredictProposal(args, await ctx.predictMarkets(), Math.floor(Date.now() / 1000));
       if (!cleaned.ok) return { error: cleaned.error };
       if (!ctx.propose(cleaned.proposal)) return { error: "That is as many suggestions as one reply can carry. Ask the person which one they want." };
-      return { suggested: true, note: "The person is being shown the trade to review. Nothing has been bought: they decide in the trade box, at the price of that moment, and you cannot see whether they do. Say it is ready for them to review, that it is practice pUSD, and do not say it was placed." };
+      return { suggested: true, note: "The person is being shown the trade to review. Nothing has been bought: they decide in the trade box, at the price of that moment, and you cannot see whether they do. Say it is ready for them to review, that it is demo dollars, and do not say it was placed." };
     }
     if (name === "get_perp_market") {
       if (!ctx.perpMarkets) return { error: "Market data cannot be read here." };

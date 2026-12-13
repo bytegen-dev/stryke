@@ -1,8 +1,6 @@
 import { POLY_ID_BASE, type PredictMarket } from "../predict/markets.ts";
 
 const GAMMA = "https://gamma-api.polymarket.com/markets";
-/** How long the list is kept before it is read again. */
-const KEEP_MS = 60_000;
 
 interface Row {
   id?: string;
@@ -86,23 +84,6 @@ export function fromPolymarket(r: Row, now: number, held = false): PredictMarket
   } catch {
     return null;
   }
-}
-
-let kept: { at: number; markets: PredictMarket[] } | null = null;
-
-/** The open yes/no questions on Polymarket with the most trading lately (its public API, no key), kept a minute. When it cannot be read, the last list is used. */
-export async function polymarketMarkets(now: number = Math.floor(Date.now() / 1000)): Promise<PredictMarket[]> {
-  if (kept && Date.now() - kept.at < KEEP_MS) return kept.markets;
-  try {
-    const res = await fetch(`${GAMMA}?active=true&closed=false&limit=300&order=volume24hr&ascending=false`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8_000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const rows = (await res.json()) as Row[];
-    kept = { at: Date.now(), markets: rows.flatMap((r) => fromPolymarket(r, now) ?? []) };
-  } catch (e) {
-    console.error("predict: could not read Polymarket:", e instanceof Error ? e.message : "unknown error");
-    if (!kept) return [];
-  }
-  return kept?.markets ?? [];
 }
 
 /** One question by the app's number for it, read now, whether or not it is still open. `tradable` is false once it is closed, ended or not taking orders. */
