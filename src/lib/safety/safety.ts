@@ -5,15 +5,22 @@
 export type Level = "danger" | "caution" | "none" | "unknown";
 export type Code =
   | "freeze" | "delegate" | "frozenDefault" | "nonTransferable" | "hook" | "fee" | "mint" | "pausable"
-  | "honeypot" | "cannotSell" | "cannotBuy" | "ownerChange" | "sellTax" | "buyTax" | "blacklist" | "hiddenOwner" | "closedSource" | "sellFailed";
+  | "honeypot" | "cannotSell" | "cannotBuy" | "ownerChange" | "sellTax" | "buyTax" | "blacklist" | "hiddenOwner" | "closedSource" | "sellFailed" | "rugRisk";
 export interface Reason { code: Code; percent?: number }
-export interface Safety { level: Level; reasons: Reason[]; /** A holder's sale was tried (Solana). Absent when none could be. */ sellTest?: "sold" | "failed" }
+export interface Safety { level: Level; reasons: Reason[]; /** A holder's sale was tried (Solana). Absent when none could be. */ sellTest?: "sold" | "failed"; /** RugCheck's verdict (Solana, a coin's own page). */ rug?: "good" | "risky"; /** When the oldest of these was checked (ms). */ checkedAt?: number }
 
 /** The coin's safety with what a test sale found: one that did not run is worth a caution, not proof of a trap. */
 export function withSellTest(safety: Safety, test: "sold" | "failed" | null): Safety {
   if (!test || safety.level === "unknown") return safety;
   if (test === "sold") return { ...safety, sellTest: test };
   return { level: safety.level === "danger" ? "danger" : "caution", reasons: [...safety.reasons, { code: "sellFailed" }], sellTest: test };
+}
+
+/** The coin's safety with RugCheck's verdict: a danger it lists is worth a caution here, as its rules are its own. */
+export function withRug(safety: Safety, rug: "good" | "risky" | null): Safety {
+  if (!rug || safety.level === "unknown") return safety;
+  if (rug === "good") return { ...safety, rug };
+  return { ...safety, level: safety.level === "danger" ? "danger" : "caution", reasons: [...safety.reasons, { code: "rugRisk" }], rug };
 }
 
 export const UNKNOWN: Safety = { level: "unknown", reasons: [] };
@@ -85,7 +92,7 @@ export function assessEvm(record: unknown): Safety {
 /** What is looked for on each kind of chain, and the findings that fail each check. */
 const SOLANA_CHECKS = { freeze: ["freeze", "frozenDefault"], mint: ["mint"], move: ["delegate"], fee: ["fee"], transfer: ["nonTransferable", "hook", "pausable"] } satisfies Record<string, Code[]>;
 const EVM_CHECKS = { sell: ["honeypot", "cannotSell"], buy: ["cannotBuy"], tax: ["sellTax", "buyTax"], owner: ["ownerChange", "hiddenOwner"], pause: ["pausable", "blacklist"], mint: ["mint"], code: ["closedSource"] } satisfies Record<string, Code[]>;
-export type Check = keyof typeof SOLANA_CHECKS | keyof typeof EVM_CHECKS | "sale";
+export type Check = keyof typeof SOLANA_CHECKS | keyof typeof EVM_CHECKS | "sale" | "rug";
 
 /**
  * Every check made on a coin that was read, each with what it found (nothing when it passed). A coin whose code is not published cannot be checked for the rest, so
@@ -97,5 +104,6 @@ export function checklist(safety: Safety, chain: string): { check: Check; found:
   const all = checks.map(([check, codes]) => ({ check, found: safety.reasons.filter((r) => codes.includes(r.code)) }));
   // The test sale leads: it is the question people have. No line when none could be tried.
   if (safety.sellTest) all.unshift({ check: "sale", found: safety.reasons.filter((r) => r.code === "sellFailed") });
+  if (safety.rug) all.push({ check: "rug", found: safety.reasons.filter((r) => r.code === "rugRisk") });
   return safety.reasons.some((r) => r.code === "closedSource") ? all.filter((c) => c.found.length) : all;
 }

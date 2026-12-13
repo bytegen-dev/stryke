@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { testSell, type SellDeps } from "../src/lib/safety/sellTest.ts";
-import { checklist, withSellTest } from "../src/lib/safety/safety.ts";
+import { assessRug, rugCheck } from "../src/lib/safety/rugcheck.ts";
+import { checklist, withRug, withSellTest } from "../src/lib/safety/safety.ts";
 
 /** A coin with a pool and two ordinary holders, whose test sales end as `runs` says, in turn. */
 function deps(runs: unknown[], lamports = 1_000_000_000): SellDeps {
@@ -34,4 +35,13 @@ test("a failed test sale is a caution with a crossed line, and a passed one a ti
   assert.deepEqual(checklist(bad, "solana")[0], { check: "sale", found: [{ code: "sellFailed" }] });
   assert.deepEqual(checklist(withSellTest(clean, "sold"), "solana")[0], { check: "sale", found: [] });
   assert.equal(checklist(withSellTest(clean, null), "solana")[0].check, "freeze");
+});
+
+test("RugCheck fails a coin only for a risk it calls a danger, and says nothing when it cannot be read", async () => {
+  assert.equal(assessRug({ risks: [{ level: "warn" }] }), "good");
+  assert.equal(assessRug({ risks: [{ level: "danger" }] }), "risky");
+  assert.equal(await rugCheck("mint", (async () => new Response("no", { status: 500 })) as typeof fetch), null);
+  const bad = withRug({ level: "none", reasons: [] }, "risky");
+  assert.equal(bad.level, "caution");
+  assert.deepEqual(checklist(bad, "solana").at(-1), { check: "rug", found: [{ code: "rugRisk" }] });
 });

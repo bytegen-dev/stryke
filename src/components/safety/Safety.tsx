@@ -4,6 +4,7 @@ import { Check, ShieldAlert, ShieldCheck, ShieldQuestion, X } from "lucide-react
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Hint } from "@/components/Hint";
+import { MarkLoader } from "@/components/MarkLoader";
 import { useJson } from "@/components/research/useJson";
 import { checklist, UNKNOWN, type Check as CheckId, type Reason, type Safety } from "@/lib/safety/safety.ts";
 import { cn } from "@/lib/utils";
@@ -51,7 +52,7 @@ export function SafetyBadge({ safety }: { safety?: Safety }) {
 
 /** What each check's result reads as when it passes, and when it does not. */
 const RESULT: Record<CheckId, [string, string]> = {
-  sale: ["works", "failed"], freeze: ["off", "on"], move: ["off", "on"], fee: ["none", "yes"], transfer: ["none", "yes"],
+  sale: ["works", "failed"], rug: ["good", "risky"], freeze: ["off", "on"], move: ["off", "on"], fee: ["none", "yes"], transfer: ["none", "yes"],
   sell: ["no", "yes"], buy: ["works", "blocked"], tax: ["none", "yes"], owner: ["none", "yes"], pause: ["off", "on"], mint: ["off", "on"], code: ["public", "hidden"],
 };
 
@@ -61,9 +62,16 @@ const RESULT: Record<CheckId, [string, string]> = {
  */
 export function SafetyShield({ mint, chain }: { mint: string; chain: string }) {
   const t = useTranslations("safety");
-  const [load] = useJson<Found>(`/api/tokens/safety?chain=${chain}&mints=${mint}&sell=1`);
-  if (load.state === "loading") return null;
-  const found = (load.state === "ready" ? load.data.tokens[mint] : undefined) ?? UNKNOWN;
+  const key = `${chain}:${mint}`;
+  // A result this browser saw in the last half hour is shown at once, with nothing asked. (Drawn only after the page's own data, so never on the server.)
+  const [saved] = useState(() => ({ key, safety: readShields()[key] }));
+  const kept = saved.key === key ? saved.safety : undefined;
+  const [load] = useJson<Found>(kept ? null : `/api/tokens/safety?chain=${chain}&mints=${mint}&sell=1`);
+  const loading = !kept && load.state === "loading";
+  const found = kept ?? (load.state === "ready" ? load.data.tokens[mint] : undefined) ?? UNKNOWN;
+  useEffect(() => {
+    if (!kept && load.state === "ready" && load.data.tokens[mint]) keepShield(key, load.data.tokens[mint]);
+  }, [kept, load, mint, key]);
   const { level } = found;
   const flagged = level === "danger" || level === "caution";
   const Icon = flagged ? ShieldAlert : level === "none" ? ShieldCheck : ShieldQuestion;
@@ -73,14 +81,14 @@ export function SafetyShield({ mint, chain }: { mint: string; chain: string }) {
     const percent = reasons.find((r) => r.percent)?.percent;
     return { check, passed, label: t(`check_${check}`), result: percent ? `${percent}%` : t(`result_${RESULT[check][passed ? 0 : 1]}`) };
   });
-  const title = level === "unknown" ? t("unchecked") : t("checks");
+  const title = loading ? t("checking") : level === "unknown" ? t("unchecked") : t("checks");
   const score = rows.length ? `${rows.filter((r) => r.passed).length}/${rows.length}` : "";
   const spoken = [title, ...rows.map((r) => `${r.label}: ${r.result}`)].join(". ");
   return (
     <Hint
       text={spoken}
       content={
-        rows.length ? (
+        !loading && rows.length ? (
           <span className="flex w-52 flex-col">
             <span className="flex items-center justify-between gap-4 border-b border-border pb-2 font-bold">
               {title} <span className="tabular-nums text-muted-foreground">{score}</span>
@@ -95,11 +103,38 @@ export function SafetyShield({ mint, chain }: { mint: string; chain: string }) {
           </span>
         ) : undefined
       }
-      className={cn("inline-flex shrink-0 no-underline", level === "danger" ? "text-destructive" : level === "caution" ? "text-amber-400" : level === "none" ? "text-primary" : "text-muted-foreground")}
+      className={cn("inline-flex shrink-0 no-underline transition-colors duration-500", loading ? "text-primary" : level === "danger" ? "text-destructive" : level === "caution" ? "text-amber-400" : level === "none" ? "text-primary" : "text-muted-foreground")}
     >
-      <Icon className="size-5" strokeWidth={1.75} aria-label={spoken} />
+      {/* The loading mark and the shield share one spot: when the check is done the mark turns away as the shield turns in. */}
+      <span role="img" aria-label={spoken} className="relative grid size-5 place-items-center *:col-start-1 *:row-start-1">
+        <span aria-hidden className={cn("transition-all duration-500 ease-out motion-reduce:transition-none", loading ? "scale-100 rotate-0 opacity-100" : "scale-50 rotate-90 opacity-0")}>
+          <MarkLoader className="size-5" />
+        </span>
+        <Icon aria-hidden className={cn("size-5 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none", loading ? "scale-50 -rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100")} strokeWidth={1.75} />
+      </span>
     </Hint>
   );
+}
+
+/** The shields this browser has seen, each good until half an hour after its check was run. */
+const SHIELDS = "stryke-safety";
+const SHIELD_MS = 30 * 60_000;
+function readShields(): Record<string, Safety> {
+  try {
+    const all = JSON.parse(localStorage.getItem(SHIELDS) ?? "{}") as Record<string, Safety>;
+    return Object.fromEntries(Object.entries(all).filter(([, s]) => Date.now() - (s.checkedAt ?? 0) < SHIELD_MS));
+  } catch {
+    return {};
+  }
+}
+/** Only an answer that says when it was checked is kept. */
+function keepShield(key: string, safety: Safety): void {
+  if (!safety.checkedAt) return;
+  try {
+    localStorage.setItem(SHIELDS, JSON.stringify({ ...readShields(), [key]: safety }));
+  } catch {
+    /* storage full or off: asked again next time */
+  }
 }
 
 /** The same for a row that is itself a button: one word, with no tooltip to focus. */

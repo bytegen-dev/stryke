@@ -2735,7 +2735,11 @@
     "result_no": "いいえ",
     "result_blocked": "不可",
     "result_public": "公開",
-    "result_hidden": "非公開"
+    "result_hidden": "非公開",
+    "check_rug": "RugCheck",
+    "result_good": "良好",
+    "result_risky": "危険",
+    "reason_rugRisk": "RugCheckが重大なリスクを検出しました。"
   },
   "agentWallet": {
     "open": "{name} のウォレット",

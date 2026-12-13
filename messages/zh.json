@@ -2735,7 +2735,11 @@
     "result_no": "否",
     "result_blocked": "受阻",
     "result_public": "公开",
-    "result_hidden": "隐藏"
+    "result_hidden": "隐藏",
+    "check_rug": "RugCheck",
+    "result_good": "良好",
+    "result_risky": "有风险",
+    "reason_rugRisk": "RugCheck 发现了严重风险。"
   },
   "agentWallet": {
     "open": "{name} 的钱包",
