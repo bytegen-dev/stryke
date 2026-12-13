@@ -469,7 +469,7 @@ export function AgentsVisual() {
 }
 
 /** Three things that follow one another, the last one lit. */
-function Flow({ steps }: { steps: { icon: IconComponent; label: string }[] }) {
+export function Flow({ steps }: { steps: { icon: IconComponent; label: string }[] }) {
   const p = usePhase([200, 650, 1100]);
   return (
     <Stage>
