@@ -2571,7 +2571,11 @@
     "searchOptions": "이름 검색",
     "otherOptions": "다른 선택지",
     "notEnough": "{amount}만 있습니다.",
-    "overMax": "한 번의 주문은 최대 {amount}입니다."
+    "overMax": "한 번의 주문은 최대 {amount}입니다.",
+    "up": "상승",
+    "down": "하락",
+    "upChance": "상승 {pct}%",
+    "downChance": "하락 {pct}%"
   },
   "research": {
     "failedTitle": "불러오지 못했습니다",

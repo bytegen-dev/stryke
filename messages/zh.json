@@ -2571,7 +2571,11 @@
     "searchOptions": "搜索名称",
     "otherOptions": "其他选项",
     "notEnough": "你只有 {amount}。",
-    "overMax": "单笔订单最多 {amount}。"
+    "overMax": "单笔订单最多 {amount}。",
+    "up": "涨",
+    "down": "跌",
+    "upChance": "{pct}% 涨",
+    "downChance": "{pct}% 跌"
   },
   "research": {
     "failedTitle": "无法加载",

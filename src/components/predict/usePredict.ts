@@ -7,6 +7,8 @@ import type { PredictMarket } from "@/lib/predict/markets.ts";
 import { sharePrice } from "@/lib/predict/price.ts";
 
 const EVERY_MS = 15_000;
+/** An Up or Down round on screen is read this often: its price moves by the second. */
+const ROUND_EVERY_MS = 4_000;
 
 /** One thing held in a market: shares of one side, what they cost, and what they would fetch if sold now. */
 export interface Holding {
@@ -30,6 +32,8 @@ export function usePredict(now: number, also?: string) {
   const account = read && read.owner === owner ? read.account : null;
   const ids = useMemo(() => [...new Set([...(account?.stakes.map((s) => s.marketId) ?? []), ...(also ? [also] : [])])].sort().join(","), [account, also]);
   const settling = useRef(new Set<string>());
+
+  const every = also && markets?.find((m) => m.id === also)?.upDown ? ROUND_EVERY_MS : EVERY_MS;
 
   const loadMarkets = useCallback(async () => {
     try {
@@ -57,13 +61,13 @@ export function usePredict(now: number, also?: string) {
       void loadAccount();
     };
     tick();
-    const id = window.setInterval(tick, EVERY_MS);
+    const id = window.setInterval(tick, every);
     document.addEventListener("visibilitychange", tick);
     return () => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [loadMarkets, loadAccount]);
+  }, [loadMarkets, loadAccount, every]);
 
   const holdings = useMemo<Holding[]>(
     () =>

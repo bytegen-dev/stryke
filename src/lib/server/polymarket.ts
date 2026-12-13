@@ -22,6 +22,7 @@ interface Row {
   bestBid?: number;
   bestAsk?: number;
   umaResolutionStatus?: string | null;
+  clobTokenIds?: string;
 }
 
 const has = (text: string, words: string[]) => words.some((w) => new RegExp(`\\b${w}\\b`, "i").test(text));
@@ -47,6 +48,20 @@ export function outcomeOf(r: Row): "yes" | "no" | "void" | null {
   }
 }
 
+/** A round stops taking demo orders this long before it ends, when its result is all but known. */
+export const ROUND_CUTOFF_SECONDS = 30;
+
+/** The best bid and ask for the first answer (Up), from Polymarket's live order book. Its market summary lags far behind on a round of a few minutes. */
+async function bookOf(clobTokenIds: string): Promise<{ bid?: number; ask?: number }> {
+  const token = (JSON.parse(clobTokenIds) as string[])[0];
+  const res = await fetch(`https://clob.polymarket.com/book?token_id=${encodeURIComponent(token ?? "")}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8_000), cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const book = (await res.json()) as { bids?: { price: string }[]; asks?: { price: string }[] };
+  const bids = (book.bids ?? []).map((x) => Number(x.price));
+  const asks = (book.asks ?? []).map((x) => Number(x.price));
+  return { ...(bids.length ? { bid: Math.max(...bids) } : {}), ...(asks.length ? { ask: Math.min(...asks) } : {}) };
+}
+
 /**
  * One Polymarket question as the app's market, at Polymarket's own odds. Null when it is not a plain yes/no question, or (unless `held`, for a question someone holds
  * shares in) not open.
@@ -55,7 +70,8 @@ export function fromPolymarket(r: Row, now: number, held = false): PredictMarket
   try {
     const outcomes = JSON.parse(r.outcomes ?? "[]") as string[];
     const prices = JSON.parse(r.outcomePrices ?? "[]") as string[];
-    if (outcomes.length !== 2 || outcomes[0] !== "Yes" || outcomes[1] !== "No") return null;
+    const upDown = outcomes[0] === "Up" && outcomes[1] === "Down";
+    if (outcomes.length !== 2 || (!upDown && (outcomes[0] !== "Yes" || outcomes[1] !== "No"))) return null;
     const chance = Number(prices[0]);
     const end = Math.floor(Date.parse(r.endDate ?? "") / 1000);
     if (!r.id || !r.question || !Number.isFinite(chance) || !Number.isFinite(end)) return null;
@@ -78,6 +94,7 @@ export function fromPolymarket(r: Row, now: number, held = false): PredictMarket
       traders: 0,
       rules: [r.description?.slice(0, 600), r.resolutionSource ? `Source: ${r.resolutionSource}` : ""].filter(Boolean).join(" "),
       image: r.image,
+      ...(upDown ? { upDown } : {}),
       ...(r.events?.[0]?.id && r.events[0].title && r.groupItemTitle ? { group: { id: r.events[0].id, title: r.events[0].title, option: r.groupItemTitle } } : {}),
       source: { name: "Polymarket", url: event ? `https://polymarket.com/event/${event}` : "https://polymarket.com", chance },
     };
@@ -94,5 +111,12 @@ export async function polymarketById(id: string, now: number = Math.floor(Date.n
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const row = (await res.json()) as Row;
   const market = fromPolymarket(row, now, true);
-  return market ? { market, tradable: !row.closed && row.active !== false && row.acceptingOrders !== false && market.end > now } : null;
+  if (!market) return null;
+  const open = !row.closed && row.active !== false && row.acceptingOrders !== false && market.end > now;
+  if (!market.upDown || !open) return { market, tradable: open };
+  // A round is priced from the order book, and only while both sides of it are quoted.
+  const { bid, ask } = await bookOf(row.clobTokenIds ?? "[]");
+  const quoted = bid !== undefined && ask !== undefined;
+  const chance = quoted ? Math.min(0.999, Math.max(0.001, (bid + ask) / 2)) : market.chance;
+  return { market: { ...market, chance, bid, ask }, tradable: quoted && market.end > now + ROUND_CUTOFF_SECONDS };
 }

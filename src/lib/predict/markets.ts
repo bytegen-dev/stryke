@@ -31,6 +31,8 @@ export interface PredictMarket {
   /** What one YES share sells and buys for now, 0 to 1, when the source gives both. */
   bid?: number;
   ask?: number;
+  /** A short round answered Up or Down (such as Bitcoin over fifteen minutes): "yes" is Up and "no" is Down. */
+  upDown?: boolean;
 }
 
 const day = 86_400;

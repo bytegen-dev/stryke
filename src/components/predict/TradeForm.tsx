@@ -16,15 +16,15 @@ const QUICK = [10, 50, 100, 250];
  * The way to the same question on the other side, as spot and perps do it: "Live trading" from the demo, "Demo trade" from live, at the foot of the trade card.
  * Polymarket's number for the question is in both ids. Nothing when the live market is not one Polymarket question, such as one name of a sports line.
  */
-export function ModeLink({ mode, id }: { mode: "demo" | "live"; id: string }) {
+export function ModeLink({ mode, id, upDown }: { mode: "demo" | "live"; id: string; upDown?: boolean }) {
   const demo = useTranslations("demo");
   const token = useTranslations("token");
-  const number = mode === "live" ? /^POLY-(\d+)$/.exec(id)?.[1] : /^\d+$/.test(id) && BigInt(id) > POLY_ID_BASE ? String(BigInt(id) - POLY_ID_BASE) : undefined;
+  const number = mode === "live" ? /^POLY-(\d+)(?:-[01])?$/.exec(id)?.[1] : /^\d+$/.test(id) && BigInt(id) > POLY_ID_BASE ? String(BigInt(id) - POLY_ID_BASE) : undefined;
   if (!number) return null;
   const Icon = mode === "demo" ? Zap : FlaskConical;
   return (
     <div className="flex border-t border-border px-4 py-3">
-      <Link href={mode === "demo" ? `/predict/market/POLY-${number}` : `/demo/predict/${POLY_ID_BASE + BigInt(number)}`} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
+      <Link href={mode === "demo" ? `/predict/market/POLY-${number}${upDown ? "-0" : ""}` : `/demo/predict/${POLY_ID_BASE + BigInt(number)}`} className="inline-flex h-9 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50">
         <Icon className="size-4 text-primary" aria-hidden /> {mode === "demo" ? demo("liveTrading") : token("demoTrade")}
       </Link>
     </div>
@@ -35,7 +35,9 @@ export function ModeLink({ mode, id }: { mode: "demo" | "live"; id: string }) {
  * The order form of a prediction market, demo or live: yes or no with its price, how much, quick amounts, what comes of it, and one button. What differs between the two
  * is passed in, so their layout cannot drift apart.
  */
-export function TradeForm({ side, onSide, prices, amountLabel, note, amount, onAmount, unit, quick, rows, notices, action }: {
+export function TradeForm({ upDown, side, onSide, prices, amountLabel, note, amount, onAmount, unit, quick, rows, notices, action }: {
+  /** A round answered Up or Down, not Yes or No. */
+  upDown?: boolean;
   side: Side;
   onSide: (side: Side) => void;
   prices: { yes: number; no: number };
@@ -58,7 +60,7 @@ export function TradeForm({ side, onSide, prices, amountLabel, note, amount, onA
       <div role="radiogroup" aria-label={t("sideLabel")} className="grid grid-cols-2 gap-2">
         {(["yes", "no"] as const).map((s) => (
           <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => onSide(s)} className={cn("flex h-14 flex-col items-start justify-center border px-3 text-left transition-colors", side === s ? (s === "yes" ? "border-primary bg-primary/10 text-primary" : "border-accent bg-accent/10 text-accent") : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
-            <span className="text-sm font-bold">{s === "yes" ? t("yes") : t("no")}</span>
+            <span className="text-sm font-bold">{upDown ? t(s === "yes" ? "up" : "down") : t(s)}</span>
             <span className="text-xs tabular-nums">{cents(prices[s])}</span>
           </button>
         ))}

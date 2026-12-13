@@ -2571,7 +2571,11 @@
     "searchOptions": "Search names",
     "otherOptions": "Other options",
     "notEnough": "You only have {amount}.",
-    "overMax": "One order can be {amount} at most."
+    "overMax": "One order can be {amount} at most.",
+    "up": "Up",
+    "down": "Down",
+    "upChance": "{pct}% up",
+    "downChance": "{pct}% down"
   },
   "research": {
     "failedTitle": "Could not load this",

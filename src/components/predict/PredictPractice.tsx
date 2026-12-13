@@ -122,7 +122,7 @@ function Positions({ holdings, markets, goMarkets }: { holdings: Holding[]; mark
               <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
                 <Link href={`/demo/predict/${r.marketId}`} className="text-sm font-bold text-pretty underline-offset-4 hover:text-primary hover:underline">{r.question}</Link>
                 <p className="text-xs text-muted-foreground">
-                  <span className={cn("font-bold", r.side === "yes" ? "text-primary" : "text-accent")}>{r.side === "yes" ? t("yes") : t("no")}</span> · {t("positionShares", { n: r.shares.toFixed(2), price: (r.shares > 0 ? (r.cost / r.shares) * 100 : 0).toFixed(1) })}
+                  <span className={cn("font-bold", r.side === "yes" ? "text-primary" : "text-accent")}>{markets.find((m) => m.id === r.marketId)?.upDown ? t(r.side === "yes" ? "up" : "down") : t(r.side)}</span> · {t("positionShares", { n: r.shares.toFixed(2), price: (r.shares > 0 ? (r.cost / r.shares) * 100 : 0).toFixed(1) })}
                 </p>
               </div>
               <div className="flex flex-col items-end gap-0.5 tabular-nums">
