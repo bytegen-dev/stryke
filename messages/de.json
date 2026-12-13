@@ -2658,7 +2658,7 @@
     "noneTitle": "Keine passenden Coins",
     "noneBody": "Ändere die Suche oder setze den Filter zurück.",
     "searchLabel": "Coins suchen",
-    "searchPlaceholder": "Ticker, Name oder Adresse suchen"
+    "searchPlaceholder": "Ticker, Name oder Adresse"
   },
   "safety": {
     "dangerTitle": "Hohes Risiko: Du könntest deinen Einsatz verlieren",
