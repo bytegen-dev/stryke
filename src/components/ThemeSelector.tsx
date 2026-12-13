@@ -2,8 +2,10 @@
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useSettings } from "@/components/SettingsProvider";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { applySettings, resolveTheme, type ThemePref } from "@/lib/settings.ts";
 import { wipeTheme } from "@/lib/themeWipe.ts";
 import { cn } from "@/lib/utils";
@@ -14,14 +16,11 @@ const OPTIONS: { value: ThemePref; label: string; Icon: typeof Sun }[] = [
   { value: "dark", label: "dark", Icon: Moon },
 ];
 
-/** Light, System or Dark as one segmented control with a highlight that slides to the chosen option. */
-export function ThemeSelector({ compact = false, className }: { compact?: boolean; className?: string }) {
-  const t = useTranslations("settings.themes");
+/** The chosen theme and the way to change it: the new look spreads out from the button that was pressed (see themeWipe). */
+function useThemeChoice() {
   const { settings, set } = useSettings();
-  const index = OPTIONS.findIndex((o) => o.value === settings.theme);
 
-  // Changing the look of the whole page: the new theme spreads out from the button that was pressed (see themeWipe). It is skipped when the page
-  // would look the same afterwards.
+  // The wipe is skipped when the page would look the same afterwards.
   function pick(value: ThemePref, button: HTMLElement) {
     if (value === settings.theme) return;
     const root = document.documentElement;
@@ -33,6 +32,51 @@ export function ThemeSelector({ compact = false, className }: { compact?: boolea
     if (resolveTheme(value, systemLight) === root.dataset.theme) return change();
     wipeTheme(button, change, settings.reduceMotion);
   }
+
+  return { settings, pick };
+}
+
+/** The same three choices behind one icon button, for where there is no room for the whole control. */
+export function ThemeMenu({ className }: { className?: string }) {
+  const t = useTranslations("settings.themes");
+  const { settings, pick } = useThemeChoice();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const current = OPTIONS.find((o) => o.value === settings.theme) ?? OPTIONS[1];
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button ref={trigger} type="button" aria-label={t("label")} className={cn("grid size-10 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:text-foreground", className)}>
+          <current.Icon className="size-4" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" side="top" className="w-40 p-1">
+        {OPTIONS.map(({ value, label, Icon }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={settings.theme === value}
+            onClick={() => {
+              setOpen(false);
+              if (trigger.current) pick(value, trigger.current);
+            }}
+            className={cn("flex h-9 w-full items-center gap-2 px-2 text-left text-sm font-bold transition-colors hover:bg-muted hover:text-primary", settings.theme === value && "text-primary")}
+          >
+            <Icon className="size-4 shrink-0" aria-hidden />
+            {t(label)}
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Light, System or Dark as one segmented control with a highlight that slides to the chosen option. */
+export function ThemeSelector({ compact = false, className }: { compact?: boolean; className?: string }) {
+  const t = useTranslations("settings.themes");
+  const { settings, pick } = useThemeChoice();
+  const index = OPTIONS.findIndex((o) => o.value === settings.theme);
 
   return (
     <div role="radiogroup" aria-label={t("label")} className={cn("relative grid grid-cols-3 border border-border", className)}>

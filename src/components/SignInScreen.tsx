@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { ThemeMenu } from "@/components/ThemeSelector";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
@@ -10,15 +11,60 @@ import { DOCS, REPO_URL } from "@/lib/links.ts";
 /** What a visitor sees until they sign in: the ways in on the left, and on a wide screen a panel in the theme's colour on the right. */
 export function SignInScreen() {
   const t = useTranslations("signin");
+  const copyright = `© ${new Date().getFullYear()} Stryke`;
+  const links = (
+    <nav
+      aria-label={t("externalLinks")}
+      className="flex items-center gap-2 sm:gap-4"
+    >
+      <a
+        href={DOCS}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+        aria-label={t("newTab", { name: t("docs") })}
+      >
+        <BookOpen className="size-4" aria-hidden />{" "}
+        <span className="hidden md:flex">{t("docs")}</span>
+      </a>
+      <a
+        href={REPO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+        aria-label={t("newTab", { name: "GitHub" })}
+      >
+        <GithubIcon className="size-4" />{" "}
+        <span className="hidden md:flex">GitHub</span>
+      </a>
+      <a
+        href="https://x.com/bytegen_dev"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+        aria-label={t("newTab", { name: "X" })}
+      >
+        <XIcon className="size-4" />{" "}
+        <span className="hidden md:flex">X/Twitter</span>
+      </a>
+    </nav>
+  );
   return (
-    <main className="relative z-10 bg-background grid min-h-dvh w-full flex-1 gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <main className="relative isolate z-10 grid bg-background min-h-dvh w-full flex-1 gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      {/* The glow in the bottom-left corner, and on a phone, where there is no panel to hold them, the diagonal lines from the top right. */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(65%_40%_at_0%_100%,color-mix(in_srgb,var(--primary)_16%,transparent),transparent)]" />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,var(--hatch)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_55%)] lg:hidden"
+      />
       <section className="flex min-w-0 flex-col px-2 py-2 sm:px-6">
         <div className="flex items-center justify-between gap-3">
           <span className="bolt-hover inline-flex items-center gap-2.5">
             <BrandMark size={36} priority className="size-8" />
             <Wordmark className="h-6" />
           </span>
-          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Stryke</p>
+          <p className="text-xs text-muted-foreground max-lg:hidden">{copyright}</p>
+          <div className="lg:hidden">{links}</div>
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="flex w-full max-w-sm flex-col gap-8">
@@ -38,42 +84,12 @@ export function SignInScreen() {
           </div>
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-3 pb-[env(safe-area-inset-bottom)]">
-          <LanguagePicker className="w-36" />
-          <nav
-            aria-label={t("externalLinks")}
-            className="flex items-center gap-2 sm:gap-4"
-          >
-            <a
-              href={DOCS}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
-              aria-label={t("newTab", { name: t("docs") })}
-            >
-              <BookOpen className="size-4" aria-hidden />{" "}
-              <span className="hidden md:flex">{t("docs")}</span>
-            </a>
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
-              aria-label={t("newTab", { name: "GitHub" })}
-            >
-              <GithubIcon className="size-4" />{" "}
-              <span className="hidden md:flex">GitHub</span>
-            </a>
-            <a
-              href="https://x.com/bytegen_dev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 px-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
-              aria-label={t("newTab", { name: "X" })}
-            >
-              <XIcon className="size-4" />{" "}
-              <span className="hidden md:flex">X/Twitter</span>
-            </a>
-          </nav>
+          <div className="flex items-center gap-2">
+            <LanguagePicker className="w-36" />
+            <ThemeMenu />
+          </div>
+          <p className="text-xs text-muted-foreground lg:hidden">{copyright}</p>
+          <div className="max-lg:hidden">{links}</div>
         </footer>
       </section>
       {/* Words above and below, the mark in the space between. */}
