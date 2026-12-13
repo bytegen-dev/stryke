@@ -261,7 +261,7 @@
     "walletsManage": "アカウント設定でウォレットを管理",
     "perpsIntroStrike": "Strikeの市場でレバレッジをかけてロングやショートができます。\n取引はできても出金はできないAPIウォレットを使います。",
     "researchIntro": "スワップのコスト、取引所間でファンディングが異なる場所、プールが流動性提供者に支払う額、トークン化株式が価格に対してどう取引されているかを確認できます。",
-    "moversIntro": "いま Solana で買われているコインをチェック。"
+    "moversIntro": "いま Solana で急騰しているもの。"
   },
   "signin": {
     "title": "Strykeにサインイン",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "ムーバーズ",
-      "text": "いま Solana で買われているコインをチェック。"
+      "text": "いま Solana で急騰しているもの。"
     }
   },
   "search": {

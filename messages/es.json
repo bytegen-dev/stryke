@@ -261,7 +261,7 @@
     "walletsManage": "Gestiona tus wallets en los ajustes de la cuenta",
     "perpsIntroStrike": "Ve largo o corto en los mercados de Strike con apalancamiento,\ncon una wallet API que puede operar pero nunca retirar.",
     "researchIntro": "Comprueba lo que cuestan tus swaps, dónde difiere el funding entre plataformas, lo que pagaría un pool a un proveedor de liquidez y cómo cotizan las acciones tokenizadas frente a su precio.",
-    "moversIntro": "Mira qué se está comprando ahora en Solana."
+    "moversIntro": "Lo que está subiendo en Solana ahora mismo."
   },
   "signin": {
     "title": "Inicia sesión en Stryke",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "Movers",
-      "text": "Mira qué se está comprando ahora en Solana."
+      "text": "Lo que está subiendo en Solana ahora mismo."
     }
   },
   "search": {

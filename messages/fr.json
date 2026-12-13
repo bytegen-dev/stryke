@@ -261,7 +261,7 @@
     "walletsManage": "Gérer vos wallets dans les paramètres du compte",
     "perpsIntroStrike": "Prenez un long ou un short sur les marchés de Strike avec effet de levier,\navec un portefeuille API qui peut trader mais jamais retirer.",
     "researchIntro": "Vérifie ce que coûtent tes swaps, où le funding diffère entre plateformes, ce qu'un pool rapporterait à un fournisseur de liquidité et comment les actions tokenisées s'échangent par rapport à leur cours.",
-    "moversIntro": "Voyez ce que Solana achète en ce moment."
+    "moversIntro": "Ce qui s’envole sur Solana, en ce moment."
   },
   "signin": {
     "title": "Se connecter à Stryke",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "Movers",
-      "text": "Voyez ce que Solana achète en ce moment."
+      "text": "Ce qui s’envole sur Solana, en ce moment."
     }
   },
   "search": {
