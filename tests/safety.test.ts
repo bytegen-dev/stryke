@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assessEvm, assessMint } from "../src/lib/safety/safety.ts";
+import { assessEvm, assessMint, checklist, UNKNOWN } from "../src/lib/safety/safety.ts";
 
 const mint = (info: Record<string, unknown>) => ({ data: { parsed: { type: "mint", info } } });
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -32,4 +32,16 @@ test("an EVM honeypot is dangerous, and taxes read as percent", () => {
   assert.equal(assessEvm({ is_honeypot: "1" }).level, "danger");
   assert.deepEqual(assessEvm({ is_honeypot: "0", sell_tax: "0.05", is_open_source: "1" }), { level: "caution", reasons: [{ code: "sellTax", percent: 5 }] });
   assert.equal(assessEvm({ is_honeypot: "0", sell_tax: "0.99" }).level, "danger");
+});
+
+test("the checklist passes what was not found and fails what was", () => {
+  const rows = checklist({ level: "danger", reasons: [{ code: "frozenDefault" }] }, "solana");
+  assert.deepEqual(rows.filter((r) => r.found.length).map((r) => r.check), ["freeze"]);
+  assert.equal(rows.length, 5);
+  assert.equal(checklist({ level: "none", reasons: [] }, "base").every((r) => r.found.length === 0), true);
+});
+
+test("a coin that was not read, or whose code is hidden, gets no passes", () => {
+  assert.deepEqual(checklist(UNKNOWN, "solana"), []);
+  assert.deepEqual(checklist({ level: "caution", reasons: [{ code: "closedSource" }] }, "base").map((r) => r.check), ["code"]);
 });

@@ -74,3 +74,19 @@ export function assessEvm(record: unknown): Safety {
   if (r.is_open_source === "0") reasons.push({ code: "closedSource" });
   return verdict(reasons);
 }
+
+/** What is looked for on each kind of chain, and the findings that fail each check. */
+const SOLANA_CHECKS = { freeze: ["freeze", "frozenDefault"], mint: ["mint"], move: ["delegate"], fee: ["fee"], transfer: ["nonTransferable", "hook", "pausable"] } satisfies Record<string, Code[]>;
+const EVM_CHECKS = { sell: ["honeypot", "cannotSell"], buy: ["cannotBuy"], tax: ["sellTax", "buyTax"], owner: ["ownerChange", "hiddenOwner"], pause: ["pausable", "blacklist"], mint: ["mint"], code: ["closedSource"] } satisfies Record<string, Code[]>;
+export type Check = keyof typeof SOLANA_CHECKS | keyof typeof EVM_CHECKS;
+
+/**
+ * Every check made on a coin that was read, each with what it found (nothing when it passed). A coin whose code is not published cannot be checked for the rest, so
+ * only what was found is listed for it, with no passes.
+ */
+export function checklist(safety: Safety, chain: string): { check: Check; found: Reason[] }[] {
+  if (safety.level === "unknown") return [];
+  const checks = Object.entries(chain === "solana" ? SOLANA_CHECKS : EVM_CHECKS) as [Check, Code[]][];
+  const all = checks.map(([check, codes]) => ({ check, found: safety.reasons.filter((r) => codes.includes(r.code)) }));
+  return safety.reasons.some((r) => r.code === "closedSource") ? all.filter((c) => c.found.length) : all;
+}
