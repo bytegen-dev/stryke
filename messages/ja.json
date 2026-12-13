@@ -269,7 +269,6 @@
   "signin": {
     "title": "Strykeにサインイン",
     "text": "ウォレットの追跡、取引ルールの設定、CoTrader の利用。",
-    "safe": "安全ですか？ドキュメントを読む",
     "securedBy": "セキュリティ提供：",
     "externalLinks": "外部リンク",
     "newTab": "{name}（新しいタブで開きます）",

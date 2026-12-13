@@ -269,7 +269,6 @@
   "signin": {
     "title": "登录 Stryke",
     "text": "跟踪钱包、设置交易规则、使用 CoTrader。",
-    "safe": "这安全吗？阅读文档",
     "securedBy": "安全保障：",
     "externalLinks": "外部链接",
     "newTab": "{name}（在新标签页中打开）",

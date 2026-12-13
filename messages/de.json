@@ -269,7 +269,6 @@
   "signin": {
     "title": "Bei Stryke anmelden",
     "text": "Wallets verfolgen, Handelsregeln setzen und CoTrader nutzen.",
-    "safe": "Ist das sicher? Lies die Doku",
     "securedBy": "Gesichert durch",
     "externalLinks": "Externe Links",
     "newTab": "{name} (öffnet in neuem Tab)",

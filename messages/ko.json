@@ -269,7 +269,6 @@
   "signin": {
     "title": "Stryke에 로그인",
     "text": "지갑 추적, 거래 규칙 설정, CoTrader 사용.",
-    "safe": "안전한가요? 문서 읽기",
     "securedBy": "보안 제공:",
     "externalLinks": "외부 링크",
     "newTab": "{name} (새 탭에서 열림)",
