@@ -2,7 +2,7 @@ import { type LiveEvent, type LiveMarketDetail, microToDollars } from "../predic
 import { liveEvents } from "./jupiterPredict.ts";
 
 const BASE = "https://api.jup.ag/prediction/v1";
-const RANGES: Record<string, { interval: string; fidelity: number }> = { "1d": { interval: "1d", fidelity: 15 }, "1w": { interval: "1w", fidelity: 60 }, all: { interval: "max", fidelity: 720 } };
+const RANGES: Record<string, { interval: string; bucket: number }> = { "1d": { interval: "1d", bucket: 900 }, "1w": { interval: "1w", bucket: 3_600 }, all: { interval: "max", bucket: 43_200 } };
 
 interface RawMarket {
   marketId?: string;
@@ -35,10 +35,10 @@ export async function chanceOver(raw: RawMarket, range: string): Promise<{ t: nu
   const r = RANGES[range] ?? RANGES.all;
   if (!yes || !/^\d+$/.test(yes)) return [];
   try {
-    const res = await fetch(`https://clob.polymarket.com/prices-history?market=${yes}&interval=${r.interval}&fidelity=${r.fidelity}`, { signal: AbortSignal.timeout(8_000) });
+    const res = await fetch(`https://data-api.polymarket.com/v2/prices-history?token_id=${yes}&interval=${r.interval}&bucket_seconds=${r.bucket}`, { signal: AbortSignal.timeout(8_000) });
     if (!res.ok) return [];
-    const body = (await res.json()) as { history?: { t?: number; p?: number }[] };
-    return (body.history ?? []).flatMap((h) => (typeof h.t === "number" && typeof h.p === "number" ? [{ t: h.t, p: clamp(h.p) }] : []));
+    const body = (await res.json()) as { data?: { timestamp?: number; price?: number }[] };
+    return (body.data ?? []).flatMap((h) => (typeof h.timestamp === "number" && typeof h.price === "number" ? [{ t: h.timestamp, p: clamp(h.price) }] : []));
   } catch {
     return [];
   }
@@ -56,7 +56,7 @@ export async function liveMarketDetail(id: string, range: string, now: number = 
     return null;
   }
   if (!raw.marketId || typeof raw.pricing?.buyYesPriceUsd !== "number") return null;
-  const market = { id: raw.marketId, title: raw.title ?? "", yes: clamp(microToDollars(raw.pricing.buyYesPriceUsd)), no: clamp(microToDollars(raw.pricing.buyNoPriceUsd ?? 0)), volume: microToDollars(raw.pricing.volume ?? 0) };
+  const market = { id: raw.marketId, title: raw.title ?? "", yes: clamp(microToDollars(raw.pricing.buyYesPriceUsd)), no: clamp(microToDollars(raw.pricing.buyNoPriceUsd ?? 0)), volume: raw.pricing.volume ?? 0 };
   const events = await liveEvents(now);
   const found = events?.find((e) => (e.all ?? e.markets).some((m) => m.id === market.id));
   const parent = found && { ...found, all: undefined };
