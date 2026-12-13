@@ -50,8 +50,8 @@ export function SafetyBadge({ safety }: { safety?: Safety }) {
 }
 
 /**
- * The shield beside a coin's name on its own page: its colour says what the check found, and its tooltip says it in words, including that finding nothing does not prove
- * the coin can be sold. Nothing while the check runs.
+ * The shield beside a coin's name on its own page: its colour says what the check found, and its tooltip says it in words: when nothing was found, what was ruled out, and that
+ * the price can still crash. Nothing while the check runs.
  */
 export function SafetyShield({ mint, chain }: { mint: string; chain: string }) {
   const t = useTranslations("safety");
@@ -62,7 +62,7 @@ export function SafetyShield({ mint, chain }: { mint: string; chain: string }) {
   const level = found?.level ?? "unknown";
   const flagged = level === "danger" || level === "caution";
   const Icon = flagged ? ShieldAlert : level === "none" ? ShieldCheck : ShieldQuestion;
-  const text = flagged ? `${t(level === "danger" ? "dangerTitle" : "cautionTitle")}: ${found?.reasons.map(say).join(" ") ?? ""}` : t(level === "none" ? "clear" : "unchecked");
+  const text = flagged ? `${t(level === "danger" ? "dangerTitle" : "cautionTitle")}: ${found?.reasons.map(say).join(" ") ?? ""}` : t(level === "none" ? (chain === "solana" ? "clearSolana" : "clearEvm") : "unchecked");
   return (
     <Hint text={text} className={cn("inline-flex shrink-0 no-underline", level === "danger" ? "text-destructive" : level === "caution" ? "text-amber-400" : level === "none" ? "text-primary" : "text-muted-foreground")}>
       <Icon className="size-5" strokeWidth={1.75} aria-label={text} />
