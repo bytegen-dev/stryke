@@ -1727,7 +1727,10 @@
     "chartVolume": "Volume",
     "chartFull": "Plein écran",
     "chartSmall": "Quitter le plein écran",
-    "chartNone": "Pas encore de bougies à cette taille"
+    "chartNone": "Pas encore de bougies à cette taille",
+    "chartSettings": "Réglages du graphique",
+    "chartFigures": "Chiffres du cours",
+    "chartTrades": "Mes trades"
   },
   "demo": {
     "sentNotUpdated": "C’est envoyé, mais votre compte n’est pas encore à jour. Revérifiez dans un instant.",

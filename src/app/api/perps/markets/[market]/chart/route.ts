@@ -4,10 +4,10 @@ import { getCandles } from "@/lib/perps/chart.ts";
 import { getMarkets } from "@/lib/perps/markets.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { callerIp } from "@/lib/server/auth.ts";
-import { changeOver, isRange } from "@/lib/tokens/chart.ts";
+import { changeOver, isInterval, isRange } from "@/lib/tokens/chart.ts";
 
 /**
- * A perps market's price history for a range (1D, 7D, 30D or 1Y), from Hyperliquid's candles. The market is its name, such as BTC or xyz:TSLA.
+ * A perps market's price history for a range (1D, 7D, 30D or 1Y) or a candle size (1m to 1d), from Hyperliquid's candles. The market is its name, such as BTC or xyz:TSLA.
  *
  *   GET /api/perps/markets/<market>/chart?range=7D[&before=ms]   ->   { range, points: [{ x: ms, y: close, o, h, l }], change: percent | null }
  *
@@ -17,7 +17,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ market: str
   const { market: raw } = await ctx.params;
   const market = decodeURIComponent(raw);
   const range = new URL(request.url).searchParams.get("range") ?? "1D";
-  if (!isRange(range)) return NextResponse.json({ error: "That isn't a range we have." }, { status: 400 });
+  if (!(isRange(range) || isInterval(range))) return NextResponse.json({ error: "That isn't a range we have." }, { status: 400 });
   const limit = await hitRateLimit(`perp-chart:${hashSecret(callerIp(request)).slice(0, 16)}`, 60, 60);
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: { "retry-after": String(limit.resetSeconds) } });
   try {
