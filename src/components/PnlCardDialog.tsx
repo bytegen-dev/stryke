@@ -313,7 +313,7 @@ function CardBody({ card }: { card: PnlCardData }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `replay-pnl-${card.symbol.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "token"}.${ext}`;
+    a.download = `stryke-pnl-${card.symbol.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "token"}.${ext}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };

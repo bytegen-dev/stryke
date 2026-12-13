@@ -816,8 +816,6 @@
     "actions": "钱包操作",
     "moveUp": "上移",
     "moveDown": "下移",
-    "recap": "回顾",
-    "recapSr": "（在新标签页打开 Replay）",
     "stopWatching": "停止监控",
     "keepWatching": "取消",
     "collapseThis": "折叠此钱包",

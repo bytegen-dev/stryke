@@ -1,29 +1,26 @@
 import type { ChainId } from "./chain/chains.ts";
 
 /** This app's own repository (the GitHub link in the sidebar and the mobile header). */
-export const REPO_URL = "https://github.com/bytegen-dev/replay";
+export const REPO_URL = "https://github.com/bytegen-dev/stryke";
 
 /** The site's address as people read it, on anything shared away from the app (the foot of a P&L card). */
 export const SITE_HOST = "stryke.markets";
 
-/** Where Replay's own site is when nothing is set. */
+/** Where the terms are when nothing is set: the earlier site, until Stryke has a terms page of its own. */
 export const DEFAULT_LANDING_URL = "https://replay.money";
 
-/** The address of Replay's site (not this app's) from what was set: an http or https address without a trailing slash, else the default. */
+/** The address of the site with the terms (not this app's) from what was set: an http or https address without a trailing slash, else the default. */
 export function landingUrlFrom(raw: string | undefined): string {
   const v = (raw ?? "").trim().replace(/\/+$/, "");
   return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(v) ? v : DEFAULT_LANDING_URL;
 }
 
-/** Replay's site, where the recap and the terms are. Set NEXT_PUBLIC_LANDING_URL to change it (for example to a local copy). It is a different site from this app's own address (NEXT_PUBLIC_SITE_URL). */
+/** The site with the terms. Set NEXT_PUBLIC_LANDING_URL to change it (for example to a local copy). It is a different site from this app's own address (NEXT_PUBLIC_SITE_URL). */
 export const LANDING_URL = landingUrlFrom(process.env.NEXT_PUBLIC_LANDING_URL);
 
 /** Stryke's own guides, on its site. */
 export const DOCS = "https://stryke.markets/docs";
 export const docsUrl = (path = "") => `${DOCS}${path}`;
-
-/** Replay's recap for a wallet: it opens straight into that wallet's scan, what it made and what every sell left on the table. */
-export const recapUrl = (wallet: string) => `${LANDING_URL}/recap?wallet=${encodeURIComponent(wallet)}`;
 
 export const DOC_PAGES = {
   overview: docsUrl(),

@@ -816,8 +816,6 @@
     "actions": "지갑 작업",
     "moveUp": "위로 이동",
     "moveDown": "아래로 이동",
-    "recap": "리캡",
-    "recapSr": "(새 탭에서 Replay 열림)",
     "stopWatching": "감시 중지",
     "keepWatching": "취소",
     "collapseThis": "이 지갑 접기",
