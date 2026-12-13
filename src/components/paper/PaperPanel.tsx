@@ -357,7 +357,7 @@ export function PaperPanel() {
         )}
       </Section>
       {/* Starting over means something to start over from: not before the first trade. */}
-      <DemoFooter exportable liveHref="/trades" address={account.address} opened={opened} tradeCount={account.tradeCount} onChooseWallet={() => setChoosing(true)} onReset={opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) ? () => ask("reset") : undefined} />
+      <DemoFooter exportable liveHref="/wallets?tab=trades" address={account.address} opened={opened} tradeCount={account.tradeCount} onChooseWallet={() => setChoosing(true)} onReset={opened && (account.tradeCount > 0n || account.holdings.length > 0 || perpsOpen > 0) ? () => ask("reset") : undefined} />
 
       {solDialog}
       <PaperSearchDialog open={searching} onClose={() => setSearching(false)} />

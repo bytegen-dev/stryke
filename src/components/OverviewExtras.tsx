@@ -101,7 +101,7 @@ function PnlChart({ points, unit, range, loading }: { points: Point[]; unit: Uni
 export function PnlAndTradesSection({ points, unit, range, loading, rows, now, several, record }: { points: Point[]; unit: Unit; range: PnlRange; loading: boolean; rows: TradeRow[] | null | "failed"; now: number; /** More than one wallet is watched, so each trade says which. */ several: boolean; /** How the trades finished in the window went: null while read. */ record: TradeRecord | null }) {
   const t = useTranslations("overview");
   return (
-    <Section title={t(`pnl${range}`)} icon={LineChartIcon} action={<Link href="/trades" className={HEAD_LINK}>{t("seeAllTrades")}</Link>}>
+    <Section title={t(`pnl${range}`)} icon={LineChartIcon} action={<Link href="/wallets?tab=trades" className={HEAD_LINK}>{t("seeAllTrades")}</Link>}>
       <div className="grid flex-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex flex-col">
           <PnlChart points={points} unit={unit} range={range} loading={loading} />
@@ -188,7 +188,7 @@ function RecentTrades({ rows, now, several }: { rows: TradeRow[] | null | "faile
       {rows === null ? (
         <RowsSkeleton rows={4} className="px-4" />
       ) : rows === "failed" ? (
-        <p className="px-4 py-6 text-sm text-muted-foreground">{t.rich("tradesFailed", { link: (c) => <Link href="/trades" className="whitespace-nowrap font-bold text-foreground underline underline-offset-4">{c}</Link> })}</p>
+        <p className="px-4 py-6 text-sm text-muted-foreground">{t.rich("tradesFailed", { link: (c) => <Link href="/wallets?tab=trades" className="whitespace-nowrap font-bold text-foreground underline underline-offset-4">{c}</Link> })}</p>
       ) : shown.length === 0 ? (
         <EmptyState icon={ArrowLeftRight} title={t("noTrades")}>
           {t("noTradesText")}

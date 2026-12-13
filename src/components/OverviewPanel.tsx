@@ -426,7 +426,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
 
       {/* Open positions and the CoTraders are one box on a wide screen, side by side with a line between. On a phone they are separate boxes in the page's own order: the CoTraders, then trending tokens, then open positions. */}
       <div className="contents lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-0 lg:border lg:border-border lg:bg-secondary">
-        <Section className="order-4 lg:order-none lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
+        <Section className="order-4 lg:order-none lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/wallets?tab=trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
           <AnimatedHeight center={!hasWallets || positions.length === 0}>
           {!hasWallets ? (
             <EmptyState icon={CyclingIcon} title={t("noWallet")} action={<Link href="/wallets?add=1" className="text-sm font-bold text-primary underline underline-offset-4">{t("addWallet")}</Link>}>
@@ -448,7 +448,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
                   count: hiddenTotal,
                   keep: (c) => <span className="whitespace-nowrap">{c}</span>,
                   link: (c) => (
-                    <Link href="/trades?show=hidden" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                    <Link href="/wallets?tab=trades&show=hidden" className="font-bold text-foreground underline underline-offset-4 hover:text-primary">
                       {c}
                     </Link>
                   ),
@@ -482,7 +482,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
                     shown: SHOWN,
                     total: positions.length,
                     link: (c) => (
-                      <Link href="/trades" className="whitespace-nowrap font-bold text-foreground underline underline-offset-4 hover:text-primary">
+                      <Link href="/wallets?tab=trades" className="whitespace-nowrap font-bold text-foreground underline underline-offset-4 hover:text-primary">
                         {c}
                       </Link>
                     ),
