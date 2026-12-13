@@ -21,7 +21,7 @@ Look at Replay first, every time, for anything that looks or behaves like a dial
 
 - A plain box is `border border-border bg-secondary`. Most things are plain boxes.
 - Cut corners (top-left and bottom-right, 45 degrees) are used only for: a primary card (`cut-card`), a button (`cut-btn`, with `cut-btn-solid` for the one main action), a dialog (`cut-dialog`), and the joined form below.
-- Do not add slants, glows, pulses or shadows to anything else. `pulse-ring` is the sign-in card's. `shadow-hard` is only where Replay already uses it. If a change would add a new effect, ask first.
+- Do not add slants, glows, pulses or shadows to anything else. `shadow-hard` is only where Replay already uses it. If a change would add a new effect, ask first.
 
 ## Forms
 
@@ -50,7 +50,7 @@ Look at Replay first, every time, for anything that looks or behaves like a dial
 ## Screens
 
 - Signed-in screens live in the `(app)` group inside `AppShell` (sidebar on wide screens, top bar and drawer on narrow). A screen starts with `PageHeader`: a title and one line saying what it is for.
-- Signed-out visitors see only the sign-in card.
+- Signed-out visitors see only the sign-in page: the ways in on the left over a faint turning pentagram (`PentagramField`), a panel in the theme's colour on the right (wide screens only).
 - The line under a screen's title is `PageHeader`'s, which uses `SpotlightText` (the text brightens in a soft circle around the pointer, as in Replay). Do not write that paragraph by hand.
 - An intro or walkthrough follows masumi-saas's onboarding: a welcome, then each idea as a diagram that builds itself beside the words (`shell/IntroVisuals.tsx`), with dots, Skip, Back and Next underneath. A dialog is `kit/Modal`, built on Replay's own `ui/dialog`, or Radix with the same structure. The element that draws the cut border (`cut-dialog`) must never have `overflow` set, or the border is clipped and scrollbars appear: whatever scrolls is an inner wrapper with its scrollbar hidden. Adding things happens in a dialog, not in a card that takes up the page.
 - Each sidebar link's icon makes a small movement when hovered or focused (the `motion` class on its entry in `AppShell`: `ico-pop`, `ico-ring`, `ico-spin`, `ico-bob`, `ico-plug`, `ico-scan`, or the eye, `eye-idle`). A new link gets one that suits what it is. Things that are not ready sit in the sidebar's collapsible "Coming soon".
