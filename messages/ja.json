@@ -492,7 +492,8 @@
     "portfolio": "ポートフォリオ",
     "inPerps": "無期限先物に {amount}",
     "dexVolume": "24h 出来高",
-    "tvl": "預かり資産"
+    "tvl": "預かり資産",
+    "coinPrice": "{coin} 価格"
   },
   "shell": {
     "home": "Stryke CoTraderの概要",

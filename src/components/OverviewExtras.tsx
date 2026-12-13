@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Crosshair, Flame, LineChart as LineChartIcon, Trophy } from "lucide-react";
+import { ArrowLeftRight, Coins, Crosshair, Flame, LineChart as LineChartIcon, Lock, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -377,7 +377,6 @@ export function TrendingSection() {
             {t.rich("trendingOn", { chain: () => <ScrambleText text={chain.label} /> })}
           </TitleSlide>
         </h2>
-        <ChainFigures chain={chain} volume={trend && trend !== "failed" ? trend.volume : null} />
       </div>
 
       <AnimatedHeight>
@@ -403,6 +402,8 @@ export function TrendingSection() {
         <span ref={underline} aria-hidden className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-primary motion-safe:transition-[transform,width] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]" />
       </div>
       </div>
+
+      <ChainFigures chain={chain} volume={trend && trend !== "failed" ? trend.volume : null} loading={trend === undefined} />
 
       <div className={moving ? "trend-in" : undefined}>
       {trend === undefined ? (
@@ -458,24 +459,32 @@ export function TrendingSection() {
 }
 
 /** Lets what is inside change height without the box jumping: the height follows the content and eases to each new one (not at all with reduced motion). */
-/** The showing chain in figures: what its coin costs, what was traded on its exchanges over a day, and what is locked in its apps. A figure that isn't known is left out. */
-function ChainFigures({ chain, volume }: { chain: Chain; volume: ChainTrend["volume"] }) {
+/**
+ * The showing chain in figures, a strip of equal cells under the chain tabs: what its coin costs, what was traded on its exchanges over a day, and what is locked in its apps.
+ * Every chain has the same three cells, so nothing moves as the bar turns: a figure that isn't known is a dash.
+ */
+function ChainFigures({ chain, volume, loading }: { chain: Chain; volume: ChainTrend["volume"]; loading: boolean }) {
   const t = useTranslations("overview");
   const price = useNativeUsd()(chain.native.symbol);
   const figures = [
-    price !== null ? { id: "price", label: chain.native.symbol, value: fmtPrice(price), change: null, wide: false } : null,
-    volume ? { id: "volume", label: t("dexVolume"), value: fmtCompactUsd(volume.usd24h), change: volume.change, wide: false } : null,
-    volume?.tvlUsd ? { id: "tvl", label: t("tvl"), value: fmtCompactUsd(volume.tvlUsd), change: null, wide: true } : null,
-  ].filter((f) => f !== null);
+    { id: "price", Icon: Coins, label: t("coinPrice", { coin: chain.native.symbol }), value: price === null ? null : fmtPrice(price), change: null, waiting: false },
+    { id: "volume", Icon: ArrowLeftRight, label: t("dexVolume"), value: volume ? fmtCompactUsd(volume.usd24h) : null, change: volume?.change ?? null, waiting: loading },
+    { id: "tvl", Icon: Lock, label: t("tvl"), value: volume?.tvlUsd ? fmtCompactUsd(volume.tvlUsd) : null, change: null, waiting: loading },
+  ];
   return (
-    <dl className="ml-auto flex shrink-0 items-center gap-4 text-xs sm:gap-6">
-      {figures.map((f) => (
-        <div key={f.id} className={cn("flex-col items-end", f.wide ? "hidden md:flex" : f.id === "volume" ? "hidden sm:flex" : "flex")}>
-          <dt className="text-muted-foreground">{f.label}</dt>
-          <dd className="flex items-baseline gap-1.5 text-sm font-bold tabular-nums">
-            {f.value}
-            {f.change !== null && <span className={cn("text-xs", f.change >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(f.change)}</span>}
-          </dd>
+    <dl className="grid grid-cols-3 gap-px border-b border-border bg-border/60">
+      {figures.map(({ id, Icon, label, value, change, waiting }) => (
+        <div key={id} className="flex min-w-0 items-start gap-3 bg-secondary px-3 py-3 sm:items-center sm:px-4">
+          <span className="hidden size-9 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary sm:grid">
+            <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+            <dd className="flex flex-wrap items-center gap-x-2 text-sm font-bold tabular-nums sm:text-lg">
+              {waiting ? <Skeleton className="h-5 w-16" /> : (value ?? "-")}
+              {!waiting && change !== null && <span className={cn("text-xs", change >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(change)}</span>}
+            </dd>
+          </div>
         </div>
       ))}
     </dl>
