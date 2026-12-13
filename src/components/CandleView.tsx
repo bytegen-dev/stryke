@@ -1,15 +1,16 @@
 "use client";
 
-import { CandlestickSeries, ColorType, createChart, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
-import { Minus, Plus } from "lucide-react";
+import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { Maximize2, Minimize2, Minus, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChartLoading } from "@/components/skeletons";
 import { BUY, FillsPrimitive, SELL } from "@/components/fillsPrimitive";
 import type { TradeLines } from "@/lib/tradeLines.ts";
 import { tradeMarkers, type Closed, type FillMarker, type Opened } from "@/lib/perps/tradeMarkers.ts";
-import { fmtCompactUsd } from "@/lib/tokens/format.ts";
-import { RANGES, type Candle, type Range } from "@/lib/tokens/chart.ts";
+import { fmtChange, fmtCompactUsd } from "@/lib/tokens/format.ts";
+import { RANGES, type Candle } from "@/lib/tokens/chart.ts";
 import { cn } from "@/lib/utils";
 import { useRemembered } from "@/components/useRemembered";
 
@@ -89,11 +90,19 @@ const decimalsFor = (mag: number) => (mag >= 0 ? 2 : Math.min(12, 3 - mag));
  * the caller shows something else. `price` only sets how many decimals are drawn. `lines` are the average entry and exit of the latest trade, drawn across the chart. With a
  * `supply` (the token's coins), a switch turns the chart from the price to the market cap: every candle, square and line is that many times its price.
  */
-export function CandleView({ url, price, open, closed, lines, supply, onFail }: { url: (range: Range) => string; price: number; /** The trader's open positions here. */ open: Opened[]; /** Their finished trades here. */ closed: Closed[]; lines?: TradeLines; /** How many coins the token has, which turns its price into its market cap. */ supply?: number | null; onFail: () => void }) {
+export function CandleView<K extends string = (typeof RANGES)[number]>({ url, price, open, closed, lines, supply, onFail, choices = RANGES as unknown as readonly K[], first = choices[0] }: { /** What the buttons over the chart offer (ranges unless said), and the one it opens on. */ choices?: readonly K[]; first?: K; url: (range: K) => string; price: number; /** The trader's open positions here. */ open: Opened[]; /** Their finished trades here. */ closed: Closed[]; lines?: TradeLines; /** How many coins the token has, which turns its price into its market cap. */ supply?: number | null; onFail: () => void }) {
   const t = useTranslations("perps");
   const c = useTranslations("common");
   const theme = useChartTheme();
-  const [range, setRange] = useState<Range>("1D");
+  const [range, setRange] = useRemembered<K>(`chart-${choices.join("-")}`, first, choices as K[]);
+  /** The choice that had too few candles to draw, when it is not the one the chart opens on. */
+  const [bare, setBare] = useState<string | null>(null);
+  /** The candle under the pointer, for the readout; the newest one when it is not on the chart. */
+  const [hover, setHover] = useState<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [native, setNative] = useState(false);
+  const [laid, setLaid] = useState(false);
+  const full = native || laid;
   const [view, setView] = useRemembered<"price" | "mcap">("chart-view", "price", ["price", "mcap"]);
   /** What each price is multiplied by: the supply when the market cap is shown, else nothing. */
   const k = view === "mcap" && supply && supply > 0 ? supply : 1;
@@ -103,7 +112,7 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
   const link = url(range);
   const points = loaded?.link === link ? loaded.list : null;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const chart = useRef<{ api: IChartApi; series: ISeriesApi<"Candlestick">; fills: FillsPrimitive; lines: IPriceLine[]; fitted: boolean } | null>(null);
+  const chart = useRef<{ api: IChartApi; series: ISeriesApi<"Candlestick">; volume: ISeriesApi<"Histogram">; fills: FillsPrimitive; lines: IPriceLine[]; fitted: boolean } | null>(null);
   const locale = useLocale();
   /** The fill the pointer is on, with where, for its tooltip. */
   const [tip, setTip] = useState<{ x: number; y: number; fill: FillMarker } | null>(null);
@@ -127,6 +136,7 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
   /** Puts the candles on the chart. The first ones fill it; older ones added after keep the view where the person has dragged it. */
   const paint = (on: NonNullable<typeof chart.current>, list: Candle[]) => {
     on.series.setData(list.map((p) => ({ time: Math.floor(p.x / 1000) as UTCTimestamp, open: p.o * k, high: p.h * k, low: p.l * k, close: p.y * k })));
+    on.volume.setData(list.map((p) => ({ time: Math.floor(p.x / 1000) as UTCTimestamp, value: p.v ?? 0, color: p.y >= p.o ? `${UP}55` : `${DOWN}55` })));
     if (!on.fitted) {
       on.fitted = true;
       on.api.timeScale().fitContent();
@@ -150,10 +160,15 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((j: { points: Candle[] }) => {
         if (!alive) return;
-        if (j.points.length < 2) onFail();
+        if (j.points.length < 2) none();
         else setLoaded({ link, list: j.points });
       })
-      .catch(() => alive && onFail());
+      .catch(() => alive && none());
+    // Only the chart the page opens on gives way to another: a choice with nothing to draw says so and keeps the buttons.
+    function none() {
+      if (range === first) onFail();
+      else setBare(link);
+    }
     return () => {
       alive = false;
     };
@@ -170,7 +185,7 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
       layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: light ? "#3a4a46" : "#9fb3ad", fontFamily: "JetBrains Mono, monospace", attributionLogo: false },
       grid: { vertLines: { visible: false }, horzLines: { color: light ? "#0001" : "#ffffff0d" } },
       rightPriceScale: { borderVisible: false },
-      timeScale: { borderVisible: false, timeVisible: range === "1D" || range === "7D" },
+      timeScale: { borderVisible: false, timeVisible: !["1d", "30D", "1Y"].includes(range) },
       crosshair: { mode: 0 },
     });
     const series = api.addSeries(CandlestickSeries, {
@@ -181,10 +196,17 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
       wickDownColor: DOWN,
       priceFormat: mcap ? { type: "custom", formatter: (p: number) => fmtCompactUsd(p), minMove: 1 } : { type: "custom", formatter: (p: number) => p.toFixed(decimals), minMove: 10 ** -decimals },
     });
+    // Volume sits in the bottom fifth, on a scale of its own, under the candles.
+    const volume = api.addSeries(HistogramSeries, { priceScaleId: "", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+    volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    series.priceScale().applyOptions({ scaleMargins: { top: 0.12, bottom: 0.22 } });
     const fillsLayer = new FillsPrimitive();
     series.attachPrimitive(fillsLayer);
-    chart.current = { api, series, fills: fillsLayer, lines: [], fitted: false };
-    api.subscribeCrosshairMove((param) => setTip(param.point ? fillsLayer.hit(param.point.x, param.point.y) : null));
+    chart.current = { api, series, volume, fills: fillsLayer, lines: [], fitted: false };
+    api.subscribeCrosshairMove((param) => {
+      setTip(param.point ? fillsLayer.hit(param.point.x, param.point.y) : null);
+      setHover(param.point && typeof param.time === "number" ? param.time : null);
+    });
     api.timeScale().subscribeVisibleLogicalRangeChange((r) => {
       const state = older.current;
       const oldest = latest.current?.[0];
@@ -230,13 +252,41 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `lineKey` stands for `lines`
   }, [lineKey, k]);
 
-  return (
-    <div className="flex flex-col gap-2 px-2 pb-2 pt-3">
+  // Full screen is the browser's own where it has one for any element, else the chart laid over the page (an iPhone has none). Laid over, it is put straight into the page's
+  // body, as a box inside it would otherwise hold it.
+  useEffect(() => {
+    const changed = () => setNative(!!document.fullscreenElement && document.fullscreenElement === box.current);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setLaid(false);
+    document.addEventListener("fullscreenchange", changed);
+    window.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("fullscreenchange", changed);
+      window.removeEventListener("keydown", key);
+    };
+  }, []);
+  const toggleFull = () => {
+    if (native) void document.exitFullscreen();
+    else if (laid) setLaid(false);
+    else if (box.current?.requestFullscreen) void box.current.requestFullscreen().catch(() => setLaid(true));
+    else setLaid(true);
+  };
+
+  const read = points ? (points.find((p) => Math.floor(p.x / 1000) === hover) ?? points[points.length - 1]) : null;
+  const fmtAt = (n: number) => (mcap ? fmtCompactUsd(n * k) : n.toFixed(decimalsFor(mag)));
+  const move = read ? ((read.y - read.o) / read.o) * 100 : 0;
+
+  const chartView = (
+    <div ref={box} className={cn("flex flex-col gap-2 px-2 pb-2 pt-3", full && "bg-background", laid && "fixed inset-0 z-[60]")}>
       {/* The controls are one row that wraps as a whole (the ranges, then the price or market cap switch), and what the chart shows (lines and squares) is its own row below, so neither squeezes the other. */}
       <div className="flex flex-col gap-2 px-2">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <Segmented label={c("price")} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: r }))} />
-          {supply && supply > 0 && <Segmented label={c("price")} value={view} onChange={setView} options={[{ value: "price" as const, label: c("price") }, { value: "mcap" as const, label: t("chartMcap") }]} />}
+          <Segmented label={c("price")} value={range} onChange={setRange} options={choices.map((r) => ({ value: r, label: r }))} />
+          <div className="ml-auto flex items-center gap-2">
+            {supply && supply > 0 && <Segmented label={c("price")} value={view} onChange={setView} options={[{ value: "price" as const, label: c("price") }, { value: "mcap" as const, label: t("chartMcap") }]} />}
+            <button type="button" onClick={toggleFull} aria-label={t(full ? "chartSmall" : "chartFull")} title={t(full ? "chartSmall" : "chartFull")} className="grid size-8 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:text-primary">
+              {full ? <Minimize2 className="size-3.5" aria-hidden /> : <Maximize2 className="size-3.5" aria-hidden />}
+            </button>
+          </div>
         </div>
         {(lines?.entry || lines?.exit || lines?.liq || fills.length > 0) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
@@ -248,8 +298,31 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
           </div>
         )}
       </div>
-      <div className="relative h-[26rem] w-full">
-        {!points && <ChartLoading className="absolute inset-0 h-full w-full" />}
+      {/* The candle under the pointer in figures, the newest one otherwise. */}
+      <dl className="flex min-h-4 flex-wrap items-center gap-x-3 gap-y-0.5 px-2 text-xs tabular-nums">
+        {read &&
+          [
+            ["O", fmtAt(read.o)],
+            ["H", fmtAt(read.h)],
+            ["L", fmtAt(read.l)],
+            ["C", fmtAt(read.y)],
+          ].map(([name, value]) => (
+            <div key={name} className="flex gap-1">
+              <dt className="text-muted-foreground">{name}</dt>
+              <dd className="font-bold">{value}</dd>
+            </div>
+          ))}
+        {read && <div className={cn("font-bold", move >= 0 ? "text-primary" : "text-destructive")}>{fmtChange(move)}</div>}
+        {read?.v !== undefined && (
+          <div className="flex gap-1">
+            <dt className="text-muted-foreground">{t("chartVolume")}</dt>
+            <dd className="font-bold">{fmtCompactUsd(read.v)}</dd>
+          </div>
+        )}
+      </dl>
+      <div className={cn("relative w-full", full ? "min-h-0 flex-1" : "h-[26rem]")}>
+        {!points && bare !== link && <ChartLoading className="absolute inset-0 h-full w-full" />}
+        {!points && bare === link && <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">{t("chartNone")}</p>}
         <div ref={setHost} className="size-full" />
         {tip && (
           <div
@@ -277,4 +350,5 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
       </div>
     </div>
   );
+  return laid ? createPortal(chartView, document.body) : chartView;
 }

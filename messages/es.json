@@ -1723,7 +1723,11 @@
     "strikeConfirmClose": "Cerrar una posición en Strike",
     "strikeConfirmReal": "Esto envía una orden real con dinero real a Strike, al precio de este momento.",
     "strikeConfirmTest": "Esto envía una orden de práctica a la testnet de Strike, al precio de este momento.",
-    "strikeNotNow": "Ahora no"
+    "strikeNotNow": "Ahora no",
+    "chartVolume": "Volumen",
+    "chartFull": "Pantalla completa",
+    "chartSmall": "Salir de pantalla completa",
+    "chartNone": "Aún no hay velas de este tamaño"
   },
   "demo": {
     "sentNotUpdated": "Se envió, pero tu cuenta aún no se ha actualizado. Vuelve a comprobarlo en un momento.",

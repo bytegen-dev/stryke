@@ -12,11 +12,26 @@ export const RANGE_SPEC: Record<Range, { timeframe: "minute" | "hour" | "day"; a
   "1Y": { timeframe: "day", aggregate: 1, limit: 365 },
 };
 
+/** A token's chart is picked by candle size instead, and dragging it back reads older ones. */
+export const INTERVALS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
+export type Interval = (typeof INTERVALS)[number];
+export const isInterval = (v: unknown): v is Interval => typeof v === "string" && (INTERVALS as readonly string[]).includes(v);
+export const INTERVAL_SPEC: Record<Interval, (typeof RANGE_SPEC)[Range]> = {
+  "1m": { timeframe: "minute", aggregate: 1, limit: 300 },
+  "5m": { timeframe: "minute", aggregate: 5, limit: 300 },
+  "15m": { timeframe: "minute", aggregate: 15, limit: 300 },
+  "1h": { timeframe: "hour", aggregate: 1, limit: 300 },
+  "4h": { timeframe: "hour", aggregate: 4, limit: 300 },
+  "1d": { timeframe: "day", aggregate: 1, limit: 365 },
+};
+
 /** A candle: the close is `y`, with the open and the high and low of the same stretch. */
 export interface Candle extends ChartPoint {
   o: number;
   h: number;
   l: number;
+  /** What was traded in it, in US dollars. Absent where the source does not say. */
+  v?: number;
 }
 
 export interface ChartPoint {
@@ -37,10 +52,10 @@ export function parseOhlcv(json: unknown): Candle[] {
   const price = (v: unknown, close: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : close);
   for (const row of list) {
     if (!Array.isArray(row)) continue;
-    const [t, open, high, low, close] = row as unknown[];
+    const [t, open, high, low, close, volume] = row as unknown[];
     if (typeof t !== "number" || typeof close !== "number" || !Number.isFinite(close) || close <= 0) continue;
     const o = price(open, close);
-    out.push({ x: t * 1000, y: close, o, h: Math.max(price(high, close), o, close), l: Math.min(price(low, close), o, close) });
+    out.push({ x: t * 1000, y: close, o, h: Math.max(price(high, close), o, close), l: Math.min(price(low, close), o, close), ...(typeof volume === "number" && Number.isFinite(volume) && volume >= 0 ? { v: volume } : {}) });
   }
   return out.sort((a, b) => a.x - b.x);
 }

@@ -1723,7 +1723,11 @@
     "strikeConfirmClose": "Close a Strike position",
     "strikeConfirmReal": "This places a real order with real money on Strike, at the price of this moment.",
     "strikeConfirmTest": "This places a practice order on Strike's testnet, at the price of this moment.",
-    "strikeNotNow": "Not now"
+    "strikeNotNow": "Not now",
+    "chartVolume": "Volume",
+    "chartFull": "Full screen",
+    "chartSmall": "Leave full screen",
+    "chartNone": "No candles at this size yet"
   },
   "demo": {
     "sentNotUpdated": "It was sent, but your account hasn’t updated yet. Check again in a moment.",
