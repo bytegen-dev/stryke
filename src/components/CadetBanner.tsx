@@ -2,7 +2,6 @@
 
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { CadetPicture } from "@/components/AgentLogo";
@@ -28,7 +27,7 @@ export async function addCadet(): Promise<boolean> {
  * What an account with no CoTrader sees instead of an empty list: Cadet, the in-house CoTrader made for people new to trading, perps and prediction markets, with its pictures
  * taking turns. One press adds it; "Make your own" goes to the form instead. Nothing is added until the person presses the button, so deleting Cadet later stays deleted.
  */
-export function CadetBanner({ onAdded, flat }: { onAdded?: () => void; /** Inside a box that already has its own border: no card of its own. */ flat?: boolean }) {
+export function CadetBanner({ onAdded }: { onAdded?: () => void }) {
   const t = useTranslations("cadet");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -42,7 +41,7 @@ export function CadetBanner({ onAdded, flat }: { onAdded?: () => void; /** Insid
   }
 
   return (
-    <div className={cn("relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-6", !flat && "cut-card border border-border bg-secondary")}>
+    <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-6">
       <div className="corners corners-on relative size-28 shrink-0 self-center sm:size-32">
         <CadetPicture home={2} live size={128} fill className="border-0" />
       </div>
