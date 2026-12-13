@@ -32,9 +32,9 @@ export function useNativeUsd(): (unit: Unit) => number | null {
 }
 
 /** Shows an amount, in the unit it is counted in, the way the viewer chose: their currency, or dots when balances are hidden. */
-export function useMoney(): (amount: number, unit: Unit) => string {
+export function useMoney(): (amount: number, unit: Unit, compact?: boolean) => string {
   const { settings, rates } = useSettings();
-  return useCallback((amount: number, unit: Unit) => showMoney(amount, { unit, currency: settings.currency, rates, hide: settings.hideBalances }), [settings.currency, settings.hideBalances, rates]);
+  return useCallback((amount: number, unit: Unit, compact?: boolean) => showMoney(amount, { unit, currency: settings.currency, rates, hide: settings.hideBalances, compact }), [settings.currency, settings.hideBalances, rates]);
 }
 
 /**

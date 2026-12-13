@@ -27,7 +27,7 @@ export function usdWorth(amount: number, unit: Unit, rates: Rates | null): numbe
  * Shows an amount of a chain's money the way the viewer chose. In "NATIVE" it stays in that coin (SOL, ETH, BNB). A fiat currency is the amount's dollar worth times that
  * currency's rate; when the rates are not known yet it falls back to the coin rather than showing a wrong number. `hide` shows dots instead of any amount.
  */
-export function showMoney(amount: number, o: { unit: Unit; currency: string; rates: Rates | null; hide?: boolean }): string {
+export function showMoney(amount: number, o: { unit: Unit; currency: string; rates: Rates | null; hide?: boolean; /** Short form for a large amount ("$14.6K"). */ compact?: boolean }): string {
   if (o.hide) return HIDDEN;
   if (o.currency === NATIVE) return money(amount, o.unit);
   const usd = usdWorth(amount, o.unit, o.rates);
@@ -35,6 +35,7 @@ export function showMoney(amount: number, o: { unit: Unit; currency: string; rat
   if (usd === null || !perUsd || !(perUsd > 0)) return money(amount, o.unit);
   const value = usd * perUsd;
   const abs = Math.abs(value);
+  if (o.compact && abs >= 1000) return new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency, currencyDisplay: "narrowSymbol", notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(value);
   // Small amounts keep their cents (or more for a currency worth little per unit); large ones drop them.
   const digits = abs >= 1000 ? 0 : abs >= 1 ? 2 : abs >= 0.01 ? 3 : 4;
   try {

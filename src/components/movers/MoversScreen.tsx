@@ -65,8 +65,8 @@ export function MoversScreen() {
                           <span className="flex flex-col"><span className="font-bold">{m.symbol}</span><span className="max-w-40 truncate text-xs text-muted-foreground">{m.name}</span></span>
                         </Link>
                       </Td>
-                      <Td right>{money(m.fdvUsd, "USD")}</Td>
-                      <Td right>{money(m.liquidityUsd, "USD")}</Td>
+                      <Td right>{money(m.fdvUsd, "USD", true)}</Td>
+                      <Td right>{money(m.liquidityUsd, "USD", true)}</Td>
                       <Td right className={m.changePct === null ? "text-muted-foreground" : m.changePct >= 0 ? "text-primary" : "text-destructive"}>{m.changePct === null ? "-" : `${m.changePct > 0 ? "+" : ""}${m.changePct.toFixed(1)}%`}</Td>
                       <Td right><span className="text-primary">{m.buys}</span> / <span className="text-destructive">{m.sells}</span></Td>
                       <Td right className="text-muted-foreground">{m.createdAt ? ago(m.createdAt / 1000, load.data.at / 1000) : "-"}</Td>
