@@ -265,7 +265,7 @@
     "walletsManage": "Gestiona tus wallets en los ajustes de la cuenta",
     "perpsIntroStrike": "Ve largo o corto en los mercados de Strike con apalancamiento,\ncon una wallet API que puede operar pero nunca retirar.",
     "researchIntro": "Mira cuánto cuestan tus swaps, dónde difiere el funding y cómo cotizan los tokens de acciones.",
-    "moversIntro": "Tokens de Solana en movimiento ahora."
+    "moversIntro": "Tokens de Solana en movimiento ahora. No es asesoramiento financiero."
   },
   "signin": {
     "title": "Inicia sesión en Stryke",
@@ -2639,7 +2639,26 @@
     "updated": "Actualizado {ago}",
     "refresh": "Actualizar",
     "justIn": "Recién llegada",
-    "born": "Creada {ago}"
+    "born": "Creada {ago}",
+    "sortBy": "Ordenar por",
+    "order_rank": "Orden de la lista",
+    "order_change": "Cambio 1h",
+    "order_volume": "Volumen",
+    "order_liquidity": "Liquidez",
+    "order_value": "FDV",
+    "moveLabel": "Precio 1h",
+    "move_any": "Todo",
+    "move_up": "Sube",
+    "move_down": "Baja",
+    "flowLabel": "Operaciones 1h",
+    "flow_any": "Todo",
+    "flow_buys": "Más compras",
+    "flow_sells": "Más ventas",
+    "reset": "Restablecer",
+    "noneTitle": "Ninguna moneda coincide",
+    "noneBody": "Cambia la búsqueda o restablece el filtro.",
+    "searchLabel": "Buscar monedas",
+    "searchPlaceholder": "Busca ticker, nombre o dirección"
   },
   "safety": {
     "dangerTitle": "Riesgo alto: podrías perder lo que pongas",

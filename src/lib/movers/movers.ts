@@ -95,3 +95,25 @@ export function parseMovers(body: unknown): Mover[] {
 /** What the CoTrader is asked about one coin. The coin is named by its address: a ticker is not unique. */
 export const moverAsk = (m: Mover): string =>
   `Look at this Solana coin for me: ${m.symbol} (${m.mint}). Fully diluted value $${Math.round(m.fdvUsd)}, liquidity $${Math.round(m.liquidityUsd)}, last hour ${m.buys} buys and ${m.sells} sells from ${m.buyers} buyers and ${m.sellers} sellers. What stands out, and what are the risks?`;
+
+/** How the cards on screen are ordered and narrowed. "rank" keeps the order the list came in (Hot or New). */
+export const ORDERS = ["rank", "change", "volume", "liquidity", "value"] as const;
+export type Order = (typeof ORDERS)[number];
+export const MOVES = ["any", "up", "down"] as const;
+export type Move = (typeof MOVES)[number];
+export const FLOWS = ["any", "buys", "sells"] as const;
+export type Flow = (typeof FLOWS)[number];
+
+const ORDER_BY: Record<Exclude<Order, "rank">, (m: Mover) => number> = {
+  change: (m) => m.changePct ?? -Infinity,
+  volume: (m) => m.volumeUsd,
+  liquidity: (m) => m.liquidityUsd,
+  value: (m) => m.fdvUsd,
+};
+
+/** The coins to show: narrowed by the last hour's price move and by which side traded more, then ordered, highest first. */
+export function viewMovers(rows: Mover[], order: Order, move: Move, flow: Flow, query = ""): Mover[] {
+  const q = query.trim().toLowerCase();
+  const kept = rows.filter((m) => (!q || m.symbol.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) || m.mint.toLowerCase() === q) && (move === "any" || (m.changePct !== null && (move === "up" ? m.changePct > 0 : m.changePct < 0))) && (flow === "any" || (flow === "buys" ? m.buys > m.sells : m.sells > m.buys)));
+  return order === "rank" ? kept : kept.sort((a, b) => ORDER_BY[order](b) - ORDER_BY[order](a));
+}

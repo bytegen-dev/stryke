@@ -265,7 +265,7 @@
     "walletsManage": "在账户设置中管理你的钱包",
     "perpsIntroStrike": "在 Strike 的市场用杠杆做多或做空，\n使用只能交易、不能提现的 API 钱包。",
     "researchIntro": "查看兑换成本、资金费率差距和股票代币定价。",
-    "moversIntro": "当前异动的 Solana 代币。"
+    "moversIntro": "当前异动的 Solana 代币。非投资建议。"
   },
   "signin": {
     "title": "登录 Stryke",
@@ -2639,7 +2639,26 @@
     "updated": "{ago}更新",
     "refresh": "刷新",
     "justIn": "新上榜",
-    "born": "{ago}创建"
+    "born": "{ago}创建",
+    "sortBy": "排序",
+    "order_rank": "列表顺序",
+    "order_change": "1h 涨跌",
+    "order_volume": "成交量",
+    "order_liquidity": "流动性",
+    "order_value": "FDV",
+    "moveLabel": "1h 价格",
+    "move_any": "全部",
+    "move_up": "上涨",
+    "move_down": "下跌",
+    "flowLabel": "1h 交易",
+    "flow_any": "全部",
+    "flow_buys": "买多于卖",
+    "flow_sells": "卖多于买",
+    "reset": "重置",
+    "noneTitle": "没有符合的代币",
+    "noneBody": "请修改搜索或重置筛选。",
+    "searchLabel": "搜索代币",
+    "searchPlaceholder": "搜索代号、名称或地址"
   },
   "safety": {
     "dangerTitle": "高风险：投入的资金可能全部损失",

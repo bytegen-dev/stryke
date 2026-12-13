@@ -265,7 +265,7 @@
     "walletsManage": "アカウント設定でウォレットを管理",
     "perpsIntroStrike": "Strikeの市場でレバレッジをかけてロングやショートができます。\n取引はできても出金はできないAPIウォレットを使います。",
     "researchIntro": "スワップのコスト、ファンディングの差、株式トークンの価格を確認できます。",
-    "moversIntro": "今動いている Solana トークン。"
+    "moversIntro": "今動いている Solana トークン。投資助言ではありません。"
   },
   "signin": {
     "title": "Strykeにサインイン",
@@ -2639,7 +2639,26 @@
     "updated": "更新: {ago}",
     "refresh": "更新",
     "justIn": "新着",
-    "born": "開始: {ago}"
+    "born": "開始: {ago}",
+    "sortBy": "並び替え",
+    "order_rank": "リスト順",
+    "order_change": "1h 変動",
+    "order_volume": "出来高",
+    "order_liquidity": "流動性",
+    "order_value": "FDV",
+    "moveLabel": "1h 価格",
+    "move_any": "すべて",
+    "move_up": "上昇",
+    "move_down": "下落",
+    "flowLabel": "1h 取引",
+    "flow_any": "すべて",
+    "flow_buys": "買いが多い",
+    "flow_sells": "売りが多い",
+    "reset": "リセット",
+    "noneTitle": "該当するコインなし",
+    "noneBody": "検索を変えるかフィルターをリセットしてください。",
+    "searchLabel": "コインを検索",
+    "searchPlaceholder": "ティッカー、名前、アドレスで検索"
   },
   "safety": {
     "dangerTitle": "高リスク：投じた資金を失うおそれがあります",

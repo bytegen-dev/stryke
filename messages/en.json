@@ -265,7 +265,7 @@
     "walletsManage": "Manage your wallets in account settings",
     "perpsIntroStrike": "Go long or short on Strike's markets with leverage,\nwith an API wallet that can trade but never withdraw.",
     "researchIntro": "See what your swaps cost, where funding differs and how stock tokens are priced.",
-    "moversIntro": "Solana tokens moving now."
+    "moversIntro": "Solana tokens moving now. NFA."
   },
   "signin": {
     "title": "Sign in to Stryke",
@@ -2639,7 +2639,26 @@
     "updated": "Updated {ago}",
     "refresh": "Refresh",
     "justIn": "Just in",
-    "born": "Started {ago}"
+    "born": "Started {ago}",
+    "sortBy": "Sort by",
+    "order_rank": "List order",
+    "order_change": "1h change",
+    "order_volume": "Volume",
+    "order_liquidity": "Liquidity",
+    "order_value": "FDV",
+    "moveLabel": "1h price",
+    "move_any": "Any",
+    "move_up": "Up",
+    "move_down": "Down",
+    "flowLabel": "1h trades",
+    "flow_any": "Any",
+    "flow_buys": "More buys",
+    "flow_sells": "More sells",
+    "reset": "Reset",
+    "noneTitle": "No coins match",
+    "noneBody": "Change the search or reset the filter.",
+    "searchLabel": "Search coins",
+    "searchPlaceholder": "Search a ticker, name or address"
   },
   "safety": {
     "dangerTitle": "High risk: you could lose what you put in",
