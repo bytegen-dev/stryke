@@ -7,13 +7,13 @@
 import { currencyByCode } from "./currencies.ts";
 import { NATIVE } from "./displayMoney.ts";
 
-export type ThemePref = "light" | "system" | "dark" | "black";
+export type ThemePref = "light" | "system" | "dark";
 /** What the page is actually drawn in (the value of data-theme). */
-export type Theme = "light" | "dark" | "black";
+export type Theme = "light" | "dark";
 
 /** The accent colours to choose from: the colour of buttons, highlights and gains. The first is the brand's own and the default. `swatch` is the colour on the dark themes and `light` on the light theme (the same ones the stylesheet uses). */
 export const ACCENTS = [
-  { id: "mint", label: "Mint", swatch: "#39d6a3", light: "#0c8f69" },
+  { id: "mint", label: "Mint", swatch: "#3dffbd", light: "#0c8f69" },
   { id: "sky", label: "Sky", swatch: "#4cc2ff", light: "#0a7bbd" },
   { id: "violet", label: "Violet", swatch: "#a78bfa", light: "#6d4fd6" },
   { id: "pink", label: "Pink", swatch: "#f472b6", light: "#c2307f" },
@@ -30,8 +30,8 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export const CUSTOM_VARS = ["--primary", "--primary-foreground", "--glow-a", "--cta-glow", "--cta-ring", "--selection"];
 
 /**
- * What a custom accent sets, from its colour (`#rrggbb`) and the theme it is on: the colour itself on the dark themes, a darker one on the light theme so it stays readable, text on
- * it that is dark or light, whichever reads, and the glows in its colour (fainter on Black). It uses nothing outside itself, because the script in <head> carries a copy of it.
+ * What a custom accent sets, from its colour (`#rrggbb`) and the theme it is on: the colour itself on the dark theme, a darker one on the light theme so it stays readable, text on
+ * it that is dark or light, whichever reads, and the glows in its colour. It uses nothing outside itself, because the script in <head> carries a copy of it.
  */
 export function customAccentVars(hex: string, theme: string): Record<string, string> {
   const n = parseInt(hex.slice(1), 16);
@@ -48,8 +48,8 @@ export function customAccentVars(hex: string, theme: string): Record<string, str
   const rgb = r + ", " + g + ", " + b;
   return {
     "--primary": "rgb(" + rgb + ")",
-    "--primary-foreground": lum > 0.55 ? "#03090b" : "#ffffff",
-    "--glow-a": "rgba(" + rgb + ", " + (theme === "black" ? 0.035 : light ? 0.075 : 0.085) + ")",
+    "--primary-foreground": lum > 0.55 ? "#000000" : "#ffffff",
+    "--glow-a": "rgba(" + rgb + ", " + (light ? 0.075 : 0.035) + ")",
     "--cta-glow": "rgba(" + rgb + ", " + (light ? 0.45 : 0.55) + ")",
     "--cta-ring": "rgba(" + rgb + ", 0.18)",
     "--selection": "rgba(" + rgb + ", " + (light ? 0.25 : 0.28) + ")",
@@ -106,7 +106,8 @@ export function parseSettings(raw: string | null | undefined): Settings {
   try {
     const p = JSON.parse(raw) as Partial<Settings> | null;
     return {
-      theme: p?.theme === "light" || p?.theme === "dark" || p?.theme === "black" || p?.theme === "system" ? p.theme : DEFAULT_SETTINGS.theme,
+      // "black" was a third theme once; it is what Dark is now.
+      theme: (p?.theme as string) === "black" ? "dark" : p?.theme === "light" || p?.theme === "dark" || p?.theme === "system" ? p.theme : DEFAULT_SETTINGS.theme,
       customAccent: typeof p?.customAccent === "string" && HEX.test(p.customAccent) ? p.customAccent.toLowerCase() : DEFAULT_CUSTOM_ACCENT,
       accent: typeof p?.accent === "string" && ACCENT_IDS.includes(p.accent) ? (p.accent as AccentId) : DEFAULT_ACCENT,
       reduceMotion: p?.reduceMotion === true,
@@ -131,7 +132,6 @@ export function parseSettings(raw: string | null | undefined): Settings {
 
 /** "system" follows the device; the others are taken as they are. */
 export function resolveTheme(pref: ThemePref, systemPrefersLight: boolean): Theme {
-  if (pref === "black") return "black";
   return pref === "light" || (pref === "system" && systemPrefersLight) ? "light" : "dark";
 }
 
@@ -155,7 +155,7 @@ export function applySettings(s: Settings, systemPrefersLight: boolean, root: HT
  * Runs in <head> before the page paints, so the right theme is there from the first frame (no flash of dark on a light device). It does the same thing as
  * applySettings, written out as plain JavaScript.
  */
-export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="light"||s.theme==="dark"||s.theme==="black"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=t==="black"?"black":l?"light":"dark";if(${JSON.stringify(ACCENT_IDS)}.indexOf(s.accent)>0)r.dataset.accent=s.accent;if(s.accent==="custom"&&/^#[0-9a-f]{6}$/i.test(s.customAccent)&&!(s.highContrast===true&&r.dataset.theme==="light")){var v=(${customAccentVars.toString()})(s.customAccent,r.dataset.theme);for(var k in v)r.style.setProperty(k,v[k])}if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
+export const HEAD_SCRIPT = `(function(){var r=document.documentElement;try{var s=JSON.parse(localStorage.getItem("${STORAGE_KEY}")||"{}");var t=s.theme==="black"?"dark":s.theme==="light"||s.theme==="dark"?s.theme:"system";var l=t==="light"||(t==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches);r.dataset.theme=l?"light":"dark";if(${JSON.stringify(ACCENT_IDS)}.indexOf(s.accent)>0)r.dataset.accent=s.accent;if(s.accent==="custom"&&/^#[0-9a-f]{6}$/i.test(s.customAccent)&&!(s.highContrast===true&&r.dataset.theme==="light")){var v=(${customAccentVars.toString()})(s.customAccent,r.dataset.theme);for(var k in v)r.style.setProperty(k,v[k])}if(s.reduceMotion===true)r.dataset.motion="reduce";if(s.highContrast===true)r.dataset.contrast="high"}catch(e){r.dataset.theme="dark"}})();`;
 
 /** True when animation should be skipped: the viewer's own toggle, or the system setting. (Replay's own helper.) */
 export function motionReduced(): boolean {

@@ -38,9 +38,8 @@ test("the system theme follows the device, the others are taken as they are", ()
   assert.equal(resolveTheme("system", false), "dark");
   assert.equal(resolveTheme("dark", true), "dark");
   assert.equal(resolveTheme("light", false), "light");
-  assert.equal(resolveTheme("black", true), "black");
-  assert.equal(resolveTheme("black", false), "black");
-  assert.equal(parseSettings(JSON.stringify({ theme: "black" })).theme, "black");
+  // Someone who had picked the old Black theme is on Dark, which now looks as it did.
+  assert.equal(parseSettings(JSON.stringify({ theme: "black" })).theme, "dark");
   assert.equal(parseSettings(JSON.stringify({ theme: "purple" })).theme, DEFAULT_SETTINGS.theme);
 });
 
@@ -136,10 +135,10 @@ test("a custom accent is read back only as a six-digit colour", () => {
 test("a custom accent is the colour on dark, darker on light, with text that reads on it", () => {
   const dark = customAccentVars("#ff8000", "dark");
   assert.equal(dark["--primary"], "rgb(255, 128, 0)");
-  assert.equal(dark["--primary-foreground"], "#03090b");
+  assert.equal(dark["--primary-foreground"], "#000000");
   assert.equal(customAccentVars("#ff8000", "light")["--primary"], "rgb(179, 90, 0)");
   assert.equal(customAccentVars("#101010", "dark")["--primary-foreground"], "#ffffff");
-  assert.match(customAccentVars("#ff8000", "black")["--glow-a"], /0\.035\)$/);
+  assert.match(customAccentVars("#ff8000", "dark")["--glow-a"], /0\.035\)$/);
 });
 
 test("the script in <head> sets a custom accent before the first paint, from what is stored", () => {

@@ -92,8 +92,7 @@
       "label": "Tema",
       "light": "Claro",
       "system": "Sistema",
-      "dark": "Oscuro",
-      "black": "Negro"
+      "dark": "Oscuro"
     },
     "accents": {
       "mint": "Menta",

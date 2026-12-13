@@ -48,44 +48,8 @@
 /* Dark is the default theme. [data-theme="light"], [data-contrast="high"] and [data-motion="reduce"] on <html> (set from the
    Settings dialog, and before first paint by a script in <head>) override the tokens below. */
 :root {
-  /* Deep teal-black ground, mint for action and gains, a cool blue-teal accent. Taken from stonkfun.xyz's palette. */
-  --background: #03090b;
-  --foreground: #f3f8f8;
-  --card: #071215;
-  --card-foreground: #f3f8f8;
-  --popover: #0a181c;
-  --popover-foreground: #f3f8f8;
-  --primary: #39d6a3;
-  --primary-foreground: #03090b;
-  --secondary: #0f1a1e;
-  --secondary-foreground: #f3f8f8;
-  --muted: #0f1a1e;
-  --muted-foreground: #8ea4ad;
-  --accent: #69aac1;
-  --accent-foreground: #03090b;
-  --destructive: #fb7185;
-  --border: #25414a;
-  --input: #2f4f58;
-  --ring: var(--primary);
-  --radius: 0px;
-  /* Colours for the backdrop and the glows, so each theme can tune them. */
-  --glow-a: rgba(57, 214, 163, 0.085);
-  --glow-b: rgba(105, 170, 193, 0.06);
-  --hatch: rgba(105, 170, 193, 0.16);
-  --cta-glow: rgba(57, 214, 163, 0.55);
-  --cta-ring: rgba(57, 214, 163, 0.18);
-  --selection: rgba(57, 214, 163, 0.28);
-  /* The game's gold (scores, coins) and red (crashes), tuned per theme so they stay readable. */
-  --game-gold: #f5c451;
-  --game-red: #fb7185;
-  /* The colour of the tunnel's walls, which also fills the bars beside the game on a screen of the wrong shape. */
-  --game-wall: #08161a;
-  color-scheme: dark;
-}
-
-:root[data-theme="black"] {
-  /* Black: a true black ground (a screen that is off, on an OLED one) with graphite surfaces, so the only light on the page is the content. Mint stays the colour of action,
-     brighter against the black, with an ultraviolet accent and a faint aurora of the two in the backdrop. */
+  /* A true black ground (a screen that is off, on an OLED one) with graphite surfaces, so the only light on the page is the content. Mint is the colour of action,
+     with an ultraviolet accent and a faint aurora of the two in the backdrop. The bottom-left glow follows the chosen accent. */
   --background: #000000;
   --foreground: #f6f8f8;
   --card: #050606;
@@ -104,13 +68,18 @@
   --border: #1d2326;
   --input: #293135;
   --ring: var(--primary);
+  --radius: 0px;
+  /* Colours for the backdrop and the glows, so each theme can tune them. */
   --glow-a: rgba(61, 255, 189, 0.035);
-  /* The bottom-left glow follows the chosen accent (mint by default), not the fixed ultraviolet. */
   --glow-b: color-mix(in srgb, var(--primary) 16%, transparent);
   --hatch: rgba(143, 125, 255, 0.12);
   --cta-glow: rgba(61, 255, 189, 0.6);
   --cta-ring: rgba(61, 255, 189, 0.2);
   --selection: color-mix(in srgb, var(--primary) 30%, transparent);
+  /* The game's gold (scores, coins) and red (crashes), tuned per theme so they stay readable. */
+  --game-gold: #f5c451;
+  --game-red: #fb7185;
+  /* The colour of the tunnel's walls, which also fills the bars beside the game on a screen of the wrong shape. */
   --game-wall: #040506;
   color-scheme: dark;
 }
@@ -184,14 +153,11 @@
    high contrast rules, so those still win in the light theme. */
 :root[data-accent="sky"] {
   --primary: #4cc2ff;
-  --primary-foreground: #03090b;
-  --glow-a: rgba(76, 194, 255, 0.085);
+  --primary-foreground: #000000;
+  --glow-a: rgba(76, 194, 255, 0.035);
   --cta-glow: rgba(76, 194, 255, 0.55);
   --cta-ring: rgba(76, 194, 255, 0.18);
   --selection: rgba(76, 194, 255, 0.28);
-}
-:root[data-theme="black"][data-accent="sky"] {
-  --glow-a: rgba(76, 194, 255, 0.035);
 }
 :root[data-theme="light"][data-accent="sky"] {
   --primary: #0a7bbd;
@@ -203,14 +169,11 @@
 }
 :root[data-accent="violet"] {
   --primary: #a78bfa;
-  --primary-foreground: #03090b;
-  --glow-a: rgba(167, 139, 250, 0.085);
+  --primary-foreground: #000000;
+  --glow-a: rgba(167, 139, 250, 0.035);
   --cta-glow: rgba(167, 139, 250, 0.55);
   --cta-ring: rgba(167, 139, 250, 0.18);
   --selection: rgba(167, 139, 250, 0.28);
-}
-:root[data-theme="black"][data-accent="violet"] {
-  --glow-a: rgba(167, 139, 250, 0.035);
 }
 :root[data-theme="light"][data-accent="violet"] {
   --primary: #6d4fd6;
@@ -222,14 +185,11 @@
 }
 :root[data-accent="pink"] {
   --primary: #f472b6;
-  --primary-foreground: #03090b;
-  --glow-a: rgba(244, 114, 182, 0.085);
+  --primary-foreground: #000000;
+  --glow-a: rgba(244, 114, 182, 0.035);
   --cta-glow: rgba(244, 114, 182, 0.55);
   --cta-ring: rgba(244, 114, 182, 0.18);
   --selection: rgba(244, 114, 182, 0.28);
-}
-:root[data-theme="black"][data-accent="pink"] {
-  --glow-a: rgba(244, 114, 182, 0.035);
 }
 :root[data-theme="light"][data-accent="pink"] {
   --primary: #c2307f;
@@ -241,14 +201,11 @@
 }
 :root[data-accent="amber"] {
   --primary: #fbbf24;
-  --primary-foreground: #03090b;
-  --glow-a: rgba(251, 191, 36, 0.085);
+  --primary-foreground: #000000;
+  --glow-a: rgba(251, 191, 36, 0.035);
   --cta-glow: rgba(251, 191, 36, 0.55);
   --cta-ring: rgba(251, 191, 36, 0.18);
   --selection: rgba(251, 191, 36, 0.28);
-}
-:root[data-theme="black"][data-accent="amber"] {
-  --glow-a: rgba(251, 191, 36, 0.035);
 }
 :root[data-theme="light"][data-accent="amber"] {
   --primary: #a16207;
@@ -260,14 +217,11 @@
 }
 :root[data-accent="ice"] {
   --primary: #e6f1f5;
-  --primary-foreground: #03090b;
-  --glow-a: rgba(230, 241, 245, 0.085);
+  --primary-foreground: #000000;
+  --glow-a: rgba(230, 241, 245, 0.035);
   --cta-glow: rgba(230, 241, 245, 0.55);
   --cta-ring: rgba(230, 241, 245, 0.18);
   --selection: rgba(230, 241, 245, 0.28);
-}
-:root[data-theme="black"][data-accent="ice"] {
-  --glow-a: rgba(230, 241, 245, 0.035);
 }
 :root[data-theme="light"][data-accent="ice"] {
   --primary: #1f2f36;
@@ -1711,6 +1665,14 @@ html[data-motion="reduce"] .pulse-layer {
   button:not([role="combobox"]) {
     font-family: var(--font-heading);
   }
+  /* Headings and the cut-corner buttons lean as the logo does; other text in the same face stays upright. */
+  h1,
+  h2,
+  h3,
+  h4,
+  .cut-btn {
+    font-style: italic;
+  }
   /* Anything you can press shows a pointing hand (Tailwind's reset sets buttons back to the arrow). */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -2341,23 +2303,23 @@ html[data-motion="reduce"] .tap-ripple {
    high-contrast setting cannot wash it out). In the light theme the game follows the site: it draws a light scene and takes the
    light colours. */
 :root:not([data-theme="light"]) .game-theme {
-  --background: #03090b;
-  --foreground: #f3f8f8;
-  --card: #071215;
-  --card-foreground: #f3f8f8;
-  --popover: #0a181c;
-  --popover-foreground: #f3f8f8;
-  --primary: #39d6a3;
-  --primary-foreground: #03090b;
-  --secondary: #0f1a1e;
-  --secondary-foreground: #f3f8f8;
-  --muted: #0f1a1e;
-  --muted-foreground: #8ea4ad;
-  --accent: #69aac1;
-  --accent-foreground: #03090b;
-  --destructive: #fb7185;
-  --border: #25414a;
-  --input: #2f4f58;
+  --background: #000000;
+  --foreground: #f6f8f8;
+  --card: #050606;
+  --card-foreground: #f6f8f8;
+  --popover: #0a0c0d;
+  --popover-foreground: #f6f8f8;
+  --primary: #3dffbd;
+  --primary-foreground: #000000;
+  --secondary: #0b0d0e;
+  --secondary-foreground: #f6f8f8;
+  --muted: #0b0d0e;
+  --muted-foreground: #8b949a;
+  --accent: #8f7dff;
+  --accent-foreground: #000000;
+  --destructive: #ff5c7a;
+  --border: #1d2326;
+  --input: #293135;
   --ring: var(--primary);
   color: var(--foreground);
 }

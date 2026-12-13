@@ -92,8 +92,7 @@
       "label": "主题",
       "light": "浅色",
       "system": "跟随系统",
-      "dark": "深色",
-      "black": "纯黑"
+      "dark": "深色"
     },
     "accents": {
       "mint": "薄荷绿",

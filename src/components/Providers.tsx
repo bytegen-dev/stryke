@@ -33,7 +33,7 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultChain: mainnet,
         appearance: {
           theme: "dark",
-          accentColor: "#39d6a3",
+          accentColor: "#3dffbd",
           walletChainType: "solana-only",
           // Privy draws its modal on its own domain, so the logo must be an absolute https address; without one it is left out rather than shown broken.
           ...(SITE.startsWith("https://") ? { logo: `${SITE.replace(/\/$/, "")}/icons/icon-192.png` } : {}),

@@ -92,8 +92,7 @@
       "label": "테마",
       "light": "라이트",
       "system": "시스템",
-      "dark": "다크",
-      "black": "블랙"
+      "dark": "다크"
     },
     "accents": {
       "mint": "민트",
