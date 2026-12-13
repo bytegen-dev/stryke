@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PolymarketIcon } from "@/components/BrandIcons";
 import { EmptyState, Pill } from "@/components/kit/kit";
 import { Tabs } from "@/components/kit/Tabs";
-import { EventDialog, marketPage, OptionRow } from "@/components/predict/EventDialog";
+import { EventCard, type Option } from "@/components/predict/EventCard";
 import { OddsBar } from "@/components/predict/OddsBar";
 import { PredictGuide } from "@/components/predict/PredictGuide";
 import { PredictSettingsDialog } from "@/components/predict/PredictSettingsDialog";
@@ -17,7 +17,7 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { PredictSkeleton } from "@/components/skeletons";
 import { useMoney } from "@/components/SettingsProvider";
 import { useAgo } from "@/components/useAgo";
-import type { LiveEvent } from "@/lib/predict/live.ts";
+import type { LiveEvent, LiveMarket } from "@/lib/predict/live.ts";
 
 type Sort = "traded" | "soon";
 const SORTS: Sort[] = ["traded", "soon"];
@@ -100,23 +100,31 @@ function Events({ events, now }: { events: LiveEvent[]; now: number }) {
         </EmptyState>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-          {shown.map((e) => <EventCard key={e.id} event={e} now={now} label={label(e.category)} />)}
+          {shown.map((e) => <LiveCard key={e.id} event={e} now={now} label={label(e.category)} />)}
         </div>
       )}
     </div>
   );
 }
 
-/** One live event: what it is about, when it closes, and its busiest markets with the chance of YES now. A market opens on its own page, with its chart and the way to trade it. */
-function EventCard({ event, now, label }: { event: LiveEvent; now: number; label: string }) {
+const marketPage = (m: LiveMarket) => `/predict/market/${encodeURIComponent(m.id)}`;
+const toOption = (m: LiveMarket): Option => ({ id: m.id, title: m.title, yes: m.yes, href: marketPage(m) });
+
+/** One live event. With several names it is the shared card; a single yes/no question is one link. A market opens on its own page, with its chart and the way to trade it. */
+function LiveCard({ event, now, label }: { event: LiveEvent; now: number; label: string }) {
   const t = useTranslations("predict");
   const money = useMoney();
   const ago = useAgo();
-  const [open, setOpen] = useState(false);
-  const single = event.markets.length === 1 ? event.markets[0] : null;
-  const rest = event.marketCount - event.markets.length;
-  const body = (
-    <>
+  const single = event.markets.length === 1 && event.marketCount === 1 ? event.markets[0] : null;
+  const volumeText = t("liveVolume", { volume: money(event.volume, "USD") });
+  if (!single) {
+    return (
+      <EventCard title={event.title} label={label} polymarket={event.provider === "polymarket"} close={event.close} now={now} options={event.markets.map(toOption)} count={event.marketCount} volumeText={volumeText}
+        from={{ url: `/api/predict/live?event=${encodeURIComponent(event.id)}`, read: (body) => (body as { markets: LiveMarket[] }).markets.map(toOption) }} />
+    );
+  }
+  return (
+    <Link href={marketPage(single)} className="tex-hover corners corners-move relative flex h-full flex-col gap-4 border border-border bg-secondary p-4 transition-colors duration-300 hover:border-primary/50 focus-visible:border-primary/50 focus-visible:outline-none">
       <div className="flex items-start justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 border border-border bg-background/60 px-2 py-0.5 text-xs font-bold text-muted-foreground">
           {event.provider === "polymarket" && <PolymarketIcon className="size-3" />}
@@ -129,40 +137,14 @@ function EventCard({ event, now, label }: { event: LiveEvent; now: number; label
         )}
       </div>
       <h3 className="font-heading text-base font-medium leading-snug">{event.title}</h3>
-    </>
-  );
-  const volume = <p className="text-xs text-muted-foreground">{t("liveVolume", { volume: money(event.volume, "USD") })}</p>;
-  const card = "tex-hover corners relative flex h-full flex-col gap-4 border border-border bg-secondary p-4 transition-colors duration-300 hover:border-primary/50";
-  if (single) {
-    return (
-      <Link href={marketPage(single)} className={`${card} corners-move focus-visible:border-primary/50 focus-visible:outline-none`}>
-        {body}
-        <div className="mt-auto flex flex-col gap-2">
-          <div className="flex items-baseline justify-between gap-3 text-sm font-bold tabular-nums">
-            <span className="text-primary">{t("yesChance", { pct: Math.round(single.yes * 100) })}</span>
-            <span className="text-accent">{t("noChance", { pct: 100 - Math.round(single.yes * 100) })}</span>
-          </div>
-          <OddsBar chance={single.yes} />
+      <div className="mt-auto flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3 text-sm font-bold tabular-nums">
+          <span className="text-primary">{t("yesChance", { pct: Math.round(single.yes * 100) })}</span>
+          <span className="text-accent">{t("noChance", { pct: 100 - Math.round(single.yes * 100) })}</span>
         </div>
-        {volume}
-      </Link>
-    );
-  }
-  return (
-    <div className={`${card} corners-move`}>
-      {/* The whole card opens every option; the rows sit above it and go straight to one. */}
-      <button type="button" onClick={() => setOpen(true)} aria-label={t("seeAll", { count: event.marketCount })} className="absolute inset-0 focus-visible:outline focus-visible:outline-primary" />
-      {body}
-      <ul className="relative mt-auto flex flex-col gap-2">
-        {event.markets.map((m) => <li key={m.id}><OptionRow market={m} /></li>)}
-      </ul>
-      {rest > 0 && (
-        <button type="button" onClick={() => setOpen(true)} className="relative inline-flex h-9 w-full items-center justify-center border border-primary/50 text-sm font-bold text-primary transition-colors hover:bg-primary/10">
-          {t("seeAll", { count: event.marketCount })}
-        </button>
-      )}
-      {volume}
-      {open && <EventDialog event={event} onClose={() => setOpen(false)} />}
-    </div>
+        <OddsBar chance={single.yes} />
+      </div>
+      <p className="text-xs text-muted-foreground">{volumeText}</p>
+    </Link>
   );
 }

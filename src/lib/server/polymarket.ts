@@ -22,7 +22,8 @@ interface Row {
   closed?: boolean;
   active?: boolean;
   acceptingOrders?: boolean;
-  events?: { slug?: string }[];
+  events?: { slug?: string; id?: string; title?: string }[];
+  groupItemTitle?: string;
 }
 
 const has = (text: string, words: string[]) => words.some((w) => new RegExp(`\\b${w}\\b`, "i").test(text));
@@ -60,6 +61,7 @@ export function fromPolymarket(r: Row, now: number): PredictMarket | null {
       traders: 0,
       rules: [r.description?.slice(0, 600), r.resolutionSource ? `Source: ${r.resolutionSource}` : ""].filter(Boolean).join(" "),
       image: r.image,
+      ...(r.events?.[0]?.id && r.events[0].title && r.groupItemTitle ? { group: { id: r.events[0].id, title: r.events[0].title, option: r.groupItemTitle } } : {}),
       source: { name: "Polymarket", url: event ? `https://polymarket.com/event/${event}` : "https://polymarket.com", chance },
     };
   } catch {

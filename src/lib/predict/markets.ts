@@ -8,6 +8,8 @@ export interface PredictMarket {
   /** What the question is about: a coin or a protocol, for the mark beside it. */
   subject: string;
   category: "crypto" | "politics" | "sports" | "other";
+  /** Set when the question is one name in a bigger one: its event, and this name. */
+  group?: { id: string; title: string; option: string };
   /** A picture for the question, when its source has one. */
   image?: string;
   /** Where the question and its odds come from, with that market's own chance of YES now. */
