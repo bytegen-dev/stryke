@@ -2328,6 +2328,8 @@
     "signingIn": "Connexion en cours",
     "continueEmail": "Continuer avec un e-mail ou Google",
     "waitingFor": "En attente de {name}",
+    "or": "ou",
+    "agreeFirst": "Cochez la case pour continuer.",
     "useWallet": "Utiliser plutôt un portefeuille",
     "connectWallet": "Connecter un portefeuille",
     "connect": "Connecter",
