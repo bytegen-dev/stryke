@@ -1,4 +1,5 @@
 import { getBase64Encoder, getCompiledTransactionMessageDecoder, getTransactionDecoder } from "@solana/kit";
+import { MEMO_PROGRAM } from "../chain/memo.ts";
 import { PAPER_PROGRAM_ID } from "../paper/program.ts";
 import { PM_AMM } from "../predict/program.ts";
 
@@ -8,8 +9,8 @@ const ALLOWED = new Set([PAPER_PROGRAM_ID, "Ed25519SigVerify11111111111111111111
 const PREDICT_COMPANIONS = new Set(["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"]);
 
 /**
- * Whether a signed transaction (base64) is one paper trading or Predict makes: no bigger than the chain allows, one to three instructions, and every one of them to the paper program
- * or the ed25519 check. The devnet route passes on only these, so it cannot be used to send anything else through the app's RPC.
+ * Whether a signed transaction (base64) is one paper trading or Predict makes: no bigger than the chain allows, one to three instructions, every one of them to the paper program
+ * or the ed25519 check, and after them at most one memo saying what the trade is (never on its own). The devnet route passes on only these, so it cannot be used to send anything else through the app's RPC.
  */
 export function isPaperTransaction(base64: string): boolean {
   try {
@@ -18,9 +19,12 @@ export function isPaperTransaction(base64: string): boolean {
     const message = getCompiledTransactionMessageDecoder().decode(getTransactionDecoder().decode(bytes).messageBytes);
     const programs = message.instructions.map((ix) => message.staticAccounts[ix.programAddressIndex] as string);
     // A Predict trade: at most six instructions, one or more of them to the pm-AMM program, the rest the accounts and tokens it needs.
-    if (programs.includes(PM_AMM)) return programs.length <= 6 && programs.every((p) => p === PM_AMM || PREDICT_COMPANIONS.has(p));
-    if (message.instructions.length < 1 || message.instructions.length > 3) return false;
-    return programs.every((p) => ALLOWED.has(p));
+    if (programs.includes(PM_AMM)) return programs.length <= 6 && programs.every((p) => p === PM_AMM || p === MEMO_PROGRAM || PREDICT_COMPANIONS.has(p));
+    const calls = programs.filter((p) => p !== MEMO_PROGRAM);
+    if (programs.length - calls.length > 1 || calls.length < 1 || calls.length > 3) return false;
+    // A memo only travels with a call to the paper program.
+    if (calls.length < programs.length && !calls.includes(PAPER_PROGRAM_ID)) return false;
+    return calls.every((p) => ALLOWED.has(p));
   } catch {
     return false;
   }

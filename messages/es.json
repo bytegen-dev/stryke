@@ -2587,7 +2587,9 @@
     "seeAll": "Ver las {count} opciones",
     "pickOption": "Elige una opción para ver su gráfico y comprar Sí o No.",
     "searchOptions": "Buscar nombres",
-    "otherOptions": "Otras opciones"
+    "otherOptions": "Otras opciones",
+    "recordOnChain": "Registrado en Solana devnet, firmado por tu cartera.",
+    "recordLocal": "Solo práctica: guardado en este navegador, no en la cadena."
   },
   "research": {
     "failedTitle": "No se pudo cargar",

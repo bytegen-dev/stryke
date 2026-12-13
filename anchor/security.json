@@ -1,28 +1,13 @@
 {
-  "name": "paper-trading",
-  "logo": "https://solana.com/src/img/branding/solanaLogoMark.png",
-  "description": "A fresh Anchor program!",
-  "notification": "Remember to review and publish this metadata with `anchor program deploy --security-metadata` once the contents are accurate.",
-  "sdk": "https://github.com/your-sdk",
-  "project_url": "https://github.com/your-project/",
+  "name": "Stryke paper trading",
+  "description": "Stryke's demo account on Solana devnet: spot and perps trading with test money.",
+  "project_url": "https://stryke.markets",
+  "source_code": "https://github.com/bytegen-dev/stryke",
   "contacts": [
-    "email:security@example.com",
-    "discord:MyProgram#1234",
-    "twitter:@MyProgram"
+    "link:https://github.com/bytegen-dev/stryke/security"
   ],
-  "policy": "https://example.com/security-policy",
+  "policy": "https://github.com/bytegen-dev/stryke/security",
   "preferred_languages": [
-    "en",
-    "de"
-  ],
-  "encryption": "https://example.com/pgp-key",
-  "source_code": "https://github.com/your-source-code/",
-  "source_release": "v0.1.0",
-  "source_revision": "abc123def456",
-  "auditors": [
-    "Audit Firm A",
-    "Security Researcher B"
-  ],
-  "acknowledgements": "https://example.com/security-acknowledgements",
-  "version": "0.1.0"
+    "en"
+  ]
 }

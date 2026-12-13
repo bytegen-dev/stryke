@@ -6,6 +6,7 @@ import { getUserOpenPerpInstructionAsync } from "./generated/instructions/userOp
 import { getUserResetDemoAccountInstructionAsync } from "./generated/instructions/userResetDemoAccount";
 import { getUserSellInstructionAsync } from "./generated/instructions/userSell";
 import { getUserSetPerpExitsInstructionAsync } from "./generated/instructions/userSetPerpExits";
+import { tradeMemo } from "../chain/memo.ts";
 import { marketBytes } from "./book.ts";
 import { ed25519Instruction } from "./ed25519.ts";
 import type { PaperSide } from "./message.ts";
@@ -50,7 +51,7 @@ export async function buildTradeTx(o: { trader: string; side: PaperSide; amount:
   const quote = { token: address(o.price.key), decimals: o.price.decimals, price: o.price.price, expiresAt: BigInt(o.price.expiresAt) };
   const input = { trader: signerFor(o.trader), amount: o.amount, quote };
   const trade = o.side === "buy" ? await getUserBuyInstructionAsync(input, { programAddress }) : await getUserSellInstructionAsync(input, { programAddress });
-  return compile(address(o.trader), [...(await opening(o.trader, o.init)), ed25519Instruction(o.price), trade]);
+  return compile(address(o.trader), [...(await opening(o.trader, o.init)), ed25519Instruction(o.price), trade, tradeMemo({ kind: "spot", action: o.side, token: o.price.key, amount: String(o.amount) })]);
 }
 
 /** A perp price as the instruction takes it. */
@@ -65,13 +66,13 @@ export async function buildOpenPerpTx(o: { trader: string; side: "long" | "short
     { trader: signerFor(o.trader), side: o.side === "long" ? 0 : 1, margin: BigInt(Math.floor(o.margin * USD_UNIT)), leverage: o.leverage, stopPx: o.stopPx ? pxUnits(o.stopPx) : 0n, trims: trimArgs(o.trims), quote: perpQuoteArgs(o.price) },
     { programAddress },
   );
-  return compile(address(o.trader), [...(await opening(o.trader, o.init)), ed25519Instruction(o.price), ix]);
+  return compile(address(o.trader), [...(await opening(o.trader, o.init)), ed25519Instruction(o.price), ix, tradeMemo({ kind: "perp", action: "open", market: o.price.market, side: o.side, marginUsd: o.margin, leverage: o.leverage })]);
 }
 
 /** Closes `fraction` (1 is all) of the position on the price's market. */
 export async function buildClosePerpTx(o: { trader: string; fraction: number; price: SignedPerpPrice }): Promise<Uint8Array> {
   const ix = await getUserClosePerpInstructionAsync({ trader: signerFor(o.trader), fractionBps: Math.max(1, Math.min(10_000, Math.round(o.fraction * 10_000))), quote: perpQuoteArgs(o.price) }, { programAddress });
-  return compile(address(o.trader), [ed25519Instruction(o.price), ix]);
+  return compile(address(o.trader), [ed25519Instruction(o.price), ix, tradeMemo({ kind: "perp", action: "close", market: o.price.market, fraction: o.fraction })]);
 }
 
 /** Changes a position's stop (null removes it) and take profits. No price is needed. */

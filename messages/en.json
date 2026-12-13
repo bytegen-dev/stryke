@@ -2587,7 +2587,9 @@
     "seeAll": "See all {count} options",
     "pickOption": "Pick an option to see its chart and buy Yes or No.",
     "searchOptions": "Search names",
-    "otherOptions": "Other options"
+    "otherOptions": "Other options",
+    "recordOnChain": "Recorded on Solana devnet, signed by your wallet.",
+    "recordLocal": "Practice only: saved in this browser, not on-chain."
   },
   "research": {
     "failedTitle": "Could not load this",
