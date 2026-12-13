@@ -261,7 +261,7 @@
     "walletsManage": "Gérer vos wallets dans les paramètres du compte",
     "perpsIntroStrike": "Prenez un long ou un short sur les marchés de Strike avec effet de levier,\navec un portefeuille API qui peut trader mais jamais retirer.",
     "researchIntro": "Vérifie ce que coûtent tes swaps, où le funding diffère entre plateformes, ce qu'un pool rapporterait à un fournisseur de liquidité et comment les actions tokenisées s'échangent par rapport à leur cours.",
-    "moversIntro": "Petites cryptos Solana échangées en ce moment."
+    "moversIntro": "Voyez ce que Solana achète en ce moment."
   },
   "signin": {
     "title": "Se connecter à Stryke",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "Movers",
-      "text": "Petites cryptos Solana échangées en ce moment."
+      "text": "Voyez ce que Solana achète en ce moment."
     }
   },
   "search": {
@@ -2679,8 +2679,7 @@
     "tier_low": "Petites",
     "tier_mid": "Moyennes",
     "tier_high": "Plus grandes",
-    "range": "FDV de {min} à {max}, liquidité d’au moins {liquidity}.",
-    "warning": "Des cryptos aussi récentes peuvent tomber à zéro. Ce sont des données, pas des conseils.",
+    "range": "FDV {min}–{max}, liquidité {liquidity}+. Peut tomber à zéro.",
     "title": "Cryptos",
     "sortLabel": "Ordre",
     "hot": "En vogue",

@@ -261,7 +261,7 @@
     "walletsManage": "アカウント設定でウォレットを管理",
     "perpsIntroStrike": "Strikeの市場でレバレッジをかけてロングやショートができます。\n取引はできても出金はできないAPIウォレットを使います。",
     "researchIntro": "スワップのコスト、取引所間でファンディングが異なる場所、プールが流動性提供者に支払う額、トークン化株式が価格に対してどう取引されているかを確認できます。",
-    "moversIntro": "いま取引されている Solana の小型コイン。"
+    "moversIntro": "いま Solana で買われているコインをチェック。"
   },
   "signin": {
     "title": "Strykeにサインイン",
@@ -2196,7 +2196,7 @@
     },
     "movers": {
       "title": "ムーバーズ",
-      "text": "いま取引されている Solana の小型コイン。"
+      "text": "いま Solana で買われているコインをチェック。"
     }
   },
   "search": {
@@ -2679,8 +2679,7 @@
     "tier_low": "小",
     "tier_mid": "中",
     "tier_high": "大",
-    "range": "FDV {min} から {max}、流動性 {liquidity} 以上。",
-    "warning": "これほど新しいコインはゼロになることがあります。これはデータであり、助言ではありません。",
+    "range": "FDV {min}〜{max}、流動性 {liquidity} 以上。ゼロになることも。",
     "title": "コイン",
     "sortLabel": "並び順",
     "hot": "話題",

@@ -56,7 +56,7 @@ export function MoversScreen() {
         <Tabs<Tier> label={t("tiersLabel")} value={tier} onChange={setTier} tabs={(Object.keys(TIERS) as Tier[]).map((id) => ({ id, label: t(`tier_${id}`) }))} />
         <p className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          <span>{t("range", { min: compact(range.min), max: compact(range.max), liquidity: compact(range.liquidity) })} {t("warning")}</span>
+          <span>{t("range", { min: compact(range.min), max: compact(range.max), liquidity: compact(range.liquidity) })}</span>
         </p>
         <Section title={t("title")} action={<Segmented<Sort> label={t("sortLabel")} value={sort} onChange={setSort} options={[{ value: "hot", label: t("hot"), Icon: Flame }, { value: "new", label: t("new"), Icon: Sparkles }]} />}>
           {load.state === "error" ? (
