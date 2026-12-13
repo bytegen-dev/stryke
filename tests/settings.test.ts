@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HIDDEN, NATIVE, nativeAndStable, showFigure, showMoney, walletValue, type Rates } from "../src/lib/displayMoney.ts";
 import { currencyByCode, filterCurrencies, flagFor } from "../src/lib/currencies.ts";
-import { ACCENTS, customAccentVars, DEFAULT_SETTINGS, HEAD_SCRIPT, STORAGE_KEY, FADE_MAX, FADE_MIN, parseSettings, resolveTheme } from "../src/lib/settings.ts";
+import { ACCENTS, customAccentVars, DEFAULT_SETTINGS, HEAD_SCRIPT, STORAGE_KEY, FADE_MAX, FADE_MIN, parseSettings, resolveTheme, accentFromUrl } from "../src/lib/settings.ts";
 
 const rates: Rates = { native: { SOL: 200 }, perUsd: { NGN: 1500, EUR: 0.9, JPY: 150, KRW: 1400 } };
 
@@ -163,4 +163,32 @@ test("chats open pinned unless that was turned off", () => {
   assert.equal(DEFAULT_SETTINGS.pinByDefault, true);
   assert.equal(parseSettings(JSON.stringify({ chatButton: false })).pinByDefault, true);
   assert.equal(parseSettings(JSON.stringify({ pinByDefault: false })).pinByDefault, false);
+});
+
+test("an accent in the address is a preset or a hex colour, typed with or without the #", () => {
+  const presets = ["mint", "violet"];
+  const red = { accent: "custom", customAccent: "#ff0000" };
+  assert.deepEqual(accentFromUrl("?accent=", "#ff0000", presets), { patch: red, rest: "" });
+  assert.deepEqual(accentFromUrl("?accent=%23FF0000", "", presets), { patch: red, rest: "" });
+  assert.deepEqual(accentFromUrl("?accent=f00&tab=2", "#rules", presets), { patch: red, rest: "?tab=2#rules" });
+  assert.deepEqual(accentFromUrl("?accent=violet", "", presets), { patch: { accent: "violet" }, rest: "" });
+  assert.deepEqual(accentFromUrl("?accent=nonsense", "", presets), { patch: null, rest: "" });
+  assert.equal(accentFromUrl("?tab=2", "#ff0000", presets), null);
+});
+
+test("the head script saves an accent from the address and takes it out of the address", () => {
+  const stored: Record<string, string> = {};
+  const root = { dataset: {} as Record<string, string>, style: { setProperty: () => {} } };
+  let address = "";
+  const run = new Function("document", "window", "localStorage", "location", "history", HEAD_SCRIPT);
+  run(
+    { documentElement: root },
+    { matchMedia: () => ({ matches: false }) },
+    { getItem: (k: string) => stored[k] ?? null, setItem: (k: string, v: string) => void (stored[k] = v) },
+    { search: "?accent=", hash: "#ff0000", pathname: "/dashboard" },
+    { state: null, replaceState: (_: unknown, __: string, url: string) => void (address = url) },
+  );
+  assert.equal(root.dataset.accent, "custom");
+  assert.equal(JSON.parse(stored[STORAGE_KEY]).customAccent, "#ff0000");
+  assert.equal(address, "/dashboard");
 });

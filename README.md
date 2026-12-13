@@ -34,7 +34,7 @@ The app is at [app.stryke.markets](https://app.stryke.markets), the site at [str
 | Agents | `/agents`, `/agents/<id>` | Up to five CoTraders, each with a name, picture and way of speaking. Chat with one, open its page, and manage its wallet. |
 | Call scorecard | `/calls` | Upload a Telegram chat export and see how each token called in it turned out, and who calls well. |
 | Token | `/token/<mint>` | Chart (DexScreener), details, a Demo trade button, and links to Axiom, GMGN and Pump.fun. A share button makes a P&L card for a position you hold. |
-| Settings | `/settings` | Theme (light, dark or the device's), accent color (presets or your own), main and second currency, hide balances, pop-ups and sound, notifications, and how the CoTrader chat opens. |
+| Settings | `/settings` | Theme (light, dark or the device's), accent color (presets or your own, or from a link: `?accent=ff0000` or `?accent=violet`), main and second currency, hide balances, pop-ups and sound, notifications, and how the CoTrader chat opens. |
 | Search | `Cmd+K` / `Ctrl+K` | Every screen, setting and rule, your wallets and tokens, and any Solana token. |
 
 Also: a Connections screen that lists what is planned.
