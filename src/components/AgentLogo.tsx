@@ -43,7 +43,7 @@ export function CadetPicture({ home, live, size, fill, className }: { home: numb
   return (
     <span style={fill ? undefined : { width: size, height: size }} className={cn("relative block shrink-0 overflow-hidden border border-border bg-background", fill && "size-full", className)}>
       {FRAMES.map((n) => (
-        <img key={n} src={`/cadet/${n}.jpg`} alt="" aria-hidden className={cn("absolute inset-0 h-full w-full object-cover object-[50%_40%] transition-opacity duration-700", n === shown ? "opacity-100" : "opacity-0")} />
+        <img key={n} src={`/cadet/${n}.jpg`} alt="" aria-hidden draggable={false} className={cn("absolute inset-0 h-full w-full object-cover object-[50%_40%] transition-opacity duration-700", n === shown ? "opacity-100" : "opacity-0")} />
       ))}
     </span>
   );
@@ -58,7 +58,7 @@ export function AgentLogo({ logo, size = 32, fill = false, thinkingFor, always =
   if (logo?.startsWith("data:image/"))
     return (
       <span style={fill ? undefined : { width: size, height: size }} className={cn("block shrink-0 overflow-hidden border border-border bg-background", fill && "size-full", className)}>
-        <img src={logo} alt="" aria-hidden className="h-full w-full object-cover object-[58%_center]" />
+        <img src={logo} alt="" aria-hidden draggable={false} className="h-full w-full object-cover object-[58%_center]" />
       </span>
     );
   return <WalletAvatar address={logo?.startsWith("seed:") ? logo.slice(5) : "cotrader"} size={size} className={cn(fill && "size-full", className)} />;

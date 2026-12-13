@@ -211,7 +211,8 @@
     "switch": "Switch CoTrader",
     "asleepTitle": "{name} is paused",
     "wake": "Resume",
-    "asleepText": "Resume it to chat."
+    "asleepText": "Resume it to chat.",
+    "unread": "{count, plural, one {# new message} other {# new messages}}"
   },
   "model": {
     "label": "Model",

@@ -211,7 +211,8 @@
     "switch": "CoTrader 전환",
     "asleepTitle": "{name} 일시 중지됨",
     "wake": "다시 시작",
-    "asleepText": "채팅하려면 다시 시작하세요."
+    "asleepText": "채팅하려면 다시 시작하세요.",
+    "unread": "새 메시지 {count}개"
   },
   "model": {
     "label": "모델",
