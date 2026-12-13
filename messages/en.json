@@ -269,7 +269,6 @@
   "signin": {
     "title": "Sign in to Stryke",
     "text": "Track wallets, set trading rules and use CoTraders.",
-    "safe": "Is this safe? Read the docs",
     "securedBy": "Secured by",
     "externalLinks": "External links",
     "newTab": "{name} (opens in a new tab)",

@@ -1,78 +1,45 @@
 import { useTranslations } from "next-intl";
-import { BrandMark } from "@/components/BrandMark";
+import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
+import { LanguagePicker } from "@/components/LanguagePicker";
+import { PentagramField } from "@/components/PentagramField";
 import { BookOpen } from "lucide-react";
-import { DOCS, DOC_PAGES, REPO_URL } from "@/lib/links.ts";
+import { DOCS, REPO_URL } from "@/lib/links.ts";
 
-/** What a visitor sees until they sign in: one centred panel with the name, one sentence, and the ways in. */
+/** What a visitor sees until they sign in: the ways in on the left, and on a wide screen a panel in the theme's colour on the right. */
 export function SignInScreen() {
   const t = useTranslations("signin");
   return (
-    <main className="relative flex min-h-dvh w-full flex-1 flex-col px-4 sm:px-6">
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden
-        style={{
-          background:
-            "radial-gradient(ellipse 60% 50% at 50% 40%, var(--glow-a), transparent 70%)",
-        }}
-      />
-      <section className="relative z-10 flex flex-1 items-center justify-center py-10">
-        <div className="cut-card pulse-ring relative flex w-full max-w-md flex-col gap-8 border border-border bg-card px-6 py-9 sm:px-9 sm:py-11">
-          <div className="flex items-center justify-center">
-            <span className="bolt-hover inline-flex">
-              <BrandMark size={56} priority className="size-12" />
-            </span>
-          </div>
-          <div className="flex flex-col gap-2 text-center">
-            <h1 className="font-heading text-3xl font-medium tracking-tight">
-              {t("title")}
-            </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {t("text")}
+    <main className="grid min-h-dvh w-full flex-1 gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <section className="relative isolate flex min-w-0 flex-col px-2 py-2 sm:px-6">
+        <PentagramField />
+        <div className="flex items-center justify-between gap-3">
+          <span className="bolt-hover inline-flex items-center gap-2.5">
+            <BrandMark size={36} priority className="size-8" />
+            <Wordmark className="h-6" />
+          </span>
+          <LanguagePicker className="w-36" />
+        </div>
+        <div className="flex flex-1 items-center justify-center py-10">
+          <div className="flex w-full max-w-sm flex-col gap-7">
+            <div className="flex flex-col gap-2 text-center">
+              <h1 className="font-heading text-3xl font-medium tracking-tight">{t("title")}</h1>
+              <p className="text-sm leading-relaxed text-muted-foreground">{t("text")}</p>
+            </div>
+            <ConnectButton variant="screen" align="start" className="items-center" />
+            <p className="text-center text-xs text-muted-foreground">
+              <span>
+                {t("securedBy")}{" "}
+                <a href="https://www.privy.io" target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4 hover:text-primary">
+                  Privy
+                </a>
+              </span>
             </p>
           </div>
-          <div className="flex justify-center">
-            <ConnectButton
-              variant="screen"
-              align="start"
-              className="items-center"
-            />
-          </div>
-          <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-muted-foreground">
-            <a
-              href={DOC_PAGES.safety}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold underline underline-offset-4 hover:text-primary"
-            >
-              {t("safe")}
-            </a>
-            <span aria-hidden>·</span>
-            <span>
-              {t("securedBy")}{" "}
-              <a
-                href="https://www.privy.io"
-                target="_blank"
-                rel="noreferrer"
-                className="font-bold underline underline-offset-4 hover:text-primary"
-              >
-                Privy
-              </a>
-            </span>
-          </p>
         </div>
-      </section>
-      <footer className="relative z-10 mx-auto w-full max-w-5xl pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div
-          aria-hidden
-          className="h-px w-full bg-gradient-to-r from-transparent via-border/70 to-transparent"
-        />
-        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 pt-3">
-          <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Stryke
-          </p>
+        <footer className="flex flex-wrap items-center justify-between gap-3 pb-[env(safe-area-inset-bottom)]">
+          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Stryke</p>
           <nav
             aria-label={t("externalLinks")}
             className="flex items-center gap-2 sm:gap-4"
@@ -108,8 +75,10 @@ export function SignInScreen() {
               <span className="hidden md:flex">X/Twitter</span>
             </a>
           </nav>
-        </div>
-      </footer>
+        </footer>
+      </section>
+      {/* Waiting for its picture: for now, the theme's colour alone. */}
+      <aside aria-hidden className="hidden bg-primary [clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] lg:block" />
     </main>
   );
 }

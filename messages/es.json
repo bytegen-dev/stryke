@@ -269,7 +269,6 @@
   "signin": {
     "title": "Inicia sesión en Stryke",
     "text": "Sigue wallets, define reglas y usa CoTraders.",
-    "safe": "¿Es seguro? Lee la documentación",
     "securedBy": "Protegido por",
     "externalLinks": "Enlaces externos",
     "newTab": "{name} (se abre en una pestaña nueva)",
