@@ -179,6 +179,41 @@ const onFastChange = (cb: () => void) => {
     window.removeEventListener("storage", cb);
   };
 };
+/** Fast mode: shorter answers with less thinking. Kept on this device, and the same wherever a question is typed. */
+export function useFastMode(): [boolean, () => void] {
+  const fast = useSyncExternalStore(onFastChange, () => localStorage.getItem(FAST_KEY) === "1", () => false);
+  const toggle = () => {
+    localStorage.setItem(FAST_KEY, fast ? "0" : "1");
+    window.dispatchEvent(new Event(FAST_EVENT));
+  };
+  return [fast, toggle];
+}
+
+/** The lightning button inside the right end of a question box. */
+export function FastToggle({ fast, onToggle }: { fast: boolean; onToggle: () => void }) {
+  const t = useTranslations("chat");
+  return (
+    <TooltipProvider delayDuration={100}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-pressed={fast}
+            aria-label={fast ? t("fastOn") : t("fastOff")}
+            className={cn("absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", fast ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+          >
+            <Zap className={cn("size-4", fast && "fill-current")} aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="z-[120]">
+          {fast ? t("fastTipOn") : t("fastTipOff")}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 /** What a CoTrader can look at to answer; each has its name in the messages under `chat.looked`. */
 const LOOKED = new Set(["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "get_paper_perps", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "get_perp_market", "analyze_market", "get_news", "get_predict_markets", "recall_journal", "get_wallet", "trade_with_wallet"]);
 
@@ -227,12 +262,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
     const id = setInterval(() => setTick(clock()), 15_000);
     return () => clearInterval(id);
   }, []);
-  // Fast mode: shorter answers with less thinking. Kept on this device.
-  const fast = useSyncExternalStore(onFastChange, () => localStorage.getItem(FAST_KEY) === "1", () => false);
-  const toggleFast = () => {
-    localStorage.setItem(FAST_KEY, fast ? "0" : "1");
-    window.dispatchEvent(new Event(FAST_EVENT));
-  };
+  const [fast, toggleFast] = useFastMode();
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const lastAsk = useRef(0);
@@ -531,24 +561,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
         <div className="flex">
           <div className="cut-tl relative h-11 min-w-0 flex-1">
             <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder={tc("placeholder")} aria-label={tc("yourMessage")} maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent pr-11 pl-3 text-sm shadow-none focus-visible:ring-0" />
-            <TooltipProvider delayDuration={100}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={toggleFast}
-                    aria-pressed={fast}
-                    aria-label={fast ? t("fastOn") : t("fastOff")}
-                    className={cn("absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", fast ? "text-primary" : "text-muted-foreground hover:text-foreground")}
-                  >
-                    <Zap className={cn("size-4", fast && "fill-current")} aria-hidden />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="z-[120]">
-                  {fast ? t("fastTipOn") : t("fastTipOff")}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <FastToggle fast={fast} onToggle={toggleFast} />
           </div>
           <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-br cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
             {tc("send")}
@@ -1540,7 +1553,7 @@ export function AgentChat() {
     }, 220);
   };
 
-  const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && !(wide && isPinned(fab.id)) && dockNow !== fab.id;
+  const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && pathname !== "/home" && !(wide && isPinned(fab.id)) && dockNow !== fab.id;
 
   const windowFor = (id: string, order: number) => {
     const agent = agents.find((a) => a.id === id);

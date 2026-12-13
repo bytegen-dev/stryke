@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { AgentChat } from "@/components/AgentChat";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, PolymarketIcon, XIcon } from "@/components/BrandIcons";
+import { PentagramIcon } from "@/components/home/PentagramIcon";
 import { PerpsNavLogo } from "@/components/perps/PerpsLogo";
 import { SignOutDialog } from "@/components/SignOutDialog";
 import { Kbd, type IconComponent } from "@/components/kit/kit";
@@ -45,7 +46,8 @@ const GROUP_STARTS = new Set(["/movers", "/journal"]);
 
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
 const PAGES: { href: string; id: string; label: string; Icon: IconComponent; motion: string }[] = [
-  { href: "/dashboard", id: "overview", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
+  { href: "/home", id: "home", label: "Home", Icon: PentagramIcon, motion: "ico-spin" },
+  { href: "/dashboard", id: "overview", label: "Dashboard", Icon: LayoutDashboard, motion: "ico-pop" },
   { href: "/agents", id: "agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
   { href: "/wallets", id: "wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
   { href: "/movers", id: "movers", label: "Movers", Icon: Rocket, motion: "ico-bob" },
@@ -271,7 +273,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
     return (
       <div className="flex min-h-full flex-col items-center gap-2 px-2 py-4" onMouseLeave={leaveRail}>
         <div className="flex w-full flex-col items-center gap-2">
-          <Link href="/dashboard" onClick={onNavigate} aria-label={ts("home")} className="bolt-hover grid size-9 place-items-center">
+          <Link href="/home" onClick={onNavigate} aria-label={ts("home")} className="bolt-hover grid size-9 place-items-center">
             <BrandMark size={28} priority className="size-7 object-contain" />
           </Link>
           <button type="button" onClick={onExpand} aria-label={t("expand")} onMouseEnter={(e) => enterItem(e, t("expand"))} className={cn("grid size-9 place-items-center rounded-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground", expandArrives && "expand-arrive")}>
@@ -387,7 +389,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
       <div className="sticky top-0 z-20 flex flex-col gap-4 bg-card px-4 pb-0 pt-[calc(env(safe-area-inset-top)+1rem)]">
       <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-full h-8 bg-gradient-to-b from-card to-transparent transition-opacity duration-200", edge.top ? "opacity-0" : "opacity-100")} />
       <div className="flex items-center justify-between">
-        <Link href="/dashboard" onClick={onNavigate} className="bolt-hover flex items-center gap-3 px-1" aria-label={ts("home")}>
+        <Link href="/home" onClick={onNavigate} className="bolt-hover flex items-center gap-3 px-1" aria-label={ts("home")}>
           <BrandMark size={36} priority className="size-8 shrink-0" />
           <Wordmark className="h-6" />
         </Link>
@@ -490,7 +492,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
 /** The frame around every screen in the app: the sidebar on a wide screen, a top bar with a drawer on a narrow one, and the first-run dialog. */
 /** `hasSession` is whether the browser sent a session cookie. It only decides what is drawn while the app asks who is signed in: the dashboard's shape if there is one, the sign-in screen at once if there is not, so a visitor never sees the dashboard flash. */
 /** Screens that get the wide layout. */
-const WIDE_SCREENS = ["/dashboard", "/movers", "/perps", "/predict", "/demo", "/token", "/wallets", "/alerts", "/calls"];
+const WIDE_SCREENS = ["/home", "/dashboard", "/movers", "/perps", "/predict", "/demo", "/token", "/wallets", "/alerts", "/calls"];
 
 export function AppShell({ children, hasSession = true }: { children: React.ReactNode; hasSession?: boolean }) {
   const t = useTranslations("nav");
@@ -691,7 +693,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           <button type="button" onClick={() => setDrawer(true)} aria-label={ts("openMenu")} className="-ml-2 grid size-10 place-items-center">
             <PanelLeft className="size-5" aria-hidden />
           </button>
-          <Link href="/dashboard" aria-label={ts("home")} className="bolt-hover flex items-center gap-3">
+          <Link href="/home" aria-label={ts("home")} className="bolt-hover flex items-center gap-3">
             <BrandMark size={28} className="size-7 object-contain" />
             <Wordmark className="h-5" />
           </Link>

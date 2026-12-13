@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "Overview",
+    "overview": "Dashboard",
     "agents": "Agents",
     "wallets": "Wallets",
     "trades": "Trades",
@@ -22,7 +22,8 @@
     "collapse": "Collapse sidebar",
     "search": "Search",
     "research": "Research",
-    "movers": "Movers"
+    "movers": "Movers",
+    "home": "Home"
   },
   "settings": {
     "intro": "How the app looks and how amounts are shown. These are saved in this browser.",
@@ -450,7 +451,7 @@
     "noServer": "Couldn’t reach the server",
     "checkConnection": "Check your connection and try again.",
     "gate": "Sign in to see your wallets, positions and alerts.",
-    "loadFailed": "Couldn’t load your overview. Check your connection and reopen this screen.",
+    "loadFailed": "Couldn’t load your dashboard. Check your connection and reopen this screen.",
     "pnl24h": "24-hour P&L",
     "pnl7d": "7-day P&L",
     "pnl30d": "30-day P&L",
@@ -501,7 +502,7 @@
     "coinPrice": "{coin} price"
   },
   "shell": {
-    "home": "Stryke CoTrader overview",
+    "home": "Stryke CoTrader home",
     "app": "App",
     "newTab": "{label} (opens in a new tab)",
     "docs": "Docs",
@@ -2077,7 +2078,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "Overview",
+      "title": "Dashboard",
       "text": "Your portfolio, positions, alerts and CoTraders in one place"
     },
     "wallets": {
@@ -2255,6 +2256,10 @@
     "movers": {
       "title": "Movers",
       "text": "What's pumping on Solana, right now."
+    },
+    "home": {
+      "title": "Home",
+      "text": "Talk to your CoTrader"
     }
   },
   "search": {
@@ -2824,5 +2829,27 @@
     "depositHint": "Send USDC and at least {min} SOL for fees, on Solana only.",
     "noOwn": "No wallet of yours to withdraw to.",
     "qr": "QR code of the wallet address"
+  },
+  "summon": {
+    "title": "Summon {name}",
+    "coming": "{name} is coming",
+    "intro": "Ask about your wallets, your positions or a trade, in your own words.",
+    "placeholder": "Ask {name} anything",
+    "send": "Summon",
+    "talkTo": "Talk to {name}",
+    "another": "Summon another CoTrader",
+    "resume": "Pick up where you left off",
+    "back": "Circle",
+    "omens": "Omens",
+    "omensInfo": "What is stirring in your wallets. Tap one to ask about it.",
+    "addWallet": "Add a wallet to see what is stirring",
+    "quiet": "All quiet. Nothing in your wallets needs you.",
+    "nearStop": "{token} is {share}% of the way to your stop",
+    "nearTrim": "{token} is {share}% of the way to your trim",
+    "up": "{token} is up {change}",
+    "down": "{token} is down {change}",
+    "askStop": "{token} is getting close to my stop. What would you do?",
+    "askTrim": "{token} is getting close to my trim level. What would you do?",
+    "askMove": "How is my {token} position doing, and what is worth watching?"
   }
 }

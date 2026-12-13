@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "Aperçu",
+    "overview": "Tableau de bord",
     "agents": "Agents",
     "wallets": "Portefeuilles",
     "trades": "Transactions",
@@ -22,7 +22,8 @@
     "collapse": "Réduire la barre latérale",
     "search": "Rechercher",
     "research": "Recherche",
-    "movers": "Movers"
+    "movers": "Movers",
+    "home": "Accueil"
   },
   "settings": {
     "intro": "L’apparence de l’app et l’affichage des montants. Ces réglages sont enregistrés dans ce navigateur.",
@@ -450,7 +451,7 @@
     "noServer": "Impossible de joindre le serveur",
     "checkConnection": "Vérifiez votre connexion et réessayez.",
     "gate": "Connectez-vous pour voir vos wallets, positions et alertes.",
-    "loadFailed": "Impossible de charger votre aperçu. Vérifiez votre connexion et rouvrez cet écran.",
+    "loadFailed": "Impossible de charger votre tableau de bord. Vérifiez votre connexion et rouvrez cet écran.",
     "pnl24h": "P&L sur 24 heures",
     "pnl7d": "P&L sur 7 jours",
     "pnl30d": "P&L sur 30 jours",
@@ -501,7 +502,7 @@
     "coinPrice": "Prix {coin}"
   },
   "shell": {
-    "home": "Aperçu de Stryke CoTrader",
+    "home": "Accueil de Stryke CoTrader",
     "app": "Application",
     "newTab": "{label} (s’ouvre dans un nouvel onglet)",
     "docs": "Docs",
@@ -2077,7 +2078,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "Aperçu",
+      "title": "Tableau de bord",
       "text": "Votre portefeuille, vos positions, alertes et CoTraders au même endroit"
     },
     "wallets": {
@@ -2255,6 +2256,10 @@
     "movers": {
       "title": "Movers",
       "text": "Ce qui s’envole sur Solana, en ce moment."
+    },
+    "home": {
+      "title": "Accueil",
+      "text": "Parlez à votre CoTrader"
     }
   },
   "search": {
@@ -2824,5 +2829,27 @@
     "depositHint": "Envoyez des USDC et au moins {min} SOL pour les frais, sur Solana uniquement.",
     "noOwn": "Aucun wallet à vous vers lequel retirer.",
     "qr": "QR code de l’adresse"
+  },
+  "summon": {
+    "title": "Invoquez {name}",
+    "coming": "{name} arrive",
+    "intro": "Demandez avec vos mots des nouvelles de vos wallets, positions ou d'un trade.",
+    "placeholder": "Demandez ce que vous voulez à {name}",
+    "send": "Invoquer",
+    "talkTo": "Parler à {name}",
+    "another": "Invoquer un autre CoTrader",
+    "resume": "Reprendre où vous en étiez",
+    "back": "Retour au cercle",
+    "omens": "Présages",
+    "omensInfo": "Ce qui remue dans vos wallets. Touchez-en un pour poser la question.",
+    "addWallet": "Ajoutez un wallet pour voir ce qui remue",
+    "quiet": "Tout est calme. Rien dans vos wallets ne vous attend.",
+    "nearStop": "{token} est à {share}% de votre stop",
+    "nearTrim": "{token} est à {share}% de votre prise partielle",
+    "up": "{token} est en hausse de {change}",
+    "down": "{token} est en baisse de {change}",
+    "askStop": "{token} approche de mon stop. Que feriez-vous ?",
+    "askTrim": "{token} approche de mon niveau de prise partielle. Que feriez-vous ?",
+    "askMove": "Comment va ma position {token}, et que faut-il surveiller ?"
   }
 }

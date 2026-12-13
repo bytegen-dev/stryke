@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "概要",
+    "overview": "ダッシュボード",
     "agents": "エージェント",
     "wallets": "ウォレット",
     "trades": "取引",
@@ -22,7 +22,8 @@
     "collapse": "サイドバーを閉じる",
     "search": "検索",
     "research": "リサーチ",
-    "movers": "ムーバーズ"
+    "movers": "ムーバーズ",
+    "home": "ホーム"
   },
   "settings": {
     "intro": "アプリの見た目と金額の表示方法です。設定はこのブラウザに保存されます。",
@@ -450,7 +451,7 @@
     "noServer": "サーバーに接続できませんでした",
     "checkConnection": "接続を確認して、もう一度お試しください。",
     "gate": "ウォレット、ポジション、アラートを見るにはサインインしてください。",
-    "loadFailed": "概要を読み込めませんでした。接続を確認して、この画面を開き直してください。",
+    "loadFailed": "ダッシュボードを読み込めませんでした。接続を確認して、この画面を開き直してください。",
     "pnl24h": "24時間の損益",
     "pnl7d": "7日間の損益",
     "pnl30d": "30日間の損益",
@@ -501,7 +502,7 @@
     "coinPrice": "{coin} 価格"
   },
   "shell": {
-    "home": "Stryke CoTraderの概要",
+    "home": "Stryke CoTraderのホーム",
     "app": "アプリ",
     "newTab": "{label}（新しいタブで開きます）",
     "docs": "ドキュメント",
@@ -2077,7 +2078,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "概要",
+      "title": "ダッシュボード",
       "text": "ポートフォリオ、ポジション、アラート、CoTraderをひとつの画面で"
     },
     "wallets": {
@@ -2255,6 +2256,10 @@
     "movers": {
       "title": "ムーバーズ",
       "text": "いま Solana で急騰しているもの。"
+    },
+    "home": {
+      "title": "ホーム",
+      "text": "CoTraderと話す"
     }
   },
   "search": {
@@ -2824,5 +2829,27 @@
     "depositHint": "Solana で USDC と手数料用の {min} SOL 以上を送ってください。",
     "noOwn": "出金先の自分のウォレットがありません。",
     "qr": "ウォレットアドレスの QR コード"
+  },
+  "summon": {
+    "title": "{name}を召喚",
+    "coming": "{name}が来ます",
+    "intro": "ウォレット、ポジション、取引について自分の言葉で聞いてください。",
+    "placeholder": "{name}に何でも聞く",
+    "send": "召喚",
+    "talkTo": "{name}と話す",
+    "another": "別のCoTraderを召喚",
+    "resume": "続きから",
+    "back": "魔法陣に戻る",
+    "omens": "予兆",
+    "omensInfo": "ウォレットで起きている動きです。タップして質問できます。",
+    "addWallet": "ウォレットを追加して動きを見る",
+    "quiet": "静かです。対応が必要なものはありません。",
+    "nearStop": "{token}は損切りまで{share}%の位置です",
+    "nearTrim": "{token}は利確まで{share}%の位置です",
+    "up": "{token}は{change}の上昇",
+    "down": "{token}は{change}の下落",
+    "askStop": "{token}が損切りに近づいています。どうしますか？",
+    "askTrim": "{token}が利確の水準に近づいています。どうしますか？",
+    "askMove": "{token}のポジションはどうですか。何に注意すべきですか？"
   }
 }

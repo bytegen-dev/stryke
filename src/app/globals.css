@@ -3036,3 +3036,66 @@ html {
 :root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); }
 :root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); }
 :root[data-accent="ice"] .signin-art, :root[data-accent="custom"] .signin-art { display: none; }
+
+/* The home screen's summoning circle. The band turns slowly; typing fills the star; sending spins it up and draws it in before the chat takes its place. */
+.summon-band,
+.summon-star {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+/* Choosing a CoTrader turns the circle with a little give; the faces turn back by as much, so they stay upright. */
+.summon-turn {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: rotate 0.8s cubic-bezier(0.34, 1.35, 0.5, 1);
+}
+.summon-spot {
+  transition: rotate 0.8s cubic-bezier(0.34, 1.35, 0.5, 1), scale 0.2s ease, border-color 0.2s ease;
+}
+.summon-charge {
+  filter: drop-shadow(0 0 5px var(--primary));
+  transition: stroke-dashoffset 0.35s ease-out;
+}
+.summon-heart {
+  transition: scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.summoning .summon-heart {
+  scale: 1.25;
+}
+@keyframes summon-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes summon-spin {
+  60% {
+    scale: 1.06;
+  }
+  to {
+    rotate: 432deg;
+    scale: 0.82;
+    opacity: 0.4;
+  }
+}
+@keyframes summon-arrive {
+  from {
+    clip-path: circle(0% at 50% 40%);
+  }
+  to {
+    clip-path: circle(120% at 50% 40%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .summon-band {
+    animation: summon-turn 60s linear infinite;
+  }
+  html:not([data-motion="reduce"]) .summoning .summon-band {
+    animation-duration: 1.6s;
+  }
+  html:not([data-motion="reduce"]) .summoning .summon-star {
+    animation: summon-spin 0.85s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+  }
+  html:not([data-motion="reduce"]) .summon-arrive {
+    animation: summon-arrive 0.55s cubic-bezier(0.3, 0, 0.2, 1) both;
+  }
+}

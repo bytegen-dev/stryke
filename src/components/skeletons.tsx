@@ -443,3 +443,17 @@ export function ResearchSkeleton() {
     </Status>
   );
 }
+
+/** The home screen while it waits: the circle, the box to speak in, and the column beside it. */
+export function HomeSkeleton() {
+  return (
+    <div role="status" aria-busy="true" className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex flex-col items-center gap-6">
+        <Skeleton className="aspect-square w-[min(100%,26rem,52dvh)] rounded-full" />
+        <Skeleton className="h-10 w-72 max-w-full" />
+        <Skeleton className="h-14 w-full max-w-2xl" />
+      </div>
+      <Skeleton className="mx-auto h-56 w-full max-w-2xl" />
+    </div>
+  );
+}

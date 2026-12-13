@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "개요",
+    "overview": "대시보드",
     "agents": "에이전트",
     "wallets": "지갑",
     "trades": "거래",
@@ -22,7 +22,8 @@
     "collapse": "사이드바 접기",
     "search": "검색",
     "research": "리서치",
-    "movers": "무버스"
+    "movers": "무버스",
+    "home": "홈"
   },
   "settings": {
     "intro": "앱의 모양과 금액 표시 방식입니다. 이 브라우저에 저장됩니다.",
@@ -450,7 +451,7 @@
     "noServer": "서버에 연결하지 못했습니다",
     "checkConnection": "연결을 확인하고 다시 시도하세요.",
     "gate": "지갑, 포지션, 알림을 보려면 로그인하세요.",
-    "loadFailed": "개요를 불러오지 못했습니다. 연결을 확인하고 이 화면을 다시 여세요.",
+    "loadFailed": "대시보드를 불러오지 못했습니다. 연결을 확인하고 이 화면을 다시 여세요.",
     "pnl24h": "24시간 손익",
     "pnl7d": "7일 손익",
     "pnl30d": "30일 손익",
@@ -501,7 +502,7 @@
     "coinPrice": "{coin} 가격"
   },
   "shell": {
-    "home": "Stryke CoTrader 개요",
+    "home": "Stryke CoTrader 홈",
     "app": "앱",
     "newTab": "{label} (새 탭에서 열림)",
     "docs": "문서",
@@ -2077,7 +2078,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "개요",
+      "title": "대시보드",
       "text": "포트폴리오, 포지션, 알림, CoTrader를 한곳에서"
     },
     "wallets": {
@@ -2255,6 +2256,10 @@
     "movers": {
       "title": "무버스",
       "text": "지금 Solana에서 급등하는 코인."
+    },
+    "home": {
+      "title": "홈",
+      "text": "CoTrader와 대화"
     }
   },
   "search": {
@@ -2824,5 +2829,27 @@
     "depositHint": "Solana에서만 USDC와 수수료용 SOL {min} 이상을 보내세요.",
     "noOwn": "출금할 내 지갑이 없습니다.",
     "qr": "지갑 주소 QR 코드"
+  },
+  "summon": {
+    "title": "{name} 소환",
+    "coming": "{name}이(가) 오고 있어요",
+    "intro": "지갑, 포지션, 거래에 대해 편한 말로 물어보세요.",
+    "placeholder": "{name}에게 무엇이든 물어보기",
+    "send": "소환",
+    "talkTo": "{name}와 대화",
+    "another": "다른 CoTrader 소환",
+    "resume": "이어서 대화하기",
+    "back": "소환진으로",
+    "omens": "징조",
+    "omensInfo": "지갑에서 일어나는 움직임입니다. 눌러서 물어보세요.",
+    "addWallet": "지갑을 추가해 움직임 보기",
+    "quiet": "조용합니다. 지금 살필 것은 없어요.",
+    "nearStop": "{token}: 손절선까지 {share}% 도달",
+    "nearTrim": "{token}: 분할 매도선까지 {share}% 도달",
+    "up": "{token} {change} 상승",
+    "down": "{token} {change} 하락",
+    "askStop": "{token}이(가) 손절선에 가까워지고 있어요. 어떻게 할까요?",
+    "askTrim": "{token}이(가) 분할 매도선에 가까워지고 있어요. 어떻게 할까요?",
+    "askMove": "내 {token} 포지션은 어떤가요? 무엇을 지켜봐야 하나요?"
   }
 }

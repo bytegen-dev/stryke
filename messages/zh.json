@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "概览",
+    "overview": "仪表盘",
     "agents": "智能体",
     "wallets": "钱包",
     "trades": "交易",
@@ -22,7 +22,8 @@
     "collapse": "收起侧边栏",
     "search": "搜索",
     "research": "研究",
-    "movers": "异动币"
+    "movers": "异动币",
+    "home": "首页"
   },
   "settings": {
     "intro": "应用的外观和金额的显示方式。这些设置保存在此浏览器中。",
@@ -450,7 +451,7 @@
     "noServer": "无法连接服务器",
     "checkConnection": "请检查网络连接后重试。",
     "gate": "登录查看钱包、持仓和提醒。",
-    "loadFailed": "无法加载概览。请检查网络连接后重新打开此页面。",
+    "loadFailed": "无法加载仪表盘。请检查网络连接后重新打开此页面。",
     "pnl24h": "24小时盈亏",
     "pnl7d": "7天盈亏",
     "pnl30d": "30天盈亏",
@@ -501,7 +502,7 @@
     "coinPrice": "{coin} 价格"
   },
   "shell": {
-    "home": "Stryke CoTrader 概览",
+    "home": "Stryke CoTrader 首页",
     "app": "应用",
     "newTab": "{label}（在新标签页打开）",
     "docs": "文档",
@@ -2077,7 +2078,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "概览",
+      "title": "仪表盘",
       "text": "你的资产、持仓、提醒和 CoTrader 都在这里"
     },
     "wallets": {
@@ -2255,6 +2256,10 @@
     "movers": {
       "title": "异动币",
       "text": "Solana 上此刻正在拉升的代币。"
+    },
+    "home": {
+      "title": "首页",
+      "text": "与你的 CoTrader 对话"
     }
   },
   "search": {
@@ -2824,5 +2829,27 @@
     "depositHint": "仅通过 Solana 发送 USDC 和至少 {min} SOL 手续费。",
     "noOwn": "没有可提现到的自有钱包。",
     "qr": "钱包地址二维码"
+  },
+  "summon": {
+    "title": "召唤 {name}",
+    "coming": "{name} 正在赶来",
+    "intro": "用你自己的话询问钱包、持仓或一笔交易。",
+    "placeholder": "向 {name} 提问",
+    "send": "召唤",
+    "talkTo": "与 {name} 对话",
+    "another": "召唤另一个 CoTrader",
+    "resume": "接着上次聊",
+    "back": "返回法阵",
+    "omens": "预兆",
+    "omensInfo": "钱包里的新动静。点一条即可提问。",
+    "addWallet": "添加钱包，查看动静",
+    "quiet": "一切平静，钱包里暂时没有要处理的事。",
+    "nearStop": "{token} 距止损已走到 {share}%",
+    "nearTrim": "{token} 距分批卖出已走到 {share}%",
+    "up": "{token} 上涨 {change}",
+    "down": "{token} 下跌 {change}",
+    "askStop": "{token} 快到我的止损位了，你会怎么做？",
+    "askTrim": "{token} 快到我的分批卖出位了，你会怎么做？",
+    "askMove": "我的 {token} 持仓现在怎么样？要留意什么？"
   }
 }
