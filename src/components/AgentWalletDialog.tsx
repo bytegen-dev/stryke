@@ -3,6 +3,7 @@
 import { Check, Copy, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { AgentLogo } from "@/components/AgentLogo";
 import { Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { Tabs } from "@/components/kit/Tabs";
@@ -32,7 +33,18 @@ const link = "text-sm font-bold text-primary underline-offset-4 hover:underline 
 export function AgentWalletDialog({ agent, onClose }: { agent: Agent | null; onClose: () => void }) {
   const t = useTranslations("agentWallet");
   return (
-    <Modal open={agent !== null} onClose={onClose} title={agent ? t("title", { name: agent.name }) : ""} className="sm:max-w-xl">
+    <Modal
+      open={agent !== null}
+      onClose={onClose}
+      title={agent ? t("title", { name: agent.name }) : ""}
+      className="sm:max-w-xl"
+      header={agent && (
+        <div className="flex items-center gap-3">
+          <AgentLogo logo={agent.logo} size={36} />
+          <span className="min-w-0 truncate font-heading text-2xl font-medium tracking-tight">{t("title", { name: agent.name })}</span>
+        </div>
+      )}
+    >
       {agent && <Body key={agent.id} agent={agent} />}
     </Modal>
   );
