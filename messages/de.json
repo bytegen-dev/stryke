@@ -2696,5 +2696,32 @@
     "tryAgain": "Erneut versuchen",
     "emptyTitle": "Keine Coins in diesem Bereich",
     "emptyBody": "Gerade passt nichts. Probiere eine andere Größe."
+  },
+  "safety": {
+    "dangerTitle": "Hohes Risiko: Du könntest deinen Einsatz verlieren",
+    "cautionTitle": "Vorsicht",
+    "danger": "Riskant",
+    "caution": "Vorsicht",
+    "accept": "Ich verstehe das Risiko und will trotzdem kaufen.",
+    "checking": "Sicherheitsprüfung läuft…",
+    "clear": "Keine Warnzeichen gefunden. Das beweist nicht, dass sich die Coin verkaufen lässt.",
+    "unchecked": "Die Prüfung war nicht möglich. Behandle diese Coin als unsicher.",
+    "reason_freeze": "Der Ersteller kann deine Coins einfrieren.",
+    "reason_delegate": "Eine Adresse kann deine Coins verschieben oder verbrennen.",
+    "reason_frozenDefault": "Neue Halter können gesperrt starten.",
+    "reason_nonTransferable": "Sie ist nicht übertragbar.",
+    "reason_hook": "Zusätzlicher Code läuft bei jeder Übertragung und kann sie blockieren.",
+    "reason_fee": "{percent}% Gebühr bei jeder Übertragung.",
+    "reason_mint": "Es können jederzeit mehr erzeugt werden.",
+    "reason_pausable": "Übertragungen können pausiert werden.",
+    "reason_honeypot": "Honeypot: Verkaufen ist nicht möglich.",
+    "reason_cannotSell": "Du kannst womöglich nicht alles verkaufen.",
+    "reason_cannotBuy": "Sie lässt sich nicht kaufen.",
+    "reason_ownerChange": "Der Eigentümer kann dein Guthaben ändern.",
+    "reason_sellTax": "{percent}% Steuer beim Verkauf.",
+    "reason_buyTax": "{percent}% Steuer beim Kauf.",
+    "reason_blacklist": "Adressen können vom Handel gesperrt werden.",
+    "reason_hiddenOwner": "Sie hat einen versteckten Eigentümer.",
+    "reason_closedSource": "Der Code ist nicht veröffentlicht."
   }
 }

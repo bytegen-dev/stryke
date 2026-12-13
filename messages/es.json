@@ -2696,5 +2696,32 @@
     "tryAgain": "Reintentar",
     "emptyTitle": "No hay monedas en este rango",
     "emptyBody": "Nada coincide ahora. Prueba otro tamaño."
+  },
+  "safety": {
+    "dangerTitle": "Riesgo alto: podrías perder lo que pongas",
+    "cautionTitle": "Cuidado",
+    "danger": "Arriesgada",
+    "caution": "Precaución",
+    "accept": "Entiendo el riesgo y quiero comprar igualmente.",
+    "checking": "Haciendo comprobaciones de seguridad…",
+    "clear": "No se han visto señales de alarma. Esto no prueba que la moneda se pueda vender.",
+    "unchecked": "No se pudo comprobar. Trata esta moneda como insegura.",
+    "reason_freeze": "Su creador puede congelar tus monedas.",
+    "reason_delegate": "Una dirección puede mover o quemar tus monedas.",
+    "reason_frozenDefault": "Los nuevos titulares pueden empezar congelados.",
+    "reason_nonTransferable": "No se puede transferir.",
+    "reason_hook": "Cada transferencia ejecuta código extra que puede bloquearla.",
+    "reason_fee": "{percent}% de comisión en cada transferencia.",
+    "reason_mint": "Se pueden crear más en cualquier momento.",
+    "reason_pausable": "Las transferencias se pueden pausar.",
+    "reason_honeypot": "Honeypot: no se puede vender.",
+    "reason_cannotSell": "Puede que no puedas venderlo todo.",
+    "reason_cannotBuy": "No se puede comprar.",
+    "reason_ownerChange": "El propietario puede cambiar tu saldo.",
+    "reason_sellTax": "{percent}% de impuesto al vender.",
+    "reason_buyTax": "{percent}% de impuesto al comprar.",
+    "reason_blacklist": "Se pueden bloquear direcciones.",
+    "reason_hiddenOwner": "Tiene un propietario oculto.",
+    "reason_closedSource": "Su código no está publicado."
   }
 }

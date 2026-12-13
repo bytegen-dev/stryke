@@ -2696,5 +2696,32 @@
     "tryAgain": "重试",
     "emptyTitle": "此区间暂无代币",
     "emptyBody": "当前没有符合的代币，请换一个规模。"
+  },
+  "safety": {
+    "dangerTitle": "高风险：投入的资金可能全部损失",
+    "cautionTitle": "请谨慎",
+    "danger": "危险",
+    "caution": "注意",
+    "accept": "我了解风险，仍要购买。",
+    "checking": "正在进行安全检查…",
+    "clear": "未发现危险信号。这不能证明该代币一定能卖出。",
+    "unchecked": "无法完成安全检查。请视为不安全。",
+    "reason_freeze": "创建者可以冻结你的代币。",
+    "reason_delegate": "某个地址可以转走或销毁你的代币。",
+    "reason_frozenDefault": "新持有人可能默认被冻结。",
+    "reason_nonTransferable": "该代币无法转账。",
+    "reason_hook": "每次转账都会运行额外代码，并可能被阻止。",
+    "reason_fee": "每次转账收取 {percent}% 费用。",
+    "reason_mint": "可随时增发。",
+    "reason_pausable": "转账可能被暂停。",
+    "reason_honeypot": "蜜罐：无法卖出。",
+    "reason_cannotSell": "可能无法全部卖出。",
+    "reason_cannotBuy": "无法买入。",
+    "reason_ownerChange": "所有者可以更改你的余额。",
+    "reason_sellTax": "卖出时收取 {percent}% 税。",
+    "reason_buyTax": "买入时收取 {percent}% 税。",
+    "reason_blacklist": "地址可能被禁止交易。",
+    "reason_hiddenOwner": "存在隐藏的所有者。",
+    "reason_closedSource": "代码未公开。"
   }
 }

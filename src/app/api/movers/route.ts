@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { hashSecret } from "@/lib/hash.ts";
 import { moversPath, parseMovers, SORTS, TIERS, type Mover, type Sort, type Tier } from "@/lib/movers/movers.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
+import { withoutDangerous } from "@/lib/safety/check.ts";
 import { callerIp } from "@/lib/server/auth.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -25,7 +26,9 @@ export async function GET(request: Request) {
     const res = await fetch(`https://pro-api.coingecko.com/api/v3${moversPath(tier, sort)}`, { headers: { "x-cg-pro-api-key": key, accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(10_000) });
     if (!res.ok) throw new Error(`CoinGecko answered ${res.status}`);
     // The upstream filter runs on figures a little older than the ones it returns, so the floor is checked again here.
-    const answer = { at: Date.now(), rows: parseMovers(await res.json()).filter((m) => m.liquidityUsd >= TIERS[tier].liquidity) };
+    const liquid = parseMovers(await res.json()).filter((m) => m.liquidityUsd >= TIERS[tier].liquidity);
+    // Coins that can be frozen or taken are not listed at all.
+    const answer = { at: Date.now(), rows: await withoutDangerous("solana", liquid) };
     cache.set(id, answer);
     return NextResponse.json(answer, { headers: NO_STORE });
   } catch {

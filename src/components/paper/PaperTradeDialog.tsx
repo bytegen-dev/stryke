@@ -8,6 +8,7 @@ import { ChainIcon } from "@/components/kit/ChainIcon";
 import { Modal } from "@/components/kit/Modal";
 import { Slider } from "@/components/kit/Slider";
 import { MarkLoader } from "@/components/MarkLoader";
+import { SafetyNotice } from "@/components/safety/Safety";
 import { fmtAmount } from "@/components/TradeDialog";
 import { TokenLogo } from "@/components/TokenLogo";
 import { Input } from "@/components/ui/input";
@@ -66,6 +67,7 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
   const [price, setPrice] = useState<SignedPrice | null>(null);
   const [problem, setProblem] = useState<{ mint: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [unsafe, setUnsafe] = useState(true);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -344,10 +346,11 @@ export function PaperTradeDialog({ startSide, open, onClose, onDone, account, tr
             </div>
           )}
 
+          {side === "buy" && chosen && <SafetyNotice mint={chosen.mint} chain={chain} onBlocked={setUnsafe} />}
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
             <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">{c("cancel")}</button>
-            <button type="button" onClick={() => void approve()} disabled={!canApprove} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
+            <button type="button" onClick={() => void approve()} disabled={!canApprove || (side === "buy" && unsafe)} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
               {busy && <MarkLoader className="size-4" />} {busy ? pp("waitingWallet") : t("proceed")}
             </button>
           </div>

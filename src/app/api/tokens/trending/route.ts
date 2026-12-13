@@ -3,6 +3,7 @@ import { CHAINS, isChainId, type ChainId } from "@/lib/chain/chains.ts";
 import { connectDb } from "@/lib/db.ts";
 import { hashSecret } from "@/lib/hash.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
+import { withoutDangerous } from "@/lib/safety/check.ts";
 import { callerIp } from "@/lib/server/auth.ts";
 import { parseTrending, type TrendingToken } from "@/lib/tokens/trending.ts";
 
@@ -147,7 +148,8 @@ export async function GET(request: Request) {
   if (!chain || !network) return NextResponse.json({ error: "There is no trending list for that chain." }, { status: 400 });
   try {
     const [tokens, volume] = await Promise.all([loadTokens(chain, network), loadVolume(chain)]);
-    return NextResponse.json({ chain, tokens, volume }, { headers: { "cache-control": "no-store" } });
+    // Checked as the list is served, not as it is kept: a saved list is never shown unchecked.
+    return NextResponse.json({ chain, tokens: await withoutDangerous(chain, tokens), volume }, { headers: { "cache-control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Trending tokens are unavailable right now." }, { status: 502 });
   }

@@ -2696,5 +2696,32 @@
     "tryAgain": "再試行",
     "emptyTitle": "この範囲にコインはありません",
     "emptyBody": "いまは該当がありません。別の規模をお試しください。"
+  },
+  "safety": {
+    "dangerTitle": "高リスク：投じた資金を失うおそれがあります",
+    "cautionTitle": "注意してください",
+    "danger": "危険",
+    "caution": "注意",
+    "accept": "リスクを理解したうえで購入します。",
+    "checking": "安全性を確認中…",
+    "clear": "警告は見つかりませんでした。売却できることの証明ではありません。",
+    "unchecked": "安全性を確認できませんでした。安全でないと考えてください。",
+    "reason_freeze": "作成者があなたのコインを凍結できます。",
+    "reason_delegate": "特定のアドレスがあなたのコインを移動・焼却できます。",
+    "reason_frozenDefault": "新しい保有者は凍結状態で始まる場合があります。",
+    "reason_nonTransferable": "送付できません。",
+    "reason_hook": "送付のたびに追加コードが実行され、止められる可能性があります。",
+    "reason_fee": "送付のたびに {percent}% の手数料。",
+    "reason_mint": "いつでも追加発行できます。",
+    "reason_pausable": "送付が停止される可能性があります。",
+    "reason_honeypot": "ハニーポット：売却できません。",
+    "reason_cannotSell": "全量を売却できない可能性があります。",
+    "reason_cannotBuy": "購入できません。",
+    "reason_ownerChange": "所有者が残高を変更できます。",
+    "reason_sellTax": "売却時に {percent}% の税。",
+    "reason_buyTax": "購入時に {percent}% の税。",
+    "reason_blacklist": "アドレスが取引停止にされる可能性があります。",
+    "reason_hiddenOwner": "隠れた所有者がいます。",
+    "reason_closedSource": "コードが公開されていません。"
   }
 }

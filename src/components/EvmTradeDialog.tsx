@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatUnits } from "viem";
 import { Modal } from "@/components/kit/Modal";
 import { MarkLoader } from "@/components/MarkLoader";
+import { SafetyNotice } from "@/components/safety/Safety";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { Input } from "@/components/ui/input";
 import { fmtAmount } from "@/components/TradeDialog";
@@ -40,6 +41,7 @@ export function EvmTradeDialog({ open, onClose, onDone, token, chain: chainId, s
   const [quoting, setQuoting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
+  const [unsafe, setUnsafe] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -264,10 +266,11 @@ export function EvmTradeDialog({ open, onClose, onDone, token, chain: chainId, s
             </>
           )}
 
+          {side === "buy" && <SafetyNotice mint={token.mint} chain={chainId} onBlocked={setUnsafe} />}
           {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-bold">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
             <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-sm font-bold underline underline-offset-4 hover:text-primary">{cm("cancel")}</button>
-            <button type="button" onClick={() => void approve()} disabled={!canApprove} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
+            <button type="button" onClick={() => void approve()} disabled={!canApprove || (side === "buy" && unsafe)} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold disabled:opacity-50">
               {busy && <MarkLoader className="size-4" />} {busy ?? ts("approveInWallet")}
             </button>
           </div>

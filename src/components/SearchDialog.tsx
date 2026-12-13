@@ -10,6 +10,7 @@ import { AGENT_EVENT, useChatLog } from "@/components/AgentChat";
 import { ChainIcon } from "@/components/kit/ChainIcon";
 import { Kbd, Pill } from "@/components/kit/kit";
 import { TokenLogo } from "@/components/TokenLogo";
+import { SafetyWord, useSafetyMap } from "@/components/safety/Safety";
 import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWatchData } from "@/components/useWatchData";
@@ -110,6 +111,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
   // A found token's own metadata backs up the picture the market data has, or fills it in when that has none.
   const briefs = useDemoBriefs(useMemo(() => tokens?.hits ?? [], [tokens]));
 
+  const safety = useSafetyMap((tokens?.hits ?? []).map((h) => ({ mint: h.mint, chain: h.chain })));
   const rows = useMemo<Row[]>(() => {
     const app: Row[] = (text ? ENTRIES : ENTRIES.filter((e) => BROWSE.includes(e.group))).map((e: Entry) => ({ key: e.id, group: e.group, title: ti(`${e.id}.title`), text: ti(`${e.id}.text`), keywords: `${e.keywords ?? ""} ${e.title} ${e.text}`, icon: e.icon, href: e.href, external: e.external, action: e.action }));
     const mine: Row[] = [];
@@ -230,6 +232,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
                                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                   {r.token && <ChainIcon chain={r.token.chain} className="size-3.5" />}
                                   <span className="truncate">{r.text}</span>
+                                  {r.token && <SafetyWord safety={safety[`${r.token.chain}:${r.token.mint}`]} />}
                                 </span>
                               )}
                             </div>

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useState } from "react";
 import { ScrambleText } from "@/components/kit/ScrambleText";
 import { TokenLogo } from "@/components/TokenLogo";
+import { SafetyBadge } from "@/components/safety/Safety";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTrendingPrices } from "@/components/useTrendingPrices";
 import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
@@ -170,6 +171,7 @@ export function TrendingTile({ onTrade }: { onTrade: (token: TrendingPick) => vo
                     <TokenLogo from={[t.logo, brief]} mint={t.mint} size={18} />
                   </span>
                   <span className="truncate text-sm font-bold">{active ? <ScrambleText key={`name-${index}`} text={name} /> : name}</span>
+                  <SafetyBadge safety={t.safety} />
                 </div>
                 <span className="shrink-0 text-xs text-muted-foreground">MC {fmtCompactUsd(t.marketCap)}</span>
               </div>

@@ -2696,5 +2696,32 @@
     "tryAgain": "Réessayer",
     "emptyTitle": "Aucune crypto dans cette tranche",
     "emptyBody": "Rien ne correspond pour l’instant. Essayez une autre taille."
+  },
+  "safety": {
+    "dangerTitle": "Risque élevé : vous pourriez perdre votre mise",
+    "cautionTitle": "Attention",
+    "danger": "Risqué",
+    "caution": "Prudence",
+    "accept": "Je comprends le risque et je veux quand même acheter.",
+    "checking": "Vérifications de sécurité…",
+    "clear": "Aucun signal d’alerte. Cela ne prouve pas que le token pourra être vendu.",
+    "unchecked": "Vérification impossible. Considérez ce token comme non sûr.",
+    "reason_freeze": "Son créateur peut geler vos tokens.",
+    "reason_delegate": "Une adresse peut déplacer ou détruire vos tokens.",
+    "reason_frozenDefault": "Les nouveaux détenteurs peuvent démarrer gelés.",
+    "reason_nonTransferable": "Il n’est pas transférable.",
+    "reason_hook": "Du code s’exécute à chaque transfert et peut le bloquer.",
+    "reason_fee": "{percent}% de frais à chaque transfert.",
+    "reason_mint": "D’autres peuvent être créés à tout moment.",
+    "reason_pausable": "Les transferts peuvent être suspendus.",
+    "reason_honeypot": "Honeypot : impossible à vendre.",
+    "reason_cannotSell": "Vous ne pourrez peut-être pas tout vendre.",
+    "reason_cannotBuy": "Il est impossible à acheter.",
+    "reason_ownerChange": "Le propriétaire peut modifier votre solde.",
+    "reason_sellTax": "{percent}% de taxe à la vente.",
+    "reason_buyTax": "{percent}% de taxe à l’achat.",
+    "reason_blacklist": "Des adresses peuvent être bloquées.",
+    "reason_hiddenOwner": "Il a un propriétaire caché.",
+    "reason_closedSource": "Son code n’est pas publié."
   }
 }

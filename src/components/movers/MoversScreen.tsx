@@ -9,6 +9,7 @@ import { Segmented } from "@/components/CandleView";
 import { EmptyState, Section } from "@/components/kit/kit";
 import { Tabs } from "@/components/kit/Tabs";
 import { useJson } from "@/components/research/useJson";
+import { SafetyBadge } from "@/components/safety/Safety";
 import { useMoney } from "@/components/SettingsProvider";
 import { TokenLogo } from "@/components/TokenLogo";
 import { PageHeader } from "@/components/shell/PageHeader";
@@ -74,10 +75,13 @@ export function MoversScreen() {
                     load.data.rows.map((m) => (
                       <tr key={m.mint} className="border-b border-border last:border-0">
                         <Td>
+                          <div className="flex items-center gap-2">
                           <Link href={`/token/${m.mint}`} className="flex items-center gap-2 hover:text-primary">
                             <TokenLogo from={[m.logo]} mint={m.mint} size={28} />
-                            <span className="flex flex-col"><span className="font-bold">{m.symbol}</span><span className="max-w-40 truncate text-xs text-muted-foreground">{m.name}</span></span>
+                            <span className="flex flex-col"><span className="flex items-center gap-1.5 font-bold">{m.symbol}</span><span className="max-w-40 truncate text-xs text-muted-foreground">{m.name}</span></span>
                           </Link>
+                          <SafetyBadge safety={m.safety} />
+                          </div>
                         </Td>
                         <Td right>{money(m.fdvUsd, "USD", true)}</Td>
                         <Td right>{money(m.liquidityUsd, "USD", true)}</Td>
