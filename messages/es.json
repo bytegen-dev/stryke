@@ -212,7 +212,8 @@
     "asleepTitle": "{name} está en pausa",
     "wake": "Reanudar",
     "asleepText": "Reanúdalo para chatear.",
-    "unread": "{count, plural, one {# mensaje nuevo} other {# mensajes nuevos}}"
+    "unread": "{count, plural, one {# mensaje nuevo} other {# mensajes nuevos}}",
+    "hello": "Hola, soy {name}"
   },
   "model": {
     "label": "Modelo",

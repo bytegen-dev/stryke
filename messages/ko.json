@@ -212,7 +212,8 @@
     "asleepTitle": "{name} 일시 중지됨",
     "wake": "다시 시작",
     "asleepText": "채팅하려면 다시 시작하세요.",
-    "unread": "새 메시지 {count}개"
+    "unread": "새 메시지 {count}개",
+    "hello": "안녕하세요, {name}예요"
   },
   "model": {
     "label": "모델",

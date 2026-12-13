@@ -212,7 +212,8 @@
     "asleepTitle": "{name} ist pausiert",
     "wake": "Fortsetzen",
     "asleepText": "Setze es fort, um zu chatten.",
-    "unread": "{count, plural, one {# neue Nachricht} other {# neue Nachrichten}}"
+    "unread": "{count, plural, one {# neue Nachricht} other {# neue Nachrichten}}",
+    "hello": "Hi, ich bin {name}"
   },
   "model": {
     "label": "Modell",

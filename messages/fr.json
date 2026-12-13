@@ -212,7 +212,8 @@
     "asleepTitle": "{name} est en pause",
     "wake": "Reprendre",
     "asleepText": "Reprenez-le pour discuter.",
-    "unread": "{count, plural, one {# nouveau message} other {# nouveaux messages}}"
+    "unread": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
+    "hello": "Salut, moi c’est {name}"
   },
   "model": {
     "label": "Modèle",

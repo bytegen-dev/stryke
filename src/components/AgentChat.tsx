@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, Check, Upload, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, SquareArrowOutUpRight, Pin, Reply, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
@@ -186,13 +186,13 @@ const LOOKED = new Set(["list_wallets", "get_positions", "get_trades", "get_aler
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
  * same. The turns live with whoever holds this, so the panel can keep one conversation for each CoTrader.
  */
-export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
+export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; /** The CoTrader's picture, shown at the start of the chat and beside what it says. */ logo?: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
   const t = useTranslations("chat");
   // The same texts under a second name: inside the list of messages `t` is the message being drawn.
   const tc = t;
   const cm = useTranslations("common");
   const lookedAt = (names: string[]) => [...new Set(names.map((l) => tc(LOOKED.has(l) ? `looked.${l}` : "looked.other")))].join(", ");
-  const asks = [tc("ask1"), tc("ask2"), tc("ask3")];
+  const asks = [{ text: tc("ask1"), Icon: Wallet }, { text: tc("ask2"), Icon: TrendingUp }, { text: tc("ask3"), Icon: BellRing }];
   const msgAgo = (at: number, now: number) => {
     const s = Math.max(0, Math.floor((now - at) / 1000));
     if (s < 30) return tc("justNow");
@@ -399,21 +399,30 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {turns.length === 0 ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm leading-relaxed text-muted-foreground">{tc("intro", { name })}</p>
-            <div className="flex flex-col items-start gap-2">
-              {asks.map((a) => (
-                <button key={a} type="button" onClick={() => void send(a)} className="border border-border bg-secondary px-3 py-2 text-left text-sm transition-colors hover:border-primary/50">
-                  {a}
+          // Nothing said yet: who you are talking to, large, and a few things to ask, at the bottom by the box they would be typed in.
+          <div className="flex flex-1 flex-col justify-end gap-5">
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 py-2 text-center">
+              <AgentLogo logo={logo} size={112} always />
+              <p className="font-heading text-2xl font-medium tracking-tight">{tc("hello", { name })}</p>
+              <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{tc("intro", { name })}</p>
+            </div>
+            <div className="flex flex-col border border-border">
+              {asks.map(({ text: ask, Icon }, n) => (
+                <button key={ask} type="button" onClick={() => void send(ask)} style={{ animationDelay: `${n * 70}ms` }} className="group/ask flex w-full items-center gap-3 border-b border-border px-3 py-3 text-left text-sm transition-colors animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-backwards last:border-b-0 hover:bg-primary/10 motion-reduce:animate-none">
+                  <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0 flex-1">{ask}</span>
+                  <ArrowUp className="size-4 shrink-0 rotate-45 text-muted-foreground transition-colors group-hover/ask:text-primary" aria-hidden />
                 </button>
               ))}
             </div>
           </div>
         ) : (
           turns.map((t, i) => (
-            <div key={i} className={cn("group/msg flex max-w-[88%] flex-col gap-1", t.role === "user" ? "self-end" : "self-start")}>
+            <div key={i} className={cn("flex max-w-[92%] shrink-0 gap-2 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none", t.role === "user" ? "self-end" : "self-start")}>
+            {t.role === "assistant" && <AgentLogo logo={logo} size={28} />}
+            <div className={cn("group/msg flex min-w-0 flex-col gap-1", t.role === "user" && "items-end")}>
               {/* What the person typed is shown as typed; an answer has its formatting drawn (bold, lists and so on), and an error is plain. */}
-              <div className={cn("break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "whitespace-pre-wrap border-primary/30 bg-primary/15" : t.failed ? "whitespace-pre-wrap border-destructive/50 bg-destructive/10" : "border-border bg-secondary")}>
+              <div className={cn("break-words border px-3 py-2 text-sm leading-relaxed", t.role === "user" ? "whitespace-pre-wrap border-primary/40 bg-primary/20" : t.failed ? "whitespace-pre-wrap border-destructive/50 bg-destructive/10" : "border-border border-l-2 border-l-primary bg-secondary")}>
                 {t.replyTo && <div className="mb-1.5 line-clamp-2 border-l-2 border-primary/60 pl-2 text-xs text-muted-foreground">{t.replyTo.text}</div>}
                 {t.role === "assistant" && !t.failed ? <TypedAnswer text={t.content} at={t.at ?? 0} onGrow={follow} /> : t.content}
               </div>
@@ -465,17 +474,24 @@ export function ChatThread({ agentId, name, turns, onTurns, text, onText, left, 
                 </div>
               )}
             </div>
+            </div>
           ))
         )}
         {busy && live && (
-          <div className="max-w-[88%] self-start break-words border border-border bg-secondary px-3 py-2 text-sm leading-relaxed">
-            <MarkdownBlocks blocks={parseMarkdown(live)} />
+          <div className="flex max-w-[92%] shrink-0 gap-2 self-start">
+            <AgentLogo logo={logo} size={28} />
+            <div className="min-w-0 break-words border border-l-2 border-border border-l-primary bg-secondary px-3 py-2 text-sm leading-relaxed">
+              <MarkdownBlocks blocks={parseMarkdown(live)} />
+            </div>
           </div>
         )}
         {busy && !live && (
-          <p className="flex items-center gap-2 self-start text-xs text-muted-foreground" role="status">
-            <MarkLoader className="size-4" /> {looking.length > 0 ? tc("lookingAt", { name, what: lookedAt(looking) }) : tc("thinking", { name })}
-          </p>
+          <div className="flex shrink-0 items-center gap-2 self-start animate-in fade-in-0 motion-reduce:animate-none">
+            <AgentLogo logo={logo} size={28} always />
+            <p className="flex items-center gap-2 border border-border bg-secondary px-3 py-2 text-xs text-muted-foreground" role="status">
+              <MarkLoader className="size-4" /> {looking.length > 0 ? tc("lookingAt", { name, what: lookedAt(looking) }) : tc("thinking", { name })}
+            </p>
+          </div>
         )}
         <div ref={end} />
       </div>
@@ -785,7 +801,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           <Popover open={switching} onOpenChange={setSwitching}>
             <PopoverTrigger asChild>
               <button type="button" aria-label={tc("talkingTo", { name: agent.name })} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                <AgentLogo logo={agent.logo} size={32} thinkingFor={agent.id} />
+                <AgentLogo logo={agent.logo} size={40} thinkingFor={agent.id} always />
                 <div className="min-w-0 flex-1">
                   <h2 className="flex items-center gap-1 text-sm font-bold">
                     <span className="truncate">{agent.name}</span>
@@ -807,7 +823,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           </Popover>
         ) : (
           <>
-            <AgentLogo logo={agent.logo} size={32} thinkingFor={agent.id} />
+            <AgentLogo logo={agent.logo} size={40} thinkingFor={agent.id} always />
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-sm font-bold">{agent.name}</h2>
               {left !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</p>}
@@ -847,7 +863,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
         </Tip>
       </div>
 
-      <ChatThread key={agent.id} agentId={agent.id} name={agent.name} turns={turns} onTurns={onTurns} text={draft} onText={onText} left={left} onLeft={onLeft} onReply={onReply} onSetup={onSetup}  ask={ask} onAsked={onAsked} />
+      <ChatThread key={agent.id} agentId={agent.id} name={agent.name} logo={agent.logo} turns={turns} onTurns={onTurns} text={draft} onText={onText} left={left} onLeft={onLeft} onReply={onReply} onSetup={onSetup}  ask={ask} onAsked={onAsked} />
 
       {docked && (
         <div
