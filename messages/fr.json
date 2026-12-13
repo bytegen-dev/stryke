@@ -816,8 +816,6 @@
     "actions": "Actions du portefeuille",
     "moveUp": "Monter",
     "moveDown": "Descendre",
-    "recap": "Récap",
-    "recapSr": "(ouvre Replay dans un nouvel onglet)",
     "stopWatching": "Ne plus suivre",
     "keepWatching": "Annuler",
     "collapseThis": "Replier ce portefeuille",

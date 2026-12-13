@@ -816,8 +816,6 @@
     "actions": "Acciones de la billetera",
     "moveUp": "Subir",
     "moveDown": "Bajar",
-    "recap": "Resumen",
-    "recapSr": "(abre Replay en una pestaña nueva)",
     "stopWatching": "Dejar de vigilar",
     "keepWatching": "Cancelar",
     "collapseThis": "Contraer esta billetera",

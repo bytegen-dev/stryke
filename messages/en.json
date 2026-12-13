@@ -816,8 +816,6 @@
     "actions": "Wallet actions",
     "moveUp": "Move up",
     "moveDown": "Move down",
-    "recap": "Recap",
-    "recapSr": "(opens Replay in a new tab)",
     "stopWatching": "Stop watching",
     "keepWatching": "Cancel",
     "collapseThis": "Collapse this wallet",

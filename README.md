@@ -37,7 +37,7 @@ The app is at [app.stryke.markets](https://app.stryke.markets), the site at [str
 | Settings | `/settings` | Theme (light, dark or the device's), accent color (presets or your own), main and second currency, hide balances, pop-ups and sound, notifications, and how the CoTrader chat opens. |
 | Search | `Cmd+K` / `Ctrl+K` | Every screen, setting and rule, your wallets and tokens, and any Solana token. |
 
-Also: a Recap link on each wallet that opens [Replay's recap](https://replay.money/recap) for it, and a Connections screen that lists what is planned.
+Also: a Connections screen that lists what is planned.
 
 ### Rules
 
@@ -179,7 +179,7 @@ Without any keys the app starts, and each feature says plainly when it is not se
 | `AGENT_API_KEY`, `AGENT_BASE_URL`, `AGENT_MODEL` | The CoTrader's chat. The key is free from OpenRouter; the other two switch provider or model. Without a key the chat is off. |
 | `ALCHEMY_API_KEY` | Reading EVM chains, and devnet for the demo account. |
 | `JOBS_ON_WORKER` | Set to `1` where a separate worker runs the background jobs (see [RAILWAY.md](RAILWAY.md)). |
-| `NEXT_PUBLIC_LANDING_URL` | The site the app's recap and terms links open (Replay's by default). |
+| `NEXT_PUBLIC_LANDING_URL` | The site the app's terms link opens. |
 | `ADMIN_WALLET`, `ADMIN_PASSWORD` | The admin pages. |
 | `CRYPTOPANIC_API_KEY` | Optional: paid crypto news for CoTraders, in place of the free feeds. |
 | `JUPITER_LIVE_TRADING`, `JUPITER_LIVE_MAX_USD` | Live Jupiter trading is on unless the first is `0`; the second caps one order (250 dollars by default). |

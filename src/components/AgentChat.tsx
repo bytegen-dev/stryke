@@ -1606,7 +1606,7 @@ export function AgentChat() {
         }}
         onExpand={() => {
           // The page opens first, in a new tab; only once it has, the chat here goes. If the browser refuses, the chat stays and says why.
-          const opened = window.open(`/chat/${id}`, `replay-chat-${id}`);
+          const opened = window.open(`/chat/${id}`, `stryke-chat-${id}`);
           if (!opened) {
             pushToast({ id: `chat-window-blocked:${clock()}`, title: tc("blockedTitle"), body: tc("blockedBody"), tone: "bad", kind: "info", silent: true });
             return;

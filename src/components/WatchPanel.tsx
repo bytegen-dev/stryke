@@ -26,9 +26,9 @@ import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { useMe } from "@/components/useMe";
 import { useAgo } from "@/components/useAgo";
 import type { Rules } from "@/lib/cotrader/rules.ts";
-import { DOC_PAGES, recapUrl } from "@/lib/links.ts";
+import { DOC_PAGES } from "@/lib/links.ts";
 import { MAX_NAME_LENGTH, walletLabel } from "@/lib/watch/name.ts";
-import { ArrowDownToLine, Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Clapperboard, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, UserMinus, Wallet, X, Eye } from "lucide-react";
+import { ArrowDownToLine, Send, QrCode, ArrowDownRight, ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, Trash2, Layers, EyeOff, Search, SlidersHorizontal, Maximize2, Minimize2, MoreHorizontal, Pencil, ChevronDown, Check, Copy, Plus, RefreshCw, Scissors, ShieldAlert, Target, TrendingDown, UserMinus, Wallet, X, Eye } from "lucide-react";
 import { NATIVE, nativeAndStable, walletValue } from "@/lib/displayMoney.ts";
 import { addressUrl, chainOf, type ChainId } from "@/lib/chain/chains.ts";
 import type { PublicWatch } from "@/lib/watch/public.ts";
@@ -561,12 +561,6 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
                 <button type="button" onClick={() => { setMenuOpen(false); onMove(1); }} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
                   <ArrowDown className="size-4 shrink-0" aria-hidden /> {t("moveDown")}
                 </button>
-              )}
-              {chain.id === "solana" && (
-              <a href={recapUrl(watch.wallet)} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary">
-                <Clapperboard className="size-4 shrink-0" aria-hidden /> {t("recap")}
-                <span className="sr-only">{t("recapSr")}</span>
-              </a>
               )}
               <button type="button" onClick={() => { setMenuOpen(false); onCheck(); }} disabled={checking} className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm font-bold text-foreground transition-colors hover:bg-secondary disabled:opacity-60 focus-visible:outline-none focus-visible:bg-secondary">
                 {checking && !first ? <MarkLoader className="size-4" /> : <RefreshCw className="size-4 shrink-0" aria-hidden />} {checking && !first ? c("syncing") : c("sync")}
