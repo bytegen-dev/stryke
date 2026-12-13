@@ -34,11 +34,12 @@ export function useChartTheme(): "light" | "dark" {
 
 /** The small square a buy (green, plus) or a sell (red, minus) is drawn as, for the legend and the tooltip. */
 /** A row of choices joined in one box, one of them chosen. Each keeps to one line, so a long word in another language widens the box rather than wrapping. */
-export function Segmented<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+export function Segmented<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string; Icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }> }[] }) {
   return (
     <div className="inline-flex border border-border" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value} className={cn("h-8 whitespace-nowrap px-3 text-xs font-bold transition-colors", value === o.value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground")}>
+          {o.Icon && <o.Icon className="mr-1.5 inline size-3.5 align-[-0.15em]" aria-hidden />}
           {o.label}
         </button>
       ))}

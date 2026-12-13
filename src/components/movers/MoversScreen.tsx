@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, RefreshCw, Rocket } from "lucide-react";
+import { Flame, Info, RefreshCw, Rocket, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -41,7 +41,7 @@ export function MoversScreen() {
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span>{t("range", { min: compact(range.min), max: compact(range.max), liquidity: compact(range.liquidity) })} {t("warning")}</span>
         </p>
-        <Section title={t("title")} action={<Segmented<Sort> label={t("sortLabel")} value={sort} onChange={setSort} options={[{ value: "hot", label: t("hot") }, { value: "new", label: t("new") }]} />}>
+        <Section title={t("title")} action={<Segmented<Sort> label={t("sortLabel")} value={sort} onChange={setSort} options={[{ value: "hot", label: t("hot"), Icon: Flame }, { value: "new", label: t("new"), Icon: Sparkles }]} />}>
           {load.state === "loading" ? (
             <RowsSkeleton />
           ) : load.state === "error" ? (
