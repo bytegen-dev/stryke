@@ -71,12 +71,11 @@ export const ENTRIES: Entry[] = [
   { id: "api-keys", group: "Connections", title: "Personal API keys", text: "Let your own scripts read your wallets and alerts (coming soon)", href: "/connections", icon: "key", keywords: "developer token" },
   { id: "webhooks", group: "Connections", title: "Webhooks", text: "Send an alert to a URL of yours (coming soon)", href: "/connections", icon: "webhook", keywords: "developer http callback" },
 
-  { id: "docs", group: "Docs", title: "Read the docs", text: "Everything about Replay and the CoTrader", href: DOCS, external: true, icon: "book", keywords: "documentation help guide" },
+  { id: "docs", group: "Docs", title: "Read the docs", text: "Everything about Stryke and its CoTraders", href: DOCS, external: true, icon: "book", keywords: "documentation help guide" },
   { id: "docs-safety", group: "Docs", title: "Is this safe?", text: "What the CoTrader can and cannot do, and what it keeps", href: DOC_PAGES.safety, external: true, icon: "shield", keywords: "safety privacy security scam trust custody keys private" },
   { id: "docs-watching", group: "Docs", title: "How watching works", text: "Wallets, positions, rules and alerts", href: DOC_PAGES.watching, external: true, icon: "book", keywords: "docs wallet alerts rules" },
   { id: "docs-scorecard", group: "Docs", title: "How the call scorecard works", text: "What happens to the chat you upload", href: DOC_PAGES.scorecard, external: true, icon: "book", keywords: "docs telegram privacy" },
   { id: "docs-tokens", group: "Docs", title: "Tokens: search and pages", text: "Where token data comes from", href: DOC_PAGES.tokens, external: true, icon: "book", keywords: "docs price chart" },
-  { id: "docs-api", group: "Docs", title: "Public API", text: "Replay's calculations as JSON", href: `${DOCS}/api`, external: true, icon: "book", keywords: "docs developer" },
 ];
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}₦$€£¥₹ ]/gu, " ").replace(/\s+/g, " ").trim();

@@ -2228,7 +2228,7 @@
     },
     "docs": {
       "title": "문서 읽기",
-      "text": "Replay와 CoTrader의 모든 것"
+      "text": "Stryke와 CoTrader의 모든 것"
     },
     "docs-safety": {
       "title": "안전한가요?",
@@ -2245,10 +2245,6 @@
     "docs-tokens": {
       "title": "토큰: 검색과 페이지",
       "text": "토큰 데이터의 출처"
-    },
-    "docs-api": {
-      "title": "공개 API",
-      "text": "Replay의 계산을 JSON으로"
     },
     "predict": {
       "title": "예측",
