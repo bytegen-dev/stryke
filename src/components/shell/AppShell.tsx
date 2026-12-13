@@ -274,7 +274,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         <nav aria-label={ts("app")} className="relative flex w-full flex-col items-center gap-1">
           {PAGES.map(({ href, id, Icon, motion }) => {
           const label = t(id);
-            const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/")) || (href === "/predict" && pathname.startsWith("/predict/"));
+            const active = pathname === href || (href === "/agents" && (pathname.startsWith("/chat/") || pathname.startsWith("/agents/"))) || (href === "/demo" && pathname.startsWith("/demo/")) || (href === "/predict" && pathname.startsWith("/predict/"));
             return (
               <Link
                 key={href}
@@ -405,7 +405,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
         {PAGES.map(({ href, id, Icon, motion }) => {
           const label = t(id);
           // A CoTrader's chat belongs to Agents, so that link stays lit there.
-          const active = pathname === href || (href === "/agents" && pathname.startsWith("/chat/")) || (href === "/demo" && pathname.startsWith("/demo/")) || (href === "/predict" && pathname.startsWith("/predict/"));
+          const active = pathname === href || (href === "/agents" && (pathname.startsWith("/chat/") || pathname.startsWith("/agents/"))) || (href === "/demo" && pathname.startsWith("/demo/")) || (href === "/predict" && pathname.startsWith("/predict/"));
           const link = (
             <Link
               href={href}

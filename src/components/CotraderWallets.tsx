@@ -1,6 +1,7 @@
 "use client";
 
 import { Bot } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { AgentWalletDialog } from "@/components/AgentWalletDialog";
@@ -53,7 +54,7 @@ export function CotraderWallets() {
             <li key={agent.id} className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0">
               <AgentLogo logo={agent.logo} size={36} />
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-bold">{t("title", { name: agent.name })}</span>
+                <Link href={`/agents/${agent.id}`} className="w-fit max-w-full truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{t("title", { name: agent.name })}</Link>
                 <span className="truncate text-xs text-muted-foreground">
                   {unread ? t("unread") : address ? <>{shortMint(address)}{usdc !== null && <> · {money(usdc, "USD")} USDC</>}</> : t("noWallet")}
                 </span>
