@@ -127,7 +127,9 @@
       "analyze_market": "가격 내역",
       "get_news": "뉴스",
       "recall_journal": "저널",
-      "other": "앱 데이터"
+      "other": "앱 데이터",
+      "get_wallet": "자기 지갑",
+      "trade_with_wallet": "실제 거래"
     },
     "ask1": "내 지갑은 어떤가요?",
     "ask2": "가장 큰 포지션은 무엇인가요?",
@@ -2661,5 +2663,43 @@
     "reason_blacklist": "주소의 거래가 차단될 수 있습니다.",
     "reason_hiddenOwner": "숨은 소유자가 있습니다.",
     "reason_closedSource": "코드가 공개되지 않았습니다."
+  },
+  "agentWallet": {
+    "open": "{name}의 지갑",
+    "title": "{name}의 지갑",
+    "intro": "실험적 기능이며 실제 돈을 사용합니다. 채팅에서 요청하면 {name}이(가) 이 지갑의 USDC를 추가 승인 없이 아래 한도 안에서 거래합니다.",
+    "unavailable": "여기에는 CoTrader 지갑이 설정되어 있지 않습니다.",
+    "create": "지갑 만들기",
+    "deposit": "Solana에서 이 주소로 USDC와 수수료용 SOL 조금을 보내세요",
+    "copy": "주소 복사",
+    "copied": "주소를 복사했습니다",
+    "sol": "수수료용 SOL",
+    "needSol": "네트워크 수수료를 낼 수 있도록 {min} SOL 이상을 추가하세요.",
+    "trading": "거래 켜짐",
+    "stopped": "거래 중지됨",
+    "perOrder": "1회 매수 한도 (USD)",
+    "perDay": "하루 한도 (USD)",
+    "save": "한도 저장",
+    "saved": "한도를 저장했습니다",
+    "withdrawTo": "내 지갑으로 출금",
+    "withdrawUsdc": "USDC 전부 출금",
+    "withdrawSol": "SOL 출금",
+    "withdrawn": "출금했습니다",
+    "activity": "활동",
+    "none": "아직 없습니다.",
+    "fee": "수수료 {sol} SOL",
+    "view": "보기",
+    "error": "실패했습니다. 다시 시도하세요.",
+    "kind": {
+      "buy": "매수",
+      "sell": "매도",
+      "withdraw": "출금"
+    },
+    "status": {
+      "pending": "처리 중",
+      "done": "완료",
+      "sent": "전송됨, 미확인",
+      "failed": "실패"
+    }
   }
 }

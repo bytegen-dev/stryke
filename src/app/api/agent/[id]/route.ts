@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
 import { handOverDefault } from "@/lib/agent/sleep.ts";
+import { holdsMoney } from "@/lib/server/agentWallet.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { getStores } from "@/lib/server/stores.ts";
 
@@ -28,6 +29,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
-  const removed = await getStores().agent.remove(account.id, (await params).id);
+  const { id } = await params;
+  // Money in the CoTrader's wallet would be left with nothing to take it out with.
+  const holds = await holdsMoney(account.id, id).catch(() => null);
+  if (holds === null) return NextResponse.json({ error: "Its wallet couldn't be checked. Try again in a moment." }, { status: 409, headers: NO_STORE });
+  if (holds) return NextResponse.json({ error: "Its wallet still holds money. Withdraw it first." }, { status: 409, headers: NO_STORE });
+  const removed = await getStores().agent.remove(account.id, id);
   return removed ? NextResponse.json({ ok: true }, { headers: NO_STORE }) : NextResponse.json(NOT_FOUND, { status: 404, headers: NO_STORE });
 }

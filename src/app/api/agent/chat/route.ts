@@ -18,6 +18,7 @@ import { openAiCompatible, ProviderError, providerFromEnv, type ProviderConfig }
 import { modelFor } from "@/lib/agent/models.ts";
 import { open, secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf } from "@/lib/agent/store.ts";
+import { receipt, walletChatFor, type WalletChat } from "@/lib/agentWallet/chat.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { paperSnapshots } from "@/lib/server/paperSnapshot.ts";
 import { demoPerpsView } from "@/lib/server/demoPerps.ts";
@@ -37,7 +38,8 @@ import { getStores } from "@/lib/server/stores.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
 
-export const maxDuration = 60;
+// A real trade waits for Solana to confirm it, on top of the model's own time.
+export const maxDuration = 120;
 
 /**
  * Asks a CoTrader something. `POST { "agentId": "...", "messages": [{ "role": "user", "content": "..." }] }` -> `{ reply, looked, proposals, left }` (`proposals`: paper trades it suggested, to be reviewed and approved by the person: it places nothing).
@@ -85,6 +87,7 @@ export async function POST(request: Request) {
   const left = taken ? { left: taken.left } : {};
 
   const work = async (hooks: ChatHooks): Promise<{ status: number; body: Record<string, unknown> }> => {
+  let wallet: WalletChat | null = null;
   try {
     const perpMarkets = once(async () => byName(await getMarkets()));
     // The Solana wallet whose demo account this device trades: only an address, so only a public account is read with it.
@@ -92,6 +95,7 @@ export async function POST(request: Request) {
     // The Solana wallet this device trades live prediction markets with: only an address, so only public positions are read.
     const liveWallet = typeof body?.liveWallet === "string" && isAddressFor("solana", body.liveWallet) ? body.liveWallet : null;
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
+    wallet = await walletChatFor(account.id, me.id, history.filter((m) => m.role === "user").map((m) => m.content));
     const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, chainOf: chainOfAddress, safety: async (mint, chain) => (await checkTokens(chain, [mint]))[mint], project: tokenProject, holders: floorHolders, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
       // The perps of the demo account of the Solana wallet the person trades demo with on this device (or the account's own wallet), and Hyperliquid's markets: both read
       // once per reply, however many tools ask.
@@ -105,6 +109,7 @@ export async function POST(request: Request) {
         const s = await predictState();
         return s.markets;
       }),
+      ...(wallet ? { wallet } : {}),
       strike: (net) => readStrikeState(account.id, net),
       journal: async (query) => recall(await getStores().journal.list(account.id, { limit: 500 }), query, Date.now()),
       ...(liveTradingOn() ? { liveMarkets: once(async () => { const events = await liveEvents(); return events ? { events, cap: maxOrderUsd() } : null; }) } : {}),
@@ -146,6 +151,13 @@ export async function POST(request: Request) {
     const status = e instanceof ProviderError ? e.status : 0;
     // For whoever runs the server: what went wrong, in the provider's words. (Nothing the person wrote and no key is in it.)
     console.error("agent chat failed:", e instanceof ProviderError ? `provider answered ${e.status}: ${e.detail}` : e instanceof Error ? e.message : e);
+    // Money moved before the answer failed: say so, keep it, and don't let it be asked for twice.
+    if (wallet?.done.length) {
+      const reply = receipt(wallet.done);
+      const said = lastUserTurn(body?.messages);
+      if (said) await agent.addMessages(account.id, me.id, [{ role: "user", content: said.content, at: Date.now() }, { role: "assistant", content: reply, looked: ["trade_with_wallet"], at: Date.now() + 1 }]).catch(() => {});
+      return { status: 200, body: { reply, looked: ["trade_with_wallet"], proposals: [], ...left } };
+    }
     // On the shared model a failure is on our side, and the way out is their own OpenRouter account; on their own account, say what their provider said.
     // A message that could not be answered is not charged: it goes back to the day's count.
     if (taken?.ok) await agent.refund(account.id, day).catch(() => {});

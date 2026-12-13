@@ -127,7 +127,9 @@
       "analyze_market": "the price history",
       "get_news": "the news",
       "recall_journal": "your journal",
-      "other": "the app’s data"
+      "other": "the app’s data",
+      "get_wallet": "its wallet",
+      "trade_with_wallet": "a real trade"
     },
     "ask1": "How are my wallets doing?",
     "ask2": "What is my biggest position?",
@@ -2661,5 +2663,43 @@
     "reason_blacklist": "Addresses can be blocked from trading.",
     "reason_hiddenOwner": "It has a hidden owner.",
     "reason_closedSource": "Its code isn’t published."
+  },
+  "agentWallet": {
+    "open": "Wallet of {name}",
+    "title": "Wallet of {name}",
+    "intro": "Experimental, real money. {name} trades the USDC in this wallet when you ask in chat, with no further approval. It stays within the limits below.",
+    "unavailable": "Wallets for CoTraders aren't set up here.",
+    "create": "Create wallet",
+    "deposit": "Send USDC, and a little SOL for fees, to this address on Solana",
+    "copy": "Copy address",
+    "copied": "Address copied",
+    "sol": "SOL for fees",
+    "needSol": "Add at least {min} SOL so it can pay network fees.",
+    "trading": "Trading is on",
+    "stopped": "Trading is stopped",
+    "perOrder": "Most per buy (USD)",
+    "perDay": "Most per day (USD)",
+    "save": "Save limits",
+    "saved": "Limits saved",
+    "withdrawTo": "Withdraw to your wallet",
+    "withdrawUsdc": "Withdraw all USDC",
+    "withdrawSol": "Withdraw SOL",
+    "withdrawn": "Withdrawn",
+    "activity": "Activity",
+    "none": "Nothing yet.",
+    "fee": "fee {sol} SOL",
+    "view": "View",
+    "error": "That didn't work. Try again.",
+    "kind": {
+      "buy": "Bought",
+      "sell": "Sold",
+      "withdraw": "Withdrew"
+    },
+    "status": {
+      "pending": "In progress",
+      "done": "Done",
+      "sent": "Sent, not confirmed",
+      "failed": "Failed"
+    }
   }
 }

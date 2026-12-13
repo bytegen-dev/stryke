@@ -242,6 +242,36 @@ export const SCHEMA: string[] = [
     state       text NOT NULL,
     updated_at  timestamptz NOT NULL DEFAULT now()
   )`,
+  // A CoTrader's own wallet and what was done from it. One row per CoTrader; one pending trade at a time.
+  `CREATE TABLE IF NOT EXISTS agent_wallets (
+    account_id    text NOT NULL REFERENCES accounts (id),
+    agent_id      text NOT NULL,
+    wallet_id     text NOT NULL,
+    address       text NOT NULL,
+    max_order_usd double precision NOT NULL,
+    max_day_usd   double precision NOT NULL,
+    stopped       boolean NOT NULL DEFAULT false,
+    created_at    bigint NOT NULL,
+    PRIMARY KEY (account_id, agent_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS agent_trades (
+    id          text PRIMARY KEY,
+    account_id  text NOT NULL REFERENCES accounts (id),
+    agent_id    text NOT NULL,
+    at          bigint NOT NULL,
+    kind        text NOT NULL,
+    mint        text NOT NULL,
+    symbol      text NOT NULL,
+    usd         double precision NOT NULL,
+    tokens      double precision NOT NULL DEFAULT 0,
+    signature   text,
+    status      text NOT NULL,
+    fee_sol     double precision,
+    impact_pct  double precision,
+    error       text
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS agent_trades_pending_idx ON agent_trades (agent_id) WHERE status = 'pending'`,
+  `CREATE INDEX IF NOT EXISTS agent_trades_agent_idx ON agent_trades (account_id, agent_id, at DESC)`,
   // The journal: each trade a CoTrader suggested, what the person did with it, and how it scored later. `settled` is true once every horizon has a score.
   `CREATE TABLE IF NOT EXISTS journal_entries (
     id          text PRIMARY KEY,

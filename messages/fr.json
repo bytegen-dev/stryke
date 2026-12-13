@@ -127,7 +127,9 @@
       "analyze_market": "l’historique des prix",
       "get_news": "l’actualité",
       "recall_journal": "votre journal",
-      "other": "les données de l’app"
+      "other": "les données de l’app",
+      "get_wallet": "son wallet",
+      "trade_with_wallet": "un trade réel"
     },
     "ask1": "Comment vont mes portefeuilles ?",
     "ask2": "Quelle est ma plus grosse position ?",
@@ -2661,5 +2663,43 @@
     "reason_blacklist": "Des adresses peuvent être bloquées.",
     "reason_hiddenOwner": "Il a un propriétaire caché.",
     "reason_closedSource": "Son code n’est pas publié."
+  },
+  "agentWallet": {
+    "open": "Wallet de {name}",
+    "title": "Wallet de {name}",
+    "intro": "Expérimental, argent réel. {name} trade les USDC de ce wallet quand vous le demandez dans le chat, sans autre validation, dans les limites ci-dessous.",
+    "unavailable": "Les wallets pour CoTraders ne sont pas configurés ici.",
+    "create": "Créer un wallet",
+    "deposit": "Envoyez des USDC, et un peu de SOL pour les frais, à cette adresse sur Solana",
+    "copy": "Copier l’adresse",
+    "copied": "Adresse copiée",
+    "sol": "SOL pour les frais",
+    "needSol": "Ajoutez au moins {min} SOL pour payer les frais de réseau.",
+    "trading": "Trading activé",
+    "stopped": "Trading arrêté",
+    "perOrder": "Maximum par achat (USD)",
+    "perDay": "Maximum par jour (USD)",
+    "save": "Enregistrer les limites",
+    "saved": "Limites enregistrées",
+    "withdrawTo": "Retirer vers votre wallet",
+    "withdrawUsdc": "Retirer tous les USDC",
+    "withdrawSol": "Retirer les SOL",
+    "withdrawn": "Retiré",
+    "activity": "Activité",
+    "none": "Rien pour le moment.",
+    "fee": "frais {sol} SOL",
+    "view": "Voir",
+    "error": "Cela n’a pas fonctionné. Réessayez.",
+    "kind": {
+      "buy": "Achat",
+      "sell": "Vente",
+      "withdraw": "Retrait"
+    },
+    "status": {
+      "pending": "En cours",
+      "done": "Terminé",
+      "sent": "Envoyé, non confirmé",
+      "failed": "Échec"
+    }
   }
 }

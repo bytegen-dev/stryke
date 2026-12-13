@@ -127,7 +127,9 @@
       "analyze_market": "den Kursverlauf",
       "get_news": "die Nachrichten",
       "recall_journal": "dein Journal",
-      "other": "die Daten der App"
+      "other": "die Daten der App",
+      "get_wallet": "sein Wallet",
+      "trade_with_wallet": "ein echter Trade"
     },
     "ask1": "Wie laufen meine Wallets?",
     "ask2": "Was ist meine größte Position?",
@@ -2661,5 +2663,43 @@
     "reason_blacklist": "Adressen können vom Handel gesperrt werden.",
     "reason_hiddenOwner": "Sie hat einen versteckten Eigentümer.",
     "reason_closedSource": "Der Code ist nicht veröffentlicht."
+  },
+  "agentWallet": {
+    "open": "Wallet von {name}",
+    "title": "Wallet von {name}",
+    "intro": "Experimentell, echtes Geld. {name} handelt mit dem USDC in diesem Wallet, wenn du im Chat darum bittest, ohne weitere Bestätigung, innerhalb der Limits unten.",
+    "unavailable": "Wallets für CoTrader sind hier nicht eingerichtet.",
+    "create": "Wallet erstellen",
+    "deposit": "Sende USDC und etwas SOL für Gebühren auf Solana an diese Adresse",
+    "copy": "Adresse kopieren",
+    "copied": "Adresse kopiert",
+    "sol": "SOL für Gebühren",
+    "needSol": "Füge mindestens {min} SOL hinzu, damit die Netzwerkgebühren bezahlt werden können.",
+    "trading": "Handel ist an",
+    "stopped": "Handel ist gestoppt",
+    "perOrder": "Höchstens pro Kauf (USD)",
+    "perDay": "Höchstens pro Tag (USD)",
+    "save": "Limits speichern",
+    "saved": "Limits gespeichert",
+    "withdrawTo": "An dein Wallet auszahlen",
+    "withdrawUsdc": "Alles USDC auszahlen",
+    "withdrawSol": "SOL auszahlen",
+    "withdrawn": "Ausgezahlt",
+    "activity": "Aktivität",
+    "none": "Noch nichts.",
+    "fee": "Gebühr {sol} SOL",
+    "view": "Ansehen",
+    "error": "Das hat nicht geklappt. Versuche es noch einmal.",
+    "kind": {
+      "buy": "Gekauft",
+      "sell": "Verkauft",
+      "withdraw": "Ausgezahlt"
+    },
+    "status": {
+      "pending": "Läuft",
+      "done": "Erledigt",
+      "sent": "Gesendet, nicht bestätigt",
+      "failed": "Fehlgeschlagen"
+    }
   }
 }

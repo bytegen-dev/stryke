@@ -127,7 +127,9 @@
       "analyze_market": "价格历史",
       "get_news": "新闻",
       "recall_journal": "日志",
-      "other": "应用数据"
+      "other": "应用数据",
+      "get_wallet": "自己的钱包",
+      "trade_with_wallet": "一笔真实交易"
     },
     "ask1": "我的钱包表现如何？",
     "ask2": "我最大的仓位是哪个？",
@@ -2661,5 +2663,43 @@
     "reason_blacklist": "地址可能被禁止交易。",
     "reason_hiddenOwner": "存在隐藏的所有者。",
     "reason_closedSource": "代码未公开。"
+  },
+  "agentWallet": {
+    "open": "{name} 的钱包",
+    "title": "{name} 的钱包",
+    "intro": "实验性功能，使用真实资金。当你在聊天中提出时，{name} 会在下方限额内用此钱包中的 USDC 交易，无需再次确认。",
+    "unavailable": "此处未设置 CoTrader 钱包。",
+    "create": "创建钱包",
+    "deposit": "在 Solana 上向此地址发送 USDC 和少量用于手续费的 SOL",
+    "copy": "复制地址",
+    "copied": "地址已复制",
+    "sol": "手续费用 SOL",
+    "needSol": "请至少添加 {min} SOL 以支付网络费用。",
+    "trading": "交易已开启",
+    "stopped": "交易已停止",
+    "perOrder": "单笔买入上限 (USD)",
+    "perDay": "每日上限 (USD)",
+    "save": "保存限额",
+    "saved": "限额已保存",
+    "withdrawTo": "提现到你的钱包",
+    "withdrawUsdc": "提现全部 USDC",
+    "withdrawSol": "提现 SOL",
+    "withdrawn": "已提现",
+    "activity": "记录",
+    "none": "暂无记录。",
+    "fee": "手续费 {sol} SOL",
+    "view": "查看",
+    "error": "操作失败，请重试。",
+    "kind": {
+      "buy": "买入",
+      "sell": "卖出",
+      "withdraw": "提现"
+    },
+    "status": {
+      "pending": "进行中",
+      "done": "完成",
+      "sent": "已发送，未确认",
+      "failed": "失败"
+    }
   }
 }
