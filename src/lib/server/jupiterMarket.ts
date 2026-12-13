@@ -58,7 +58,8 @@ export async function liveMarketDetail(id: string, range: string, now: number = 
   if (!raw.marketId || typeof raw.pricing?.buyYesPriceUsd !== "number") return null;
   const market = { id: raw.marketId, title: raw.title ?? "", yes: clamp(microToDollars(raw.pricing.buyYesPriceUsd)), no: clamp(microToDollars(raw.pricing.buyNoPriceUsd ?? 0)), volume: microToDollars(raw.pricing.volume ?? 0) };
   const events = await liveEvents(now);
-  const parent = events?.find((e) => e.markets.some((m) => m.id === market.id));
+  const found = events?.find((e) => (e.all ?? e.markets).some((m) => m.id === market.id));
+  const parent = found && { ...found, all: undefined };
   const event: LiveEvent = parent ?? { id: market.id, title: market.title, category: "other", provider: raw.provider ?? "", image: raw.imageUrl ?? null, close: raw.closeTime ?? 0, volume: market.volume, markets: [market], marketCount: 1 };
   return { event, market, rules: [raw.rulesPrimary, raw.rulesSecondary].filter(Boolean).join("\n\n"), close: raw.closeTime ?? 0, open: raw.status === "open", history: await chanceOver(raw, range) };
 }

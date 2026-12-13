@@ -37,6 +37,7 @@ export function fromJupiter(r: RawEvent, now: number): LiveEvent | null {
     close: Number.isFinite(close) ? close : 0,
     volume: microToDollars(r.volumeUsd ?? 0),
     markets: markets.slice(0, MARKETS_PER_EVENT),
+    all: markets,
     marketCount: markets.length,
   };
 }

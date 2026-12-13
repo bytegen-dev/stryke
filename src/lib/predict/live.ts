@@ -24,6 +24,8 @@ export interface LiveEvent {
   volume: number;
   /** The markets with the most trading first, at most a handful. */
   markets: LiveMarket[];
+  /** Every market, kept on the server; the list sends only `markets`, and the rest when an event is opened. */
+  all?: LiveMarket[];
   /** How many markets the event has in all. */
   marketCount: number;
 }

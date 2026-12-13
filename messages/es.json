@@ -2585,7 +2585,10 @@
     "alertLoss": "Predicción con {pct} % de pérdida",
     "alertGain": "Predicción con {pct} % de ganancia",
     "alertClaim": "Predicción lista para cobrar",
-    "noHistory": "Este mercado aún no tiene historial de precios."
+    "noHistory": "Este mercado aún no tiene historial de precios.",
+    "seeAll": "Ver las {count} opciones",
+    "pickOption": "Elige una opción para ver su gráfico y comprar Sí o No.",
+    "searchOptions": "Buscar nombres"
   },
   "research": {
     "tabsLabel": "Herramientas de investigación",

@@ -2585,7 +2585,10 @@
     "alertLoss": "Prognose {pct} % im Minus",
     "alertGain": "Prognose {pct} % im Plus",
     "alertClaim": "Prognose bereit zum Einlösen",
-    "noHistory": "Für diesen Markt gibt es noch keinen Kursverlauf."
+    "noHistory": "Für diesen Markt gibt es noch keinen Kursverlauf.",
+    "seeAll": "Alle {count} Optionen ansehen",
+    "pickOption": "Wähle eine Option, um den Chart zu sehen und Ja oder Nein zu kaufen.",
+    "searchOptions": "Namen suchen"
   },
   "research": {
     "tabsLabel": "Recherche-Werkzeuge",
