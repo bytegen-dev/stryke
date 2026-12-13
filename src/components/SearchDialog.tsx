@@ -176,7 +176,7 @@ export function SearchDialog({ open, onOpenChange, initialQuery = "" }: { open: 
           className="cut-dialog fixed top-[calc(8dvh+env(safe-area-inset-top))] left-1/2 z-[81] flex max-h-[min(36rem,calc(100dvh-1rem-env(safe-area-inset-top)))] w-[min(40rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col border border-border bg-card p-0 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-150"
         >
           <DialogPrimitive.Title className="sr-only">{t("title")}</DialogPrimitive.Title>
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden [clip-path:polygon(0_0,calc(100%-var(--cut))_0,100%_var(--cut),100%_100%,var(--cut)_100%,0_calc(100%-var(--cut)))]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden [clip-path:polygon(var(--cut)_0,100%_0,100%_calc(100%-var(--cut)),calc(100%-var(--cut))_100%,0_100%,0_var(--cut))]">
             <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
               <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               <input

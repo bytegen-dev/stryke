@@ -13,6 +13,7 @@ import { CyclingIcon } from "@/components/kit/CyclingIcon";
 import { EmptyState, Pill, Section, SplitStatTile, StatTile } from "@/components/kit/kit";
 import { OverviewSkeleton } from "@/components/skeletons";
 import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/SettingsProvider";
+import { PerpsLogo } from "@/components/perps/PerpsLogo";
 import { useJupiterWallet } from "@/components/perps/useJupiterWallet";
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
@@ -30,7 +31,6 @@ import { useMe } from "@/components/useMe";
 import { useWatchData, type WatchData } from "@/components/useWatchData";
 import { isDust } from "@/lib/watch/tradesView.ts";
 import { usePerpsWallet } from "@/lib/perps/wallet.ts";
-import { HyperliquidIcon } from "@/components/BrandIcons";
 import type { LiveAccountView } from "@/lib/perps/live.ts";
 import type { PerpPnl } from "@/lib/perps/hyperliquid.ts";
 import type { LivePosition as PredictPosition } from "@/lib/predict/live.ts";
@@ -322,7 +322,7 @@ function PerpsTile({ summary }: { summary: PerpsSummary }) {
   const signed = (n: number) => `${n > 0.005 ? "+" : ""}${figure(n, "USD").main}`;
   const hint =
     summary === "none" ? t("perpsNone") : summary === "failed" ? t("perpsFailed") : !s ? undefined : s.open > 0 ? t("perpsOpen", { count: s.open, pnl: signed(s.unrealized) }) : t("noOpenPositions");
-  return <StatTile icon={HyperliquidIcon} label={t("perps")} href="/perps" loading={summary === null} value={s ? figure(s.value, "USD").main : DASHES} tone={s && s.open > 0 && Math.abs(s.unrealized) > 0.005 ? (s.unrealized > 0 ? "good" : "bad") : undefined} hint={hint} />;
+  return <StatTile icon={PerpsLogo} label={t("perps")} href="/perps" loading={summary === null} value={s ? figure(s.value, "USD").main : DASHES} tone={s && s.open > 0 && Math.abs(s.unrealized) > 0.005 ? (s.unrealized > 0 ? "good" : "bad") : undefined} hint={hint} />;
 }
 
 /** The Overview, from data already in hand: the numbers that matter across every watched wallet, the open positions and the latest alerts. */
