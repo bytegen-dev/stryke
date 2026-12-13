@@ -2764,7 +2764,11 @@
     "result_no": "아님",
     "result_blocked": "차단",
     "result_public": "공개",
-    "result_hidden": "비공개"
+    "result_hidden": "비공개",
+    "check_rug": "RugCheck",
+    "result_good": "양호",
+    "result_risky": "위험",
+    "reason_rugRisk": "RugCheck가 심각한 위험을 발견했습니다."
   },
   "agentWallet": {
     "open": "{name} 지갑",

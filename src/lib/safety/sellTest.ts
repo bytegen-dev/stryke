@@ -12,6 +12,8 @@ const SYSTEM = "11111111111111111111111111111111";
 /** A holder needs this much SOL (in lamports) for the sale to pay its fee and open an account for what it gets. */
 const MIN_LAMPORTS = 20_000_000;
 const HOLDERS_TRIED = 3;
+/** No new holder is tried after this long, so the page's shield is not left waiting on a slow data source. */
+const BUDGET_MS = 10_000;
 /** Loose, so a price that moves between the quote and the run does not read as a blocked sale. */
 const SLIPPAGE_BPS = 5_000;
 
@@ -42,7 +44,9 @@ export async function testSell(mint: string, deps: SellDeps = live): Promise<Sel
     const wallets = await deps.rpc<{ value: ({ owner: string; lamports: number } | null)[] }>("getMultipleAccounts", [holders.map((h) => h.owner), { encoding: "base64", dataSlice: { offset: 0, length: 0 } }]);
     const able = holders.filter((_, i) => wallets?.value[i]?.owner === SYSTEM && wallets.value[i]!.lamports >= MIN_LAMPORTS).slice(0, HOLDERS_TRIED);
     let failed = 0;
+    const stop = Date.now() + BUDGET_MS;
     for (const holder of able) {
+      if (Date.now() > stop) break;
       // A small part of what they hold, so the size of the sale is not what stops it.
       const amount = holder.amount / BigInt(100) || holder.amount;
       const quote = await ask<{ outAmount?: string }>(`/quote?inputMint=${mint}&outputMint=${SOL}&amount=${amount}&slippageBps=${SLIPPAGE_BPS}`);

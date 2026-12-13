@@ -2764,7 +2764,11 @@
     "result_no": "Non",
     "result_blocked": "Bloqué",
     "result_public": "Public",
-    "result_hidden": "Caché"
+    "result_hidden": "Caché",
+    "check_rug": "RugCheck",
+    "result_good": "Bon",
+    "result_risky": "Risqué",
+    "reason_rugRisk": "RugCheck a trouvé un risque sérieux."
   },
   "agentWallet": {
     "open": "Wallet de {name}",
