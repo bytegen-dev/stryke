@@ -2642,7 +2642,8 @@
     "up": "상승",
     "down": "하락",
     "upChance": "상승 {pct}%",
-    "downChance": "하락 {pct}%"
+    "downChance": "하락 {pct}%",
+    "cat_updown": "상승 또는 하락"
   },
   "research": {
     "failedTitle": "불러오지 못했습니다",

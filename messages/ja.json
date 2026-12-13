@@ -2642,7 +2642,8 @@
     "up": "上昇",
     "down": "下落",
     "upChance": "上昇 {pct}%",
-    "downChance": "下落 {pct}%"
+    "downChance": "下落 {pct}%",
+    "cat_updown": "上がるか下がるか"
   },
   "research": {
     "failedTitle": "読み込めませんでした",

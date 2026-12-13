@@ -2642,7 +2642,8 @@
     "up": "Rauf",
     "down": "Runter",
     "upChance": "{pct} % rauf",
-    "downChance": "{pct} % runter"
+    "downChance": "{pct} % runter",
+    "cat_updown": "Hoch oder runter"
   },
   "research": {
     "failedTitle": "Konnte nicht geladen werden",

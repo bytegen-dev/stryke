@@ -2642,7 +2642,8 @@
     "up": "涨",
     "down": "跌",
     "upChance": "{pct}% 涨",
-    "downChance": "{pct}% 跌"
+    "downChance": "{pct}% 跌",
+    "cat_updown": "涨或跌"
   },
   "research": {
     "failedTitle": "无法加载",

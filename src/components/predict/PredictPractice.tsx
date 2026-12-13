@@ -17,9 +17,9 @@ import { cn } from "@/lib/utils";
 import { useRemembered } from "@/components/useRemembered";
 
 type View = "markets" | "positions";
-type Category = "all" | PredictMarket["category"];
+type Category = "all" | "updown" | PredictMarket["category"];
 type Sort = "soon" | "traded";
-const CATEGORIES: Category[] = ["all", "crypto", "politics", "sports", "other"];
+const CATEGORIES: Category[] = ["all", "updown", "crypto", "politics", "sports", "other"];
 const SORTS: Sort[] = ["traded", "soon"];
 
 /** The Predict tab of the Demo screen: yes/no markets to practice on, from Polymarket, and what the person holds in them. */
@@ -54,7 +54,7 @@ function Markets({ now, markets }: { now: number; markets: PredictMarket[] }) {
   const [sort, setSort] = useRemembered<Sort>("predict-demo-sort", "traded", SORTS);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = markets.filter((m) => (category === "all" || m.category === category) && (!q || [m.question, m.subject, m.group?.title ?? ""].some((x) => x.toLowerCase().includes(q))));
+    const list = markets.filter((m) => (category === "all" || (category === "updown" ? m.upDown === true : m.category === category)) && (!q || [m.question, m.subject, m.group?.title ?? ""].some((x) => x.toLowerCase().includes(q))));
     // The names of one event share a card, as on the live screen.
     const groups = new Map<string, PredictMarket[]>();
     for (const m of list) groups.set(m.group?.id ?? m.id, [...(groups.get(m.group?.id ?? m.id) ?? []), m]);

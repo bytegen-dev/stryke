@@ -19,6 +19,7 @@ import { useMoney } from "@/components/SettingsProvider";
 import { useAgo } from "@/components/useAgo";
 import type { LiveEvent, LiveMarket } from "@/lib/predict/live.ts";
 import { useRemembered } from "@/components/useRemembered";
+import { isUpDownEvent } from "@/lib/predict/live.ts";
 
 type Sort = "traded" | "soon";
 const SORTS: Sort[] = ["traded", "soon"];
@@ -81,10 +82,11 @@ function Events({ events, now }: { events: LiveEvent[]; now: number }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useRemembered<string>("predict-live-category", "all");
   const [sort, setSort] = useRemembered<Sort>("predict-live-sort", "traded", SORTS);
-  const categories = useMemo(() => ["all", ...[...new Set(events.map((e) => e.category))].sort()], [events]);
+  // "Up or Down" is not one of Jupiter's categories: it picks out the short rounds, whatever their category, and is offered while there are any.
+  const categories = useMemo(() => ["all", ...(events.some(isUpDownEvent) ? ["updown"] : []), ...[...new Set(events.map((e) => e.category))].sort()], [events]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = events.filter((e) => (category === "all" || !categories.includes(category) || e.category === category) && (!q || e.title.toLowerCase().includes(q) || e.markets.some((m) => m.title.toLowerCase().includes(q))));
+    const list = events.filter((e) => (category === "all" || !categories.includes(category) || (category === "updown" ? isUpDownEvent(e) : e.category === category)) && (!q || e.title.toLowerCase().includes(q) || e.markets.some((m) => m.title.toLowerCase().includes(q))));
     return [...list].sort((a, b) => (sort === "traded" ? b.volume - a.volume : (a.close || Infinity) - (b.close || Infinity)));
   }, [events, query, category, sort, categories]);
   const filters = (category !== "all" ? 1 : 0) + (sort !== "traded" ? 1 : 0);

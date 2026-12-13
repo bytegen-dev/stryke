@@ -30,6 +30,9 @@ export interface LiveEvent {
   marketCount: number;
 }
 
+/** Whether an event is a round answered Up or Down (such as Bitcoin today), by its two answers. */
+export const isUpDownEvent = (e: Pick<LiveEvent, "markets">) => e.markets.length === 2 && ["up", "down"].every((side) => e.markets.some((m) => m.title.trim().toLowerCase() === side));
+
 /** USDC on Solana, the dollar a live order is paid in. */
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 /** The smallest order Jupiter takes, in dollars. */
