@@ -803,7 +803,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           <Popover open={switching} onOpenChange={setSwitching}>
             <PopoverTrigger asChild>
               <button type="button" aria-label={tc("talkingTo", { name: agent.name })} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                <AgentLogo logo={agent.logo} size={40} thinkingFor={agent.id} always />
+                <AgentLogo logo={agent.logo} size={40} />
                 <div className="min-w-0 flex-1">
                   <h2 className="flex items-center gap-1 text-sm font-bold">
                     <span className="truncate">{agent.name}</span>
@@ -825,7 +825,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           </Popover>
         ) : (
           <>
-            <AgentLogo logo={agent.logo} size={40} thinkingFor={agent.id} always />
+            <AgentLogo logo={agent.logo} size={40} />
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-sm font-bold">{agent.name}</h2>
               {left !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</p>}
