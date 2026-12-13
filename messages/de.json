@@ -267,6 +267,13 @@
     "moversIntro": "Solana-Token, die sich gerade bewegen. Keine Anlageberatung."
   },
   "signin": {
+    "panel": {
+      "headline": "Ein CoTrader an jeder Wallet",
+      "rules": "Deine Wallets, geprüft nach deinen eigenen Regeln.",
+      "alerts": "Ein Alarm, sobald ein Stopp oder ein Teilverkaufsniveau erreicht ist.",
+      "drafts": "CoTrader entwerfen die Order. Du prüfst sie zuerst.",
+      "note": "Aus deiner eigenen Wallet bewegt sich nichts, bevor du bestätigst."
+    },
     "title": "Bei Stryke anmelden",
     "text": "Wallets verfolgen, Handelsregeln setzen und CoTrader nutzen.",
     "securedBy": "Gesichert durch",

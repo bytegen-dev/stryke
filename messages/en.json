@@ -267,6 +267,13 @@
     "moversIntro": "Solana tokens moving now. NFA."
   },
   "signin": {
+    "panel": {
+      "headline": "One CoTrader beside every wallet",
+      "rules": "Your wallets, watched against your own rules.",
+      "alerts": "An alert the moment a stop or trim level is hit.",
+      "drafts": "CoTraders draft the order. You check it first.",
+      "note": "From your own wallet, nothing moves until you confirm it."
+    },
     "title": "Sign in to Stryke",
     "text": "Track wallets, set trading rules and use CoTraders.",
     "securedBy": "Secured by",
