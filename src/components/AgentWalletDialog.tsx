@@ -40,7 +40,7 @@ export function AgentWalletDialog({ agent, onClose }: { agent: Agent | null; onC
       className="sm:max-w-xl"
       header={agent && (
         <div className="flex items-center gap-3">
-          <AgentLogo logo={agent.logo} size={36} />
+          <AgentLogo logo={agent.logo} size={36} always />
           <span className="min-w-0 truncate font-heading text-2xl font-medium tracking-tight">{t("title", { name: agent.name })}</span>
         </div>
       )}
