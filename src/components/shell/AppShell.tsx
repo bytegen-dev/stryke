@@ -476,7 +476,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
 /** The frame around every screen in the app: the sidebar on a wide screen, a top bar with a drawer on a narrow one, and the first-run dialog. */
 /** `hasSession` is whether the browser sent a session cookie. It only decides what is drawn while the app asks who is signed in: the dashboard's shape if there is one, the sign-in screen at once if there is not, so a visitor never sees the dashboard flash. */
 /** Screens that get the wide layout. */
-const WIDE_SCREENS = ["/dashboard", "/movers", "/trades", "/perps", "/predict", "/research", "/demo", "/token", "/wallets", "/alerts", "/calls"];
+const WIDE_SCREENS = ["/dashboard", "/movers", "/trades", "/perps", "/predict", "/demo", "/token", "/wallets", "/alerts", "/calls"];
 
 export function AppShell({ children, hasSession = true }: { children: React.ReactNode; hasSession?: boolean }) {
   const t = useTranslations("nav");

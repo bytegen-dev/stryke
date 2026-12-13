@@ -393,21 +393,6 @@ export function ResearchFundingVisual() {
   );
 }
 
-/** Research, step 3: what a pool would have paid in fees, against what price moves would have cost. */
-export function ResearchLiquidityVisual() {
-  const t = useTranslations("intro");
-  const p = usePhase([200, 650, 1100]);
-  return (
-    <Stage>
-      <Node icon={Layers} label={t("vRsFees")} visible={p >= 1} />
-      <Connector visible={p >= 2} />
-      <Node icon={ShieldAlert} label={t("vRsLoss")} visible={p >= 2} />
-      <Connector visible={p >= 3} />
-      <Node icon={ListChecks} label={t("vRsNet")} visible={p >= 3} highlighted />
-    </Stage>
-  );
-}
-
 /** Research, step 4: a stock token on Solana set against the stock's own price. */
 export function ResearchPremiumVisual() {
   const t = useTranslations("intro");
