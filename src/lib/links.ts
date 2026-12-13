@@ -15,25 +15,25 @@ export function landingUrlFrom(raw: string | undefined): string {
   return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(v) ? v : DEFAULT_LANDING_URL;
 }
 
-/** Replay's site, where the docs and the recap live. Set NEXT_PUBLIC_LANDING_URL to change it (for example to a local copy). It is a different site from this app's own address (NEXT_PUBLIC_SITE_URL). */
+/** Replay's site, where the recap and the terms are. Set NEXT_PUBLIC_LANDING_URL to change it (for example to a local copy). It is a different site from this app's own address (NEXT_PUBLIC_SITE_URL). */
 export const LANDING_URL = landingUrlFrom(process.env.NEXT_PUBLIC_LANDING_URL);
 
-/** Where Replay's documentation lives. The CoTrader and Replay share one set of docs; these are the pages the app points to. */
-export const DOCS = `${LANDING_URL}/docs`;
+/** Stryke's own guides, on its site. */
+export const DOCS = "https://stryke.markets/docs";
 export const docsUrl = (path = "") => `${DOCS}${path}`;
 
 /** Replay's recap for a wallet: it opens straight into that wallet's scan, what it made and what every sell left on the table. */
 export const recapUrl = (wallet: string) => `${LANDING_URL}/recap?wallet=${encodeURIComponent(wallet)}`;
 
 export const DOC_PAGES = {
-  overview: docsUrl("/cotrader"),
-  safety: docsUrl("/cotrader/safety"),
-  watching: docsUrl("/cotrader/watching"),
-  scorecard: docsUrl("/cotrader/call-scorecard"),
-  tokens: docsUrl("/cotrader/tokens"),
-  settings: docsUrl("/cotrader/settings"),
-  connections: docsUrl("/cotrader/connections"),
-  paper: docsUrl("/cotrader/paper-trading"),
+  overview: docsUrl(),
+  safety: docsUrl("/safety"),
+  watching: docsUrl("/wallets"),
+  scorecard: docsUrl("/research/calls"),
+  tokens: docsUrl("/research/tokens"),
+  settings: docsUrl("/account"),
+  connections: docsUrl("/roadmap"),
+  paper: docsUrl("/trading/demo"),
 } as const;
 
 /** InsightX's embeddable map (Atlas): the embed id InsightX gave this site (public: it is in the page's own markup), and the chains it draws, by the name it uses for each. */

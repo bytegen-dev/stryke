@@ -2228,7 +2228,7 @@
     },
     "docs": {
       "title": "Leer la documentación",
-      "text": "Todo sobre Replay y el CoTrader"
+      "text": "Todo sobre Stryke y sus CoTraders"
     },
     "docs-safety": {
       "title": "¿Es seguro?",
@@ -2245,10 +2245,6 @@
     "docs-tokens": {
       "title": "Tokens: búsqueda y páginas",
       "text": "De dónde vienen los datos de los tokens"
-    },
-    "docs-api": {
-      "title": "API pública",
-      "text": "Los cálculos de Replay en JSON"
     },
     "predict": {
       "title": "Predicciones",

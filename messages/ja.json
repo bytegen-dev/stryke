@@ -2228,7 +2228,7 @@
     },
     "docs": {
       "title": "ドキュメントを読む",
-      "text": "ReplayとCoTraderのすべて"
+      "text": "Stryke と CoTrader のすべて"
     },
     "docs-safety": {
       "title": "安全ですか？",
@@ -2245,10 +2245,6 @@
     "docs-tokens": {
       "title": "トークン：検索とページ",
       "text": "トークンのデータの出どころ"
-    },
-    "docs-api": {
-      "title": "公開API",
-      "text": "Replayの計算結果をJSONで"
     },
     "predict": {
       "title": "予測",

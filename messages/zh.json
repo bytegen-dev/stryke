@@ -2228,7 +2228,7 @@
     },
     "docs": {
       "title": "阅读文档",
-      "text": "关于 Replay 和 CoTrader 的一切"
+      "text": "关于 Stryke 和 CoTrader 的一切"
     },
     "docs-safety": {
       "title": "这安全吗？",
@@ -2245,10 +2245,6 @@
     "docs-tokens": {
       "title": "代币：搜索和页面",
       "text": "代币数据的来源"
-    },
-    "docs-api": {
-      "title": "公开 API",
-      "text": "以 JSON 提供 Replay 的计算结果"
     },
     "predict": {
       "title": "预测",
