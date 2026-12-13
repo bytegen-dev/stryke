@@ -100,7 +100,7 @@ function Events({ events, now }: { events: LiveEvent[]; now: number }) {
           {t("noMarketsText")}
         </EmptyState>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {shown.map((e) => <LiveCard key={e.id} event={e} now={now} label={label(e.category)} />)}
         </div>
       )}
