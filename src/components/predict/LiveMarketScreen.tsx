@@ -10,16 +10,18 @@ import { Segmented } from "@/components/CandleView";
 import { BotIcon } from "@/components/kit/BotIcon";
 import { EmptyState, GainPill, Pill, Section, StatTile } from "@/components/kit/kit";
 import { LineChart } from "@/components/LineChart";
+import { OtherOptions, type Option } from "@/components/predict/EventCard";
 import { LiveTradeDialog } from "@/components/predict/LiveTradeDialog";
 import { OddsBar } from "@/components/predict/OddsBar";
 import { predictCard } from "@/components/predict/predictCard";
 import { useJupiterWallet } from "@/components/perps/useJupiterWallet";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
+import { useJson } from "@/components/research/useJson";
 import { MarketSkeleton } from "@/components/skeletons";
 import { useMoney, useSettings } from "@/components/SettingsProvider";
 import { useAgo } from "@/components/useAgo";
 import type { PnlCardData } from "@/lib/pnlCard.ts";
-import type { LiveMarketDetail, LivePosition } from "@/lib/predict/live.ts";
+import type { LiveMarket, LiveMarketDetail, LivePosition } from "@/lib/predict/live.ts";
 
 type Range = "1d" | "1w" | "all";
 type Side = "yes" | "no";
@@ -74,6 +76,10 @@ export function LiveMarketScreen({ id }: { id: string }) {
   }, [loadMine]);
 
   const series = useMemo(() => (detail && detail !== "failed" ? detail.history.map((h) => ({ x: h.t * 1000, y: h.p * 100 })) : []), [detail]);
+
+  const eventId = detail && detail !== "failed" ? detail.event.id : null;
+  const [siblings] = useJson<{ markets: LiveMarket[] }>(eventId && eventId !== id ? `/api/predict/live?event=${encodeURIComponent(eventId)}` : null);
+  const others: Option[] = siblings.state === "ready" ? siblings.data.markets.filter((m) => m.id !== id).map((m) => ({ id: m.id, title: m.title, yes: m.yes, href: `/predict/market/${encodeURIComponent(m.id)}` })) : [];
 
   if (detail === null) return <MarketSkeleton />;
   if (detail === "failed") {
@@ -171,6 +177,7 @@ export function LiveMarketScreen({ id }: { id: string }) {
                 {!detail.open && <p className="text-xs text-muted-foreground">{t("marketClosed")}</p>}
               </div>
             </Section>
+            <OtherOptions title={event.title} options={others} count={others.length + 1} />
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-6">

@@ -2588,7 +2588,8 @@
     "noHistory": "此市场暂无价格历史。",
     "seeAll": "查看全部 {count} 个选项",
     "pickOption": "选择一个选项，查看走势图并买入“是”或“否”。",
-    "searchOptions": "搜索名称"
+    "searchOptions": "搜索名称",
+    "otherOptions": "其他选项"
   },
   "research": {
     "tabsLabel": "研究工具",

@@ -2588,7 +2588,8 @@
     "noHistory": "No price history for this market yet.",
     "seeAll": "See all {count} options",
     "pickOption": "Pick an option to see its chart and buy Yes or No.",
-    "searchOptions": "Search names"
+    "searchOptions": "Search names",
+    "otherOptions": "Other options"
   },
   "research": {
     "tabsLabel": "Research tools",

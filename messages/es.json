@@ -2588,7 +2588,8 @@
     "noHistory": "Este mercado aún no tiene historial de precios.",
     "seeAll": "Ver las {count} opciones",
     "pickOption": "Elige una opción para ver su gráfico y comprar Sí o No.",
-    "searchOptions": "Buscar nombres"
+    "searchOptions": "Buscar nombres",
+    "otherOptions": "Otras opciones"
   },
   "research": {
     "tabsLabel": "Herramientas de investigación",

@@ -2588,7 +2588,8 @@
     "noHistory": "Für diesen Markt gibt es noch keinen Kursverlauf.",
     "seeAll": "Alle {count} Optionen ansehen",
     "pickOption": "Wähle eine Option, um den Chart zu sehen und Ja oder Nein zu kaufen.",
-    "searchOptions": "Namen suchen"
+    "searchOptions": "Namen suchen",
+    "otherOptions": "Weitere Optionen"
   },
   "research": {
     "tabsLabel": "Recherche-Werkzeuge",
