@@ -44,18 +44,23 @@ export function fromJupiter(r: RawEvent, now: number): LiveEvent | null {
 
 let kept: { at: number; events: LiveEvent[] } | null = null;
 
-/** Jupiter's trending prediction events with their markets and prices (its public API; a key from JUPITER_API_KEY is used when set), kept a minute. When it cannot be read, the last list is used. */
+/** The lists read: what is trending, the three shelves people look in, and the rounds running now (such as Bitcoin up or down), which are in none of the others. */
+const FEEDS = ["filter=trending", "category=crypto", "category=sports", "category=politics", "filter=live"];
+
+/** Jupiter's prediction events with their markets and prices (its public API; a key from JUPITER_API_KEY is used when set), kept a minute. A list that cannot be read is left out; when none can, the last one is used. */
 export async function liveEvents(now: number = Math.floor(Date.now() / 1000)): Promise<LiveEvent[] | null> {
   if (kept && Date.now() - kept.at < KEEP_MS) return kept.events;
-  try {
-    const key = process.env.JUPITER_API_KEY;
-    const res = await fetch(`${BASE}/events?filter=trending&includeMarkets=true&start=0&end=60`, { headers: key ? { "x-api-key": key } : undefined, signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = (await res.json()) as { data?: RawEvent[] };
-    kept = { at: Date.now(), events: (body.data ?? []).flatMap((r) => fromJupiter(r, now) ?? []) };
-  } catch (e) {
-    console.error("predict: could not read Jupiter's markets:", e instanceof Error ? e.message : "unknown error");
-    if (!kept) return null;
-  }
+  const key = process.env.JUPITER_API_KEY;
+  const read = await Promise.allSettled(
+    FEEDS.map(async (feed) => {
+      const res = await fetch(`${BASE}/events?${feed}&includeMarkets=true&start=0&end=60`, { headers: key ? { "x-api-key": key } : undefined, signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return ((await res.json()) as { data?: RawEvent[] }).data ?? [];
+    }),
+  );
+  const failed = read.find((r) => r.status === "rejected");
+  if (failed) console.error("predict: could not read some of Jupiter's markets:", failed.reason instanceof Error ? failed.reason.message : "unknown error");
+  const events = new Map(read.flatMap((r) => (r.status === "fulfilled" ? r.value : [])).flatMap((r) => fromJupiter(r, now) ?? []).map((e) => [e.id, e]));
+  if (events.size > 0) kept = { at: Date.now(), events: [...events.values()] };
   return kept?.events ?? null;
 }
