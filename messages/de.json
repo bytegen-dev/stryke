@@ -2328,6 +2328,8 @@
     "signingIn": "Anmeldung läuft",
     "continueEmail": "Mit E-Mail oder Google fortfahren",
     "waitingFor": "Warten auf {name}",
+    "or": "oder",
+    "agreeFirst": "Setze das Häkchen, um fortzufahren.",
     "useWallet": "Stattdessen eine Wallet verwenden",
     "connectWallet": "Wallet verbinden",
     "connect": "Verbinden",

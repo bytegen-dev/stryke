@@ -2328,6 +2328,8 @@
     "signingIn": "サインイン中",
     "continueEmail": "メールまたはGoogleで続ける",
     "waitingFor": "{name}を待っています",
+    "or": "または",
+    "agreeFirst": "続けるにはチェックを入れてください。",
     "useWallet": "代わりにウォレットを使う",
     "connectWallet": "ウォレットを接続",
     "connect": "接続",

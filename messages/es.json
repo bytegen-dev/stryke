@@ -2328,6 +2328,8 @@
     "signingIn": "Iniciando sesión",
     "continueEmail": "Continuar con correo o Google",
     "waitingFor": "Esperando a {name}",
+    "or": "o",
+    "agreeFirst": "Marca la casilla para continuar.",
     "useWallet": "Usar una billetera en su lugar",
     "connectWallet": "Conectar billetera",
     "connect": "Conectar",

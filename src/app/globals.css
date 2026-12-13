@@ -3016,25 +3016,3 @@ html {
   transform: translateX(var(--shift));
   transition: transform var(--slide, 1.5s) linear;
 }
-
-/* The 3D mark on the sign-in page (Mark3d), swinging on its upright axis: far enough to show its depth, never so far that it is seen edge on. */
-.mark3d {
-  transform: rotateY(-24deg);
-  animation: mark3d 7s ease-in-out infinite alternate;
-}
-@keyframes mark3d {
-  from {
-    transform: rotateY(-42deg) rotateX(6deg);
-  }
-  to {
-    transform: rotateY(42deg) rotateX(-6deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mark3d {
-    animation: none;
-  }
-}
-html[data-motion="reduce"] .mark3d {
-  animation: none;
-}
