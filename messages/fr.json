@@ -92,8 +92,7 @@
       "label": "Thème",
       "light": "Clair",
       "system": "Système",
-      "dark": "Sombre",
-      "black": "Noir"
+      "dark": "Sombre"
     },
     "accents": {
       "mint": "Menthe",

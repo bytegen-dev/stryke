@@ -92,8 +92,7 @@
       "label": "Design",
       "light": "Hell",
       "system": "System",
-      "dark": "Dunkel",
-      "black": "Schwarz"
+      "dark": "Dunkel"
     },
     "accents": {
       "mint": "Minze",

@@ -92,8 +92,7 @@
       "label": "Theme",
       "light": "Light",
       "system": "System",
-      "dark": "Dark",
-      "black": "Black"
+      "dark": "Dark"
     },
     "accents": {
       "mint": "Mint",

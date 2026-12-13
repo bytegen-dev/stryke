@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor, Moon, MoonStar, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { flushSync } from "react-dom";
 import { useSettings } from "@/components/SettingsProvider";
@@ -12,10 +12,9 @@ const OPTIONS: { value: ThemePref; label: string; Icon: typeof Sun }[] = [
   { value: "light", label: "light", Icon: Sun },
   { value: "system", label: "system", Icon: Monitor },
   { value: "dark", label: "dark", Icon: Moon },
-  { value: "black", label: "black", Icon: MoonStar },
 ];
 
-/** Light, System, Dark or Black as one segmented control with a highlight that slides to the chosen option. */
+/** Light, System or Dark as one segmented control with a highlight that slides to the chosen option. */
 export function ThemeSelector({ compact = false, className }: { compact?: boolean; className?: string }) {
   const t = useTranslations("settings.themes");
   const { settings, set } = useSettings();
@@ -36,11 +35,11 @@ export function ThemeSelector({ compact = false, className }: { compact?: boolea
   }
 
   return (
-    <div role="radiogroup" aria-label={t("label")} className={cn("relative grid grid-cols-4 border border-border", className)}>
-      {/* The sliding highlight sits under the four buttons and moves a full quarter per step. */}
+    <div role="radiogroup" aria-label={t("label")} className={cn("relative grid grid-cols-3 border border-border", className)}>
+      {/* The sliding highlight sits under the three buttons and moves a full third per step. */}
       <span
         aria-hidden
-        className="absolute inset-y-0 left-0 w-1/4 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.5,1)]"
+        className="absolute inset-y-0 left-0 w-1/3 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.5,1)]"
         style={{ transform: `translateX(${Math.max(index, 0) * 100}%)` }}
       />
       {OPTIONS.map(({ value, label, Icon }) => {

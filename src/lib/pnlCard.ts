@@ -195,7 +195,7 @@ function loadLogo(src: string | null): Promise<HTMLImageElement | null> {
 export const tokenImageSrc = (src: string | null): string | null => (src && /^https?:\/\//i.test(src) ? `/api/img?u=${encodeURIComponent(src)}` : src);
 
 /** The card's own colours: it looks the same whatever theme the person uses, so a shared picture is always the same. */
-const INK = { bg: "#03090b", edge: "#25414a", text: "#f3f8f8", muted: "#8ea4ad", gain: "#12e26d", loss: "#fa0025" };
+const INK = { bg: "#000000", edge: "#1d2326", text: "#f6f8f8", muted: "#8b949a", gain: "#12e26d", loss: "#fa0025" };
 
 /** What the person can change about how the card looks. */
 export interface PnlCardOptions {
@@ -268,7 +268,7 @@ export async function prepareCard(canvas: HTMLCanvasElement, d: PnlCardData, o: 
   } catch {
     /* the fallback font is used */
   }
-  const [logo, mark, wordmark, face] = await Promise.all([loadLogo(tokenImageSrc(d.logo)), loadLogo(brandSvg(MARK, "#39d6a3")), loadLogo(brandSvg(WORDMARK, INK.text)), loadLogo(o.who?.picture ?? null)]);
+  const [logo, mark, wordmark, face] = await Promise.all([loadLogo(tokenImageSrc(d.logo)), loadLogo(brandSvg(MARK, "#3dffbd")), loadLogo(brandSvg(WORDMARK, INK.text)), loadLogo(o.who?.picture ?? null)]);
   const paint = (bg?: CardBackground | null, t = 0) => {
     const up = d.pct >= 0;
     const gain = o.gain && /^#[0-9a-f]{6}$/i.test(o.gain) ? o.gain : INK.gain;

@@ -92,8 +92,7 @@
       "label": "テーマ",
       "light": "ライト",
       "system": "システム",
-      "dark": "ダーク",
-      "black": "ブラック"
+      "dark": "ダーク"
     },
     "accents": {
       "mint": "ミント",

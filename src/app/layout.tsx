@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
-import { Chakra_Petch, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Saira } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { SettingsProvider } from "@/components/SettingsProvider";
 import { SigningWalletProvider } from "@/components/SigningWalletProvider";
@@ -10,8 +10,8 @@ import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { HEAD_SCRIPT } from "@/lib/settings.ts";
 import "./globals.css";
 
-// The same two typefaces as Replay: Chakra Petch for the wordmark, headings and buttons; JetBrains Mono for numbers, tables and body text.
-const display = Chakra_Petch({ subsets: ["latin", "latin-ext"], weight: ["500", "700"], variable: "--font-display", display: "swap" });
+// The same two typefaces as the landing page: Saira, the closest face to the logo's lettering, for headings and buttons; JetBrains Mono for numbers, tables and body text.
+const display = Saira({ subsets: ["latin", "latin-ext"], weight: ["500", "700"], style: ["normal", "italic"], variable: "--font-display", display: "swap" });
 const data = JetBrains_Mono({ subsets: ["latin", "latin-ext"], weight: ["400", "700"], variable: "--font-data", display: "swap" });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200";
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#03090b" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#000000" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
