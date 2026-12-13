@@ -24,6 +24,15 @@ function cookieOf(request: Request, name: string): string | null {
   return null;
 }
 
+/**
+ * Whether a session cookie still holds: signed by this server and not over. It looks nothing up, so a page can ask before its first HTML and draw the sign-in
+ * screen, not the dashboard's skeleton, for a visitor whose old cookie has run out.
+ */
+export function hasLiveSession(token: string | undefined): boolean {
+  const secret = getAuthSecret();
+  return secret !== null && secret !== undefined && readSession(token, secret, Math.floor(Date.now() / 1000)) !== null;
+}
+
 /** The signed-in account for a request, or null. */
 export async function accountFor(request: Request): Promise<Account | null> {
   const secret = getAuthSecret();
