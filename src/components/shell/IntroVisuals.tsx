@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowDownToLine, Ban, ExternalLink, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MousePointerClick, PenLine, Radar, Search, ShieldAlert, Smartphone, Store, Target, Trophy, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownToLine, Ban, ExternalLink, Bot, BellRing, Coins, DollarSign, Eye, FlaskConical, Gauge, KeyRound, Layers, LineChart, ListChecks, type LucideIcon, MessageSquare, MousePointerClick, PenLine, Radar, Rocket, Search, ShieldAlert, ShieldCheck, Smartphone, Store, Target, Trophy, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { cn } from "@/lib/utils";
 import type { IconComponent } from "@/components/kit/kit";
@@ -466,4 +466,37 @@ export function AgentsVisual() {
       <Node icon={Eye} label={t("vAgAsk")} visible={p >= 3} highlighted />
     </Stage>
   );
+}
+
+/** Three things that follow one another, the last one lit. */
+function Flow({ steps }: { steps: { icon: IconComponent; label: string }[] }) {
+  const p = usePhase([200, 650, 1100]);
+  return (
+    <Stage>
+      {steps.map((s, i) => (
+        <Fragment key={s.label}>
+          {i > 0 && <Connector visible={p >= i + 1} />}
+          <Node icon={s.icon} label={s.label} visible={p >= i + 1} highlighted={i === steps.length - 1} />
+        </Fragment>
+      ))}
+    </Stage>
+  );
+}
+
+/** A CoTrader's own wallet: what is asked in chat, checked, then swapped. */
+export function AgentWalletVisual() {
+  const t = useTranslations("intro");
+  return <Flow steps={[{ icon: MessageSquare, label: t("vWlAsk") }, { icon: ShieldCheck, label: t("vWlCheck") }, { icon: Wallet, label: t("vWlSwap") }]} />;
+}
+
+/** A coin found and checked before anything is bought. */
+export function CoinsVisual() {
+  const t = useTranslations("intro");
+  return <Flow steps={[{ icon: Rocket, label: t("vCoFind") }, { icon: ShieldAlert, label: t("vCoCheck") }, { icon: MousePointerClick, label: t("vCoDecide") }]} />;
+}
+
+/** A suggestion saved, then scored against what the price did next. */
+export function JournalVisual() {
+  const t = useTranslations("intro");
+  return <Flow steps={[{ icon: PenLine, label: t("vJoSaved") }, { icon: LineChart, label: t("vJoScored") }, { icon: Trophy, label: t("vJoLearn") }]} />;
 }

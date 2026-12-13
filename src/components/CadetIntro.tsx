@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { CadetPicture } from "@/components/AgentLogo";
 import { addCadet } from "@/components/CadetBanner";
 import { IntroDialog, type IntroStep, autoOpenIntro, introSeen } from "@/components/shell/IntroDialog";
-import { reveal, usePhase } from "@/components/shell/IntroVisuals";
+import { AgentWalletVisual, JournalVisual, PerpsCoTraderVisual, reveal, usePhase } from "@/components/shell/IntroVisuals";
 import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
 import { cn } from "@/lib/utils";
 import type { IconComponent } from "@/components/kit/kit";
@@ -93,7 +93,10 @@ export function CadetIntro({ open, onOpen, onClose, onMakeOwn, onAdded }: { open
     { title: t("w0Title"), text: t("w0Text") },
     { title: t("w1Title"), text: t("w1Text"), visual: WatchVisual },
     { title: t("w2Title"), text: t("w2Text"), visual: ExplainVisual },
-    { title: t("w3Title"), text: t("w3Text"), visual: MeetVisual },
+    { title: t("w3Title"), text: t("w3Text"), visual: PerpsCoTraderVisual },
+    { title: t("w4Title"), text: t("w4Text"), visual: AgentWalletVisual },
+    { title: t("w5Title"), text: t("w5Text"), visual: JournalVisual },
+    { title: t("w6Title"), text: t("w6Text"), visual: MeetVisual },
   ];
   return (
     <IntroDialog
