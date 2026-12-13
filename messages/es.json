@@ -267,6 +267,13 @@
     "moversIntro": "Tokens de Solana en movimiento ahora. No es asesoramiento financiero."
   },
   "signin": {
+    "panel": {
+      "headline": "Un CoTrader junto a cada billetera",
+      "rules": "Tus billeteras, vigiladas según tus propias reglas.",
+      "alerts": "Una alerta en cuanto se alcanza un stop o un nivel de recorte.",
+      "drafts": "Los CoTraders preparan la orden. Tú la revisas antes.",
+      "note": "De tu propia billetera no se mueve nada hasta que lo confirmas."
+    },
     "title": "Inicia sesión en Stryke",
     "text": "Sigue wallets, define reglas y usa CoTraders.",
     "securedBy": "Protegido por",

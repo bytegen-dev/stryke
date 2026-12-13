@@ -267,6 +267,13 @@
     "moversIntro": "当前异动的 Solana 代币。非投资建议。"
   },
   "signin": {
+    "panel": {
+      "headline": "每个钱包旁都有一位 CoTrader",
+      "rules": "按你自己的规则盯住你的钱包。",
+      "alerts": "一旦触及止损或减仓价位，立即提醒。",
+      "drafts": "CoTrader 起草订单，由你先行核对。",
+      "note": "你自己钱包里的资金，未经你确认绝不会动。"
+    },
     "title": "登录 Stryke",
     "text": "跟踪钱包、设置交易规则、使用 CoTrader。",
     "securedBy": "安全保障：",
