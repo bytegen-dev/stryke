@@ -2683,7 +2683,7 @@
     "warning": "Coins this new can fall to zero. This is data, not advice.",
     "title": "Coins",
     "sortLabel": "Order",
-    "hot": "Hot now",
+    "hot": "Hot",
     "new": "New",
     "coin": "Coin",
     "value": "Value",
