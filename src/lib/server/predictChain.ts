@@ -211,6 +211,7 @@ export function toPredictMarket(m: Market, address: Address, def: PredictMarket 
     subject: def?.subject ?? "Polymarket",
     category: def?.category ?? "other",
     image: def?.image,
+    group: def?.group,
     source: def?.source,
     chance: priceYes({ yes, no, L }),
     L0: dollars(m.lZero) * Math.sqrt(Math.max(1, Number(m.endTs) - Number(m.startTs))), // the depth at the start, as the rest of the app reads it

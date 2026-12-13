@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { EmptyState, Section } from "@/components/kit/kit";
 import { Tabs } from "@/components/kit/Tabs";
 import { Choice, SearchFilterBar } from "@/components/predict/PredictFilter";
+import { EventCard } from "@/components/predict/EventCard";
 import { MarketCard } from "@/components/predict/MarketCard";
 import { usePredict, type Holding } from "@/components/predict/usePredict";
 import { PredictSkeleton } from "@/components/skeletons";
@@ -48,14 +49,20 @@ export function PredictPractice() {
 
 function Markets({ now, markets }: { now: number; markets: PredictMarket[] }) {
   const t = useTranslations("predict");
+  const money = useMoney();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("all");
   const [sort, setSort] = useState<Sort>("traded");
   const [source, setSource] = useState<Source>("all");
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = markets.filter((m) => (category === "all" || m.category === category) && (source === "all" || (source === "polymarket") === Boolean(m.source)) && (!q || m.question.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q)));
-    return [...list].sort((x, y) => (sort === "traded" ? y.volume - x.volume : x.end - y.end));
+    const list = markets.filter((m) => (category === "all" || m.category === category) && (source === "all" || (source === "polymarket") === Boolean(m.source)) && (!q || [m.question, m.subject, m.group?.title ?? ""].some((x) => x.toLowerCase().includes(q))));
+    // The names of one event share a card, as on the live screen.
+    const groups = new Map<string, PredictMarket[]>();
+    for (const m of list) groups.set(m.group?.id ?? m.id, [...(groups.get(m.group?.id ?? m.id) ?? []), m]);
+    const total = (g: PredictMarket[]) => g.reduce((n, m) => n + m.volume, 0);
+    const soonest = (g: PredictMarket[]) => Math.min(...g.map((m) => m.end));
+    return [...groups.values()].sort((x, y) => (sort === "traded" ? total(y) - total(x) : soonest(x) - soonest(y)));
   }, [markets, query, category, sort, source]);
   const filters = (category !== "all" ? 1 : 0) + (sort !== "traded" ? 1 : 0) + (source !== "all" ? 1 : 0);
   return (
@@ -71,7 +78,23 @@ function Markets({ now, markets }: { now: number; markets: PredictMarket[] }) {
         </EmptyState>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-          {shown.map((m) => <MarketCard key={m.id} market={m} now={now} />)}
+          {shown.map((g) =>
+            g.length === 1 ? (
+              <MarketCard key={g[0].id} market={g[0]} now={now} />
+            ) : (
+              <EventCard
+                key={g[0].group!.id}
+                title={g[0].group!.title}
+                label={t(`cat_${g[0].category}`)}
+                polymarket
+                close={Math.min(...g.map((m) => m.end))}
+                now={now}
+                options={[...g].sort((x, y) => y.chance - x.chance).map((m) => ({ id: m.id, title: m.group!.option, yes: m.chance, href: `/demo/predict/${m.id}` }))}
+                count={g.length}
+                volumeText={t("liveVolume", { volume: money(g.reduce((n, m) => n + m.volume, 0), "USD") })}
+              />
+            ),
+          )}
         </div>
       )}
     </div>
