@@ -74,7 +74,7 @@ function Markets({ now, markets }: { now: number; markets: PredictMarket[] }) {
           {t("noMarketsText")}
         </EmptyState>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {shown.map((g) =>
             g.length === 1 ? (
               <MarketCard key={g[0].id} market={g[0]} now={now} />

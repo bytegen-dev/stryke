@@ -103,7 +103,7 @@ export function MarketScreen({ id }: { id: string }) {
         </div>
       </div>
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
-      <div className="stagger-in grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div className="stagger-in grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
           <Section
             title={t("chartTitle")}
             icon={TrendingUp}

@@ -399,7 +399,7 @@ export function PredictSkeleton() {
         <Skeleton className="h-10 min-w-0 flex-1 sm:max-w-sm" />
         <Skeleton className="h-10 w-48" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-40" />)}
       </div>
     </Status>
