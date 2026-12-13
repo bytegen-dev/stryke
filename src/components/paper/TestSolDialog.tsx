@@ -202,13 +202,13 @@ export function TestSolDialog({ open, onClose, signer, balance, needed, opening,
             <>
               <div className="flex flex-col gap-2">
                 <span id="test-sol-address-label" className="text-sm font-bold">{t("yourAddress")}</span>
-                {/* The box and the button meet with no gap, as in Replay's forms: the box has its bottom-left corner cut, the button its top-right. */}
+                {/* The box and the button meet with no gap, as in Replay's forms: the box has its top-left corner cut, the button its bottom-right. */}
                 <div className="flex">
-                  <div className="cut-bl h-11 min-w-0 flex-1">
+                  <div className="cut-tl h-11 min-w-0 flex-1">
                     {/* One line that scrolls sideways (its scrollbar hidden): the line is as tall as the box so the address sits in the middle. The cut corner's element has no overflow of its own. */}
                     <p tabIndex={0} aria-labelledby="test-sol-address-label" className="h-full select-all overflow-x-auto whitespace-nowrap px-3 font-mono text-xs leading-[2.75rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{wallet}</p>
                   </div>
-                  <Button type="button" onClick={() => void copy()} className="cut-tr cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
+                  <Button type="button" onClick={() => void copy()} className="cut-br cut-primary h-11 shrink-0 gap-2 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
                     {copied ? <Check className="size-4" aria-hidden /> : null}
                     {copied ? c("copied") : c("copy")}
                   </Button>

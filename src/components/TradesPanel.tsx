@@ -50,7 +50,7 @@ const VIEW_KEY = "replay:trades-view";
 function LoadMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
   const t = useTranslations("trades");
   if (total <= PAGE) return null;
-  const bar = "cut-bl -mt-2 flex h-12 w-full items-center justify-between border border-t-0 px-4 text-sm [--c:9px] [--edge:var(--border)]";
+  const bar = "cut-br -mt-2 flex h-12 w-full items-center justify-between border border-t-0 px-4 text-sm [--c:9px] [--edge:var(--border)]";
   if (shown >= total) return <p className={cn(bar, "text-muted-foreground")}>{t("allShown", { total })}</p>;
   return (
     <button type="button" onClick={onMore} className={cn(bar, "no-press group text-muted-foreground transition-colors hover:text-foreground hover:[--fill:var(--secondary)]")}>
@@ -371,8 +371,8 @@ export function TradesPanel() {
 }
 
 
-/** The box around a list or table. When nothing sits under it (no "Load more" bar, which has the slanted bottom-left corner), the box takes that corner itself, so the last row ends the way the bar would. */
-const boxed = (slant: boolean) => (slant ? "cut-bl border [--c:9px] [--edge:var(--border)]" : "border border-border");
+/** The box around a list or table. When nothing sits under it (no "Load more" bar, which has the slanted bottom-right corner), the box takes that corner itself, so the last row ends the way the bar would. */
+const boxed = (slant: boolean) => (slant ? "cut-br border [--c:9px] [--edge:var(--border)]" : "border border-border");
 
 /** A bordered table that scrolls sideways when it is wider than the screen, and that a mouse can drag sideways, as in Replay's tables. */
 function DragBox({ min, slant, children }: { min: string; slant: boolean; children: React.ReactNode }) {

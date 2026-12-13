@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 
 /**
- * The search box of the Predict and Movers screens: a cut-corner card (top right and bottom left), like the Demo screen's search, with the filter button inside it at the right. The filter's
+ * The search box of the Predict and Movers screens: a cut-corner card (top left and bottom right), like the Demo screen's search, with the filter button inside it at the right. The filter's
  * groups are `children`; `count` is how many filters are on, and `onClear` turns them all off.
  */
 export function SearchFilterBar({ query, onQuery, count, onClear, children, label, placeholder }: { query: string; onQuery: (q: string) => void; count: number; onClear: () => void; children: ReactNode; /** What is searched, for a screen other than Predict. */ label?: string; placeholder?: string }) {

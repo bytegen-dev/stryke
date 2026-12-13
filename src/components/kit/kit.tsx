@@ -70,14 +70,14 @@ interface Half {
 }
 
 /**
- * Two numbers in one tile, the size of any other tile, one above the other. A line runs between them that is not straight: it comes in diagonally from the top right
- * corner, runs level across the middle, and leaves diagonally for the bottom left corner. Each half is a link of that shape (clipped to it, so a tap on the diagonal goes
+ * Two numbers in one tile, the size of any other tile, one above the other. A line runs between them that is not straight: it comes in diagonally from the top left
+ * corner, runs level across the middle, and leaves diagonally for the bottom right corner. Each half is a link of that shape (clipped to it, so a tap on the diagonal goes
  * to the half it is in), and the words sit well inside their own half.
  */
 export function SplitStatTile({ top, bottom }: { top: Half; bottom: Half }) {
-  // The two shapes, in percentages of the tile, so they follow it at any size. They share the line: (100,0) (88,50) (12,50) (0,100).
-  const UPPER = "[clip-path:polygon(0_0,100%_0,88%_50%,12%_50%,0_100%)]";
-  const LOWER = "[clip-path:polygon(100%_0,100%_100%,0_100%,12%_50%,88%_50%)]";
+  // The two shapes, in percentages of the tile, so they follow it at any size. They share the line: (0,0) (12,50) (88,50) (100,100).
+  const UPPER = "[clip-path:polygon(0_0,100%_0,100%_100%,88%_50%,12%_50%)]";
+  const LOWER = "[clip-path:polygon(0_0,12%_50%,88%_50%,100%_100%,0_100%)]";
   const half = ({ icon: Icon, label, value, href }: Half, shape: string, place: string) => (
     <Link href={href} aria-label={`${label}: ${typeof value === "number" || typeof value === "string" ? value : ""}`} className={cn("absolute inset-0 transition-colors hover:bg-primary/5 focus-visible:bg-primary/10 focus-visible:outline-none", shape)}>
       <span className={cn("absolute flex -translate-y-1/2 items-center gap-2", place)}>
@@ -89,10 +89,10 @@ export function SplitStatTile({ top, bottom }: { top: Half; bottom: Half }) {
   );
   return (
     <div className="tex-hover corners corners-move relative h-full min-h-[6.75rem] border border-border bg-secondary transition-colors duration-300 hover:border-primary/50">
-      {half(top, UPPER, "top-1/4 left-4")}
-      {half(bottom, LOWER, "top-3/4 left-9")}
+      {half(top, UPPER, "top-1/4 left-9")}
+      {half(bottom, LOWER, "top-3/4 left-4")}
       <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full text-border">
-        <polyline points="100,0 88,50 12,50 0,100" fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <polyline points="0,0 12,50 88,50 100,100" fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
   );

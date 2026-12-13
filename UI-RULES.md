@@ -20,14 +20,14 @@ Look at Replay first, every time, for anything that looks or behaves like a dial
 ## Shapes: where the cut corners are, and only there
 
 - A plain box is `border border-border bg-secondary`. Most things are plain boxes.
-- Cut corners (top-right and bottom-left, 45 degrees) are used only for: a primary card (`cut-card`), a button (`cut-btn`, with `cut-btn-solid` for the one main action), a dialog (`cut-dialog`), and the joined form below.
+- Cut corners (top-left and bottom-right, 45 degrees) are used only for: a primary card (`cut-card`), a button (`cut-btn`, with `cut-btn-solid` for the one main action), a dialog (`cut-dialog`), and the joined form below.
 - Do not add slants, glows, pulses or shadows to anything else. `pulse-ring` is the sign-in card's. `shadow-hard` is only where Replay already uses it. If a change would add a new effect, ask first.
 
 ## Forms
 
 - Never use the browser's own dropdown (`<select>`). Every dropdown is a custom one in our style: copy Replay's `ui/select.tsx` for a short list, or build on `ui/popover.tsx` for a long one. A list of currencies or countries is `CurrencyPicker` (flag, code, name and a search box); any list of more than a handful of choices gets a search.
 
-- An input with a button beside it is one joined piece with no gap: a wrapper `flex`, the input inside `div.cut-bl` (height `h-11`, `rounded-none border-0 bg-transparent`), then a `Button` with `cut-tr cut-primary`. Copy `../dca-checker/src/components/NotifyForm.tsx`.
+- An input with a button beside it is one joined piece with no gap: a wrapper `flex`, the input inside `div.cut-bl` (height `h-11`, `rounded-none border-0 bg-transparent`), then a `Button` with `cut-br cut-primary`. Copy `../dca-checker/src/components/NotifyForm.tsx`.
 - Stand-alone fields use `Input` from `components/ui/input` with `rounded-none`, a visible label above, and one clear action.
 - The main action is the filled mint button. A secondary action is a quiet underlined text link (for example "Use a wallet instead", "Watch without signing"), never a second button.
 
