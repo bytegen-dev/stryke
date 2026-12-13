@@ -2587,7 +2587,9 @@
     "seeAll": "Voir les {count} options",
     "pickOption": "Choisissez une option pour voir son graphique et acheter Oui ou Non.",
     "searchOptions": "Rechercher un nom",
-    "otherOptions": "Autres options"
+    "otherOptions": "Autres options",
+    "recordOnChain": "Enregistré sur le devnet Solana, signé par votre portefeuille.",
+    "recordLocal": "Entraînement : enregistré dans ce navigateur, pas on-chain."
   },
   "research": {
     "failedTitle": "Chargement impossible",

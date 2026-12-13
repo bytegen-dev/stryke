@@ -1,5 +1,6 @@
 import { address, createNoopSigner, type Address, type Instruction } from "@solana/kit";
 import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstruction, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
+import { tradeMemo } from "../chain/memo.ts";
 import { compile } from "../paper/tx.ts";
 import { getMintPairInstruction } from "./generated/instructions/mintPair";
 import { getRedeemPairInstruction } from "./generated/instructions/redeemPair";
@@ -42,6 +43,7 @@ export async function buildBuyTx(o: { trader: string; market: PredictMarket; sid
     ...makeAccounts,
     getMintPairInstruction({ ...base, collateralMint: address(c.collateral), vault: address(c.vault), userCollateral, amount }),
     getSwapYesNoInstruction({ ...base, ...pool, direction: o.side === "yes" ? YesNoDirection.NoToYes : YesNoDirection.YesToNo, amountIn: amount, minOutput: out }),
+    tradeMemo({ kind: "predict", action: "buy", side: o.side, market: o.market.id, usd: o.spend }),
   ]);
 }
 
@@ -58,6 +60,7 @@ export async function buildSellTx(o: { trader: string; market: PredictMarket; si
     ...makeAccounts,
     getSwapYesNoInstruction({ ...base, ...pool, direction: o.side === "yes" ? YesNoDirection.YesToNo : YesNoDirection.NoToYes, amountIn: units(o.give), minOutput: redeem }),
     getRedeemPairInstruction({ ...base, collateralMint: address(c.collateral), vault: address(c.vault), userCollateral, amount: redeem }),
+    tradeMemo({ kind: "predict", action: "sell", side: o.side, market: o.market.id, shares: o.give }),
   ]);
 }
 

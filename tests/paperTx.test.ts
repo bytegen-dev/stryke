@@ -49,3 +49,14 @@ test("it passes on a Predict trade: the pm-AMM program, with the token accounts 
   assert.equal(isPaperTransaction(tx([PM_AMM, PAPER_PROGRAM_ID])), false);
   assert.equal(isPaperTransaction(tx([ATA, ATA, ATA, ATA, PM_AMM, PM_AMM, PM_AMM])), false);
 });
+
+test("a memo may follow a trade, one at most, and never travels alone", () => {
+  const MEMO = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+  assert.equal(isPaperTransaction(tx([ED25519, PAPER_PROGRAM_ID, MEMO])), true);
+  assert.equal(isPaperTransaction(tx([PAPER_PROGRAM_ID, ED25519, PAPER_PROGRAM_ID, MEMO])), true);
+  assert.equal(isPaperTransaction(tx([ATA, ATA, PM_AMM, PM_AMM, MEMO])), true);
+  assert.equal(isPaperTransaction(tx([MEMO])), false);
+  assert.equal(isPaperTransaction(tx([ED25519, MEMO])), false);
+  assert.equal(isPaperTransaction(tx([PAPER_PROGRAM_ID, MEMO, MEMO])), false);
+  assert.equal(isPaperTransaction(tx([SYSTEM, MEMO])), false);
+});

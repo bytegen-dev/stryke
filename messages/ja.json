@@ -2587,7 +2587,9 @@
     "seeAll": "全 {count} 件の選択肢を見る",
     "pickOption": "選択肢を選ぶと、チャートを見て Yes か No を購入できます。",
     "searchOptions": "名前で検索",
-    "otherOptions": "ほかの選択肢"
+    "otherOptions": "ほかの選択肢",
+    "recordOnChain": "Solana devnet に記録され、あなたのウォレットが署名します。",
+    "recordLocal": "練習のみ：このブラウザに保存され、オンチェーンには記録されません。"
   },
   "research": {
     "failedTitle": "読み込めませんでした",

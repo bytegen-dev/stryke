@@ -2587,7 +2587,9 @@
     "seeAll": "Alle {count} Optionen ansehen",
     "pickOption": "Wähle eine Option, um den Chart zu sehen und Ja oder Nein zu kaufen.",
     "searchOptions": "Namen suchen",
-    "otherOptions": "Weitere Optionen"
+    "otherOptions": "Weitere Optionen",
+    "recordOnChain": "Auf Solana Devnet festgehalten, von deiner Wallet signiert.",
+    "recordLocal": "Nur Übung: in diesem Browser gespeichert, nicht on-chain."
   },
   "research": {
     "failedTitle": "Konnte nicht geladen werden",

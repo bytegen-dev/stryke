@@ -2587,7 +2587,9 @@
     "seeAll": "查看全部 {count} 个选项",
     "pickOption": "选择一个选项，查看走势图并买入“是”或“否”。",
     "searchOptions": "搜索名称",
-    "otherOptions": "其他选项"
+    "otherOptions": "其他选项",
+    "recordOnChain": "记录在 Solana devnet，由你的钱包签名。",
+    "recordLocal": "仅供练习：保存在本浏览器，不上链。"
   },
   "research": {
     "failedTitle": "无法加载",

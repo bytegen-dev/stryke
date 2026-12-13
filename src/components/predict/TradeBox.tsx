@@ -1,5 +1,6 @@
 "use client";
 
+import { HardDrive, Link2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Segmented } from "@/components/CandleView";
@@ -170,6 +171,10 @@ export function TradeBox({ market, now, predict, initial, onPlaced }: { market: 
           {!open ? t("marketClosed") : mode === "buy" ? t("buyAction", { side: sideName }) : t("sellAction", { side: sideName })}
         </button>
         {needWallet && <p className="text-xs text-muted-foreground">{t("connectToTrade")}</p>}
+        <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+          {onChain ? <Link2 className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden /> : <HardDrive className="mt-0.5 size-3.5 shrink-0" aria-hidden />}
+          <span>{t(onChain ? "recordOnChain" : "recordLocal")}</span>
+        </p>
         {onChain && signer && pusd !== null && pusd < 1 && (
           <button type="button" onClick={() => void getPusd()} disabled={getting} className="w-fit text-sm font-bold underline underline-offset-4 hover:text-primary disabled:opacity-50">
             {getting ? t("gettingPusd") : t("getPusd")}
