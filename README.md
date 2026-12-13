@@ -179,7 +179,7 @@ Without any keys the app starts, and each feature says plainly when it is not se
 | `AGENT_API_KEY`, `AGENT_BASE_URL`, `AGENT_MODEL` | The CoTrader's chat. The key is free from OpenRouter; the other two switch provider or model. Without a key the chat is off. |
 | `ALCHEMY_API_KEY` | Reading EVM chains, and devnet for the demo account. |
 | `JOBS_ON_WORKER` | Set to `1` where a separate worker runs the background jobs (see [RAILWAY.md](RAILWAY.md)). |
-| `NEXT_PUBLIC_LANDING_URL` | The site the app's terms link opens. |
+| `NEXT_PUBLIC_LANDING_URL` | The site the app's terms link opens (stryke.markets by default). |
 | `ADMIN_WALLET`, `ADMIN_PASSWORD` | The admin pages. |
 | `CRYPTOPANIC_API_KEY` | Optional: paid crypto news for CoTraders, in place of the free feeds. |
 | `JUPITER_LIVE_TRADING`, `JUPITER_LIVE_MAX_USD` | Live Jupiter trading is on unless the first is `0`; the second caps one order (250 dollars by default). |
