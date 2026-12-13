@@ -22,6 +22,7 @@ import { useMoney, useSettings } from "@/components/SettingsProvider";
 import { useAgo } from "@/components/useAgo";
 import type { PnlCardData } from "@/lib/pnlCard.ts";
 import type { LiveMarket, LiveMarketDetail, LivePosition } from "@/lib/predict/live.ts";
+import { useRemembered } from "@/components/useRemembered";
 
 type Range = "1d" | "1w" | "all";
 type Side = "yes" | "no";
@@ -35,7 +36,7 @@ export function LiveMarketScreen({ id }: { id: string }) {
   const { settings } = useSettings();
   const { address } = useJupiterWallet();
   const [now] = useState(() => Math.floor(Date.now() / 1000));
-  const [range, setRange] = useState<Range>("all");
+  const [range, setRange] = useRemembered<Range>("predict-range", "all", ["1d", "1w", "all"]);
   const [detail, setDetail] = useState<LiveMarketDetail | null | "failed">(null);
   const [mine, setMine] = useState<LivePosition[]>([]);
   const [trade, setTrade] = useState<Side | null>(null);

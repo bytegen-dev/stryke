@@ -16,6 +16,7 @@ import { paperPerpHref } from "@/lib/paper/link.ts";
 import type { LiveFill, LivePosition } from "@/lib/perps/hyperliquid.ts";
 import { WINDOWS, type Trader, type Window } from "@/lib/perps/traders.ts";
 import { cn } from "@/lib/utils";
+import { useRemembered } from "@/components/useRemembered";
 
 interface Detail {
   accountValue: number;
@@ -40,7 +41,7 @@ export function TraderDialog({ trader, following, onFollow, onClose }: { trader:
   const w = useTranslations("wallets");
   const fmt = useMoney();
   const [copied, setCopied] = useState(false);
-  const [period, setPeriod] = useState<Window>("month");
+  const [period, setPeriod] = useRemembered<Window>("trader-period", "month", WINDOWS);
   const copyAddress = () => void navigator.clipboard?.writeText(trader.address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1600)));
   const [detail, setDetail] = useState<Detail | "failed" | null>(null);
   useEffect(() => {

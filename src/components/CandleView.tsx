@@ -11,6 +11,7 @@ import { tradeMarkers, type Closed, type FillMarker, type Opened } from "@/lib/p
 import { fmtCompactUsd } from "@/lib/tokens/format.ts";
 import { RANGES, type Candle, type Range } from "@/lib/tokens/chart.ts";
 import { cn } from "@/lib/utils";
+import { useRemembered } from "@/components/useRemembered";
 
 const UP = "#3ddc97";
 const DOWN = "#f0616d";
@@ -93,7 +94,7 @@ export function CandleView({ url, price, open, closed, lines, supply, onFail }: 
   const c = useTranslations("common");
   const theme = useChartTheme();
   const [range, setRange] = useState<Range>("1D");
-  const [view, setView] = useState<"price" | "mcap">("price");
+  const [view, setView] = useRemembered<"price" | "mcap">("chart-view", "price", ["price", "mcap"]);
   /** What each price is multiplied by: the supply when the market cap is shown, else nothing. */
   const k = view === "mcap" && supply && supply > 0 ? supply : 1;
   const mcap = k !== 1;

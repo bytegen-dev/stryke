@@ -18,6 +18,7 @@ import { PredictSkeleton } from "@/components/skeletons";
 import { useMoney } from "@/components/SettingsProvider";
 import { useAgo } from "@/components/useAgo";
 import type { LiveEvent, LiveMarket } from "@/lib/predict/live.ts";
+import { useRemembered } from "@/components/useRemembered";
 
 type Sort = "traded" | "soon";
 const SORTS: Sort[] = ["traded", "soon"];
@@ -78,12 +79,12 @@ export function LiveScreen() {
 function Events({ events, now }: { events: LiveEvent[]; now: number }) {
   const t = useTranslations("predict");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
-  const [sort, setSort] = useState<Sort>("traded");
+  const [category, setCategory] = useRemembered<string>("predict-live-category", "all");
+  const [sort, setSort] = useRemembered<Sort>("predict-live-sort", "traded", SORTS);
   const categories = useMemo(() => ["all", ...[...new Set(events.map((e) => e.category))].sort()], [events]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = events.filter((e) => (category === "all" || e.category === category) && (!q || e.title.toLowerCase().includes(q) || e.markets.some((m) => m.title.toLowerCase().includes(q))));
+    const list = events.filter((e) => (category === "all" || !categories.includes(category) || e.category === category) && (!q || e.title.toLowerCase().includes(q) || e.markets.some((m) => m.title.toLowerCase().includes(q))));
     return [...list].sort((a, b) => (sort === "traded" ? b.volume - a.volume : (a.close || Infinity) - (b.close || Infinity)));
   }, [events, query, category, sort]);
   const filters = (category !== "all" ? 1 : 0) + (sort !== "traded" ? 1 : 0);

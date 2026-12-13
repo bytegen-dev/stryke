@@ -3,7 +3,7 @@
 import { Flame, RefreshCw, Rocket, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+
 import { AGENT_EVENT } from "@/components/AgentChat";
 import { Segmented } from "@/components/CandleView";
 import { EmptyState, Section } from "@/components/kit/kit";
@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAgo } from "@/components/useAgo";
 import { moverAsk, TIERS, type Mover, type Sort, type Tier } from "@/lib/movers/movers.ts";
 import { cn } from "@/lib/utils";
+import { useRemembered } from "@/components/useRemembered";
 
 const compact = (n: number) => `$${n >= 1_000_000 ? `${n / 1_000_000}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : n}`;
 const Th = ({ children, right }: { children?: React.ReactNode; right?: boolean }) => <th className={cn("whitespace-nowrap px-4 py-2 font-normal", right && "text-right")}>{children}</th>;
@@ -46,8 +47,8 @@ export function MoversScreen() {
   const pages = useTranslations("pages");
   const money = useMoney();
   const ago = useAgo();
-  const [tier, setTier] = useState<Tier>("low");
-  const [sort, setSort] = useState<Sort>("hot");
+  const [tier, setTier] = useRemembered<Tier>("movers-tier", "low", Object.keys(TIERS) as Tier[]);
+  const [sort, setSort] = useRemembered<Sort>("movers-sort", "hot", ["hot", "new"]);
   const [load, reload] = useJson<{ rows: Mover[]; at: number }>(`/api/movers?tier=${tier}&sort=${sort}`);
   const range = TIERS[tier];
   return (

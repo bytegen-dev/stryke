@@ -18,6 +18,7 @@ import { fmtChange, fmtCompactUsd, fmtPrice } from "@/lib/tokens/format.ts";
 import { isEvm, isMint, type TokenHit } from "@/lib/tokens/search.ts";
 import type { TrendingToken } from "@/lib/tokens/trending.ts";
 import { cn } from "@/lib/utils";
+import { useRemembered } from "@/components/useRemembered";
 
 /** A window to search for a token: a name, a ticker or a pasted address. Choosing one opens its demo trading page, or with `live` its token page, where it is bought with a wallet. */
 export function PaperSearchDialog({ open, onClose, live = false }: { open: boolean; onClose: () => void; live?: boolean }) {
@@ -106,7 +107,7 @@ function SearchBody({ onPick, live }: { onPick: () => void; live: boolean }) {
   const router = useRouter();
   const [text, setText] = useState("");
   // Which chain to look on: every one the demo trades, or one.
-  const [filter, setFilter] = useState<ChainChoice>("all");
+  const [filter, setFilter] = useRemembered<ChainChoice>("search-chain", "all");
   const [hits, setHits] = useState<{ q: string; chain: string; list: TokenHit[] } | null>(null);
   const q = text.trim();
   // A pasted Solana address opens straight away; a pasted contract address is searched, since the same address can be on several chains.
