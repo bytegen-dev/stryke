@@ -66,7 +66,7 @@
   --destructive: #fb7185;
   --border: #25414a;
   --input: #2f4f58;
-  --ring: #69aac1;
+  --ring: var(--primary);
   --radius: 0px;
   /* Colours for the backdrop and the glows, so each theme can tune them. */
   --glow-a: rgba(57, 214, 163, 0.085);
@@ -103,7 +103,7 @@
   --destructive: #ff5c7a;
   --border: #1d2326;
   --input: #293135;
-  --ring: #8f7dff;
+  --ring: var(--primary);
   --glow-a: rgba(61, 255, 189, 0.035);
   /* The bottom-left glow follows the chosen accent (mint by default), not the fixed ultraviolet. */
   --glow-b: color-mix(in srgb, var(--primary) 16%, transparent);
@@ -136,7 +136,7 @@
   --destructive: #c8203f;
   --border: #c5d6d9;
   --input: #b3c8cc;
-  --ring: #1d7893;
+  --ring: var(--primary);
   --glow-a: rgba(12, 143, 105, 0.075);
   --glow-b: rgba(29, 120, 147, 0.05);
   --hatch: rgba(29, 120, 147, 0.17);
@@ -169,7 +169,7 @@
     --destructive: #c8203f;
     --border: #c5d6d9;
     --input: #b3c8cc;
-    --ring: #1d7893;
+    --ring: var(--primary);
     --glow-a: rgba(12, 143, 105, 0.075);
     --glow-b: rgba(29, 120, 147, 0.05);
     --hatch: rgba(29, 120, 147, 0.17);
@@ -2358,7 +2358,7 @@ html[data-motion="reduce"] .tap-ripple {
   --destructive: #fb7185;
   --border: #25414a;
   --input: #2f4f58;
-  --ring: #69aac1;
+  --ring: var(--primary);
   color: var(--foreground);
 }
 

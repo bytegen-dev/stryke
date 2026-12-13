@@ -422,7 +422,6 @@
     "synced": "Synced {when}",
     "split": "Spot {spot} · Perps {perps}",
     "addToSee": "Add a wallet to see it",
-    "spot": "Spot",
     "perps": "Perps",
     "noPrice": "No price yet",
     "notRead": "Not read",
@@ -491,7 +490,9 @@
     "recentTrades": "Recent trades",
     "splitPredict": "Predictions {amount}",
     "splitSpot": "Spot {spot}",
-    "inPredictions": "{amount} in predictions"
+    "inPredictions": "{amount} in predictions",
+    "portfolio": "Portfolio",
+    "inPerps": "{amount} in perps"
   },
   "shell": {
     "home": "Stryke CoTrader overview",

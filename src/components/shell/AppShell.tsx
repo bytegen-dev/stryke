@@ -39,18 +39,21 @@ import { StrikeTradeHost } from "@/components/perps/StrikeTradeHost";
 import { PredictTradeHost } from "@/components/predict/PredictTradeHost";
 import { SyncOnOpen } from "@/components/SyncOnOpen";
 
+/** The sidebar, in groups with a line between them: what is yours, where you trade, then what you look back on. */
+const GROUP_STARTS = new Set(["/movers", "/journal"]);
+
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
 const PAGES: { href: string; id: string; label: string; Icon: IconComponent; motion: string }[] = [
   { href: "/dashboard", id: "overview", label: "Overview", Icon: LayoutDashboard, motion: "ico-pop" },
   { href: "/agents", id: "agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
-  { href: "/journal", id: "journal", label: "Journal", Icon: NotebookPen, motion: "ico-tilt" },
   { href: "/wallets", id: "wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
+  { href: "/movers", id: "movers", label: "Movers", Icon: Rocket, motion: "ico-bob" },
   { href: "/perps", id: "perps", label: "Perps", Icon: PerpsNavLogo, motion: "ico-bob" },
   { href: "/predict", id: "predict", label: "Predict", Icon: PolymarketIcon, motion: "ico-pop" },
-  { href: "/movers", id: "movers", label: "Movers", Icon: Rocket, motion: "ico-bob" },
-  { href: "/research", id: "research", label: "Research", Icon: Gauge, motion: "ico-scan" },
   { href: "/demo", id: "demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
+  { href: "/journal", id: "journal", label: "Journal", Icon: NotebookPen, motion: "ico-tilt" },
   { href: "/alerts", id: "alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
+  { href: "/research", id: "research", label: "Research", Icon: Gauge, motion: "ico-scan" },
   { href: "/calls", id: "calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
 ];
 
@@ -276,8 +279,9 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
           const label = t(id);
             const active = pathname === href || (href === "/agents" && (pathname.startsWith("/chat/") || pathname.startsWith("/agents/"))) || (href === "/demo" && pathname.startsWith("/demo/")) || (href === "/predict" && pathname.startsWith("/predict/"));
             return (
+              <Fragment key={href}>
+              {GROUP_STARTS.has(href) && <span aria-hidden className="my-1 h-px w-5 bg-border" />}
               <Link
-                key={href}
                 href={href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
@@ -292,6 +296,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
                   </span>
                 )}
               </Link>
+              </Fragment>
             );
           })}
         </nav>
@@ -424,6 +429,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
           );
           return (
             <Fragment key={href}>
+              {GROUP_STARTS.has(href) && <span aria-hidden className="mx-3 my-1.5 h-px bg-border" />}
               {href === "/alerts" && hoverAlerts && pathname !== "/alerts" ? (
                 <HoverAlertsPopover alerts={hoverAlerts.alerts} now={hoverAlerts.now} onSeen={hoverAlerts.onSeen} onDismiss={hoverAlerts.onDismiss} onRead={hoverAlerts.onRead} trigger={() => link} />
               ) : (

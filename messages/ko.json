@@ -422,7 +422,6 @@
     "synced": "동기화 {when}",
     "split": "현물 {spot} · 무기한 {perps}",
     "addToSee": "지갑을 추가하면 표시됩니다",
-    "spot": "현물",
     "perps": "무기한",
     "noPrice": "가격 없음",
     "notRead": "읽지 못함",
@@ -491,7 +490,9 @@
     "recentTrades": "최근 거래",
     "splitPredict": "예측 {amount}",
     "splitSpot": "현물 {spot}",
-    "inPredictions": "예측에 {amount}"
+    "inPredictions": "예측에 {amount}",
+    "portfolio": "포트폴리오",
+    "inPerps": "선물에 {amount}"
   },
   "shell": {
     "home": "Stryke CoTrader 개요",
