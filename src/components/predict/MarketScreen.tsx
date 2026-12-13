@@ -12,6 +12,7 @@ import { MarkLoader } from "@/components/MarkLoader";
 import { LineChart } from "@/components/LineChart";
 import { EmptyState, GainPill, Pill, Section, StatTile } from "@/components/kit/kit";
 import { PnlCardDialog, ShareButton } from "@/components/PnlCardDialog";
+import { OtherOptions } from "@/components/predict/EventCard";
 import { predictCard } from "@/components/predict/predictCard";
 import { OddsBar } from "@/components/predict/OddsBar";
 import { TradeBox } from "@/components/predict/TradeBox";
@@ -68,6 +69,10 @@ export function MarketScreen({ id }: { id: string }) {
       </EmptyState>
     );
   }
+  const others = predict.markets
+    .filter((m) => m.group && m.group.id === market.group?.id && m.id !== market.id)
+    .sort((a, b) => b.chance - a.chance)
+    .map((m) => ({ id: m.id, title: m.group!.option, yes: m.chance, href: `/demo/predict/${m.id}` }));
   const state = stateOf(market, now);
   const yes = Math.round(market.chance * 100);
   const mine = predict.holdings.filter((h) => h.marketId === market.id);
@@ -149,6 +154,7 @@ export function MarketScreen({ id }: { id: string }) {
                 </Section>
               )}
               <TradeBox market={market} now={now} predict={predict} />
+              {market.group && <OtherOptions title={market.group.title} options={others} count={others.length + 1} />}
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-6">

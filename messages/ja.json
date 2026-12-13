@@ -2588,7 +2588,8 @@
     "noHistory": "この市場にはまだ価格履歴がありません。",
     "seeAll": "全 {count} 件の選択肢を見る",
     "pickOption": "選択肢を選ぶと、チャートを見て Yes か No を購入できます。",
-    "searchOptions": "名前で検索"
+    "searchOptions": "名前で検索",
+    "otherOptions": "ほかの選択肢"
   },
   "research": {
     "tabsLabel": "リサーチツール",

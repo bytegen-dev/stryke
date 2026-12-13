@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { PolymarketIcon } from "@/components/BrandIcons";
-import { Pill } from "@/components/kit/kit";
+import { Pill, Section } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
 import { OddsBar } from "@/components/predict/OddsBar";
 import { useJson } from "@/components/research/useJson";
@@ -24,6 +24,7 @@ export interface Option {
 
 /** How many options a card shows before the rest are behind "See all". */
 const ON_CARD = 4;
+const ON_PAGE = 6;
 
 /** One option: its name, the chance of YES, and an arrow, so it reads as something to press. */
 function OptionRow({ option }: { option: Option }) {
@@ -127,5 +128,27 @@ export function EventCard({ title, label, polymarket, close, now, options, count
       <p className="text-xs text-muted-foreground">{volumeText}</p>
       {open && <OptionsDialog title={title} options={options} from={from} onClose={() => setOpen(false)} />}
     </div>
+  );
+}
+
+/** On one option's page: the other names of the same question, the likeliest first, each a click away. */
+export function OtherOptions({ title, options, count, from }: { title: string; options: Option[]; count: number; from?: { url: string; read: (body: unknown) => Option[] } }) {
+  const t = useTranslations("predict");
+  const [open, setOpen] = useState(false);
+  if (options.length === 0) return null;
+  return (
+    <Section title={t("otherOptions")}>
+      <ul className="flex flex-col gap-2 p-3">
+        {options.slice(0, ON_PAGE).map((o) => <li key={o.id}><OptionRow option={o} /></li>)}
+      </ul>
+      {count > Math.min(options.length, ON_PAGE) + 1 && (
+        <div className="px-3 pb-3">
+          <button type="button" onClick={() => setOpen(true)} className="inline-flex h-9 w-full items-center justify-center border border-primary/50 text-sm font-bold text-primary transition-colors hover:bg-primary/10">
+            {t("seeAll", { count })}
+          </button>
+        </div>
+      )}
+      {open && <OptionsDialog title={title} options={options} from={from} onClose={() => setOpen(false)} />}
+    </Section>
   );
 }
