@@ -24,7 +24,7 @@ export function ChartLoading({ className }: { className?: string }) {
   return (
     <div role="status" aria-label={t("loadingChart")} className={cn("relative", className)}>
       <Skeleton className="size-full" />
-      <MarkLoader className="absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 text-primary/70" />
+      <MarkLoader className="absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 text-brand/70" />
     </div>
   );
 }
