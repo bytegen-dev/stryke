@@ -52,6 +52,8 @@ Each wallet has its own rules. Every rule fires once for a position or a day, ne
 
 Email or Google through [Privy](https://privy.io) (which gives the person an embedded Solana wallet), or a wallet extension through the Wallet Standard. Both end in the same kind of account.
 
+The sign-in page offers both, and lets a visitor choose the language and theme first. The terms have to be agreed to before either way in. Signing out is in the account menu at the foot of the sidebar, and on the Account screen.
+
 - A Privy login needs **two proofs**: an access token the server verifies, and a signature from the embedded wallet over a challenge the server issued.
 - A wallet signs a short message that names the site, the wallet and a nonce. It expires in five minutes and works once. The server checks the ed25519 signature. Signing sends no transaction and costs nothing.
 - Sessions are a signed, `HttpOnly` cookie that lasts 30 days.
