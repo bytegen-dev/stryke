@@ -533,7 +533,7 @@
     "welcomeLabel": "欢迎使用 Stryke CoTrader",
     "welcomeFinish": "开始使用",
     "startTrading": "开始交易",
-    "w0Text": "AI 智能体读取你的钱包和市场，告诉你它看到了什么，并在你下达指令时交易。",
+    "w0Text": "AI CoTrader 盯住你的钱包、守住你的规则，交易现货、永续合约和预测市场。设定目标，Autopilot 朝它推进。",
     "w1Title": "能交易的 CoTrader",
     "w1Text": "给它一个 Solana 钱包并转入 USDC，然后说“买 5 美元 BONK”。它在你的限额内完成兑换，无需弹窗。实验性功能，真实资金。",
     "w2Title": "读懂你的钱包",

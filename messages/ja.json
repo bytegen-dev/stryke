@@ -533,7 +533,7 @@
     "welcomeLabel": "Stryke CoTraderへようこそ",
     "welcomeFinish": "はじめる",
     "startTrading": "取引を始める",
-    "w0Text": "ウォレットと市場を読み、見えたことを伝え、指示されたら取引する AI エージェントです。",
+    "w0Text": "AI の CoTrader がウォレットを見守り、ルールを守り、現物・Perps・予測市場を取引します。目標を決めれば、Autopilot がそこへ向かいます。",
     "w1Title": "取引できる CoTrader",
     "w1Text": "Solana ウォレットを持たせて USDC を送り、「BONK を 5 ドル買って」と伝えます。上限内でポップアップなしにスワップします。実験的機能、実際の資金です。",
     "w2Title": "ウォレットを読み取る",

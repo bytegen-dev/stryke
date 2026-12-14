@@ -533,7 +533,7 @@
     "welcomeLabel": "Stryke CoTrader에 오신 것을 환영합니다",
     "welcomeFinish": "시작하기",
     "startTrading": "거래 시작",
-    "w0Text": "지갑과 시장을 읽고, 본 것을 알려 주며, 시키면 거래하는 AI 에이전트입니다.",
+    "w0Text": "AI CoTrader가 지갑을 지켜보고, 규칙을 지키며, 현물·Perps·예측 시장을 거래합니다. 목표를 정하면 Autopilot이 그 목표를 향해 움직입니다.",
     "w1Title": "거래할 수 있는 CoTrader",
     "w1Text": "Solana 지갑을 만들어 USDC를 보내고 \"BONK 5달러어치 사\"라고 말하세요. 한도 안에서 팝업 없이 스왑합니다. 실험적 기능, 실제 자금입니다.",
     "w2Title": "지갑을 읽습니다",

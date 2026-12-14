@@ -533,7 +533,7 @@
     "welcomeLabel": "Willkommen bei Stryke CoTrader",
     "welcomeFinish": "Loslegen",
     "startTrading": "Jetzt handeln",
-    "w0Text": "KI-Agenten, die deine Wallets und den Markt lesen, sagen, was sie sehen, und handeln, wenn du es ihnen sagst.",
+    "w0Text": "KI-CoTrader, die deine Wallets im Blick behalten, deine Regeln hüten und Spot, Perps und Prognosen handeln. Setz ein Ziel, und Autopilot arbeitet darauf hin.",
     "w1Title": "Ein CoTrader, der handeln kann",
     "w1Text": "Gib ihm ein Solana-Wallet, sende USDC und sag „kauf für 5 $ BONK“. Er tauscht innerhalb deiner Limits, ohne Popup. Experimentell, echtes Geld.",
     "w2Title": "Deine Wallets, gelesen",
