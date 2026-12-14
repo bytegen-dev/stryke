@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { getBase58Encoder } from "@solana/kit";
 import { PGlite } from "@electric-sql/pglite";
 import { notAsked } from "../src/lib/agentWallet/intent.ts";
 import { walletChat } from "../src/lib/agentWallet/chat.ts";
@@ -67,6 +68,8 @@ test("one trade at a time, within the day's limit (SQL)", async () => {
 /** A world where Solana holds 50 USDC and 0.02 SOL, Jupiter quotes anything, and everything sent confirms. */
 async function world(over: Partial<AgentWalletDeps> = {}) {
   const sent: string[] = [];
+  const drain = { to: 45, owner: WALLET };
+  const le = (n: bigint) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(n); return b; };
   const signed = Buffer.concat([Buffer.from([1]), Buffer.alloc(64, 7), Buffer.from("message")]).toString("base64");
   const agentWallets = createMemoryAgentWalletStore();
   const journal = createMemoryJournalStore();
@@ -81,6 +84,9 @@ async function world(over: Partial<AgentWalletDeps> = {}) {
     sign: async () => signed,
     rpc: async <T>(method: string, params: unknown[]) => {
       if (method === "getBalance") return { value: 20_000_000 } as T;
+      const raw = (mint: string, ui: number, owner = WALLET) => Buffer.concat([getBase58Encoder().encode(mint) as unknown as Buffer, getBase58Encoder().encode(owner) as unknown as Buffer, le(BigInt(ui * 1e6)), Buffer.alloc(93)]).toString("base64");
+      if (method === "getTokenAccountsByOwner" && (params[2] as { encoding: string }).encoding === "base64") return { value: (params[1] as { programId: string }).programId.startsWith("Tokenkeg") ? [{ pubkey: MINE, account: { data: [raw(USDC, 50), "base64"] } }] : [] } as T;
+      if (method === "simulateTransaction") return { value: { err: null, accounts: [{ lamports: 19_000_000, owner: "11111111111111111111111111111111", data: ["", "base64"] }, { lamports: 1, owner: "Tokenkeg", data: [raw(USDC, drain.to, drain.owner), "base64"] }] } } as T;
       if (method === "getTokenAccountsByOwner") return { value: (params[1] as { programId: string }).programId.startsWith("Tokenkeg") ? [token(USDC, 50)] : [] } as T;
       if (method === "sendTransaction") return void sent.push(String(params[0])) as T;
       if (method === "getSignatureStatuses") return { value: [{ err: null, confirmationStatus: "confirmed" }] } as T;
@@ -93,7 +99,7 @@ async function world(over: Partial<AgentWalletDeps> = {}) {
     wait: async () => {},
     ...over,
   };
-  return { deps, sent, journal, agentWallets };
+  return { deps, sent, journal, agentWallets, drain };
 }
 const ask = { accountId: "acc", agentId: "bot", side: "buy" as const, mint: BONK, symbol: "Bonk", asked: "buy $5 of bonk" };
 
@@ -105,6 +111,16 @@ test("a buy is signed, sent, recorded with its fee and written in the journal", 
   const [entry] = await journal.list("acc");
   assert.equal(entry.status, "taken");
   assert.match(entry.summary, /Bought \$5\.00 of Bonk with real USDC \(network fee 0\.000105 SOL/);
+});
+
+test("a swap that would take more than was asked, or a token account with it, is not signed", async () => {
+  const more = await world();
+  more.drain.to = 0;
+  await assert.rejects(tradeSpot({ ...ask, usd: 5 }, more.deps), /take more than was asked/);
+  const taken = await world();
+  taken.drain.owner = OTHER;
+  await assert.rejects(tradeSpot({ ...ask, usd: 5 }, taken.deps), /hand over control/);
+  assert.equal(more.sent.length + taken.sent.length, 0);
 });
 
 test("limits, the stop switch and unsafe coins refuse before anything is signed", async () => {

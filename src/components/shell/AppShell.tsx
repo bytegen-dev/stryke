@@ -2,7 +2,7 @@
 
 import { UserAvatar } from "@/components/UserAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { LogOut, Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, FlaskConical, Gauge, NotebookPen, Rocket } from "lucide-react";
+import { LogOut, Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, FlaskConical, Gauge, NotebookPen, Rocket, Cpu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -53,6 +53,7 @@ const PAGES: { href: string; id: string; label: string; Icon: IconComponent; mot
   { href: "/predict", id: "predict", label: "Predict", Icon: PolymarketIcon, motion: "ico-pop" },
   { href: "/demo", id: "demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
   { href: "/journal", id: "journal", label: "Journal", Icon: NotebookPen, motion: "ico-tilt" },
+  { href: "/autopilot", id: "autopilot", label: "Autopilot", Icon: Cpu, motion: "ico-tilt" },
   { href: "/alerts", id: "alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/research", id: "research", label: "Research", Icon: Gauge, motion: "ico-scan" },
   { href: "/calls", id: "calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },

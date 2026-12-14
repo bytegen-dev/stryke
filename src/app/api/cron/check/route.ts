@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { settleDemoPerps } from "@/lib/server/demoKeeper.ts";
+import { runAutopilots } from "@/lib/server/autopilotRun.ts";
 import { settleJournal } from "@/lib/server/journalRun.ts";
 import { runDueChecks } from "@/lib/server/scheduler.ts";
 import { safeEqual } from "@/lib/server/safeEqual.ts";
@@ -13,6 +14,8 @@ const BUDGET_MS = 20_000;
 const PERPS_BUDGET_MS = 8_000;
 /** The journal's scores that have come due are taken after that, within this. */
 const JOURNAL_BUDGET_MS = 6_000;
+/** Autopilot runs are stepped before that, within this. */
+const AUTOPILOT_BUDGET_MS = 8_000;
 
 /**
  * The scheduler: checks the watched wallets that are due, whether or not anyone has the page open, so price-driven rules (a stop, a trim level, a give-back) alert
@@ -35,13 +38,18 @@ async function run(request: Request) {
     console.error("demo keeper failed:", e instanceof Error ? e.message : "unknown error");
     return null;
   });
+  // Each live Autopilot run is stepped. A failure is noted and does not fail the run.
+  const autopilot = await runAutopilots(AUTOPILOT_BUDGET_MS).catch((e) => {
+    console.error("autopilot failed:", e instanceof Error ? e.message : "unknown error");
+    return null;
+  });
   // The journal's scores that have come due, within a few seconds. A failure is noted and does not fail the run.
   const journal = await settleJournal(JOURNAL_BUDGET_MS).catch((e) => {
     console.error("journal failed:", e instanceof Error ? e.message : "unknown error");
     return null;
   });
-  if (!summary) return NextResponse.json({ error: "Wallet watching isn't set up yet.", demoPerps, journal }, { status: 503 });
-  return NextResponse.json({ ...summary, demoPerps, journal }, { headers: { "cache-control": "no-store" } });
+  if (!summary) return NextResponse.json({ error: "Wallet watching isn't set up yet.", demoPerps, journal, autopilot }, { status: 503 });
+  return NextResponse.json({ ...summary, demoPerps, journal, autopilot }, { headers: { "cache-control": "no-store" } });
 }
 
 export const GET = run;

@@ -6,6 +6,9 @@ export const MAX_CHARS = 2000;
 /** The most of an earlier message that is carried along when the person replies to it. */
 export const MAX_QUOTE = 300;
 
+/** A turn without the quotes of earlier messages: what the person wrote themselves. */
+export const unquoted = (text: string) => text.replace(/^\(Replying to (?:your earlier answer|my earlier message): ".*"\)$\n?/gm, "");
+
 /** The line that says which earlier message a turn replies to, or nothing when it replies to none (or what was sent is not a quote). */
 function quoteOf(raw: unknown): string {
   const q = raw as { from?: unknown; text?: unknown } | null;

@@ -20,6 +20,10 @@ export const DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
  */
 export const RECOMMENDED_MODEL = "anthropic/claude-haiku-5.5";
 
+/** Free models with tools that OpenRouter moves on to when the chosen free one is down or full, so an answer still comes. */
+export const FREE_FALLBACKS = ["z-ai/glm-5.3:free", "nvidia/nemotron-3.5-lightning:free"];
+const PASSING = new Set([0, 429, 500, 502, 503, 504]);
+
 export interface ProviderConfig {
   apiKey: string;
   baseUrl: string;
@@ -187,6 +191,22 @@ export async function readStream(body: ReadableStream<Uint8Array>, onText?: (del
  * Throws `ProviderError` when it answers with an error, and when it cannot be reached or is too slow.
  */
 export function openAiCompatible(config: ProviderConfig, fetcher: typeof fetch = fetch): Complete {
+  const once = ask(config, fetcher);
+  return async (request, onText) => {
+    let said = false;
+    const hear = onText && ((delta: string) => ((said = true), onText(delta)));
+    try {
+      return await once(request, hear);
+    } catch (e) {
+      // A passing failure is tried once more, unless the person has already seen some of the answer.
+      if (said || !(e instanceof ProviderError) || !PASSING.has(e.status)) throw e;
+      await new Promise((r) => setTimeout(r, 800));
+      return once(request, hear);
+    }
+  };
+}
+
+function ask(config: ProviderConfig, fetcher: typeof fetch): Complete {
   return async (request: ModelRequest, onText?: (delta: string) => void) => {
     let res: Response;
     try {
@@ -195,6 +215,7 @@ export function openAiCompatible(config: ProviderConfig, fetcher: typeof fetch =
         headers: { "content-type": "application/json", authorization: `Bearer ${config.apiKey}` },
         body: JSON.stringify({
           model: config.model,
+          ...(new URL(config.baseUrl).hostname.endsWith("openrouter.ai") && config.model.endsWith(":free") ? { models: [config.model, ...FREE_FALLBACKS.filter((m) => m !== config.model)].slice(0, 3) } : {}),
           // Room for the answer after a model that thinks first has used some: with too little, a long answer stops in the middle of a word.
           max_tokens: config.fast ? 1024 : 4096,
           temperature: 0.4,

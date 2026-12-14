@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { startState } from "@/lib/autopilot/engine.ts";
+import { cleanStart } from "@/lib/autopilot/plan.ts";
+import { viewRun } from "@/lib/autopilot/view.ts";
+import { hitRateLimit } from "@/lib/rateLimit.ts";
+import { accountFor } from "@/lib/server/auth.ts";
+import { readMarkets } from "@/lib/server/autopilotRun.ts";
+import { getStores } from "@/lib/server/stores.ts";
+import { keyStillApproved, readLive, tradingKeyFor } from "@/lib/server/livePerps.ts";
+
+const NO_STORE = { "cache-control": "no-store" };
+
+/** The signed-in account's Autopilot run, as the screen shows it: `{ run }`, with `run` null when it has never started one. 401 when not signed in. */
+export async function GET(request: Request) {
+  const account = await accountFor(request);
+  if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
+  const state = await getStores().autopilot.get(account.id);
+  if (!state) return NextResponse.json({ run: null }, { headers: NO_STORE });
+  return NextResponse.json({ run: viewRun(state, (await readMarkets()) ?? new Map()) }, { headers: NO_STORE });
+}
+
+/**
+ * Starts a run on practice money: `POST { budget, targetPct, days, mode }` with `mode` "steady" or "active". The run trades by itself on a server-side practice account at Hyperliquid's
+ * real prices; nothing real is ever involved. 400 for a request that is not allowed (the sentence says why), 409 when a run is already going, 401 when not signed in.
+ */
+export async function POST(request: Request) {
+  const account = await accountFor(request);
+  if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
+  const limit = await hitRateLimit(`autopilot:${account.id}`, 10, 60);
+  if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: NO_STORE });
+  const cleaned = cleanStart(await request.json().catch(() => null));
+  if (!cleaned.ok) return NextResponse.json({ error: cleaned.error }, { status: 400, headers: NO_STORE });
+  const store = getStores().autopilot;
+  const current = await store.get(account.id);
+  if (current && (current.status === "running" || current.status === "paused")) return NextResponse.json({ error: "A run is already going. Stop it before starting another." }, { status: 409, headers: NO_STORE });
+  const { wallet, budget } = cleaned.value;
+  if (wallet) {
+    const key = await tradingKeyFor(account.id, wallet);
+    if (!key || !(await keyStillApproved(wallet, key.address).catch(() => false))) return NextResponse.json({ error: "Turn on trading for this wallet on Perps first." }, { status: 400, headers: NO_STORE });
+    const live = await readLive(wallet).catch(() => null);
+    if (!live) return NextResponse.json({ error: "Hyperliquid can't be read right now. Try again in a moment." }, { status: 503, headers: NO_STORE });
+    if (budget > live.summary.withdrawable) return NextResponse.json({ error: "Your budget is more than your Hyperliquid account has free." }, { status: 400, headers: NO_STORE });
+  }
+  const state = startState(cleaned.value, Math.floor(Date.now() / 1000));
+  await store.save(account.id, state);
+  return NextResponse.json({ run: viewRun(state, (await readMarkets()) ?? new Map()) }, { headers: NO_STORE });
+}
