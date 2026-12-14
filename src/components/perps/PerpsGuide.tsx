@@ -5,10 +5,8 @@ import { PerpsFundVisual, PerpsSignVisual } from "@/components/perps/PerpsGuideV
 import { ProviderChoice } from "@/components/perps/ProviderChoice";
 import { usePerpProvider } from "@/components/perps/usePerpProvider";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
-import { IntroDialog, type IntroStep, autoOpenIntro, introSeen } from "@/components/shell/IntroDialog";
+import { IntroDialog, type IntroStep } from "@/components/shell/IntroDialog";
 import { PaperLeverageVisual, PerpsCoTraderVisual } from "@/components/shell/IntroVisuals";
-import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
 
 const KEY = "stryke:perps-guided";
 
@@ -41,17 +39,5 @@ export function PerpsGuide({ open, setOpen }: { open: boolean; setOpen: (open: b
   // Funding and signing differ from one provider to another, so those two steps speak only of the one picked on the step before them.
   const WORDS = ["p0", "pChoose", `pFund_${provider}`, `pSign_${provider}`, "p3", "p4"] as const;
   const steps: IntroStep[] = PARTS.map((part, i) => ({ ...part, title: t(`${WORDS[i]}Title`), text: t(`${WORDS[i]}Text`) }));
-  useEffect(() => {
-    let cancel = () => {};
-    const maybe = () => {
-      if (introSeen(WELCOME_KEY) && !introSeen(KEY)) cancel = autoOpenIntro(() => setOpen(true));
-    };
-    maybe();
-    window.addEventListener(WELCOME_CLOSED_EVENT, maybe);
-    return () => {
-      cancel();
-      window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
-    };
-  }, [setOpen]);
   return <IntroDialog open={open} onClose={() => setOpen(false)} steps={steps} label={t("pLabel")} finish={t("startTrading")} storageKey={KEY} />;
 }
