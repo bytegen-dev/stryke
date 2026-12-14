@@ -62,6 +62,8 @@ export async function POST(request: Request) {
     if (budget > live.summary.withdrawable) return NextResponse.json({ error: "Your budget is more than your Hyperliquid account has free." }, { status: 400, headers: NO_STORE });
   }
   const state = startState(cleaned.value, Math.floor(Date.now() / 1000));
+  const practice = (body as { practiceVenue?: unknown } | null)?.practiceVenue;
+  if (!state.live && (practice === "jupiter" || practice === "strike")) state.practiceVenue = practice;
   if (reporter) Object.assign(state, { agentId: reporter.id, locale: localeOfRequest(request.headers.get("cookie"), request.headers.get("accept-language")) });
   await store.save(account.id, state);
   return NextResponse.json({ run: viewRun(state, (await readMarkets()) ?? new Map()) }, { headers: NO_STORE });

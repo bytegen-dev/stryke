@@ -2935,7 +2935,9 @@
     "provider": "取引先",
     "warn_hyperliquid": "Hyperliquid の口座で実際の注文を出します。損失が出ることがあります。先に Perps でウォレットの取引を有効にしてください。すべてのポジションにストップロスが付きます。",
     "warn_jupiter": "{name} のウォレットから SOL、ETH、BTC の実際の注文を出します。損失が出ることがあります。ストップは Autopilot が約 1 分ごとに監視するため、急な値動きでは超えることがあります。",
-    "warn_strike": "Strike の口座で実際の注文を出します。損失が出ることがあります。先に Perps で Strike を接続してください。ストップは Autopilot が約 1 分ごとに監視するため、急な値動きでは超えることがあります。"
+    "warn_strike": "Strike の口座で実際の注文を出します。損失が出ることがあります。先に Perps で Strike を接続してください。ストップは Autopilot が約 1 分ごとに監視するため、急な値動きでは超えることがあります。",
+    "practice_jupiter": "練習実行：SOL、ETH、BTC を Hyperliquid の価格で。",
+    "practice_strike": "練習実行（Hyperliquid の価格）。"
   },
   "guest": {
     "tag": "デモ",

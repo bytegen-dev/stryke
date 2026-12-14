@@ -2935,7 +2935,9 @@
     "provider": "Operar en",
     "warn_hyperliquid": "Órdenes reales en tu cuenta de Hyperliquid, y puedes perder dinero. Activa antes el trading de la cartera en Perps. Cada posición lleva un stop loss.",
     "warn_jupiter": "Órdenes reales desde la cartera de {name}, en SOL, ETH y BTC, y puedes perder dinero. Autopilot vigila el stop por su cuenta, cerca de una vez por minuto, así que un movimiento rápido puede saltárselo.",
-    "warn_strike": "Órdenes reales en tu cuenta de Strike, y puedes perder dinero. Conecta antes Strike en Perps. Autopilot vigila el stop por su cuenta, cerca de una vez por minuto, así que un movimiento rápido puede saltárselo."
+    "warn_strike": "Órdenes reales en tu cuenta de Strike, y puedes perder dinero. Conecta antes Strike en Perps. Autopilot vigila el stop por su cuenta, cerca de una vez por minuto, así que un movimiento rápido puede saltárselo.",
+    "practice_jupiter": "Ejecución de práctica: SOL, ETH y BTC, a precios de Hyperliquid.",
+    "practice_strike": "Ejecución de práctica, a precios de Hyperliquid."
   },
   "guest": {
     "tag": "Demo",

@@ -4,6 +4,7 @@ import type { AutopilotState } from "../autopilot/types.ts";
 import { exchangeWith, readLive, runLiveAction, tradingKeyFor } from "./livePerps.ts";
 import { newEvents } from "../autopilot/report.ts";
 import { reportToChat } from "./autopilotReport.ts";
+import { isLiveMarket } from "../perps/jupiterLive.ts";
 import { venueIo } from "./autopilotVenues.ts";
 import { lessonsOf } from "../journal/lessons.ts";
 import { recall } from "../journal/recall.ts";
@@ -101,7 +102,9 @@ async function stepStored(accountId: string, state: AutopilotState, markets: Map
     await reportToChat(accountId, state, newEvents(before, state.events));
     return true;
   }
-  const result = step(state, markets, now, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
+  // A practice run on Jupiter trades only what Jupiter does.
+  const offered = state.practiceVenue === "jupiter" ? new Map([...markets].filter(([name]) => isLiveMarket(name))) : markets;
+  const result = step(state, offered, now, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
   await stores.autopilot.save(accountId, result.state);
   await reportToChat(accountId, result.state, newEvents(before, result.state.events));
   if (result.notes.length) {

@@ -89,6 +89,8 @@ export interface AutopilotState {
   /** The CoTrader that reports this run in its chat, and the language it was started in. */
   agentId?: string;
   locale?: string;
+  /** The venue a practice run stands in for. */
+  practiceVenue?: "jupiter" | "strike";
   config: AutopilotConfig;
   status: Status;
   account: PaperPerpsAccount;

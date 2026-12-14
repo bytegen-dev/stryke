@@ -9,6 +9,7 @@ import { UnitInput } from "@/components/perps/ExitFields";
 import { AGENT_EVENT } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { PROVIDER_ICONS } from "@/components/perps/ProviderMark";
 import { SignInGate } from "@/components/SignInGate";
 import { useMoney } from "@/components/SettingsProvider";
 import { JournalSkeleton } from "@/components/skeletons";
@@ -27,6 +28,11 @@ const VENUES: { id: Venue; name: string }[] = [
   { id: "jupiter", name: "Jupiter" },
   { id: "strike", name: "Strike Finance" },
 ];
+/** A venue's own mark, as the Perps screens draw it. */
+function VenueIcon({ venue }: { venue: Venue }) {
+  const Icon = PROVIDER_ICONS[venue];
+  return <Icon className="size-4 shrink-0" />;
+}
 const TIER_TONE = { realistic: "good", ambitious: "warn", extreme: "bad" } as const;
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n}%`;
 
@@ -129,7 +135,7 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode, rules: rulesN, ...(reporter ? { agentId: reporter.id } : {}), ...(live ? (venue === "hyperliquid" ? { wallet: wallet.trim() } : { venue }) : {}) }) });
+      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode, rules: rulesN, ...(reporter ? { agentId: reporter.id } : {}), ...(live ? (venue === "hyperliquid" ? { wallet: wallet.trim() } : { venue }) : venue !== "hyperliquid" ? { practiceVenue: venue } : {}) }) });
       const j = (await res.json()) as { run?: RunView; error?: string };
       if (!res.ok || !j.run) setError(j.error ?? t("startFailed"));
       else onStarted(j.run);
@@ -160,9 +166,22 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
           ))}
         </div>
 
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-bold">{t("provider")}</span>
+          <div role="radiogroup" aria-label={t("provider")} className="flex flex-wrap gap-2">
+            {VENUES.map((v) => (
+              <button key={v.id} type="button" role="radio" aria-checked={venue === v.id} onClick={() => { setVenue(v.id); if (v.id !== "hyperliquid") setMode("active"); }} className={cn(quiet, venue === v.id && "border-primary text-primary")}>
+                <VenueIcon venue={v.id} />
+                {v.name}
+              </button>
+            ))}
+          </div>
+          {!live && venue !== "hyperliquid" && <p className="text-sm text-muted-foreground text-pretty">{t(`practice_${venue}`)}</p>}
+        </div>
+
         <div role="radiogroup" aria-label={t("mode")} className="grid gap-3 sm:grid-cols-2">
           {modes.map(({ id, Icon }) => (
-            <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)} className={cn("flex flex-col gap-2 border bg-secondary p-4 text-left transition-colors", mode === id ? "border-primary" : "border-border hover:border-primary/50")}>
+            <button key={id} type="button" role="radio" aria-checked={mode === id} disabled={id === "steady" && venue !== "hyperliquid"} onClick={() => setMode(id)} className={cn("flex flex-col gap-2 border bg-secondary p-4 text-left transition-colors disabled:pointer-events-none disabled:opacity-50", mode === id ? "border-primary" : "border-border hover:border-primary/50")}>
               <span className="flex items-center gap-2 text-sm font-bold">
                 <Icon className="size-4 text-primary" aria-hidden /> {t(`mode_${id}`)}
               </span>
@@ -224,13 +243,6 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
             </div>
             {live && (
               <>
-                <div role="radiogroup" aria-label={t("provider")} className="flex flex-wrap gap-2">
-                  {VENUES.map((v) => (
-                    <button key={v.id} type="button" role="radio" aria-checked={venue === v.id} onClick={() => setVenue(v.id)} className={cn(quiet, venue === v.id && "border-primary text-primary")}>
-                      {v.name}
-                    </button>
-                  ))}
-                </div>
                 <p className="text-sm text-muted-foreground text-pretty">{t(`warn_${venue}`, { name: reporter?.name ?? "CoTrader" })}</p>
                 {venue === "hyperliquid" && <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder={t("realWallet")} aria-label={t("realWallet")} className="h-11 border border-border bg-transparent px-3 text-sm outline-none focus:border-primary" />}
               </>
