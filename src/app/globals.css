@@ -3017,7 +3017,7 @@ html {
   transition: transform var(--slide, 1.5s) linear;
 }
 
-/* The picture behind the sign-in panel: one per accent (public/signin). It is drawn a little taller than the panel, so the edges of the photos, where their own marks sit, fall outside it. An accent with no picture (Ice, a custom colour) keeps the plain panel. */
+/* The picture behind the sign-in panel: one per accent (public/signin). It is drawn a little taller than the panel, so the edges of the photos, where their own marks sit, fall outside it. An accent with no picture of its own gets one recoloured to it (below). */
 .signin-art {
   position: absolute;
   inset: -9% 0 -10% 0;
@@ -3040,4 +3040,9 @@ html {
 :root[data-accent="violet"] .signin-art { background-image: url(/signin/violet.jpg); }
 :root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); }
 :root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); }
-:root[data-accent="ice"] .signin-art, :root[data-accent="custom"] .signin-art { display: none; }
+/* Any other accent (Ice, or a colour of the person's own) borrows one picture and lays the accent over it: its light and shade stay, the colour is the accent's. */
+:root[data-accent="ice"] .signin-art,
+:root[data-accent="custom"] .signin-art {
+  background-image: linear-gradient(var(--primary), var(--primary)), url(/signin/violet.jpg);
+  background-blend-mode: color;
+}
