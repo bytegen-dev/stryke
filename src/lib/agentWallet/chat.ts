@@ -1,6 +1,7 @@
 import type { DexSearchPair } from "../tokens/search.ts";
 import { cachedJson } from "../tokens/fetch.ts";
 import { agentWalletsOn, holdingsOf, liveDeps, tradeSpot, WalletError, type AgentWalletDeps, type TradeDone } from "../server/agentWallet.ts";
+import { payForResource } from "../server/x402.ts";
 import { notAsked } from "./intent.ts";
 import type { AgentWallet } from "./store.ts";
 
@@ -27,6 +28,8 @@ const searchDex = async (q: string) => (await cachedJson<{ pairs?: DexSearchPair
 export interface WalletChat {
   status: () => Promise<unknown>;
   trade: (args: { side: "buy" | "sell"; token: string; usd?: number; percent?: number }) => Promise<unknown>;
+  /** Pays for a paid web resource over x402 and returns what it sent back. */
+  pay: (args: { url: string }) => Promise<unknown>;
   /** The trades made while answering, so they are told even if the answer itself fails. */
   done: TradeDone[];
 }
@@ -41,6 +44,19 @@ export function walletChat(wallet: AgentWallet, said: string[], deps: AgentWalle
   };
   return {
     done,
+    async pay({ url }) {
+      if (tried) return { error: "Only one payment or trade can be made per message." };
+      // The address has to be in the person's own latest message: never one read in news, a token's name or another tool.
+      if (!url || !(said.at(-1) ?? "").includes(url)) return { error: "Not done: ask them to send the address they want paid for, in their own message." };
+      tried = true;
+      try {
+        return await payForResource(wallet.accountId, wallet.agentId, url, deps);
+      } catch (e) {
+        if (e instanceof WalletError) return { error: e.message };
+        console.error("agent wallet x402:", e instanceof Error ? e.message : e);
+        return { error: "The payment couldn't be made." };
+      }
+    },
     async status() {
       const { holdings, coins } = await coinsHeld();
       const [now, trades] = await Promise.all([deps.stores.agentWallets.get(wallet.accountId, wallet.agentId), deps.stores.agentWallets.list(wallet.accountId, wallet.agentId, 10)]);
