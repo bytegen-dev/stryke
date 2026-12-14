@@ -75,11 +75,17 @@ export interface LiveHolding {
   margin: number;
   size: number;
   openedAt: number;
+  /** Where the venue keeps no stop or fill history: what it was up or down when last read, and why Autopilot is closing it. */
+  lastPnl?: number;
+  exit?: "stop" | "trim";
 }
+
+/** Where a real money run places its orders. */
+export type Venue = "hyperliquid" | "jupiter" | "strike";
 
 export interface AutopilotState {
   /** Set when the run trades real money on this Hyperliquid wallet. */
-  live?: { wallet: string; holdings: LiveHolding[]; realized: number; unrealized: number };
+  live?: { wallet: string; venue?: Venue; holdings: LiveHolding[]; realized: number; unrealized: number };
   /** The CoTrader that reports this run in its chat, and the language it was started in. */
   agentId?: string;
   locale?: string;

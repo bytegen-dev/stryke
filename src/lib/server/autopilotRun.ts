@@ -4,6 +4,7 @@ import type { AutopilotState } from "../autopilot/types.ts";
 import { exchangeWith, readLive, runLiveAction, tradingKeyFor } from "./livePerps.ts";
 import { newEvents } from "../autopilot/report.ts";
 import { reportToChat } from "./autopilotReport.ts";
+import { venueIo } from "./autopilotVenues.ts";
 import { lessonsOf } from "../journal/lessons.ts";
 import { recall } from "../journal/recall.ts";
 import type { NewJournalEntry } from "../journal/types.ts";
@@ -67,7 +68,9 @@ export async function withRun<T>(accountId: string, waitMs: number, work: () => 
 }
 
 /** The wallet's live account through its trading key, or null when trading is not turned on for it. */
-export async function liveIo(accountId: string, wallet: string, markets: Map<string, PerpMarket>): Promise<LiveIo | null> {
+export async function liveIo(accountId: string, state: AutopilotState, markets: Map<string, PerpMarket>): Promise<LiveIo | null> {
+  const { wallet, venue } = state.live!;
+  if (venue === "jupiter" || venue === "strike") return venueIo(accountId, venue, state.agentId, (s) => getStores().autopilot.save(accountId, s));
   const key = await tradingKeyFor(accountId, wallet);
   if (!key) return null;
   const send = exchangeWith(key.privateKey);
@@ -92,7 +95,7 @@ async function stepStored(accountId: string, state: AutopilotState, markets: Map
   const history = await stores.journal.list(accountId, { limit: 500 }).catch(() => []);
   const before = [...state.events];
   if (state.live) {
-    const io = await liveIo(accountId, state.live.wallet, markets);
+    const io = await liveIo(accountId, state, markets);
     if (!io) return false;
     await stepLive(state, markets, now, io, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
     await reportToChat(accountId, state, newEvents(before, state.events));
@@ -138,7 +141,7 @@ export async function killRun(accountId: string): Promise<AutopilotState | null>
     if (!markets) return null;
     const now = Math.floor(Date.now() / 1000);
     if (state.live) {
-      const io = await liveIo(accountId, state.live.wallet, markets);
+      const io = await liveIo(accountId, state, markets);
       return io ? (await killLive(state, io, now)).state : null;
     }
     const next = kill(state, markets, now);

@@ -2922,8 +2922,7 @@
     "rule_takePct": "利益確定",
     "rule_positionPct": "1ポジションの上限",
     "rule_drawdownPct": "停止する下落幅",
-    "realTitle": "Hyperliquid で実際の資金を使う",
-    "realWarn": "Hyperliquidの口座に実際の注文を出すため、損失が出ることがあります。先にPerpsでこのウォレットの取引を有効にしてください。すべてのポジションに損切りが設定されます。",
+    "realTitle": "実際の資金を使う",
     "realWallet": "Hyperliquidのウォレットアドレス",
     "startReal": "実際の資金で開始",
     "realNote": "実験的機能です。ご自身の口座の実際の資金を使います。利益は保証されません。",
@@ -2932,7 +2931,11 @@
     "exportJson": "JSON を書き出す",
     "keepsYouPosted": "{name} がチャットで状況を知らせます",
     "change": "変更",
-    "openChat": "{name} とチャット"
+    "openChat": "{name} とチャット",
+    "provider": "取引先",
+    "warn_hyperliquid": "Hyperliquid の口座で実際の注文を出します。損失が出ることがあります。先に Perps でウォレットの取引を有効にしてください。すべてのポジションにストップロスが付きます。",
+    "warn_jupiter": "{name} のウォレットから SOL、ETH、BTC の実際の注文を出します。損失が出ることがあります。ストップは Autopilot が約 1 分ごとに監視するため、急な値動きでは超えることがあります。",
+    "warn_strike": "Strike の口座で実際の注文を出します。損失が出ることがあります。先に Perps で Strike を接続してください。ストップは Autopilot が約 1 分ごとに監視するため、急な値動きでは超えることがあります。"
   },
   "guest": {
     "tag": "デモ",

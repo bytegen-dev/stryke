@@ -17,11 +17,16 @@ import { useMe } from "@/components/useMe";
 import { planFor, STEADY_CEILING_MONTHLY } from "@/lib/autopilot/plan.ts";
 import { DEFAULT_RULES, exportStrategy, importStrategy, MODE_RULES, RULE_RANGES, type StrategyRules } from "@/lib/autopilot/share.ts";
 import type { RunView } from "@/lib/autopilot/view.ts";
-import type { AutopilotEvent, Mode } from "@/lib/autopilot/types.ts";
+import type { AutopilotEvent, Mode, Venue } from "@/lib/autopilot/types.ts";
 import { cn } from "@/lib/utils";
 
 const quiet = "inline-flex h-10 items-center gap-2 border border-border px-3 text-sm font-bold transition-colors hover:border-primary/50 disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap";
 const solid = "cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap px-6 text-sm font-bold disabled:opacity-50";
+const VENUES: { id: Venue; name: string }[] = [
+  { id: "hyperliquid", name: "Hyperliquid" },
+  { id: "jupiter", name: "Jupiter" },
+  { id: "strike", name: "Strike Finance" },
+];
 const TIER_TONE = { realistic: "good", ambitious: "warn", extreme: "bad" } as const;
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n}%`;
 
@@ -98,6 +103,7 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   const [choosing, setChoosing] = useState(false);
   const reporter = agents.find((a) => a.id === picked) ?? agents.find((a) => a.isDefault) ?? agents[0];
   const [wallet, setWallet] = useState("");
+  const [venue, setVenue] = useState<Venue>("hyperliquid");
   // Demo mode never places real orders, so the switch is not offered there.
   const demo = useDemoMode() === true;
   const live = !demo && real && mode === "active";
@@ -116,14 +122,14 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   }
   const targetN = Number(target);
   const daysN = Number(days);
-  const ok = Number(budget) >= 100 && targetN >= 1 && targetN <= 100 && Number.isInteger(daysN) && daysN >= 3 && daysN <= 90 && rulesOk && (!live || /^0x[0-9a-fA-F]{40}$/.test(wallet.trim()));
+  const ok = Number(budget) >= 100 && targetN >= 1 && targetN <= 100 && Number.isInteger(daysN) && daysN >= 3 && daysN <= 90 && rulesOk && (!live || venue !== "hyperliquid" || /^0x[0-9a-fA-F]{40}$/.test(wallet.trim()));
   const plan = ok ? planFor(targetN, daysN) : null;
 
   async function start() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode, rules: rulesN, ...(reporter ? { agentId: reporter.id } : {}), ...(live ? { wallet: wallet.trim() } : {}) }) });
+      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode, rules: rulesN, ...(reporter ? { agentId: reporter.id } : {}), ...(live ? (venue === "hyperliquid" ? { wallet: wallet.trim() } : { venue }) : {}) }) });
       const j = (await res.json()) as { run?: RunView; error?: string };
       if (!res.ok || !j.run) setError(j.error ?? t("startFailed"));
       else onStarted(j.run);
@@ -218,8 +224,15 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
             </div>
             {live && (
               <>
-                <p className="text-sm text-muted-foreground text-pretty">{t("realWarn")}</p>
-                <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder={t("realWallet")} aria-label={t("realWallet")} className="h-11 border border-border bg-transparent px-3 text-sm outline-none focus:border-primary" />
+                <div role="radiogroup" aria-label={t("provider")} className="flex flex-wrap gap-2">
+                  {VENUES.map((v) => (
+                    <button key={v.id} type="button" role="radio" aria-checked={venue === v.id} onClick={() => setVenue(v.id)} className={cn(quiet, venue === v.id && "border-primary text-primary")}>
+                      {v.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm text-muted-foreground text-pretty">{t(`warn_${venue}`, { name: reporter?.name ?? "CoTrader" })}</p>
+                {venue === "hyperliquid" && <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder={t("realWallet")} aria-label={t("realWallet")} className="h-11 border border-border bg-transparent px-3 text-sm outline-none focus:border-primary" />}
               </>
             )}
           </div>

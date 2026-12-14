@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { localeOfRequest } from "@/i18n/locales.ts";
+import { holdingsOf, liveDeps } from "@/lib/server/agentWallet.ts";
+import { readStrikeState } from "@/lib/server/strike.ts";
 import { startState } from "@/lib/autopilot/engine.ts";
 import { cleanStart } from "@/lib/autopilot/plan.ts";
 import { viewRun } from "@/lib/autopilot/view.ts";
@@ -35,7 +37,23 @@ export async function POST(request: Request) {
   const store = getStores().autopilot;
   const current = await store.get(account.id);
   if (current && (current.status === "running" || current.status === "paused")) return NextResponse.json({ error: "A run is already going. Stop it before starting another." }, { status: 409, headers: NO_STORE });
-  const { wallet, budget } = cleaned.value;
+  const { wallet, venue, budget } = cleaned.value;
+  // The CoTrader that reports it: one of this account's own, else the one the chat opens with. On Jupiter it is also whose wallet trades.
+  const asked = (body as { agentId?: unknown } | null)?.agentId;
+  const mine = await getStores().agent.list(account.id);
+  const reporter = mine.find((a) => a.id === asked) ?? mine.find((a) => a.isDefault);
+  if (venue === "jupiter") {
+    const agentWallet = reporter ? await getStores().agentWallets.get(account.id, reporter.id) : null;
+    if (!agentWallet || agentWallet.stopped) return NextResponse.json({ error: "Your CoTrader needs a wallet with trading on. Set it up on the Agents screen." }, { status: 400, headers: NO_STORE });
+    const held = await holdingsOf(agentWallet.address, liveDeps()).catch(() => null);
+    if (!held) return NextResponse.json({ error: "The wallet can't be read right now. Try again in a moment." }, { status: 503, headers: NO_STORE });
+    if (budget > held.usdc) return NextResponse.json({ error: "Your budget is more than the USDC in your CoTrader's wallet." }, { status: 400, headers: NO_STORE });
+  }
+  if (venue === "strike") {
+    const strike = await readStrikeState(account.id, "mainnet").catch(() => null);
+    if (!strike?.ready) return NextResponse.json({ error: "Connect Strike on Perps first." }, { status: 400, headers: NO_STORE });
+    if (!strike.account || budget > strike.account.available) return NextResponse.json({ error: "Your budget is more than your Strike account has free." }, { status: 400, headers: NO_STORE });
+  }
   if (wallet) {
     const key = await tradingKeyFor(account.id, wallet);
     if (!key || !(await keyStillApproved(wallet, key.address).catch(() => false))) return NextResponse.json({ error: "Turn on trading for this wallet on Perps first." }, { status: 400, headers: NO_STORE });
@@ -43,10 +61,6 @@ export async function POST(request: Request) {
     if (!live) return NextResponse.json({ error: "Hyperliquid can't be read right now. Try again in a moment." }, { status: 503, headers: NO_STORE });
     if (budget > live.summary.withdrawable) return NextResponse.json({ error: "Your budget is more than your Hyperliquid account has free." }, { status: 400, headers: NO_STORE });
   }
-  // The CoTrader that reports it: one of this account's own, else the one the chat opens with.
-  const asked = (body as { agentId?: unknown } | null)?.agentId;
-  const mine = await getStores().agent.list(account.id);
-  const reporter = mine.find((a) => a.id === asked) ?? mine.find((a) => a.isDefault);
   const state = startState(cleaned.value, Math.floor(Date.now() / 1000));
   if (reporter) Object.assign(state, { agentId: reporter.id, locale: localeOfRequest(request.headers.get("cookie"), request.headers.get("accept-language")) });
   await store.save(account.id, state);

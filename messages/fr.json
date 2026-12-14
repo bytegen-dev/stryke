@@ -2922,8 +2922,7 @@
     "rule_takePct": "Prise de bénéfice",
     "rule_positionPct": "Maximum par position",
     "rule_drawdownPct": "Arrêt après une baisse de",
-    "realTitle": "Utiliser de l’argent réel sur Hyperliquid",
-    "realWarn": "Ceci passe de vrais ordres sur votre compte Hyperliquid et vous pouvez perdre de l’argent. Activez d’abord le trading du portefeuille dans Perps. Chaque position a un stop de perte.",
+    "realTitle": "Utiliser de l’argent réel",
     "realWallet": "L’adresse de votre portefeuille Hyperliquid",
     "startReal": "Démarrer avec de l’argent réel",
     "realNote": "Expérimental. Argent réel sur votre propre compte. Aucun gain n’est garanti.",
@@ -2932,7 +2931,11 @@
     "exportJson": "Exporter en JSON",
     "keepsYouPosted": "{name} vous tiendra au courant dans le chat",
     "change": "Changer",
-    "openChat": "Discuter avec {name}"
+    "openChat": "Discuter avec {name}",
+    "provider": "Trader sur",
+    "warn_hyperliquid": "De vrais ordres sur votre compte Hyperliquid, et vous pouvez perdre de l’argent. Activez d’abord le trading du portefeuille dans Perps. Chaque position a un stop loss.",
+    "warn_jupiter": "De vrais ordres depuis le portefeuille de {name}, en SOL, ETH et BTC, et vous pouvez perdre de l’argent. Autopilot surveille lui-même le stop, environ une fois par minute : un mouvement rapide peut le dépasser.",
+    "warn_strike": "De vrais ordres sur votre compte Strike, et vous pouvez perdre de l’argent. Connectez d’abord Strike dans Perps. Autopilot surveille lui-même le stop, environ une fois par minute : un mouvement rapide peut le dépasser."
   },
   "guest": {
     "tag": "Démo",
