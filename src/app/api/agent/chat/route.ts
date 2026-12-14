@@ -8,7 +8,7 @@ import { fetchHeadlines, newsConfigured } from "@/lib/news/cryptopanic.ts";
 import { fetchCandles } from "@/lib/perps/analysis.ts";
 import { chat, type ChatHooks } from "@/lib/agent/chat.ts";
 import { resolvesPublic } from "@/lib/agent/endpoint.ts";
-import { cleanHistory, lastUserTurn } from "@/lib/agent/history.ts";
+import { cleanHistory, lastUserTurn, unquoted } from "@/lib/agent/history.ts";
 import { tokenDetails, tokenNames, tokenProject } from "@/lib/agent/names.ts";
 import { floorHolders } from "@/lib/server/floorHolders.ts";
 import { chainOfAddress } from "@/lib/tokens/chainOf.ts";
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
     // The Solana wallet this device trades live prediction markets with: only an address, so only public positions are read.
     const liveWallet = typeof body?.liveWallet === "string" && isAddressFor("solana", body.liveWallet) ? body.liveWallet : null;
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
-    wallet = await walletChatFor(account.id, me.id, history.filter((m) => m.role === "user").map((m) => m.content));
+    wallet = await walletChatFor(account.id, me.id, history.filter((m) => m.role === "user").map((m) => unquoted(m.content)));
     const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, chainOf: chainOfAddress, safety: async (mint, chain) => (await checkTokens(chain, [mint]))[mint], project: tokenProject, holders: floorHolders, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
       // The perps of the demo account of the Solana wallet the person trades demo with on this device (or the account's own wallet), and Hyperliquid's markets: both read
       // once per reply, however many tools ask.

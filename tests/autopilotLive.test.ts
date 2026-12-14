@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { startState } from "../src/lib/autopilot/engine.ts";
 import { killLive, stepLive, type LiveIo, type LiveRead } from "../src/lib/autopilot/live.ts";
+import { createMemoryAutopilotStore } from "../src/lib/autopilot/store.ts";
 import type { AutopilotState } from "../src/lib/autopilot/types.ts";
 import type { PerpMarket } from "../src/lib/perps/markets.ts";
 import type { PerpAction } from "../src/lib/perps/signed.ts";
@@ -64,4 +65,29 @@ test("it leaves a market the person already holds alone", async () => {
   const x = exchange({ own: true });
   await stepLive(start(), markets, NOW, x.io);
   assert.equal(x.sent.length, 0);
+});
+
+test("a run is held by one caller until it lets go or its lease runs out", async () => {
+  const store = createMemoryAutopilotStore();
+  assert.equal(await store.lock("a", 1000, 500), true);
+  assert.equal(await store.lock("a", 1200, 500), false);
+  assert.equal(await store.lock("a", 1600, 500), true);
+  await store.unlock("a");
+  assert.equal(await store.lock("a", 1601, 500), true);
+});
+
+test("closing its share leaves the person's own part and forgets the holding", async () => {
+  const x = exchange();
+  const s = await stepLive(start(), markets, NOW, x.io);
+  x.read.summary.positions[0].size = 10;
+  const act = x.io.act;
+  x.io.act = async (a, r) => {
+    if (a.action !== "close") return act(a, r);
+    x.sent.push(a);
+    x.read.summary.positions[0].size -= 3;
+    return { ok: true };
+  };
+  const killed = await killLive(s, x.io, NOW + 60);
+  assert.equal(killed.state.live!.holdings.length, 0);
+  assert.equal(x.sent.filter((a) => a.action === "close").length, 1);
 });

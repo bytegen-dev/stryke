@@ -10,6 +10,9 @@ export interface AutopilotStore {
   save(accountId: string, state: AutopilotState): Promise<void>;
   /** Every run that is still going (running or paused), across accounts, for the scheduler. */
   live(limit: number): Promise<{ accountId: string; state: AutopilotState }[]>;
+  /** Claims the account's run until `now + ms`. False while another caller holds it. */
+  lock(accountId: string, now: number, ms: number): Promise<boolean>;
+  unlock(accountId: string): Promise<void>;
 }
 
 const STATUSES: Status[] = ["running", "paused", "target_hit", "ended", "stopped", "drawdown"];
@@ -29,7 +32,16 @@ const clone = (s: AutopilotState): AutopilotState => JSON.parse(JSON.stringify(s
 
 export function createMemoryAutopilotStore(): AutopilotStore {
   const rows = new Map<string, AutopilotState>();
+  const locks = new Map<string, number>();
   return {
+    async lock(accountId, now, ms) {
+      if ((locks.get(accountId) ?? 0) > now) return false;
+      locks.set(accountId, now + ms);
+      return true;
+    },
+    async unlock(accountId) {
+      locks.delete(accountId);
+    },
     async get(accountId) {
       const s = rows.get(accountId);
       return s ? clone(s) : null;
@@ -52,6 +64,14 @@ export function createSqlAutopilotStore(query: Query): AutopilotStore {
     }
   };
   return {
+    async lock(accountId, now, ms) {
+      await ensureSchema(query);
+      const rows = await query("INSERT INTO autopilot_locks (account_id, until) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET until = EXCLUDED.until WHERE autopilot_locks.until <= $3 RETURNING account_id", [accountId, now + ms, now]);
+      return rows.length > 0;
+    },
+    async unlock(accountId) {
+      await query("DELETE FROM autopilot_locks WHERE account_id = $1", [accountId]);
+    },
     async get(accountId) {
       await ensureSchema(query);
       const rows = await query("SELECT state FROM autopilots WHERE account_id = $1", [accountId]);

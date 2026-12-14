@@ -66,6 +66,8 @@ export interface AutopilotEvent {
 
 /** A position Autopilot opened with real money. `size` is 0 until the exchange has been read after the order. */
 export interface LiveHolding {
+  /** Its share was closed, though the person still holds more of that market. */
+  closed?: boolean;
   market: string;
   symbol: string;
   side: "long" | "short";

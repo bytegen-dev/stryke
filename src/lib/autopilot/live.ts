@@ -47,7 +47,7 @@ function reconcile(state: AutopilotState, r: LiveRead, now: number): AutopilotSt
   let realized = s.live!.realized;
   let unrealized = 0;
   for (const h of s.live!.holdings) {
-    const p = heldFor(r, h);
+    const p = h.closed ? undefined : heldFor(r, h);
     const fills = r.fills.filter((f) => f.coin === h.market && f.time >= (h.openedAt - 60) * 1000);
     if (p) {
       const size = h.size > 0 ? h.size : p.size;
@@ -66,7 +66,10 @@ function reconcile(state: AutopilotState, r: LiveRead, now: number): AutopilotSt
 async function closeOne(io: LiveIo, r: LiveRead, h: LiveHolding): Promise<boolean> {
   const p = heldFor(r, h);
   if (!p) return true;
-  const res = await io.act({ action: "close", id: h.market, fraction: share(h, p.size) }, r);
+  if (h.closed) return true;
+  const part = share(h, p.size);
+  const res = await io.act({ action: "close", id: h.market, fraction: part }, r);
+  if (res.ok && part < 1) h.closed = true;
   return res.ok;
 }
 

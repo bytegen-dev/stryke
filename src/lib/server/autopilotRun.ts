@@ -43,8 +43,26 @@ function entryFor(accountId: string, n: JournalNote, state: AutopilotState, info
   };
 }
 
-/** One account's run is worked on by one caller at a time in this process. */
-const busy = new Set<string>();
+/** Longer than any step takes, so a server that dies holding a run lets it go. */
+const LEASE_MS = 120_000;
+
+/**
+ * Works on an account's run with no one else on it, waiting up to `waitMs` for whoever is. Null when it stayed taken. What `work` does must start from the stored run, read
+ * inside: one loaded earlier may be older than a Stop.
+ */
+export async function withRun<T>(accountId: string, waitMs: number, work: () => Promise<T>): Promise<T | null> {
+  const store = getStores().autopilot;
+  const until = Date.now() + waitMs;
+  while (!(await store.lock(accountId, Date.now(), LEASE_MS))) {
+    if (Date.now() >= until) return null;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  try {
+    return await work();
+  } finally {
+    await store.unlock(accountId);
+  }
+}
 
 /** The wallet's live account through its trading key, or null when trading is not turned on for it. */
 export async function liveIo(accountId: string, wallet: string, markets: Map<string, PerpMarket>): Promise<LiveIo | null> {
@@ -59,23 +77,22 @@ export async function liveIo(accountId: string, wallet: string, markets: Map<str
 }
 
 /** Runs one account's Autopilot one step: reads the journal's rules, steps the run, keeps it, and writes what it did in the journal. Returns false when it was left alone. */
-export async function runOne(accountId: string, state: AutopilotState, markets: Map<string, PerpMarket>, now = Math.floor(Date.now() / 1000)): Promise<boolean> {
+export async function runOne(accountId: string, _seen: AutopilotState, markets: Map<string, PerpMarket>, now = Math.floor(Date.now() / 1000)): Promise<boolean> {
+  return (await withRun(accountId, 0, async () => {
+    const state = await getStores().autopilot.get(accountId);
+    return state && (state.status === "running" || state.status === "paused") ? stepStored(accountId, state, markets, now) : false;
+  })) ?? false;
+}
+
+async function stepStored(accountId: string, state: AutopilotState, markets: Map<string, PerpMarket>, now = Math.floor(Date.now() / 1000)): Promise<boolean> {
   if (now - state.lastRunAt < MIN_GAP) return false;
   const stores = getStores();
   const history = await stores.journal.list(accountId, { limit: 500 }).catch(() => []);
   if (state.live) {
-    if (busy.has(accountId)) return false;
-    busy.add(accountId);
-    try {
-      const io = await liveIo(accountId, state.live.wallet, markets);
-      if (!io) return false;
-      // Claimed before anything is sent, so another scheduler leaves it alone.
-      await stores.autopilot.save(accountId, { ...state, lastRunAt: now });
-      await stepLive(state, markets, now, io, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
-      return true;
-    } finally {
-      busy.delete(accountId);
-    }
+    const io = await liveIo(accountId, state.live.wallet, markets);
+    if (!io) return false;
+    await stepLive(state, markets, now, io, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
+    return true;
   }
   const result = step(state, markets, now, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
   await stores.autopilot.save(accountId, result.state);
@@ -108,25 +125,21 @@ export async function runAutopilots(budgetMs: number): Promise<number> {
 
 /** The kill switch for an account: closes everything at the markets' prices now. Null when there is no live run, or the markets cannot be read. */
 export async function killRun(accountId: string): Promise<AutopilotState | null> {
-  const stores = getStores();
-  const state = await stores.autopilot.get(accountId);
-  if (!state || (state.status !== "running" && state.status !== "paused")) return null;
-  const markets = await readMarkets();
-  if (!markets) return null;
-  const now = Math.floor(Date.now() / 1000);
-  if (state.live) {
-    const io = busy.has(accountId) ? null : await liveIo(accountId, state.live.wallet, markets);
-    if (!io) return null;
-    busy.add(accountId);
-    try {
-      return (await killLive(state, io, now)).state;
-    } finally {
-      busy.delete(accountId);
+  return withRun(accountId, 40_000, async () => {
+    const stores = getStores();
+    const state = await stores.autopilot.get(accountId);
+    if (!state || (state.status !== "running" && state.status !== "paused")) return null;
+    const markets = await readMarkets();
+    if (!markets) return null;
+    const now = Math.floor(Date.now() / 1000);
+    if (state.live) {
+      const io = await liveIo(accountId, state.live.wallet, markets);
+      return io ? (await killLive(state, io, now)).state : null;
     }
-  }
-  const next = kill(state, markets, now);
-  await stores.autopilot.save(accountId, next);
-  return next;
+    const next = kill(state, markets, now);
+    await stores.autopilot.save(accountId, next);
+    return next;
+  });
 }
 
 /** What a run is worth now, at the markets' prices. */

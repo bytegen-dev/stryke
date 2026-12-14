@@ -136,7 +136,8 @@ export async function signAndSend(walletId: string, transaction: string, deps: A
   try {
     await deps.rpc<string>("sendTransaction", [signed, { encoding: "base64", maxRetries: 5, preflightCommitment: "confirmed" }]);
   } catch (e) {
-    if (e instanceof Refused) throw new WalletError("Solana refused the transaction, so nothing was swapped.");
+    // A second node may say the first one already took it: that is a send that worked.
+    if (e instanceof Refused && !/already (been )?processed/i.test(e.message)) throw new WalletError("Solana refused the transaction, so nothing was swapped.");
   }
   const until = deps.now() + CONFIRM_MS;
   while (deps.now() < until) {
@@ -212,8 +213,8 @@ const ORDER = "https://api.jup.ag/swap/v2";
  */
 export async function keepSolForFees(wallet: AgentWallet, min: number, deps: AgentWalletDeps): Promise<void> {
   const have = await holdingsOf(wallet.address, deps);
-  if (have.sol >= min || have.usdc < TOP_UP_USD) return;
-  const slot = await deps.stores.agentWallets.reserve({ accountId: wallet.accountId, agentId: wallet.agentId, at: deps.now(), kind: "buy", mint: SOL_MINT, symbol: "SOL (fees)", usd: 0 }, wallet.maxDayUsd);
+  if (have.sol >= min || have.usdc < TOP_UP_USD || TOP_UP_USD > wallet.maxOrderUsd) return;
+  const slot = await deps.stores.agentWallets.reserve({ accountId: wallet.accountId, agentId: wallet.agentId, at: deps.now(), kind: "buy", mint: SOL_MINT, symbol: "SOL (fees)", usd: TOP_UP_USD }, wallet.maxDayUsd);
   if (!slot.ok) return;
   try {
     const key = process.env.JUPITER_API_KEY;
