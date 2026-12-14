@@ -271,11 +271,11 @@
   },
   "signin": {
     "panel": {
-      "headline": "Ein CoTrader™ an jeder Wallet",
-      "rules": "Deine Wallets, geprüft nach deinen eigenen Regeln.",
-      "alerts": "Ein Alarm, sobald ein Stopp oder ein Teilverkaufsniveau erreicht ist.",
-      "drafts": "CoTrader entwerfen die Order. Du prüfst sie zuerst.",
-      "note": "Aus deiner eigenen Wallet bewegt sich nichts, bevor du bestätigst."
+      "headline": "Triff deinen CoTrader™",
+      "rules": "Laufende Überwachung nach deinen Risikoregeln.",
+      "alerts": "Sofortige Alarme an deinen Stopp- und Teilverkaufsniveaus.",
+      "drafts": "Orders, vorbereitet zu deiner Prüfung.",
+      "note": "Ohne deine Bestätigung verlässt nichts deine Wallet."
     },
     "title": "Bei Stryke anmelden.",
     "text": "Wallets verfolgen, Handelsregeln setzen und CoTrader nutzen.",

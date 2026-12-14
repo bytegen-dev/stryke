@@ -271,11 +271,11 @@
   },
   "signin": {
     "panel": {
-      "headline": "Un CoTrader™ à côté de chaque portefeuille",
-      "rules": "Vos portefeuilles, surveillés selon vos propres règles.",
-      "alerts": "Une alerte dès qu'un niveau de stop ou d'allègement est atteint.",
-      "drafts": "Les CoTraders préparent l'ordre. Vous le vérifiez d'abord.",
-      "note": "De votre propre portefeuille, rien ne sort sans votre confirmation."
+      "headline": "Voici votre CoTrader™",
+      "rules": "Surveillance continue selon vos règles de risque.",
+      "alerts": "Alertes immédiates à vos niveaux de stop et d'allègement.",
+      "drafts": "Des ordres préparés pour votre validation.",
+      "note": "Rien ne quitte votre portefeuille sans votre confirmation."
     },
     "title": "Se connecter à Stryke.",
     "text": "Suivez des wallets, définissez des règles et utilisez des CoTraders.",

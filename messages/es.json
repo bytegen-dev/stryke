@@ -271,11 +271,11 @@
   },
   "signin": {
     "panel": {
-      "headline": "Un CoTrader™ junto a cada billetera",
-      "rules": "Tus billeteras, vigiladas según tus propias reglas.",
-      "alerts": "Una alerta en cuanto se alcanza un stop o un nivel de recorte.",
-      "drafts": "Los CoTraders preparan la orden. Tú la revisas antes.",
-      "note": "De tu propia billetera no se mueve nada hasta que lo confirmas."
+      "headline": "Conoce a tu CoTrader™",
+      "rules": "Vigilancia continua según tus reglas de riesgo.",
+      "alerts": "Alertas al instante en tus niveles de stop y recorte.",
+      "drafts": "Órdenes preparadas para tu revisión.",
+      "note": "Nada sale de tu billetera sin tu confirmación."
     },
     "title": "Inicia sesión en Stryke.",
     "text": "Sigue wallets, define reglas y usa CoTraders.",
