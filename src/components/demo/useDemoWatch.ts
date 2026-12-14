@@ -21,6 +21,8 @@ export function useDemoWatch(enabled: boolean) {
   const data = useMemo<WatchData | null>(() => {
     if (!enabled || (!signer && !replayChecked) || reading) return null;
     if (!signer) return { watches: [], alerts: [], max: 1 };
+    // Holdings wait for their first prices, so the total doesn't leave them out and then jump.
+    if (held.length > 0 && !held.some((h) => briefs[h.mint])) return null;
     const chains = new Map((account?.holdings ?? []).map((h) => [h.mint, h.chain]));
     const view = paperPositions(account?.holdings ?? [], (m) => briefs[m]?.priceUsd ?? null).map((p) => ({ ...p, chain: chains.get(p.mint) }));
     const gain = view.reduce((n, p) => n + (p.value === null ? 0 : p.value - p.cost), 0);
@@ -31,6 +33,6 @@ export function useDemoWatch(enabled: boolean) {
       alerts: [],
       max: 1,
     };
-  }, [enabled, signer, replayChecked, reading, account, briefs, name, now]);
+  }, [enabled, signer, replayChecked, reading, account, held, briefs, name, now]);
   return { data, now, failed: false, reload: async () => retry() };
 }

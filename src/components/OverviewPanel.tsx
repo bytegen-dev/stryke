@@ -233,6 +233,23 @@ function AgentsAndAlerts({ agents, alerts, now, className }: { agents: Agent[] |
   );
 }
 
+/** `total` once it is complete (and remembered in this browser under `key`); until then the remembered one, or the partial sum on a first visit. */
+function useKeptTotal(key: string, total: number, complete: boolean): number {
+  useEffect(() => {
+    if (!complete) return;
+    try {
+      localStorage.setItem(key, String(total));
+    } catch {}
+  }, [key, total, complete]);
+  if (complete) return total;
+  try {
+    const kept = Number(localStorage.getItem(key) ?? NaN);
+    return Number.isFinite(kept) ? kept : total;
+  } catch {
+    return total;
+  }
+}
+
 /** What the Perps tile shows: the Hyperliquid account of the wallet perps are traded with, with its perps P&L over each window when Hyperliquid gave it. */
 type PerpsSummary = { value: number; open: number; unrealized: number; pnl: PerpPnl | null } | "none" | "failed" | null;
 
@@ -305,8 +322,10 @@ function usePerpsSummary(): PerpsSummary {
 }
 
 /** The open live prediction positions (Polymarket, through Jupiter) of the Solana wallet trades are made from: how many, and what they are up or down, in dollars. Null until read or when there are none. */
-function usePredictSummary(): { open: number; unrealized: number; value: number } | null {
+/** Undefined until it has been read; null when there are no positions (or no Solana wallet to read). */
+function usePredictSummary(): { open: number; unrealized: number; value: number } | null | undefined {
   const { address } = useJupiterWallet();
+  const { replayChecked } = useSigningWallet();
   const [read, setRead] = useState<{ wallet: string; summary: { open: number; unrealized: number; value: number } | null } | null>(null);
   useEffect(() => {
     if (!address) return;
@@ -326,7 +345,8 @@ function usePredictSummary(): { open: number; unrealized: number; value: number 
       window.clearInterval(id);
     };
   }, [address]);
-  return read && read.wallet === address ? read.summary : null;
+  if (!address) return replayChecked ? null : undefined;
+  return read && read.wallet === address ? read.summary : undefined;
 }
 
 /** Live perps at a glance: the account value, and its open positions with their unrealized result. A login with no EVM wallet is pointed at the Perps screen. */
@@ -353,7 +373,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const perps = demo ? demoPerps : livePerps;
   const livePredict = usePredictSummary();
   const practice = usePredict(now, undefined, demo);
-  const predict = !demo ? livePredict : practice.holdings.length === 0 ? null : { open: practice.holdings.length, unrealized: practice.holdings.reduce((s, h) => s + h.worth - h.cost, 0), value: practice.holdings.reduce((s, h) => s + h.worth, 0) };
+  const predict = !demo ? livePredict ?? null : practice.holdings.length === 0 ? null : { open: practice.holdings.length, unrealized: practice.holdings.reduce((s, h) => s + h.worth - h.cost, 0), value: practice.holdings.reduce((s, h) => s + h.worth, 0) };
   const { settings, rates } = useSettings();
   const nativeUsd = useNativeUsd();
   const hasWallets = data.watches.length > 0;
@@ -421,7 +441,10 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const predictValue = predict ? (toUnit(predict.value, "USD") ?? 0) : 0;
   // Portfolio is everything held: the watched wallets, open predictions and what is in the perps account.
   const perpsValue = typeof perps === "object" && perps ? (toUnit(perps.value, "USD") ?? 0) : 0;
-  const portfolioFigure = figure(balance + coins + predictValue + perpsValue, unit);
+  // The total is three reads that land at different times. Until all are in, the last complete one shows, so the figure never counts up in front of you.
+  const complete = lastChecked !== null && !ratesLoading && perps !== null && perps !== "failed" && (demo ? practice.ready : livePredict !== undefined);
+  const total3 = useKeptTotal(`stryke:net:${demo ? "demo" : "live"}:${unit}:${data.watches.map((w) => w.wallet).join(",")}`, balance + coins + predictValue + perpsValue, complete);
+  const portfolioFigure = figure(total3, unit);
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
   const portfolioSub = (perpsValue === 0 && sameUnit && unit !== "USD" && settings.second === NATIVE && !settings.hideBalances ? nativeAndStable(balance + coins, stable, nativeUsd(unit), unit) : null) ?? portfolioFigure.sub;
 
