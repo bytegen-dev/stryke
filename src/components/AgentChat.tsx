@@ -791,6 +791,12 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
       style={docked ? { zIndex: z, width: dockWidth, transform: collapsed ? "translateX(100%)" : undefined } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
       className={cn("fixed flex flex-col bg-card", docked ? "right-0 top-0 h-dvh border-l border-border transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" : "border border-primary/50", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] top-[calc(5rem+env(safe-area-inset-top))] z-[81]")}
     >
+      {/* The corner marks, on a layer of their own: the window is already placed, and .corners would place it again. */}
+      {!docked && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 z-10">
+          <span className="corners corners-on block size-full" />
+        </span>
+      )}
       {wide && !docked && (
         <div className="flex h-5 shrink-0 items-center justify-center">
           <div role="presentation" aria-label={tc("dragToMove")} onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className="grid h-5 w-12 cursor-grab touch-none place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing">

@@ -2838,7 +2838,7 @@
     "gate": "Verbinde dein Wallet, um den Autopilot zu starten.",
     "failed": "Autopilot konnte nicht geladen werden. Versuche es gleich noch einmal.",
     "setupTitle": "Lauf starten",
-    "setupInfo": "Autopilot handelt zu echten Hyperliquid-Preisen, mit Spielgeld-Konto zur Übung, außer du schaltest echtes Geld ein. Ein Ziel ist keine Zusage.",
+    "setupInfo": "Lege Budget, Ziel und Zeit fest, und es handelt innerhalb deiner Grenzen. Ein Ziel ist ein Ziel, kein Versprechen.",
     "budget": "Budget",
     "target": "Zielgewinn",
     "time": "Zeit",
@@ -2922,7 +2922,6 @@
     "rule_takePct": "Gewinnmitnahme",
     "rule_positionPct": "Höchstens je Position",
     "rule_drawdownPct": "Stopp bei einem Rückgang von",
-    "realTitle": "Echtes Geld einsetzen",
     "realWallet": "Deine Hyperliquid-Wallet-Adresse",
     "startReal": "Mit echtem Geld starten",
     "realNote": "Experimentell. Echtes Geld auf deinem eigenen Konto. Kein Gewinn ist garantiert.",
@@ -2935,9 +2934,7 @@
     "provider": "Handeln auf",
     "warn_hyperliquid": "Echte Orders auf deinem Hyperliquid-Konto, und du kannst Geld verlieren. Aktiviere zuerst den Handel für die Wallet unter Perps. Jede Position bekommt einen Stop-Loss.",
     "warn_jupiter": "Echte Orders aus der Wallet von {name}, in SOL, ETH und BTC, und du kannst Geld verlieren. Autopilot überwacht den Stop selbst, etwa einmal pro Minute; eine schnelle Bewegung kann ihn überspringen.",
-    "warn_strike": "Echte Orders auf deinem Strike-Konto, und du kannst Geld verlieren. Verbinde zuerst Strike unter Perps. Autopilot überwacht den Stop selbst, etwa einmal pro Minute; eine schnelle Bewegung kann ihn überspringen.",
-    "practice_jupiter": "Übungslauf: SOL, ETH und BTC, zu Hyperliquid-Preisen.",
-    "practice_strike": "Übungslauf zu Hyperliquid-Preisen."
+    "warn_strike": "Echte Orders auf deinem Strike-Konto, und du kannst Geld verlieren. Verbinde zuerst Strike unter Perps. Autopilot überwacht den Stop selbst, etwa einmal pro Minute; eine schnelle Bewegung kann ihn überspringen."
   },
   "guest": {
     "tag": "Demo",

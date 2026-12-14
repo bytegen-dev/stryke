@@ -2838,7 +2838,7 @@
     "gate": "オートパイロットを始めるにはウォレットを接続してください。",
     "failed": "オートパイロットを読み込めませんでした。しばらくしてからもう一度お試しください。",
     "setupTitle": "実行を開始",
-    "setupInfo": "AutopilotはHyperliquidの実際の価格で取引します。実際の資金を有効にしない限り練習用資金です。目標は約束ではありません。",
+    "setupInfo": "予算、目標、期間を決めると、設定した制限の中で取引します。目標は約束ではありません。",
     "budget": "予算",
     "target": "目標利益",
     "time": "期間",
@@ -2922,7 +2922,6 @@
     "rule_takePct": "利益確定",
     "rule_positionPct": "1ポジションの上限",
     "rule_drawdownPct": "停止する下落幅",
-    "realTitle": "実際の資金を使う",
     "realWallet": "Hyperliquidのウォレットアドレス",
     "startReal": "実際の資金で開始",
     "realNote": "実験的機能です。ご自身の口座の実際の資金を使います。利益は保証されません。",
@@ -2935,9 +2934,7 @@
     "provider": "取引先",
     "warn_hyperliquid": "Hyperliquid の口座で実際の注文を出します。損失が出ることがあります。先に Perps でウォレットの取引を有効にしてください。すべてのポジションにストップロスが付きます。",
     "warn_jupiter": "{name} のウォレットから SOL、ETH、BTC の実際の注文を出します。損失が出ることがあります。ストップは Autopilot が約 1 分ごとに監視するため、急な値動きでは超えることがあります。",
-    "warn_strike": "Strike の口座で実際の注文を出します。損失が出ることがあります。先に Perps で Strike を接続してください。ストップは Autopilot が約 1 分ごとに監視するため、急な値動きでは超えることがあります。",
-    "practice_jupiter": "練習実行：SOL、ETH、BTC を Hyperliquid の価格で。",
-    "practice_strike": "練習実行（Hyperliquid の価格）。"
+    "warn_strike": "Strike の口座で実際の注文を出します。損失が出ることがあります。先に Perps で Strike を接続してください。ストップは Autopilot が約 1 分ごとに監視するため、急な値動きでは超えることがあります。"
   },
   "guest": {
     "tag": "デモ",

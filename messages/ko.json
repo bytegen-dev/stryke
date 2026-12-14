@@ -2838,7 +2838,7 @@
     "gate": "오토파일럿을 시작하려면 지갑을 연결하세요.",
     "failed": "오토파일럿을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
     "setupTitle": "실행 시작",
-    "setupInfo": "Autopilot은 Hyperliquid의 실제 가격으로 거래하며, 실제 자금을 켜지 않으면 연습용 자금을 씁니다. 목표는 약속이 아닙니다.",
+    "setupInfo": "예산, 목표, 기간을 정하면 한도 안에서 거래합니다. 목표는 약속이 아닙니다.",
     "budget": "예산",
     "target": "목표 수익",
     "time": "기간",
@@ -2922,7 +2922,6 @@
     "rule_takePct": "익절",
     "rule_positionPct": "포지션당 최대",
     "rule_drawdownPct": "중단할 하락폭",
-    "realTitle": "실제 자금 사용",
     "realWallet": "Hyperliquid 지갑 주소",
     "startReal": "실제 자금으로 시작",
     "realNote": "실험 기능입니다. 본인 계정의 실제 자금을 사용하며 수익은 보장되지 않습니다.",
@@ -2935,9 +2934,7 @@
     "provider": "거래할 곳",
     "warn_hyperliquid": "Hyperliquid 계정에서 실제 주문이 실행되며 손실이 날 수 있습니다. 먼저 Perps에서 지갑의 거래를 켜세요. 모든 포지션에 손절이 설정됩니다.",
     "warn_jupiter": "{name}의 지갑에서 SOL, ETH, BTC 실제 주문이 실행되며 손실이 날 수 있습니다. 손절은 Autopilot이 약 1분마다 직접 확인하므로 급격한 움직임은 손절가를 지나칠 수 있습니다.",
-    "warn_strike": "Strike 계정에서 실제 주문이 실행되며 손실이 날 수 있습니다. 먼저 Perps에서 Strike를 연결하세요. 손절은 Autopilot이 약 1분마다 직접 확인하므로 급격한 움직임은 손절가를 지나칠 수 있습니다.",
-    "practice_jupiter": "연습 실행: SOL, ETH, BTC, Hyperliquid 가격 기준.",
-    "practice_strike": "연습 실행, Hyperliquid 가격 기준."
+    "warn_strike": "Strike 계정에서 실제 주문이 실행되며 손실이 날 수 있습니다. 먼저 Perps에서 Strike를 연결하세요. 손절은 Autopilot이 약 1분마다 직접 확인하므로 급격한 움직임은 손절가를 지나칠 수 있습니다."
   },
   "guest": {
     "tag": "데모",

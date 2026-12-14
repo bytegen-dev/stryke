@@ -2838,7 +2838,7 @@
     "gate": "Connecte ton wallet pour lancer le pilote automatique.",
     "failed": "Impossible de charger le pilote automatique. Réessaie dans un instant.",
     "setupTitle": "Lancer une session",
-    "setupInfo": "Autopilot trade aux prix réels de Hyperliquid, avec de l’argent d’entraînement sauf si vous activez l’argent réel. Un objectif n’est pas une promesse.",
+    "setupInfo": "Fixez un budget, un objectif et une durée : il trade dans vos limites. Un objectif est un but, pas une promesse.",
     "budget": "Budget",
     "target": "Gain visé",
     "time": "Durée",
@@ -2922,7 +2922,6 @@
     "rule_takePct": "Prise de bénéfice",
     "rule_positionPct": "Maximum par position",
     "rule_drawdownPct": "Arrêt après une baisse de",
-    "realTitle": "Utiliser de l’argent réel",
     "realWallet": "L’adresse de votre portefeuille Hyperliquid",
     "startReal": "Démarrer avec de l’argent réel",
     "realNote": "Expérimental. Argent réel sur votre propre compte. Aucun gain n’est garanti.",
@@ -2935,9 +2934,7 @@
     "provider": "Trader sur",
     "warn_hyperliquid": "De vrais ordres sur votre compte Hyperliquid, et vous pouvez perdre de l’argent. Activez d’abord le trading du portefeuille dans Perps. Chaque position a un stop loss.",
     "warn_jupiter": "De vrais ordres depuis le portefeuille de {name}, en SOL, ETH et BTC, et vous pouvez perdre de l’argent. Autopilot surveille lui-même le stop, environ une fois par minute : un mouvement rapide peut le dépasser.",
-    "warn_strike": "De vrais ordres sur votre compte Strike, et vous pouvez perdre de l’argent. Connectez d’abord Strike dans Perps. Autopilot surveille lui-même le stop, environ une fois par minute : un mouvement rapide peut le dépasser.",
-    "practice_jupiter": "Essai à blanc : SOL, ETH et BTC, aux prix d’Hyperliquid.",
-    "practice_strike": "Essai à blanc, aux prix d’Hyperliquid."
+    "warn_strike": "De vrais ordres sur votre compte Strike, et vous pouvez perdre de l’argent. Connectez d’abord Strike dans Perps. Autopilot surveille lui-même le stop, environ une fois par minute : un mouvement rapide peut le dépasser."
   },
   "guest": {
     "tag": "Démo",

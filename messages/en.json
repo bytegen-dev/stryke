@@ -2838,7 +2838,7 @@
     "gate": "Connect your wallet to start Autopilot.",
     "failed": "Autopilot could not be loaded. Try again in a moment.",
     "setupTitle": "Start a run",
-    "setupInfo": "Autopilot trades at Hyperliquid's real prices, on practice money unless you turn on real money. A target is a goal, not a promise.",
+    "setupInfo": "Set a budget, a target and a time, and it trades within your limits. A target is a goal, not a promise.",
     "budget": "Budget",
     "target": "Target gain",
     "time": "Time",
@@ -2922,7 +2922,6 @@
     "rule_takePct": "Take profit",
     "rule_positionPct": "Most per position",
     "rule_drawdownPct": "Stop at a fall of",
-    "realTitle": "Use real money",
     "realWallet": "Your Hyperliquid wallet address",
     "startReal": "Start with real money",
     "realNote": "Experimental. Real money on your own account. Nothing guarantees a gain.",
@@ -2935,9 +2934,7 @@
     "provider": "Trade on",
     "warn_hyperliquid": "Real orders on your Hyperliquid account, and you can lose money. Turn on trading for the wallet on Perps first. Every position gets a stop loss.",
     "warn_jupiter": "Real orders from {name}'s wallet, in SOL, ETH and BTC, and you can lose money. Autopilot watches the stop itself, about once a minute, so a fast move can pass it.",
-    "warn_strike": "Real orders on your Strike account, and you can lose money. Connect Strike on Perps first. Autopilot watches the stop itself, about once a minute, so a fast move can pass it.",
-    "practice_jupiter": "Practice run: SOL, ETH and BTC, at Hyperliquid's prices.",
-    "practice_strike": "Practice run, at Hyperliquid's prices."
+    "warn_strike": "Real orders on your Strike account, and you can lose money. Connect Strike on Perps first. Autopilot watches the stop itself, about once a minute, so a fast move can pass it."
   },
   "guest": {
     "tag": "Demo",

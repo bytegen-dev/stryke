@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Bot, Check, CircleDollarSign, Gauge, Layers, ListChecks, ShieldCheck, TrendingDown, Vault } from "lucide-react";
 import { useDemoMode } from "@/components/demo/demoMode";
-import { GainPill, Pill, Section, StatTile, Toggle } from "@/components/kit/kit";
+import { GainPill, Pill, Section, StatTile } from "@/components/kit/kit";
 import { UnitInput } from "@/components/perps/ExitFields";
 import { AGENT_EVENT } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
@@ -99,20 +99,20 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   const [budget, setBudget] = useState("1000");
   const [target, setTarget] = useState("20");
   const [days, setDays] = useState("30");
-  const [mode, setMode] = useState<Mode>("active");
+  const [chosenMode, setMode] = useState<Mode>("active");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [rules, setRules] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(DEFAULT_RULES).map(([k, v]) => [k, String(v)])));
-  const [real, setReal] = useState(false);
   const agents = useCotraders();
   const [picked, setPicked] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const reporter = agents.find((a) => a.id === picked) ?? agents.find((a) => a.isDefault) ?? agents[0];
   const [wallet, setWallet] = useState("");
   const [venue, setVenue] = useState<Venue>("hyperliquid");
-  // Demo mode never places real orders, so the switch is not offered there.
+  // Demo mode is the practice run; outside it a run trades real money, which only Active does.
   const demo = useDemoMode() === true;
-  const live = !demo && real && mode === "active";
+  const live = !demo;
+  const mode: Mode = live ? "active" : chosenMode;
   const [imported, setImported] = useState<boolean | null>(null);
   const rulesN = Object.fromEntries(Object.entries(rules).map(([k, v]) => [k, Number(v)])) as StrategyRules;
   const rulesOk = Object.entries(RULE_RANGES).every(([k, [min, max]]) => Number.isInteger(rulesN[k as keyof StrategyRules]) && rulesN[k as keyof StrategyRules] >= min && rulesN[k as keyof StrategyRules] <= max);
@@ -176,10 +176,9 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
               </button>
             ))}
           </div>
-          {!live && venue !== "hyperliquid" && <p className="text-sm text-muted-foreground text-pretty">{t(`practice_${venue}`)}</p>}
         </div>
 
-        <div role="radiogroup" aria-label={t("mode")} className="grid gap-3 sm:grid-cols-2">
+        <div role="radiogroup" aria-label={t("mode")} className={cn("grid gap-3 sm:grid-cols-2", live && "hidden")}>
           {modes.map(({ id, Icon }) => (
             <button key={id} type="button" role="radio" aria-checked={mode === id} disabled={id === "steady" && venue !== "hyperliquid"} onClick={() => setMode(id)} className={cn("flex flex-col gap-2 border bg-secondary p-4 text-left transition-colors disabled:pointer-events-none disabled:opacity-50", mode === id ? "border-primary" : "border-border hover:border-primary/50")}>
               <span className="flex items-center gap-2 text-sm font-bold">
@@ -235,18 +234,10 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
           </div>
         )}
 
-        {mode === "active" && !demo && (
+        {live && (
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-bold">{t("realTitle")}</span>
-              <Toggle on={real} onChange={setReal} label={t("realTitle")} />
-            </div>
-            {live && (
-              <>
-                <p className="text-sm text-muted-foreground text-pretty">{t(`warn_${venue}`, { name: reporter?.name ?? "CoTrader" })}</p>
-                {venue === "hyperliquid" && <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder={t("realWallet")} aria-label={t("realWallet")} className="h-11 border border-border bg-transparent px-3 text-sm outline-none focus:border-primary" />}
-              </>
-            )}
+            <p className="text-sm text-muted-foreground text-pretty">{t(`warn_${venue}`, { name: reporter?.name ?? "CoTrader" })}</p>
+            {venue === "hyperliquid" && <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder={t("realWallet")} aria-label={t("realWallet")} className="h-11 border border-border bg-transparent px-3 text-sm outline-none focus:border-primary" />}
           </div>
         )}
 
