@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { startState } from "../src/lib/autopilot/engine.ts";
-import { stepLive, type LiveIo, type LiveRead } from "../src/lib/autopilot/live.ts";
+import { killLive, stepLive, type LiveIo, type LiveRead } from "../src/lib/autopilot/live.ts";
 import { cleanStart } from "../src/lib/autopilot/plan.ts";
 import type { AutopilotState } from "../src/lib/autopilot/types.ts";
 import type { PerpMarket } from "../src/lib/perps/markets.ts";
@@ -57,4 +57,18 @@ test("an order not filled yet is waited for, and a venue's other markets are lef
   x.state.fills = false;
   const t = await stepLive(s, new Map([["SOL", market("SOL")]]), NOW + 3600, x.io);
   assert.equal(t.live!.holdings.length, 1);
+});
+
+test("a close that has not filled yet does not end the run, and an order with no answer stays written down", async () => {
+  const x = venue();
+  const markets = new Map([["BTC", market("BTC")]]);
+  let s = await stepLive(start(), markets, NOW, x.io);
+  const slow: LiveIo = { ...x.io, act: async () => ({ ok: true }) };
+  const killed = await killLive(s, slow, NOW + 60);
+  assert.equal(killed.done, false);
+  assert.equal(killed.state.status, "paused");
+  const lost: LiveIo = { ...x.io, act: async () => ({ ok: false, error: "no answer", unsure: true }) };
+  x.state.open = [];
+  s = await stepLive(start(), markets, NOW, lost);
+  assert.equal(s.live!.holdings.length, 1);
 });

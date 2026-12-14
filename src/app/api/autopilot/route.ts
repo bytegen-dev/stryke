@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { localeOfRequest } from "@/i18n/locales.ts";
 import { holdingsOf, liveDeps } from "@/lib/server/agentWallet.ts";
-import { readStrikeState } from "@/lib/server/strike.ts";
-import { startState } from "@/lib/autopilot/engine.ts";
-import { cleanStart } from "@/lib/autopilot/plan.ts";
+import { maxStrikeOrderUsd, readStrikeState } from "@/lib/server/strike.ts";
+import { DEFAULT_MAX_POSITION_PCT, startState } from "@/lib/autopilot/engine.ts";
+import { cleanStart, planFor } from "@/lib/autopilot/plan.ts";
+import { FADE_LEVERAGE } from "@/lib/autopilot/strategies.ts";
 import { viewRun } from "@/lib/autopilot/view.ts";
 import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { accountFor } from "@/lib/server/auth.ts";
@@ -38,6 +39,8 @@ export async function POST(request: Request) {
   const current = await store.get(account.id);
   if (current && (current.status === "running" || current.status === "paused")) return NextResponse.json({ error: "A run is already going. Stop it before starting another." }, { status: 409, headers: NO_STORE });
   const { wallet, venue, budget } = cleaned.value;
+  // The most one position takes, so a run that every order limit would refuse is not started.
+  const margin = (budget * (cleaned.value.rules?.positionPct ?? DEFAULT_MAX_POSITION_PCT)) / 100;
   // The CoTrader that reports it: one of this account's own, else the one the chat opens with. On Jupiter it is also whose wallet trades.
   const asked = (body as { agentId?: unknown } | null)?.agentId;
   const mine = await getStores().agent.list(account.id);
@@ -45,11 +48,15 @@ export async function POST(request: Request) {
   if (venue === "jupiter") {
     const agentWallet = reporter ? await getStores().agentWallets.get(account.id, reporter.id) : null;
     if (!agentWallet || agentWallet.stopped) return NextResponse.json({ error: "Your CoTrader needs a wallet with trading on. Set it up on the Agents screen." }, { status: 400, headers: NO_STORE });
+    const limit = Math.min(agentWallet.maxOrderUsd, agentWallet.maxDayUsd);
+    if (margin > limit) return NextResponse.json({ error: `Each position would be $${Math.round(margin)}, over your CoTrader's $${limit} limit. Raise the limit on the Agents screen, or lower the budget or the most per position.` }, { status: 400, headers: NO_STORE });
     const held = await holdingsOf(agentWallet.address, liveDeps()).catch(() => null);
     if (!held) return NextResponse.json({ error: "The wallet can't be read right now. Try again in a moment." }, { status: 503, headers: NO_STORE });
     if (budget > held.usdc) return NextResponse.json({ error: "Your budget is more than the USDC in your CoTrader's wallet." }, { status: 400, headers: NO_STORE });
   }
   if (venue === "strike") {
+    const order = margin * Math.min(planFor(cleaned.value.targetPct, cleaned.value.days).maxLeverage, FADE_LEVERAGE);
+    if (order > maxStrikeOrderUsd()) return NextResponse.json({ error: `Each order would be $${Math.round(order)}, over the $${maxStrikeOrderUsd()} limit on Strike. Lower the budget or the most per position.` }, { status: 400, headers: NO_STORE });
     const strike = await readStrikeState(account.id, "mainnet").catch(() => null);
     if (!strike?.ready) return NextResponse.json({ error: "Connect Strike on Perps first." }, { status: 400, headers: NO_STORE });
     if (!strike.account || budget > strike.account.available) return NextResponse.json({ error: "Your budget is more than your Strike account has free." }, { status: 400, headers: NO_STORE });

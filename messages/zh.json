@@ -2933,7 +2933,7 @@
     "openChat": "与 {name} 聊天",
     "provider": "交易平台",
     "warn_hyperliquid": "在你的 Hyperliquid 账户下真实订单，可能亏损。请先在 Perps 中为该钱包开启交易。每个仓位都设有止损。",
-    "warn_jupiter": "用 {name} 的钱包对 SOL、ETH、BTC 下真实订单，可能亏损。止损由 Autopilot 自己监控，大约每分钟一次，行情剧烈时可能越过止损价。",
+    "warn_jupiter": "用 {name} 的钱包对 SOL、ETH、BTC 下真实订单，可能亏损。止损由 Autopilot 自己监控，大约每分钟一次，行情剧烈时可能越过止损价。如果您加仓其持仓，平仓时会全部平掉。",
     "warn_strike": "在你的 Strike 账户下真实订单，可能亏损。请先在 Perps 中连接 Strike。止损由 Autopilot 自己监控，大约每分钟一次，行情剧烈时可能越过止损价。"
   },
   "guest": {

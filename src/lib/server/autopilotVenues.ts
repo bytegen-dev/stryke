@@ -56,7 +56,7 @@ export function jupiterIo(accountId: string, agentId: string, address: string, s
       try {
         await deps.trade({ accountId, agentId, asked: "autopilot", action: a.action, market, side, ...(a.action === "open" ? { usd: a.margin, leverage: a.leverage } : {}) });
       } catch (e) {
-        return { ok: false, error: why(e) };
+        return { ok: false, error: why(e), unsure: (e as { unsure?: boolean }).unsure === true };
       }
       await settle(look, market, a.action === "open", deps.wait);
       return { ok: true };
@@ -69,14 +69,16 @@ export function strikeIo(accountId: string, save: LiveIo["save"], deps = { state
   let prices = new Map<string, number>();
   const look = async () => {
     const s = await deps.state(accountId, "mainnet");
-    if (!s.ready || !s.account) throw new Error("Strike can't be read right now.");
+    // A positions read that failed looks like an empty account: it must not be taken for one.
+    if (!s.ready || !s.account || s.positionsUnread) throw new Error("Strike can't be read right now.");
+    io.only = [...s.markets.keys()].map((symbol) => symbol.replace("-USD", ""));
     prices = new Map([...s.markets].map(([symbol, m]) => [symbol, m.price]));
     return read(
       s.positions.filter((p) => p.size !== 0).map((p) => ({ coin: p.symbol.replace("-USD", ""), side: p.size > 0 ? ("long" as const) : ("short" as const), size: Math.abs(p.size), unrealizedPnl: p.pnl ?? 0 })),
       s.account.available,
     );
   };
-  return {
+  const io: LiveIo = {
     watched: true,
     read: look,
     save,
@@ -88,8 +90,12 @@ export function strikeIo(accountId: string, save: LiveIo["save"], deps = { state
       if (a.action === "close") {
         const p = held.summary.positions.find((x) => x.coin === market);
         if (!p) return { ok: true };
-        const res = await order({ side: p.side === "long" ? "sell" : "buy", size: String(p.size), reduce_only: true });
+        // Only Autopilot's share, when the person has added to the position.
+        const part = a.fraction ?? 1;
+        const size = part < 1 ? Math.floor(p.size * part * 1e6) / 1e6 : p.size;
+        const res = await order({ side: p.side === "long" ? "sell" : "buy", size: String(size), reduce_only: true });
         if (!res.ok) return { ok: false, error: res.error };
+        if (part < 1) return { ok: true };
       } else {
         const price = prices.get(symbol);
         if (!price) return { ok: false, error: `Strike has no open ${market} market.` };
@@ -98,12 +104,14 @@ export function strikeIo(accountId: string, save: LiveIo["save"], deps = { state
         const lev = await deps.call(accountId, "POST", "/v2/leverage", { symbol, leverage: a.leverage }, { net: "mainnet" });
         if (!lev.ok) return { ok: false, error: lev.error };
         const res = await order({ side: a.side === "long" ? "buy" : "sell", size: String(Math.floor((notional / price) * 1e6) / 1e6) });
-        if (!res.ok) return { ok: false, error: res.error };
+        // No answer, or Strike failing: the order may still have been taken.
+        if (!res.ok) return { ok: false, error: res.error, unsure: res.status >= 500 };
       }
       await settle(look, market, a.action === "open", deps.wait);
       return { ok: true };
     },
   };
+  return io;
 }
 
 /** The connection for a run on Jupiter or Strike, or null when it can't trade there any more. */

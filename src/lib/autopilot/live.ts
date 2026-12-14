@@ -10,7 +10,7 @@ import { MAX_EVENTS, type AutopilotEvent, type AutopilotState, type EventCode, t
 
 /**
  * Autopilot with real money, on Hyperliquid, Jupiter or Strike. It only ever touches positions it opened itself, never opens in a market the person already holds, and
- * never keeps a position without a stop loss resting on the exchange. The budget is what it may put to work: the person chooses it.
+ * never keeps a position without a stop loss: resting on the exchange, or watched here on a venue that keeps none. The budget is what it may put to work: the person chooses it.
  */
 
 export interface LiveRead {
@@ -23,7 +23,7 @@ export interface LiveRead {
 
 export interface LiveIo {
   read(): Promise<LiveRead>;
-  act(action: PerpAction, state: LiveRead): Promise<{ ok: true; note?: string } | { ok: false; error: string }>;
+  act(action: PerpAction, state: LiveRead): Promise<{ ok: true; note?: string } | { ok: false; error: string; unsure?: boolean }>;
   save(state: AutopilotState): Promise<void>;
   /** A venue that keeps no stop order or fill history: Autopilot watches the stop and take-profit itself, and counts a result from what the position last showed. */
   watched?: boolean;
@@ -95,14 +95,16 @@ async function closeAllLive(state: AutopilotState, io: LiveIo, now: number): Pro
     if (!(await closeOne(io, r, h))) done = false;
     r = await io.read();
   }
-  return { state: reconcile(state, r, now, io.watched), done };
+  const next = reconcile(state, r, now, io.watched);
+  // Where a close or an order fills a moment later, taking it is not the end of it: the run stays watched until nothing is left.
+  return { state: next, done: done && (!io.watched || next.live!.holdings.length === 0) };
 }
 
 /** The kill switch. */
 export async function killLive(state: AutopilotState, io: LiveIo, now: number): Promise<{ state: AutopilotState; done: boolean }> {
   const closed = await closeAllLive(state, io, now);
   // Not all closed: it is paused, so nothing new opens while the person tries again.
-  const next = closed.done ? note({ ...closed.state, status: "stopped" }, now, "killed") : note({ ...closed.state, status: "paused" }, now, "failed", { reason: "A position would not close. Press stop again, or close it on Perps." });
+  const next = closed.done ? note({ ...closed.state, status: "stopped" }, now, "killed") : note({ ...closed.state, status: "paused" }, now, "failed", { reason: "A position is not closed yet. Press stop again in a moment, or close it on Perps." });
   await io.save(next);
   return { state: next, done: closed.done };
 }
@@ -120,7 +122,12 @@ export async function stepLive(state: AutopilotState, markets: Map<string, PerpM
       const exit = h.lastPnl === undefined ? null : h.lastPnl <= -(rules.stopPct / 100) * h.margin ? "stop" : h.lastPnl >= (rules.takePct / 100) * h.margin ? "trim" : null;
       if (!exit) continue;
       h.exit = exit;
-      if (!(await closeOne(io, r, h))) continue;
+      if (!(await closeOne(io, r, h))) {
+        // Said once a quarter hour, not on every run.
+        const reason = `The ${h.symbol} position is past its ${exit === "stop" ? "stop" : "target"} and would not close. Close it on Perps.`;
+        if (!s.events.some((e) => e.code === "failed" && e.data.reason === reason && now - e.at < DECIDE_EVERY)) s = note(s, now, "failed", { reason });
+        continue;
+      }
       r = await io.read();
       s = reconcile(s, r, now, true);
     }
@@ -176,7 +183,9 @@ export async function stepLive(state: AutopilotState, markets: Map<string, PerpM
       const res = await io.act({ action: "open", market: holding.market, side: a.side, margin: a.margin, leverage: a.leverage, stopPx: a.stopPx, trims: [{ px: a.takePx, fraction: 1 }] }, r);
       r = await io.read();
       if (!res.ok) {
-        s = note({ ...s, live: { ...s.live!, holdings: s.live!.holdings.filter((x) => x !== holding) } }, now, "failed", { reason: res.error });
+        // An order that may have gone through stays written down, so its position is watched if it shows up.
+        if (!res.unsure) s = { ...s, live: { ...s.live!, holdings: s.live!.holdings.filter((x) => x !== holding) } };
+        s = note(s, now, "failed", { reason: res.error });
         continue;
       }
       s = note(reconcile(s, r, now, io.watched), now, "opened", { market: holding.symbol, side: a.side, leverage: a.leverage, margin: money(a.margin), apr: Math.round(a.apr * 100) });

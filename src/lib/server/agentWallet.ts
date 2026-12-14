@@ -82,7 +82,10 @@ export const liveDeps = (): AgentWalletDeps => ({
 });
 
 /** What went wrong, in words a person can act on. */
-export class WalletError extends Error {}
+export class WalletError extends Error {
+  /** The transaction left, and whether it went through is not known. */
+  unsure?: boolean;
+}
 
 export async function createAgentWallet(accountId: string, agentId: string, deps = liveDeps()): Promise<AgentWallet> {
   const had = await deps.stores.agentWallets.get(accountId, agentId);

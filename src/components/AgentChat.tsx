@@ -1210,7 +1210,8 @@ export function AgentChat() {
             setTalks((all) => {
               const have = new Set((all[id] ?? []).map((t) => t.content + t.at));
               const added = reports.filter((t) => !have.has(t.content + t.at));
-              return added.length ? { ...all, [id]: [...(all[id] ?? []), ...added] } : all;
+              // A chat not brought back yet gets all of it: adding only the reports would keep the rest from being restored.
+              return added.length ? { ...all, [id]: all[id]?.length ? [...all[id], ...added] : m!.messages! } : all;
             });
           })
           .catch(() => {});

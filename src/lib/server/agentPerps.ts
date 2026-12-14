@@ -92,6 +92,7 @@ export async function perpTrade(req: PerpAsk & { accountId: string; agentId: str
     return { action: req.action, market, side: req.side, margin_usd: usd, leverage: req.leverage, signature: sent.signature, confirmed: sent.confirmed, note: "The order is with Jupiter, which fills it in a few moments. Tell them to check the position before asking again." };
   } catch (e) {
     await stores.agentWallets.finish(slot.id, { status: left && !(e instanceof WalletError) ? "sent" : "failed", error: e instanceof Error ? e.message.slice(0, 300) : "unknown error" });
-    throw e instanceof WalletError ? e : new WalletError(left ? "The order was sent but couldn't be checked. Look at the positions before trying again." : "The order didn't go through.");
+    if (e instanceof WalletError) throw e;
+    throw Object.assign(new WalletError(left ? "The order was sent but couldn't be checked. Look at the positions before trying again." : "The order didn't go through."), { unsure: left });
   }
 }
