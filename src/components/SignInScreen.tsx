@@ -6,8 +6,14 @@ import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Mark3d } from "@/components/Mark3d";
-import { BookOpen } from "lucide-react";
+import { BellRing, BookOpen, FileCheck, Wallet } from "lucide-react";
 import { DOCS, REPO_URL } from "@/lib/links.ts";
+
+const PANEL_ROWS = [
+  { row: "rules", Icon: Wallet },
+  { row: "alerts", Icon: BellRing },
+  { row: "drafts", Icon: FileCheck },
+] as const;
 
 /** What a visitor sees until they sign in: the ways in on the left, and on a wide screen a panel in the theme's colour on the right. */
 export function SignInScreen() {
@@ -108,8 +114,8 @@ export function SignInScreen() {
           <div className="max-lg:hidden">{links}</div>
         </footer>
       </section>
-      {/* Words above and below, the mark in the space between. */}
-      <aside className="relative isolate hidden flex-col bg-primary p-10 text-primary-foreground [clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] lg:flex xl:p-12">
+      {/* The picture has the top of the panel to itself; the words stand on a solid plate at its foot, so they read over any picture and any colour. */}
+      <aside className="relative isolate hidden flex-col justify-end bg-primary p-5 [clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] lg:flex xl:p-6">
         {/* The picture for the chosen accent (see .signin-art in globals.css). */}
         <span aria-hidden className="signin-art pointer-events-none" />
         {/* The page's diagonal lines, here and only here on this screen. */}
@@ -117,18 +123,21 @@ export function SignInScreen() {
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--primary-foreground)_16%,transparent)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_70%)]"
         />
-        <h2 className="max-w-[16ch] font-heading text-4xl font-bold leading-[1.1] tracking-tight xl:text-5xl">{t("panel.headline")}</h2>
-        <div className="grid min-h-0 flex-1 place-items-center py-6">
-          <Mark3d className="size-[min(16rem,32vh)]" />
+        <div className="signin-plate cut-card flex flex-col gap-5 p-6 text-foreground [--edge:var(--border)] [--fill:color-mix(in_srgb,var(--background)_90%,transparent)] xl:p-8">
+          <div className="flex items-center justify-between gap-6">
+            <h2 className="max-w-[18ch] font-heading text-3xl font-bold leading-[1.1] tracking-tight xl:text-4xl">{t("panel.headline")}</h2>
+            <Mark3d className="size-16 shrink-0 text-foreground xl:size-20" />
+          </div>
+          <ul className="flex flex-col">
+            {PANEL_ROWS.map(({ row, Icon }) => (
+              <li key={row} className="flex items-center gap-3 border-t border-border py-3 text-sm">
+                <Icon className="size-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden />
+                {t(`panel.${row}`)}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs leading-relaxed text-muted-foreground">{t("panel.note")}</p>
         </div>
-        <ul className="flex flex-col">
-          {(["rules", "alerts", "drafts"] as const).map((row) => (
-            <li key={row} className="border-t border-primary-foreground/25 py-3.5 text-sm last:border-b">
-              {t(`panel.${row}`)}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-6 max-w-[52ch] text-sm leading-relaxed text-primary-foreground/75">{t("panel.note")}</p>
       </aside>
     </main>
   );
