@@ -68,7 +68,7 @@ export async function predictTrade(req: PredictAsk & { accountId: string; agentI
     tx = built.tx;
     symbol = `${held.isYes ? "YES" : "NO"} ${held.title}`.slice(0, 60);
   }
-  await spendsAtMost(tx, wallet.address, usd, deps);
+  await spendsAtMost(tx, wallet.address, { usd }, deps);
 
   const slot = await stores.agentWallets.reserve({ accountId: req.accountId, agentId: req.agentId, at: deps.now(), kind: req.action === "buy" ? "buy" : "close", mint: USDC, symbol, usd }, wallet.maxDayUsd);
   if (!slot.ok) throw new WalletError(slot.why === "day" ? `That would pass this wallet's limit of $${wallet.maxDayUsd} a day.` : "Another trade from this wallet is still being made.");

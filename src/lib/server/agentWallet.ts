@@ -18,6 +18,7 @@ import { getStores, type Stores } from "./stores.ts";
 
 export const USDC = String(USDC_MINT);
 const SOL_MINT = "So11111111111111111111111111111111111111112";
+const SYSTEM = "11111111111111111111111111111111";
 const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 /** SOL the wallet needs for fees and for opening a token account. */
 export const MIN_SOL = 0.005;
@@ -156,16 +157,49 @@ async function outcomeOf(signature: string, owner: string, deps: AgentWalletDeps
   return { feeSol: tx.meta.fee / 1e9, change: (mint) => sum(tx.meta!.postTokenBalances, mint) - sum(tx.meta!.preTokenBalances, mint) };
 }
 
-/** Refuses a transaction that would fail, or that would take more than `most` USDC out of the wallet. */
-export async function spendsAtMost(tx: string, owner: string, most: number, deps: AgentWalletDeps): Promise<void> {
-  const [ata] = await findAssociatedTokenPda({ owner: address(owner), mint: address(USDC), tokenProgram: TOKEN_PROGRAM_ADDRESS });
-  const before = (await holdingsOf(owner, deps)).usdc;
-  const sim = await deps.rpc<{ value: { err: unknown; accounts?: ({ data: [string, string] } | null)[] } }>("simulateTransaction", [tx, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed", accounts: { encoding: "base64", addresses: [String(ata)] } }]);
-  if (sim.value.err) throw new WalletError("The order would not go through, so it was not signed.");
-  const data = sim.value.accounts?.[0]?.data[0];
-  // A token account keeps its amount at byte 64.
-  const after = data ? Number(Buffer.from(data, "base64").readBigUInt64LE(64)) / 1e6 : 0;
-  if (before - after > most + 0.01) throw new WalletError("The order would take more USDC than was asked, so it was not signed.");
+/** The most an outside-built transaction may take from the wallet: dollars of USDC, and for a sell that much of the token being sold. */
+export interface MayTake {
+  usd: number;
+  token?: { mint: string; raw: bigint };
+}
+
+/** Fees and the rent of a few new accounts. */
+const MAX_LAMPORTS_SPENT = 50_000_000;
+
+/**
+ * Jupiter builds some of what the wallet signs, so those are run against the network first and refused unless they take no more than was asked: no other token leaves, little
+ * SOL is spent, and the wallet and its token accounts keep their owner, delegate and close authority.
+ */
+export async function spendsAtMost(tx: string, owner: string, may: MayTake, deps: AgentWalletDeps): Promise<void> {
+  type Listed = { value: { pubkey: string; account: { data: [string, string] } }[] };
+  const [balance, ...lists] = await Promise.all([
+    deps.rpc<{ value: number }>("getBalance", [owner, { commitment: "confirmed" }]),
+    ...[String(TOKEN_PROGRAM_ADDRESS), TOKEN_2022].map((programId) => deps.rpc<Listed>("getTokenAccountsByOwner", [owner, { programId }, { encoding: "base64", commitment: "confirmed" }])),
+  ]);
+  const held = (lists as Listed[]).flatMap((l) => l.value);
+  const sim = await deps.rpc<{ value: { err: unknown; accounts?: ({ lamports: number; owner: string; data: [string, string] } | null)[] } }>("simulateTransaction", [
+    tx,
+    { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed", accounts: { encoding: "base64", addresses: [owner, ...held.map((h) => h.pubkey)] } },
+  ]);
+  if (sim.value.err) throw new WalletError("It would not go through, so it was not signed.");
+  const refuse = (why: string) => new WalletError(`It was not signed: it would ${why}.`);
+  const [self, ...after] = sim.value.accounts ?? [];
+  if (!self || self.owner !== SYSTEM) throw refuse("hand over control of the wallet");
+  if ((balance as { value: number }).value - self.lamports > MAX_LAMPORTS_SPENT) throw refuse("spend too much SOL");
+  const lost = new Map<string, bigint>();
+  held.forEach((h, i) => {
+    const was = Buffer.from(h.account.data[0], "base64");
+    const now = after[i]?.data[0] ? Buffer.from(after[i]!.data[0], "base64") : null;
+    // A token account: mint, owner, amount at 64, delegate at 72, close authority at 129.
+    if (now && now.length >= 165 && [[32, 64], [72, 108], [129, 165]].some(([a, b]) => !was.subarray(a, b).equals(now.subarray(a, b)))) throw refuse("hand over control of a token account");
+    const mint = getBase58Decoder().decode(was.subarray(0, 32));
+    const gone = was.readBigUInt64LE(64) - (now && now.length >= 165 ? now.readBigUInt64LE(64) : 0n);
+    lost.set(mint, (lost.get(mint) ?? 0n) + gone);
+  });
+  for (const [mint, gone] of lost) {
+    const allowed = mint === USDC ? BigInt(Math.round((may.usd + 0.01) * 1e6)) : mint === may.token?.mint ? may.token.raw : 0n;
+    if (gone > allowed) throw refuse("take more than was asked");
+  }
 }
 
 /** What a fee top-up turns into SOL, which is about the least Jupiter will pay the network fee for itself. */
@@ -187,7 +221,7 @@ export async function keepSolForFees(wallet: AgentWallet, min: number, deps: Age
     const res = await deps.fetch(`${ORDER}/order?inputMint=${USDC}&outputMint=${SOL_MINT}&amount=${TOP_UP_USD * 1e6}&taker=${wallet.address}`, { headers, signal: AbortSignal.timeout(10_000) });
     const order = res.ok ? ((await res.json()) as { transaction?: string; requestId?: string }) : null;
     if (!order?.transaction || !order.requestId) throw new Error("Jupiter gave no order");
-    await spendsAtMost(order.transaction, wallet.address, TOP_UP_USD, deps);
+    await spendsAtMost(order.transaction, wallet.address, { usd: TOP_UP_USD }, deps);
     const signedTransaction = await deps.sign(wallet.walletId, order.transaction);
     const done = await deps.fetch(`${ORDER}/execute`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ signedTransaction, requestId: order.requestId }), signal: AbortSignal.timeout(30_000) });
     const out = done.ok ? ((await done.json()) as { status?: string; signature?: string }) : null;
@@ -267,6 +301,7 @@ export async function tradeSpot(req: TradeRequest, deps = liveDeps()): Promise<T
     const swap = built.ok ? ((await built.json()) as { swapTransaction?: string; simulationError?: unknown }) : null;
     if (!swap?.swapTransaction || swap.simulationError) throw new WalletError("The swap couldn't be prepared. Try again.");
 
+    await spendsAtMost(swap.swapTransaction, wallet.address, req.side === "buy" ? { usd } : { usd: 0, token: { mint: req.mint, raw: BigInt(amount) } }, deps);
     const sent = await signAndSend(wallet.walletId, swap.swapTransaction, deps, async (signature) => {
       left = signature;
       await stores.agentWallets.finish(slot.id, { signature, impactPct });
