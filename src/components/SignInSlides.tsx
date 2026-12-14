@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** The further pictures of an accent that has more than one, shown in turn after the one in .signin-art. To add one, put it in public/signin and name it here. */
 const MORE: Record<string, string[]> = {
-  mint: ["/signin/mint-6.jpg", "/signin/mint-2.jpg"],
+  mint: ["/signin/mint-2.jpg"],
   amber: ["/signin/amber-2.jpg"],
   pink: ["/signin/pink-2.jpg"],
   red: ["/signin/red-2.jpg"],
