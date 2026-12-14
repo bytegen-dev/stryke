@@ -9,6 +9,7 @@ import { BotIcon } from "@/components/kit/BotIcon";
 import { EmptyState, Section } from "@/components/kit/kit";
 import { useJson, type Loaded } from "@/components/research/useJson";
 import { ResearchGuide } from "@/components/research/ResearchGuide";
+import { useMoney } from "@/components/SettingsProvider";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { RowsSkeleton } from "@/components/skeletons";
 import { TokenLogo } from "@/components/TokenLogo";
@@ -81,6 +82,7 @@ type ExecData = { swaps: number; report: ExecutionReport };
 
 function Swaps() {
   const t = useTranslations("research");
+  const money = useMoney();
   const [load, reload] = useJson<ExecData>("/api/research/execution");
   const rows = load.state === "ready" ? load.data.report.rows : [];
   const worst = [...rows].filter((r) => r.costSol > 0).sort((a, b) => b.costSol - a.costSol).slice(0, 3);
@@ -95,13 +97,13 @@ function Swaps() {
         <Note>{t("swapsNone")}</Note>
       ) : (
         <>
-          <Answer>{t(total > 0 ? "swapsCost" : "swapsBeat", { count: rows.length, sol: Math.abs(total).toFixed(4) })}</Answer>
+          <Answer>{t(total > 0 ? "swapsCost" : "swapsBeat", { count: rows.length, amount: money(Math.abs(total), "SOL") })}</Answer>
           {worst.length > 0 && (
             <ul>
               {worst.map((r) => (
                 <Row key={r.signature} href={`/token/${r.mint}`} picture={<TokenLogo from={[briefs[r.mint]]} mint={r.mint} size={28} />}
                   title={briefs[r.mint]?.symbol || shortMint(r.mint)} detail={t(r.side === "buy" ? "boughtAbove" : "soldBelow", { pct: Math.abs(r.costPct).toFixed(2) })}
-                  value={`${r.costSol.toFixed(4)} SOL`} tone="bad" go={t("seeCoin")} />
+                  value={money(r.costSol, "SOL")} tone="bad" go={t("seeCoin")} />
               ))}
             </ul>
           )}
