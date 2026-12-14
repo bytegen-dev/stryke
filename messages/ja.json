@@ -2812,7 +2812,9 @@
       "buy": "購入",
       "sell": "売却",
       "withdraw": "出金",
-      "pay": "支払い"
+      "pay": "支払い",
+      "open": "建玉",
+      "close": "決済"
     },
     "status": {
       "pending": "処理中",

@@ -2812,7 +2812,9 @@
       "buy": "买入",
       "sell": "卖出",
       "withdraw": "提现",
-      "pay": "支付"
+      "pay": "支付",
+      "open": "开仓",
+      "close": "平仓"
     },
     "status": {
       "pending": "进行中",

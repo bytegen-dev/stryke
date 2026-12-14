@@ -22,7 +22,7 @@ export interface AgentTrade {
   accountId: string;
   agentId: string;
   at: number;
-  kind: "buy" | "sell" | "withdraw" | "pay";
+  kind: "buy" | "sell" | "withdraw" | "pay" | "open" | "close";
   mint: string;
   symbol: string;
   /** Dollars of USDC: spent on a buy, received from a sale, taken out by a withdrawal. */
@@ -43,6 +43,8 @@ export type AgentTradeResult = Partial<Pick<AgentTrade, "usd" | "tokens" | "sign
 /** A trade still "pending" after this long was cut off half way: it may have gone through, so it is counted as sent. */
 const STALE_MS = 120_000;
 const DAY_MS = 86_400_000;
+/** What counts against the day's limit: money going out to a buy, a payment or a new position. */
+const SPENDS = ["buy", "pay", "open"];
 
 export interface AgentWalletStore {
   get(accountId: string, agentId: string): Promise<AgentWallet | null>;
@@ -66,7 +68,7 @@ export function createMemoryAgentWalletStore(): AgentWalletStore {
   const wallets = new Map<string, AgentWallet>();
   const trades = new Map<string, AgentTrade>();
   const key = (a: string, g: string) => `${a}:${g}`;
-  const spent = (agentId: string, now: number) => [...trades.values()].filter((t) => t.agentId === agentId && (t.kind === "buy" || t.kind === "pay") && t.status !== "failed" && t.at > now - DAY_MS).reduce((s, t) => s + t.usd, 0);
+  const spent = (agentId: string, now: number) => [...trades.values()].filter((t) => t.agentId === agentId && SPENDS.includes(t.kind) && t.status !== "failed" && t.at > now - DAY_MS).reduce((s, t) => s + t.usd, 0);
   return {
     async get(a, g) {
       const w = wallets.get(key(a, g));
@@ -85,7 +87,7 @@ export function createMemoryAgentWalletStore(): AgentWalletStore {
     async reserve(trade, maxDayUsd) {
       for (const t of trades.values()) if (t.agentId === trade.agentId && t.status === "pending" && t.at <= trade.at - STALE_MS) t.status = "sent";
       if ([...trades.values()].some((t) => t.agentId === trade.agentId && t.status === "pending")) return { ok: false, why: "busy" };
-      if ((trade.kind === "buy" || trade.kind === "pay") && spent(trade.agentId, trade.at) + trade.usd > maxDayUsd) return { ok: false, why: "day" };
+      if (SPENDS.includes(trade.kind) && spent(trade.agentId, trade.at) + trade.usd > maxDayUsd) return { ok: false, why: "day" };
       const id = randomUUID();
       trades.set(id, { ...trade, ...blank, id });
       return { ok: true, id };
@@ -108,7 +110,7 @@ const toWallet = (r: Row): AgentWallet => ({ accountId: String(r.account_id), ag
 const toTrade = (r: Row): AgentTrade => ({ id: String(r.id), accountId: String(r.account_id), agentId: String(r.agent_id), at: Number(r.at), kind: r.kind as AgentTrade["kind"], mint: String(r.mint), symbol: String(r.symbol), usd: Number(r.usd), tokens: Number(r.tokens), signature: r.signature === null ? null : String(r.signature), status: r.status as AgentTrade["status"], feeSol: r.fee_sol === null ? null : Number(r.fee_sol), impactPct: r.impact_pct === null ? null : Number(r.impact_pct), error: r.error === null ? null : String(r.error) });
 
 export function createSqlAgentWalletStore(query: Query): AgentWalletStore {
-  const spent = async (agentId: string, now: number) => Number((await query(`SELECT COALESCE(SUM(usd), 0) AS total FROM agent_trades WHERE agent_id = $1 AND kind IN ('buy', 'pay') AND status <> 'failed' AND at > $2::bigint`, [agentId, now - DAY_MS]))[0].total);
+  const spent = async (agentId: string, now: number) => Number((await query(`SELECT COALESCE(SUM(usd), 0) AS total FROM agent_trades WHERE agent_id = $1 AND kind IN ('buy', 'pay', 'open') AND status <> 'failed' AND at > $2::bigint`, [agentId, now - DAY_MS]))[0].total);
   return {
     async get(a, g) {
       await ensureSchema(query);
@@ -134,7 +136,7 @@ export function createSqlAgentWalletStore(query: Query): AgentWalletStore {
       const id = randomUUID();
       const rows = await query(`INSERT INTO agent_trades (id, account_id, agent_id, at, kind, mint, symbol, usd, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending') ON CONFLICT DO NOTHING RETURNING id`, [id, trade.accountId, trade.agentId, trade.at, trade.kind, trade.mint, trade.symbol, trade.usd]);
       if (!rows.length) return { ok: false, why: "busy" };
-      if ((trade.kind === "buy" || trade.kind === "pay") && (await spent(trade.agentId, trade.at)) > maxDayUsd) {
+      if (SPENDS.includes(trade.kind) && (await spent(trade.agentId, trade.at)) > maxDayUsd) {
         await query(`DELETE FROM agent_trades WHERE id = $1`, [id]);
         return { ok: false, why: "day" };
       }

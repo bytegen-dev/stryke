@@ -2812,7 +2812,9 @@
       "buy": "Achat",
       "sell": "Vente",
       "withdraw": "Retrait",
-      "pay": "Payé"
+      "pay": "Payé",
+      "open": "Ouvert",
+      "close": "Fermé"
     },
     "status": {
       "pending": "En cours",

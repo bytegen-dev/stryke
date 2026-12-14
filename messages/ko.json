@@ -2812,7 +2812,9 @@
       "buy": "매수",
       "sell": "매도",
       "withdraw": "출금",
-      "pay": "결제"
+      "pay": "결제",
+      "open": "진입",
+      "close": "청산"
     },
     "status": {
       "pending": "처리 중",

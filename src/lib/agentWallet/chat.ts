@@ -2,7 +2,8 @@ import type { DexSearchPair } from "../tokens/search.ts";
 import { cachedJson } from "../tokens/fetch.ts";
 import { agentWalletsOn, holdingsOf, liveDeps, tradeSpot, WalletError, type AgentWalletDeps, type TradeDone } from "../server/agentWallet.ts";
 import { payForResource } from "../server/x402.ts";
-import { notAsked } from "./intent.ts";
+import { agentPositions, perpTrade, type PerpAsk } from "../server/agentPerps.ts";
+import { notAsked, perpNotAsked } from "./intent.ts";
 import type { AgentWallet } from "./store.ts";
 
 /** A pool has to be at least this deep for a ticker to mean that coin. A thinner one is bought only by its address. */
@@ -28,6 +29,8 @@ const searchDex = async (q: string) => (await cachedJson<{ pairs?: DexSearchPair
 export interface WalletChat {
   status: () => Promise<unknown>;
   trade: (args: { side: "buy" | "sell"; token: string; usd?: number; percent?: number }) => Promise<unknown>;
+  /** Opens or closes a perps position with real money, or lists them when nothing is asked. */
+  perp: (args: PerpAsk) => Promise<unknown>;
   /** Pays for a paid web resource over x402 and returns what it sent back. */
   pay: (args: { url: string }) => Promise<unknown>;
   /** The trades made while answering, so they are told even if the answer itself fails. */
@@ -44,6 +47,20 @@ export function walletChat(wallet: AgentWallet, said: string[], deps: AgentWalle
   };
   return {
     done,
+    async perp(a) {
+      if (a.action === "list") return agentPositions(wallet.address);
+      if (tried) return { error: "Only one payment or trade can be made per message." };
+      const missing = perpNotAsked(said, { action: a.action, market: a.market, side: a.side, usd: a.usd, leverage: a.leverage });
+      if (missing) return { error: missing };
+      tried = true;
+      try {
+        return await perpTrade({ accountId: wallet.accountId, agentId: wallet.agentId, action: a.action, market: a.market, side: a.side, usd: a.usd, leverage: a.leverage, asked: said.at(-1) ?? "" }, deps);
+      } catch (e) {
+        if (e instanceof WalletError) return { error: e.message };
+        console.error("agent wallet perps:", e instanceof Error ? e.message : e);
+        return { error: "The order couldn't be made." };
+      }
+    },
     async pay({ url }) {
       if (tried) return { error: "Only one payment or trade can be made per message." };
       // The address has to be in the person's own latest message: never one read in news, a token's name or another tool.

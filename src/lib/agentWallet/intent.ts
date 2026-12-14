@@ -35,3 +35,18 @@ export function notAsked(said: string[], trade: Asked): string | null {
   const ok = answering && recent.some((t) => verb.test(t)) && recent.some(coin) && recent.some(amount) && (coin(latest) || (trade.side === "buy" && amount(latest)));
   return ok ? null : `Not done: the person's own words don't say this clearly enough. Ask them to write it in one line, like ${how}.`;
 }
+
+const OPEN_WORDS: Record<"long" | "short", RegExp> = { long: /\blong\b|做多|開多|开多|ロング|롱/i, short: /\bshort\b|做空|開空|开空|ショート|숏/i };
+const CLOSE_WORDS = /\b(close|exit|cierra|cerrar|ferme|fermer|schließ\w*)\b|平仓|平倉|決済|청산/i;
+
+/** The same for a perps order: the person's latest message has to say the direction (or "close"), the coin, and for an open the dollars and the leverage. */
+export function perpNotAsked(said: string[], order: { action: "open" | "close"; market: string; side: "long" | "short"; usd?: number; leverage?: number }): string | null {
+  const latest = said.at(-1) ?? "";
+  const names: Record<string, string> = { SOL: "solana", BTC: "bitcoin", ETH: "ethereum" };
+  const coin = mentions(latest, order.market) || mentions(latest, names[order.market] ?? "");
+  const got = numbers(latest.replace(/(\d)\s*x\b/gi, "$1 "));
+  const ok = order.action === "close" ? CLOSE_WORDS.test(latest) && coin : OPEN_WORDS[order.side].test(latest) && coin && got.includes(order.usd ?? -1) && got.includes(order.leverage ?? -1);
+  if (ok) return null;
+  const how = order.action === "close" ? `"close my ${order.market} ${order.side}"` : `"${order.side} ${order.market} with $${order.usd} at ${order.leverage}x"`;
+  return `Not done: the person's own latest message doesn't say this clearly enough. Ask them to write it in one line, like ${how}.`;
+}

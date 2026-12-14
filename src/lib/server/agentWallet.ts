@@ -124,10 +124,10 @@ export async function holdsMoney(accountId: string, agentId?: string, deps = liv
   return false;
 }
 
-const signatureOf = (signed: string) => getBase58Decoder().decode(Buffer.from(signed, "base64").subarray(1, 65));
+export const signatureOf = (signed: string) => getBase58Decoder().decode(Buffer.from(signed, "base64").subarray(1, 65));
 
 /** Signs, sends and waits. The signature is known before it is sent, so nothing that left is ever lost track of. */
-async function signAndSend(walletId: string, transaction: string, deps: AgentWalletDeps, sent: (signature: string) => Promise<void>): Promise<{ signature: string; confirmed: boolean }> {
+export async function signAndSend(walletId: string, transaction: string, deps: AgentWalletDeps, sent: (signature: string) => Promise<void>): Promise<{ signature: string; confirmed: boolean }> {
   const signed = await deps.sign(walletId, transaction);
   const signature = signatureOf(signed);
   // Kept before it is sent: a connection lost during the send does not say whether it arrived.

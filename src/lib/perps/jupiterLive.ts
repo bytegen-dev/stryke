@@ -161,6 +161,8 @@ export interface CloseArgs {
   price: number;
   slippage: number;
   counter: bigint;
+  /** Ask for the proceeds in USDC whatever the collateral is (Jupiter swaps them), taking no less than this many dollars. */
+  usdcAtLeast?: number;
 }
 
 /** Closes the whole position. What comes back is paid in the position's collateral token: USDC for a short, the market's own token for a long. */
@@ -168,13 +170,14 @@ export async function buildClose(a: CloseArgs): Promise<{ instructions: Instruct
   const collateral = collateralFor(a.market, a.side);
   const position = await positionAddress(a.owner, a.market, a.side);
   const request = await requestAddress(position, a.counter, 2);
-  const mint = collateral.mint;
+  const swapped = a.usdcAtLeast !== undefined && collateral.mint !== USDC_MINT;
+  const mint = swapped ? USDC_MINT : collateral.mint;
   const data = Buffer.concat([
     discriminator("create_decrease_position_market_request"),
     u64(0n),
     u64(a.sizeUsd),
     u64(limitPrice(a.price, a.side, false, a.slippage)),
-    option(null),
+    option(swapped ? BigInt(Math.max(1, Math.floor(a.usdcAtLeast! * 1_000_000))) : null),
     Buffer.from([1, 1]),
     u64(a.counter),
   ]);
