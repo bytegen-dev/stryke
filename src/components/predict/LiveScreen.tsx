@@ -1,5 +1,7 @@
 "use client";
 
+import { useDemoMode } from "@/components/demo/demoMode";
+import { PredictPractice } from "@/components/predict/PredictPractice";
 import { Clock, Settings, Target } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -54,6 +56,16 @@ export function LiveScreen() {
       window.clearInterval(id);
     };
   }, []);
+  const demo = useDemoMode() === true;
+  if (demo) {
+    return (
+      <div className="flex flex-col gap-8">
+        <PageHeader title={nav("predict")} guide={() => setGuiding(true)}>{pages("predictLiveIntro")}</PageHeader>
+        <PredictPractice />
+        <PredictGuide open={guiding} setOpen={setGuiding} />
+      </div>
+    );
+  }
   if (events === null) return <PredictSkeleton />;
   return (
     <div className="flex flex-col gap-8">

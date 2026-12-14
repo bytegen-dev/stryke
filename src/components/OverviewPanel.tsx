@@ -1,5 +1,10 @@
 "use client";
 
+import { paperTokenHref } from "@/lib/paper/link.ts";
+import { useDemoMode } from "@/components/demo/demoMode";
+import { usePaperPerps } from "@/components/perps/usePaperPerps";
+import { usePredict } from "@/components/predict/usePredict";
+import type { ChainId } from "@/lib/chain/chains.ts";
 import { PaperSearchDialog } from "@/components/paper/PaperSearch";
 import { BellRing, Bot, Check, ChevronLeft, ChevronRight, Layers, MessagesSquare, Plus, Radar, Target, Wallet } from "lucide-react";
 import Link from "next/link";
@@ -248,6 +253,16 @@ function keptPerps(): { wallet: string; summary: PerpsRead } | null {
  * over 24 hours, 7 days and 30 days. The last one read shows at once (it is kept in this browser) while a fresh one is read each time the Overview opens. "none" for a login
  * with no EVM wallet.
  */
+/** The demo account's perps, in the Perps tile's shape. */
+function useDemoPerpsSummary(demo: boolean): PerpsSummary {
+  const { account, needsWallet } = usePaperPerps("jupiter", demo);
+  if (!demo) return null;
+  if (needsWallet) return "none";
+  if (!account) return null;
+  const value = account.balance + account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
+  return { value, open: account.positions.length, unrealized: account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0), pnl: null };
+}
+
 function usePerpsSummary(): PerpsSummary {
   const { evmWallets, replayChecked } = useSigningWallet();
   const [wallet] = usePerpsWallet(evmWallets);
@@ -332,8 +347,13 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const fmt = useMoney();
   const figure = useFigure();
   const [pnlRange] = usePnlRange();
-  const perps = usePerpsSummary();
-  const predict = usePredictSummary();
+  const demo = useDemoMode() === true;
+  const livePerps = usePerpsSummary();
+  const demoPerps = useDemoPerpsSummary(demo);
+  const perps = demo ? demoPerps : livePerps;
+  const livePredict = usePredictSummary();
+  const practice = usePredict(now, undefined, demo);
+  const predict = !demo ? livePredict : practice.holdings.length === 0 ? null : { open: practice.holdings.length, unrealized: practice.holdings.reduce((s, h) => s + h.worth - h.cost, 0), value: practice.holdings.reduce((s, h) => s + h.worth, 0) };
   const { settings, rates } = useSettings();
   const nativeUsd = useNativeUsd();
   const hasWallets = data.watches.length > 0;
@@ -343,7 +363,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const { signerFor } = useSigningWallet();
   /** The token being traded from a position's menu, with the side the dialog starts on. */
   const [trade, setTrade] = useState<(TradeToken & { side: "buy" | "sell" }) | null>(null);
-  const everyPosition = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit, wallet: w.wallet, chain: w.chain })));
+  const everyPosition = data.watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit, wallet: w.wallet, chain: (p as { chain?: ChainId }).chain ?? w.chain })));
   // Dead tokens (no recent price) are left out of the Overview; the Trades screen can show them.
   const live = everyPosition.filter((p) => p.value !== null);
   const positions = live.filter((p) => !isDust(p, nativeUsd));
@@ -462,18 +482,19 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
           ) : (
             <div className="px-4">
               <PositionRows
+                briefs={briefs}
                 positions={positions.slice(0, SHOWN)}
                 now={now}
                 actions={(p) => {
                   const card = positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances });
-                  const whyNot = p.chain !== "solana" ? t("solanaOnly") : !signerFor(p.wallet) ? t("connectToTrade") : null;
+                  const whyNot = !demo && p.chain !== "solana" ? t("solanaOnly") : !signerFor(p.wallet) ? t("connectToTrade") : null;
                   return (
                     <PositionMenu
                       name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)}
-                      href={tokenHref(p.mint, p.chain)}
+                      href={demo ? paperTokenHref(p.mint, undefined, p.chain) : tokenHref(p.mint, p.chain)}
                       onShare={card ? () => setCard(card) : null}
                       whyNot={whyNot}
-                      onTrade={(side) => setTrade({ mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", side })}
+                      onTrade={(side) => setTrade({ chain: p.chain, mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", side })}
                     />
                   );
                 }}
@@ -503,7 +524,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       </div>
 
       <PnlCardDialog card={card} onClose={() => setCard(null)} />
-      <PaperSearchDialog open={opening} onClose={() => setOpening(false)} live />
+      <PaperSearchDialog open={opening} onClose={() => setOpening(false)} live={!demo} />
       {/* After a swap the wallets are synced again once the provider has it, so the positions follow. */}
       {trade && <TradeDialog key={`${trade.wallet}-${trade.mint}-${trade.side}`} open onClose={() => setTrade(null)} onDone={() => onSync && setTimeout(() => void onSync(), 8_000)} token={trade} startSide={trade.side} solUsd={nativeUsd("SOL")} />}
     </div>
@@ -513,6 +534,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
 export function OverviewPanel() {
   const t = useTranslations("overview");
   const me = useMe();
+  const demo = useDemoMode() === true;
   const { data, now, failed, reload } = useWatchData(me !== undefined && me !== null);
   const agents = useAgents(me !== undefined && me !== null);
 
@@ -540,5 +562,5 @@ export function OverviewPanel() {
       <OverviewSkeleton />
     );
   }
-  return <OverviewView data={data} now={now} agents={agents} onSync={sync} />;
+  return <OverviewView data={data} now={now} agents={agents} onSync={demo ? undefined : sync} />;
 }

@@ -2935,13 +2935,8 @@
     "tag": "Demo",
     "switch": "Zu Live wechseln",
     "enter": "Zur Demo wechseln",
-    "manage": "Verwalten",
-    "agentsNote": "Deine CoTrader schlagen im Chat Demo-Trades vor, und du bestätigst jeden.",
-    "walletsIntro": "Deine Demo-Wallet im Solana-Testnetz.\nKaufe und verkaufe zu echten Preisen und setze sie jederzeit zurück.",
-    "perpsIntro": "Gehe mit Hebel long oder short,\nzu echten Marktpreisen auf deinem Demokonto.",
-    "predictIntro": "Handle Prognosemärkte mit Demo-Dollar.",
     "walletNote": "In der Demo schlägt {name} im Chat Trades vor, und du bestätigst jeden aus deinem Demokonto.",
-    "noRealTrades": "Du bist in der Demo. Wechsle zu Live, um mit echtem Geld zu handeln.",
-    "settingsText": "Die Demo handelt dein Demokonto. Nichts nutzt echtes Geld."
+    "settingsText": "Die Demo handelt dein Demokonto. Nichts nutzt echtes Geld.",
+    "account": "Demokonto"
   }
 }

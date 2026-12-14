@@ -29,6 +29,12 @@ export function DemoMenuItem({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** A part of a screen that the demo account fills differently. */
+export function InDemo({ demo, children }: { demo: React.ReactNode; children: React.ReactNode }) {
+  const on = useDemoMode();
+  return on === null ? null : on ? demo : children;
+}
+
 /** An old /demo link: turns demo mode on and goes to the screen that now holds it. */
 export function EnterDemo() {
   const router = useRouter();

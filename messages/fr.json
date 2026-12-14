@@ -2935,13 +2935,8 @@
     "tag": "Démo",
     "switch": "Passer en réel",
     "enter": "Passer en démo",
-    "manage": "Gérer",
-    "agentsNote": "Vos CoTraders proposent des trades démo dans le chat, et vous confirmez chacun.",
-    "walletsIntro": "Votre wallet démo sur le réseau de test de Solana.\nAchetez et vendez aux prix réels, et réinitialisez-le quand vous voulez.",
-    "perpsIntro": "Passez long ou short avec levier,\naux prix réels sur votre compte démo.",
-    "predictIntro": "Tradez les marchés de prédiction avec des dollars démo.",
     "walletNote": "En mode démo, {name} propose des trades dans le chat, et vous confirmez chacun depuis votre compte démo.",
-    "noRealTrades": "Vous êtes en mode démo. Passez en réel pour trader avec de l’argent réel.",
-    "settingsText": "Le mode démo trade votre compte démo. Rien n’utilise d’argent réel."
+    "settingsText": "Le mode démo trade votre compte démo. Rien n’utilise d’argent réel.",
+    "account": "Compte démo"
   }
 }

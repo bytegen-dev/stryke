@@ -2935,13 +2935,8 @@
     "tag": "Demo",
     "switch": "Switch to live",
     "enter": "Switch to demo",
-    "manage": "Manage",
-    "agentsNote": "Your CoTraders suggest demo trades in chat, and you confirm each one.",
-    "walletsIntro": "Your demo wallet on Solana's test network.\nBuy and sell at real prices, and reset it whenever you like.",
-    "perpsIntro": "Go long or short with leverage,\nat real market prices on your demo account.",
-    "predictIntro": "Trade prediction markets with demo dollars.",
     "walletNote": "In demo mode {name} suggests trades in chat, and you confirm each one from your demo account.",
-    "noRealTrades": "You're in demo mode. Switch to live to trade with real money.",
-    "settingsText": "Demo mode trades your demo account. Nothing uses real money."
+    "settingsText": "Demo mode trades your demo account. Nothing uses real money.",
+    "account": "Demo account"
   }
 }
