@@ -75,7 +75,7 @@ export function SignInScreen() {
           </span>
           <div className="lg:hidden">{links}</div>
         </div>
-        <div className="flex flex-1 items-center justify-center py-10 max-lg:pt-3 max-lg:pb-24">
+        <div className="flex flex-1 items-center justify-center py-10 max-lg:pt-3 max-lg:pb-[clamp(1.5rem,32svh_-_10.5rem,6rem)]">
           <div className="flex w-full max-w-sm flex-col gap-8">
             <div className="flex flex-col gap-3 text-center max-lg:sr-only">
               <h1 className="font-heading text-4xl font-bold tracking-tight">
