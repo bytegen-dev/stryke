@@ -64,7 +64,6 @@ export function SignInScreen() {
             <BrandMark size={36} priority className="size-8" />
             <Wordmark className="h-6" />
           </span>
-          <p className="text-xs text-muted-foreground max-lg:hidden">{copyright}</p>
           <div className="lg:hidden">{links}</div>
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
