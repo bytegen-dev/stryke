@@ -50,3 +50,18 @@ export function perpNotAsked(said: string[], order: { action: "open" | "close"; 
   const how = order.action === "close" ? `"close my ${order.market} ${order.side}"` : `"${order.side} ${order.market} with $${order.usd} at ${order.leverage}x"`;
   return `Not done: the person's own latest message doesn't say this clearly enough. Ask them to write it in one line, like ${how}.`;
 }
+
+const SIDE_WORDS: Record<"yes" | "no", RegExp> = { yes: /\byes\b|\bsí\b|\bsi\b|\boui\b|\bja\b|はい|是|예/i, no: /\bno\b|\bnon\b|\bnein\b|いいえ|否|아니/i };
+const PREDICT_CLOSE = /\b(close|sell|claim|cierra|cerrar|vende|vendre|ferme|verkauf\w*|schließ\w*)\b|平仓|卖出|领取|決済|売|청산|매도/i;
+
+/** A word of a market's question that the person's message also uses. */
+const namesMarket = (said: string, title: string) => title.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !/^(the|will|and|for|win|yes|who|what|this|that)$/i.test(w)).some((w) => mentions(said, w));
+
+/** For a prediction trade the person's latest message has to name the market; a buy also its YES or NO and its dollars, and selling or claiming has to say so. */
+export function predictNotAsked(said: string[], order: { action: "buy" | "close" | "claim"; title: string; side?: "yes" | "no"; usd?: number }): string | null {
+  const latest = said.at(-1) ?? "";
+  const ok = namesMarket(latest, order.title) && (order.action === "buy" ? SIDE_WORDS[order.side ?? "yes"].test(latest) && numbers(latest).includes(order.usd ?? -1) : PREDICT_CLOSE.test(latest));
+  if (ok) return null;
+  const how = order.action === "buy" ? `"buy ${order.side?.toUpperCase()} for $${order.usd}" and the market's name` : `"${order.action} my position" and the market's name`;
+  return `Not done: the person's own latest message doesn't say this clearly enough. Ask them to write it in one line: ${how}.`;
+}

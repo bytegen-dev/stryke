@@ -3,7 +3,8 @@ import { cachedJson } from "../tokens/fetch.ts";
 import { agentWalletsOn, holdingsOf, liveDeps, tradeSpot, WalletError, type AgentWalletDeps, type TradeDone } from "../server/agentWallet.ts";
 import { payForResource } from "../server/x402.ts";
 import { agentPositions, perpTrade, type PerpAsk } from "../server/agentPerps.ts";
-import { notAsked, perpNotAsked } from "./intent.ts";
+import { predict, predictTrade, type PredictAsk } from "../server/agentPredict.ts";
+import { notAsked, perpNotAsked, predictNotAsked } from "./intent.ts";
 import type { AgentWallet } from "./store.ts";
 
 /** A pool has to be at least this deep for a ticker to mean that coin. A thinner one is bought only by its address. */
@@ -31,6 +32,8 @@ export interface WalletChat {
   trade: (args: { side: "buy" | "sell"; token: string; usd?: number; percent?: number }) => Promise<unknown>;
   /** Opens or closes a perps position with real money, or lists them when nothing is asked. */
   perp: (args: PerpAsk) => Promise<unknown>;
+  /** Buys, sells or claims a prediction position with real money, or lists them. */
+  predict: (args: PredictAsk) => Promise<unknown>;
   /** Pays for a paid web resource over x402 and returns what it sent back. */
   pay: (args: { url: string }) => Promise<unknown>;
   /** The trades made while answering, so they are told even if the answer itself fails. */
@@ -58,6 +61,23 @@ export function walletChat(wallet: AgentWallet, said: string[], deps: AgentWalle
       } catch (e) {
         if (e instanceof WalletError) return { error: e.message };
         console.error("agent wallet perps:", e instanceof Error ? e.message : e);
+        return { error: "The order couldn't be made." };
+      }
+    },
+    async predict(a) {
+      try {
+        const base = { accountId: wallet.accountId, agentId: wallet.agentId };
+        if (a.action === "list") return await predictTrade({ ...base, action: "list" }, deps);
+        if (tried) return { error: "Only one payment or trade can be made per message." };
+        const title = a.action === "buy" ? await predict.title(a.marketId ?? "") : (await predict.positions(wallet.address))?.find((p) => p.id === a.positionId)?.title;
+        if (!title) return { error: "That market or position wasn't found. Look it up first." };
+        const missing = predictNotAsked(said, { action: a.action, title, side: a.side, usd: a.usd });
+        if (missing) return { error: missing };
+        tried = true;
+        return await predictTrade({ ...base, ...a }, deps);
+      } catch (e) {
+        if (e instanceof WalletError) return { error: e.message };
+        console.error("agent wallet predictions:", e instanceof Error ? e.message : e);
         return { error: "The order couldn't be made." };
       }
     },
