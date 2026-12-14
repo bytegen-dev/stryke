@@ -2907,6 +2907,20 @@
       "killed": "직접 중지했습니다. 모두 정리했습니다.",
       "paused": "일시 중지했습니다. 열린 포지션은 그대로입니다.",
       "resumed": "재개했습니다."
-    }
+    },
+    "strategyTitle": "내 전략",
+    "copyStrategy": "전략 복사",
+    "copied": "복사됨",
+    "importPlaceholder": "전략 붙여넣기",
+    "importButton": "가져오기",
+    "importDone": "전략을 불러왔습니다. 설정을 확인한 뒤 시작하세요.",
+    "importBad": "Stryke 전략이 아닙니다.",
+    "rule_openApr": "헤지할 펀딩(연)",
+    "rule_crowdApr": "쏠린 펀딩(연)",
+    "rule_crowdMove": "하루 가격 변동",
+    "rule_stopPct": "손절",
+    "rule_takePct": "익절",
+    "rule_positionPct": "포지션당 최대",
+    "rule_drawdownPct": "중단할 하락폭"
   }
 }

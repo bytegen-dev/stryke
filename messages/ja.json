@@ -2907,6 +2907,20 @@
       "killed": "あなたが停止しました。すべて決済しました。",
       "paused": "一時停止しました。建玉はそのままです。",
       "resumed": "再開しました。"
-    }
+    },
+    "strategyTitle": "あなたの戦略",
+    "copyStrategy": "戦略をコピー",
+    "copied": "コピーしました",
+    "importPlaceholder": "戦略を貼り付け",
+    "importButton": "読み込む",
+    "importDone": "戦略を読み込みました。設定を確認して開始してください。",
+    "importBad": "Strykeの戦略ではありません。",
+    "rule_openApr": "ヘッジするファンディング（年率）",
+    "rule_crowdApr": "偏ったファンディング（年率）",
+    "rule_crowdMove": "1日の価格変動",
+    "rule_stopPct": "損切り",
+    "rule_takePct": "利益確定",
+    "rule_positionPct": "1ポジションの上限",
+    "rule_drawdownPct": "停止する下落幅"
   }
 }

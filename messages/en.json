@@ -2907,6 +2907,20 @@
       "killed": "You stopped it. Everything was closed.",
       "paused": "Paused. Open positions stay as they are.",
       "resumed": "Resumed."
-    }
+    },
+    "strategyTitle": "Your strategy",
+    "copyStrategy": "Copy strategy",
+    "copied": "Copied",
+    "importPlaceholder": "Paste a strategy",
+    "importButton": "Import",
+    "importDone": "Strategy loaded. Check the settings, then start.",
+    "importBad": "That is not a Stryke strategy.",
+    "rule_openApr": "Funding to hedge, a year",
+    "rule_crowdApr": "Crowded funding, a year",
+    "rule_crowdMove": "Price move in a day",
+    "rule_stopPct": "Stop loss",
+    "rule_takePct": "Take profit",
+    "rule_positionPct": "Most per position",
+    "rule_drawdownPct": "Stop at a fall of"
   }
 }

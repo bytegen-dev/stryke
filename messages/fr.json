@@ -2907,6 +2907,20 @@
       "killed": "Tu l'as arrêté. Tout a été fermé.",
       "paused": "En pause. Les positions ouvertes restent telles quelles.",
       "resumed": "Repris."
-    }
+    },
+    "strategyTitle": "Votre stratégie",
+    "copyStrategy": "Copier la stratégie",
+    "copied": "Copiée",
+    "importPlaceholder": "Collez une stratégie",
+    "importButton": "Importer",
+    "importDone": "Stratégie chargée. Vérifiez les réglages, puis démarrez.",
+    "importBad": "Ce n’est pas une stratégie Stryke.",
+    "rule_openApr": "Funding à couvrir, par an",
+    "rule_crowdApr": "Funding saturé, par an",
+    "rule_crowdMove": "Variation du prix en un jour",
+    "rule_stopPct": "Stop de perte",
+    "rule_takePct": "Prise de bénéfice",
+    "rule_positionPct": "Maximum par position",
+    "rule_drawdownPct": "Arrêt après une baisse de"
   }
 }

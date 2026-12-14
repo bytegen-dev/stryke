@@ -11,6 +11,7 @@ import { JournalSkeleton } from "@/components/skeletons";
 import { useAgo } from "@/components/useAgo";
 import { useMe } from "@/components/useMe";
 import { planFor, STEADY_CEILING_MONTHLY } from "@/lib/autopilot/plan.ts";
+import { DEFAULT_RULES, exportStrategy, importStrategy, MODE_RULES, RULE_RANGES, type StrategyRules } from "@/lib/autopilot/share.ts";
 import type { RunView } from "@/lib/autopilot/view.ts";
 import type { AutopilotEvent, Mode } from "@/lib/autopilot/types.ts";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,19 @@ function EventLine({ e, now }: { e: AutopilotEvent; now: number }) {
   );
 }
 
+const link = "text-sm font-bold text-muted-foreground underline underline-offset-4 hover:text-primary";
+
+/** Copies a strategy as text, to send to someone else. */
+function CopyStrategy({ mode, rules }: { mode: Mode; rules?: StrategyRules }) {
+  const t = useTranslations("autopilot");
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" className={link} onClick={() => void navigator.clipboard.writeText(exportStrategy(mode, rules)).then(() => setDone(true))}>
+      {done ? t("copied") : t("copyStrategy")}
+    </button>
+  );
+}
+
 /** The form that starts a run: a budget, a target and a time, how hard that goal is, and how it will trade. */
 function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   const t = useTranslations("autopilot");
@@ -50,16 +64,30 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   const [mode, setMode] = useState<Mode>("active");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [rules, setRules] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(DEFAULT_RULES).map(([k, v]) => [k, String(v)])));
+  const [pasted, setPasted] = useState("");
+  const [imported, setImported] = useState<boolean | null>(null);
+  const rulesN = Object.fromEntries(Object.entries(rules).map(([k, v]) => [k, Number(v)])) as StrategyRules;
+  const rulesOk = Object.entries(RULE_RANGES).every(([k, [min, max]]) => Number.isInteger(rulesN[k as keyof StrategyRules]) && rulesN[k as keyof StrategyRules] >= min && rulesN[k as keyof StrategyRules] <= max);
+
+  function load() {
+    const s = importStrategy(pasted);
+    setImported(s !== null);
+    if (!s) return;
+    setMode(s.mode);
+    setRules(Object.fromEntries(Object.entries(s.rules).map(([k, v]) => [k, String(v)])));
+    setPasted("");
+  }
   const targetN = Number(target);
   const daysN = Number(days);
-  const ok = Number(budget) >= 100 && targetN >= 1 && targetN <= 100 && Number.isInteger(daysN) && daysN >= 3 && daysN <= 90;
+  const ok = Number(budget) >= 100 && targetN >= 1 && targetN <= 100 && Number.isInteger(daysN) && daysN >= 3 && daysN <= 90 && rulesOk;
   const plan = ok ? planFor(targetN, daysN) : null;
 
   async function start() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode }) });
+      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode, rules: rulesN }) });
       const j = (await res.json()) as { run?: RunView; error?: string };
       if (!res.ok || !j.run) setError(j.error ?? t("startFailed"));
       else onStarted(j.run);
@@ -101,6 +129,30 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
           ))}
         </div>
 
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-bold">{t("strategyTitle")}</span>
+            {rulesOk && <CopyStrategy key={JSON.stringify([mode, rules])} mode={mode} rules={rulesN} />}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {MODE_RULES[mode].map((k) => (
+              <div key={k} className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold text-muted-foreground">
+                  {t(`rule_${k}`)} ({RULE_RANGES[k][0]}–{RULE_RANGES[k][1]})
+                </span>
+                <UnitInput value={rules[k]} onChange={(v) => setRules((r) => ({ ...r, [k]: v }))} unit="%" label={t(`rule_${k}`)} />
+              </div>
+            ))}
+          </div>
+          <div className="flex border border-border">
+            <div className="cut-bl h-11 min-w-0 flex-1">
+              <input value={pasted} onChange={(e) => { setPasted(e.target.value); setImported(null); }} placeholder={t("importPlaceholder")} aria-label={t("importPlaceholder")} className="size-full bg-transparent px-3 text-sm outline-none" />
+            </div>
+            <button type="button" onClick={load} disabled={!pasted.trim()} className="cut-btn cut-btn-solid h-11 whitespace-nowrap px-5 text-sm font-bold disabled:opacity-50">{t("importButton")}</button>
+          </div>
+          {imported !== null && <p role="status" className={cn("text-sm", imported ? "text-primary" : "text-destructive")}>{imported ? t("importDone") : t("importBad")}</p>}
+        </div>
+
         {plan && (
           <div className="flex flex-col gap-2 border border-border bg-background/40 p-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -108,7 +160,7 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
               <span className="text-sm text-pretty">{t(`planText_${plan.tier}`, { monthly: plan.monthlyPct })}</span>
             </div>
             {mode === "steady" && !plan.steadyCanReach && <p className="text-sm text-muted-foreground text-pretty">{t("steadyWarn", { ceiling: STEADY_CEILING_MONTHLY })}</p>}
-            <p className="text-xs text-muted-foreground text-pretty">{t("limitsLine", { leverage: plan.maxLeverage, position: 30, drawdown: 10 })}</p>
+            <p className="text-xs text-muted-foreground text-pretty">{t("limitsLine", { leverage: plan.maxLeverage, position: rulesN.positionPct, drawdown: rulesN.drawdownPct })}</p>
           </div>
         )}
 
@@ -233,7 +285,10 @@ function Dashboard({ run, now, onChange, onNew }: { run: RunView; now: number; o
           ))}
         </dl>
       </Section>
-      <p className="text-xs text-muted-foreground text-pretty">{t("practiceNote")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground text-pretty">{t("practiceNote")}</p>
+        <CopyStrategy mode={c.mode} rules={c.rules} />
+      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { BUDGET_RANGE, DAYS_RANGE, HARD_MAX_LEVERAGE, TARGET_RANGE, type Mode } from "./types.ts";
+import { cleanRules, type StrategyRules } from "./share.ts";
 
 /** How hard a goal is, by the gain it needs in a month: what would have to go right. */
 export type Tier = "realistic" | "ambitious" | "extreme";
@@ -32,6 +33,7 @@ export interface StartInput {
   targetPct: number;
   days: number;
   mode: Mode;
+  rules?: StrategyRules;
 }
 
 /** A start request from what a person sent, or a short sentence saying what is wrong. Never throws. */
@@ -46,5 +48,7 @@ export function cleanStart(input: unknown): { ok: true; value: StartInput } | { 
   if (!Number.isFinite(targetPct) || targetPct < TARGET_RANGE[0] || targetPct > TARGET_RANGE[1]) return { ok: false, error: `The target is ${TARGET_RANGE[0]}% to ${TARGET_RANGE[1]}%.` };
   if (!Number.isInteger(days) || days < DAYS_RANGE[0] || days > DAYS_RANGE[1]) return { ok: false, error: `The time is ${DAYS_RANGE[0]} to ${DAYS_RANGE[1]} days.` };
   if (!mode) return { ok: false, error: 'Choose "steady" or "active".' };
-  return { ok: true, value: { budget: Math.round(budget * 100) / 100, targetPct: Math.round(targetPct * 10) / 10, days, mode } };
+  const rules = cleanRules(a.rules);
+  if (!rules) return { ok: false, error: "One of the strategy settings is out of range." };
+  return { ok: true, value: { budget: Math.round(budget * 100) / 100, targetPct: Math.round(targetPct * 10) / 10, days, mode, ...(a.rules ? { rules } : {}) } };
 }

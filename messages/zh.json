@@ -2907,6 +2907,20 @@
       "killed": "你已停止它。已全部平仓。",
       "paused": "已暂停。未平仓位保持不变。",
       "resumed": "已继续。"
-    }
+    },
+    "strategyTitle": "你的策略",
+    "copyStrategy": "复制策略",
+    "copied": "已复制",
+    "importPlaceholder": "粘贴策略",
+    "importButton": "导入",
+    "importDone": "策略已载入。请检查设置后开始。",
+    "importBad": "这不是 Stryke 策略。",
+    "rule_openApr": "对冲的资金费率（年化）",
+    "rule_crowdApr": "拥挤的资金费率（年化）",
+    "rule_crowdMove": "单日价格波动",
+    "rule_stopPct": "止损",
+    "rule_takePct": "止盈",
+    "rule_positionPct": "单个仓位上限",
+    "rule_drawdownPct": "回撤达到此值时停止"
   }
 }

@@ -1,4 +1,5 @@
 import type { PaperPerpsAccount } from "../perps/paper.ts";
+import type { StrategyRules } from "./share.ts";
 
 /**
  * Autopilot: a CoTrader that trades by itself on a practice account, toward a goal the person sets (a budget, a target gain and a deadline), inside limits it cannot change.
@@ -7,6 +8,7 @@ import type { PaperPerpsAccount } from "../perps/paper.ts";
 
 /** `steady` earns funding on a hedged position (no bet on direction); `active` bets against a crowd that has piled in one way. */
 export type Mode = "steady" | "active";
+
 
 export type Status = "running" | "paused" | "target_hit" | "ended" | "stopped" | "drawdown";
 
@@ -24,6 +26,8 @@ export interface AutopilotConfig {
   targetPct: number;
   days: number;
   mode: Mode;
+  /** The strategy's settings. A run started before there were any has none, and uses the defaults. */
+  rules?: StrategyRules;
   /** Limits, checked on every order by code outside the strategy. */
   maxLeverage: number;
   /** The most margin one position may use, in percent of the budget. */
