@@ -3016,3 +3016,23 @@ html {
   transform: translateX(var(--shift));
   transition: transform var(--slide, 1.5s) linear;
 }
+
+/* The picture behind the sign-in panel: one per accent (public/signin). It is drawn a little taller than the panel, so the edges of the photos, where their own marks sit, fall outside it. An accent with no picture (Ice, a custom colour) keeps the plain panel. */
+.signin-art {
+  position: absolute;
+  inset: -9% 0 -10% 0;
+  z-index: -20;
+  background: center / cover no-repeat url(/signin/mint.jpg);
+}
+/* A darker foot, so the lines of words at the bottom of the panel read over a pale picture. */
+.signin-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 55%, rgb(0 0 0 / 0.5));
+}
+:root[data-accent="sky"] .signin-art { background-image: url(/signin/sky.jpg); }
+:root[data-accent="violet"] .signin-art { background-image: url(/signin/violet.jpg); }
+:root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); }
+:root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); }
+:root[data-accent="ice"] .signin-art, :root[data-accent="custom"] .signin-art { display: none; }
