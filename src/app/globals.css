@@ -219,6 +219,22 @@
   --cta-ring: rgba(161, 98, 7, 0.18);
   --selection: rgba(161, 98, 7, 0.25);
 }
+:root[data-accent="red"] {
+  --primary: #ff5a45;
+  --primary-foreground: #000000;
+  --glow-a: rgba(255, 90, 69, 0.035);
+  --cta-glow: rgba(255, 90, 69, 0.55);
+  --cta-ring: rgba(255, 90, 69, 0.18);
+  --selection: rgba(255, 90, 69, 0.28);
+}
+:root[data-theme="light"][data-accent="red"] {
+  --primary: #c62f1c;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(198, 47, 28, 0.075);
+  --cta-glow: rgba(198, 47, 28, 0.45);
+  --cta-ring: rgba(198, 47, 28, 0.18);
+  --selection: rgba(198, 47, 28, 0.25);
+}
 :root[data-accent="ice"] {
   --primary: #e6f1f5;
   --primary-foreground: #000000;
@@ -3022,10 +3038,36 @@ html {
   position: absolute;
   inset: -9% 0 -10% 0;
   z-index: -20;
-  /* Mint, the default: the V-engine shot recoloured to a deeper green, the same in both themes. */
-  background: center / cover no-repeat linear-gradient(#2f9e73, #2f9e73), center / cover no-repeat url(/signin/violet.jpg);
-  background-blend-mode: color;
-  filter: brightness(0.85) contrast(1.1);
+  /* Mint, the default: the picture fills the panel. */
+  background: center / cover no-repeat url(/signin/mint.jpg);
+}
+/* An accent's further pictures, faded in turn over the first one (SignInSlides). */
+.signin-slide {
+  position: absolute;
+  inset: -9% 0 -10% 0;
+  z-index: -20;
+  background: center top / cover no-repeat;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.signin-slide[data-on] {
+  opacity: 1;
+}
+/* The app's comet of light on the sign-in panel's edge: a thin line with a short tail, going round very slowly. The span covers the panel and is cut down to a 1px frame that follows its slanted corners. */
+.signin-pulse {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(from var(--ang), transparent 0deg 300deg, color-mix(in srgb, var(--primary) 70%, transparent) 345deg, color-mix(in srgb, var(--primary) 55%, white) 358deg, transparent 360deg);
+  clip-path: polygon(evenodd, 24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px, 24px 0, 24.4px 1px, 1px 24.4px, 1px calc(100% - 1px), calc(100% - 24.4px) calc(100% - 1px), calc(100% - 1px) calc(100% - 24.4px), calc(100% - 1px) 1px, 24.4px 1px);
+  animation: ring-turn 24s linear infinite;
+}
+html[data-motion="reduce"] .signin-pulse {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin-pulse {
+    display: none;
+  }
 }
 /* The plate comes up once as the page arrives. */
 @keyframes signin-rise {
@@ -3040,11 +3082,13 @@ html {
   }
 }
 :root[data-accent="sky"] .signin-art { background-image: url(/signin/sky.jpg); background-blend-mode: normal; filter: none; }
-:root[data-accent="violet"] .signin-art { background-image: url(/signin/violet.jpg); background-blend-mode: normal; filter: none; }
-:root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); background-blend-mode: normal; filter: none; }
-:root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); background-blend-mode: normal; filter: none; }
-/* Any other accent (Ice, or a colour of the person's own) borrows one picture and lays the accent over it: its light and shade stay, the colour is the accent's. */
-:root[data-accent="ice"] .signin-art,
+:root[data-accent="violet"] .signin-art { background-image: url(/signin/violet-1.jpg); background-position: 20% center; background-blend-mode: normal; filter: none; }
+:root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+:root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+:root[data-accent="red"] .signin-art { background-image: url(/signin/red.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+/* Ice's picture is drawn as it is. */
+:root[data-accent="ice"] .signin-art { background-image: url(/signin/ice.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+/* A colour of the person's own borrows one picture and lays the colour over it: its light and shade stay. */
 :root[data-accent="custom"] .signin-art {
   background-image: linear-gradient(var(--primary), var(--primary)), url(/signin/violet.jpg);
   background-blend-mode: color;

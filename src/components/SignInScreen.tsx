@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Fragment } from "react";
+import { SignInSlides } from "@/components/SignInSlides";
 import { ThemeMenu } from "@/components/ThemeSelector";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
@@ -113,29 +114,32 @@ export function SignInScreen() {
           <div className="max-lg:hidden">{links}</div>
         </footer>
       </section>
-      {/* The picture has the top of the panel to itself; the words stand on a solid plate at its foot, so they read over any picture and any colour. */}
+      {/* The picture has the top of the panel to itself; the words stand straight on its foot, over a shade that keeps them readable on any picture. */}
       <aside className="relative isolate hidden flex-col justify-end bg-primary p-5 [clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] lg:flex xl:p-6">
         {/* The picture for the chosen accent (see .signin-art in globals.css). */}
         <span aria-hidden className="signin-art pointer-events-none" />
+        <SignInSlides />
         {/* The page's diagonal lines, here and only here on this screen. */}
         <span
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--primary-foreground)_16%,transparent)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_70%)]"
         />
-        <div className="signin-plate cut-card flex flex-col gap-5 p-6 text-foreground [--edge:var(--border)] [--fill:color-mix(in_srgb,var(--background)_90%,transparent)] xl:p-8">
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-linear-to-t from-black/95 via-black/70 to-transparent" />
+        <span aria-hidden className="signin-pulse pointer-events-none" />
+        <div className="signin-plate flex flex-col gap-5 p-4 text-white xl:p-6">
           <div className="flex items-center justify-between gap-6">
             <h2 className="max-w-[18ch] font-heading text-3xl font-bold leading-[1.1] tracking-tight xl:text-4xl">{t("panel.headline")}</h2>
-            <Mark3d className="size-16 shrink-0 text-foreground xl:size-20" />
+            <Mark3d className="size-16 shrink-0 text-white xl:size-20" />
           </div>
           <ul className="flex flex-col">
             {PANEL_ROWS.map(({ row, Icon }) => (
-              <li key={row} className="flex items-center gap-3 border-t border-border py-3 text-sm">
+              <li key={row} className="flex items-center gap-3 border-t border-white/20 py-3 text-sm">
                 <Icon className="size-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden />
                 {t(`panel.${row}`)}
               </li>
             ))}
           </ul>
-          <p className="text-xs leading-relaxed text-muted-foreground">{t("panel.note")}</p>
+          <p className="text-xs leading-relaxed text-white/70">{t("panel.note")}</p>
         </div>
       </aside>
     </main>
