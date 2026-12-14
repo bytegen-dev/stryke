@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, Radio } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
@@ -24,7 +24,7 @@ export function DemoMenuItem({ onDone }: { onDone: () => void }) {
   const on = useDemoMode();
   return (
     <button type="button" onClick={() => { setDemo(!on); onDone(); }} className="nav-link flex h-10 items-center gap-3 border-l-2 border-transparent px-3 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
-      <FlaskConical className="size-4 shrink-0" aria-hidden /> <span className="truncate">{on ? t("switch") : t("enter")}</span>
+      {on ? <Radio className="size-4 shrink-0" aria-hidden /> : <FlaskConical className="size-4 shrink-0" aria-hidden />} <span className="truncate">{on ? t("switch") : t("enter")}</span>
     </button>
   );
 }
