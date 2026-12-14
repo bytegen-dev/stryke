@@ -208,8 +208,12 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
   const funded = data.usdc >= 1;
   const hasFee = data.sol >= 0.01;
   const ready = funded && hasFee;
-  const shown = account.totalPnl;
   const realized = account.history.reduce((s, h) => s + h.pnl, 0);
+  const open = account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0);
+  const shown = pnlView === "unrealized" ? open : account.totalPnl;
+  // A line under a figure says only what the figure doesn't: nothing when it would repeat it.
+  const free = inPositions > 0.005 ? t("available", { amount: figure(data.usdc, "USD").main }) : null;
+  const sol = demo ? null : j(hasFee ? "solHave" : "solLow", { amount: data.sol.toFixed(data.sol < 1 ? 3 : 2) });
   const tone = shown > 0.005 ? "good" : shown < -0.005 ? "bad" : undefined;
 
   return (
@@ -229,8 +233,8 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
       </div>
 
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label={t("portfolio")} value={figure(data.usdc + inPositions, "USD").main} hint={demo ? t("available", { amount: figure(data.usdc, "USD").main }) : `${t("available", { amount: figure(data.usdc, "USD").main })} · ${j(hasFee ? "solHave" : "solLow", { amount: data.sol.toFixed(data.sol < 1 ? 3 : 2) })}`} hintBad={!hasFee} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={t("realizedHint", { amount: figure(demo ? realized : 0, "USD").main })} />
+        <StatTile icon={Wallet} label={t("portfolio")} value={figure(data.usdc + inPositions, "USD").main} hint={[free, sol].filter(Boolean).join(" · ") || undefined} hintBad={!hasFee} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={Math.abs(realized) > 0.005 && Math.abs(realized - shown) > 0.005 ? t("realizedHint", { amount: figure(realized, "USD").main }) : undefined} />
         <StatTile icon={Layers} label={t("positions")} value={figure(inPositions, "USD").main} hint={data.pending > 0 ? j("pending", { count: data.pending }) : t("openCount", { count: account.positions.length })} />
         <StatTile
           icon={Trophy}
