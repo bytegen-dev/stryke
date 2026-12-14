@@ -8,8 +8,8 @@ import { FloorMorph } from "@/components/FloorMorph";
 const MORE: Record<string, string[]> = {
   mint: ["/signin/mint-2.jpg"],
   amber: ["/signin/amber-2.jpg"],
-  pink: ["/signin/pink-2.jpg"],
-  red: ["/signin/red-2.jpg"],
+  pink: ["/signin/pink.jpg"],
+  red: ["/signin/red.jpg"],
   ice: ["/signin/ice-2.jpg"],
   sky: ["/signin/sky-2.jpg"],
 };

@@ -3041,7 +3041,7 @@ html {
   /* Mint, the default: the picture fills the panel. */
   background: center / cover no-repeat url(/signin/mint.jpg);
 }
-/* An accent's further pictures, faded in turn over the first one (SignInSlides). */
+/* An accent's further pictures, faded in turn over the first of them (SignInSlides). */
 .signin-slide {
   position: absolute;
   inset: -9% 0 -10% 0;
@@ -3337,9 +3337,9 @@ html[data-motion="reduce"] .signin-pulse {
 /* Mint has its own first picture on the light theme. */
 :root[data-theme="light"]:not([data-accent]) .signin-art { background-image: url(/signin/mint-light.jpg); background-position: center top; }
 :root[data-accent="violet"] .signin-art { background-image: url(/signin/violet-1.jpg); background-position: 20% center; background-blend-mode: normal; filter: none; }
-:root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+:root[data-accent="pink"] .signin-art { background-image: url(/signin/pink-2.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
 :root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
-:root[data-accent="red"] .signin-art { background-image: url(/signin/red.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+:root[data-accent="red"] .signin-art { background-image: url(/signin/red-2.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
 /* Ice's picture is drawn as it is. */
 :root[data-accent="ice"] .signin-art { background-image: url(/signin/ice.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
 /* A colour of the person's own borrows one picture and lays the colour over it: its light and shade stay. */
