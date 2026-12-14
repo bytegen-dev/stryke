@@ -3022,7 +3022,10 @@ html {
   position: absolute;
   inset: -9% 0 -10% 0;
   z-index: -20;
-  background: center / cover no-repeat url(/signin/mint.jpg);
+  /* Mint, the default: the V-engine shot recoloured to a deeper green, the same in both themes. */
+  background: center / cover no-repeat linear-gradient(#2f9e73, #2f9e73), center / cover no-repeat url(/signin/violet.jpg);
+  background-blend-mode: color;
+  filter: brightness(0.85) contrast(1.1);
 }
 /* The plate comes up once as the page arrives. */
 @keyframes signin-rise {
@@ -3036,21 +3039,14 @@ html {
     animation: signin-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards;
   }
 }
-:root[data-accent="sky"] .signin-art { background-image: url(/signin/sky.jpg); }
-:root[data-accent="violet"] .signin-art { background-image: url(/signin/violet.jpg); }
-:root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); }
-:root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); }
+:root[data-accent="sky"] .signin-art { background-image: url(/signin/sky.jpg); background-blend-mode: normal; filter: none; }
+:root[data-accent="violet"] .signin-art { background-image: url(/signin/violet.jpg); background-blend-mode: normal; filter: none; }
+:root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); background-blend-mode: normal; filter: none; }
+:root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); background-blend-mode: normal; filter: none; }
 /* Any other accent (Ice, or a colour of the person's own) borrows one picture and lays the accent over it: its light and shade stay, the colour is the accent's. */
 :root[data-accent="ice"] .signin-art,
 :root[data-accent="custom"] .signin-art {
   background-image: linear-gradient(var(--primary), var(--primary)), url(/signin/violet.jpg);
   background-blend-mode: color;
-}
-
-/* Mint uses the V-engine shot recoloured to a deeper green, the same in both themes: its own photo is too pale. */
-:root:not([data-accent]) .signin-art,
-:root[data-accent="mint"] .signin-art {
-  background-image: linear-gradient(#2f9e73, #2f9e73), url(/signin/violet.jpg);
-  background-blend-mode: color;
-  filter: brightness(0.85) contrast(1.1);
+  filter: none;
 }
