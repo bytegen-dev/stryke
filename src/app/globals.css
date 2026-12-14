@@ -3017,22 +3017,32 @@ html {
   transition: transform var(--slide, 1.5s) linear;
 }
 
-/* The picture behind the sign-in panel: one per accent (public/signin). It is drawn a little taller than the panel, so the edges of the photos, where their own marks sit, fall outside it. An accent with no picture (Ice, a custom colour) keeps the plain panel. */
+/* The picture behind the sign-in panel: one per accent (public/signin). It is drawn a little taller than the panel, so the edges of the photos, where their own marks sit, fall outside it. An accent with no picture of its own gets one recoloured to it (below). */
 .signin-art {
   position: absolute;
   inset: -9% 0 -10% 0;
   z-index: -20;
   background: center / cover no-repeat url(/signin/mint.jpg);
 }
-/* A darker foot, so the lines of words at the bottom of the panel read over a pale picture. */
-.signin-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 55%, rgb(0 0 0 / 0.5));
+/* The plate comes up once as the page arrives. */
+@keyframes signin-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .signin-plate {
+    animation: signin-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards;
+  }
 }
 :root[data-accent="sky"] .signin-art { background-image: url(/signin/sky.jpg); }
 :root[data-accent="violet"] .signin-art { background-image: url(/signin/violet.jpg); }
 :root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); }
 :root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); }
-:root[data-accent="ice"] .signin-art, :root[data-accent="custom"] .signin-art { display: none; }
+/* Any other accent (Ice, or a colour of the person's own) borrows one picture and lays the accent over it: its light and shade stay, the colour is the accent's. */
+:root[data-accent="ice"] .signin-art,
+:root[data-accent="custom"] .signin-art {
+  background-image: linear-gradient(var(--primary), var(--primary)), url(/signin/violet.jpg);
+  background-blend-mode: color;
+}
