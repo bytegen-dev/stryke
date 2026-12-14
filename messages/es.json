@@ -2830,7 +2830,7 @@
     "balance": "Saldo en USDC",
     "feeSol": "{sol} SOL para comisiones",
     "limits": "Límites",
-    "depositHint": "Envía USDC y al menos {min} SOL para comisiones, solo en Solana.",
+    "depositHint": "Envía USDC en Solana. Cuando la wallet necesita SOL para las comisiones, convierte por sí sola 10 $ en SOL.",
     "noOwn": "No tienes una wallet propia a la que retirar.",
     "qr": "Código QR de la dirección"
   },

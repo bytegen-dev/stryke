@@ -2830,7 +2830,7 @@
     "balance": "USDC 余额",
     "feeSol": "手续费用 {sol} SOL",
     "limits": "限额",
-    "depositHint": "仅通过 Solana 发送 USDC 和至少 {min} SOL 手续费。",
+    "depositHint": "请在 Solana 上发送 USDC。当钱包需要 SOL 支付网络费时，会自动将其中 10 美元换成 SOL。",
     "noOwn": "没有可提现到的自有钱包。",
     "qr": "钱包地址二维码"
   },

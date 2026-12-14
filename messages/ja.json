@@ -2830,7 +2830,7 @@
     "balance": "USDC 残高",
     "feeSol": "手数料用 {sol} SOL",
     "limits": "上限",
-    "depositHint": "Solana で USDC と手数料用の {min} SOL 以上を送ってください。",
+    "depositHint": "Solana の USDC を送ってください。手数料の SOL が必要になると、ウォレットが自動で 10 ドル分を SOL に換えます。",
     "noOwn": "出金先の自分のウォレットがありません。",
     "qr": "ウォレットアドレスの QR コード"
   },

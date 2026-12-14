@@ -2830,7 +2830,7 @@
     "balance": "USDC-Guthaben",
     "feeSol": "{sol} SOL für Gebühren",
     "limits": "Limits",
-    "depositHint": "Sende USDC und mindestens {min} SOL für Gebühren, nur auf Solana.",
+    "depositHint": "Sende USDC auf Solana. Braucht die Wallet SOL für Netzwerkgebühren, tauscht sie selbst 10 $ davon in SOL.",
     "noOwn": "Kein eigenes Wallet für die Auszahlung.",
     "qr": "QR-Code der Wallet-Adresse"
   },

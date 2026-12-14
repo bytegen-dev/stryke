@@ -1,7 +1,5 @@
-import { findAssociatedTokenPda, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
-import { address } from "@solana/kit";
 import { MIN_ORDER_USD } from "../predict/live.ts";
-import { holdingsOf, liveDeps, signAndSend, USDC, WalletError, type AgentWalletDeps } from "./agentWallet.ts";
+import { holdingsOf, keepSolForFees, liveDeps, MIN_SOL, signAndSend, spendsAtMost, USDC, WalletError, type AgentWalletDeps } from "./agentWallet.ts";
 import { buildBuyOrder, buildPositionTx, listPositions, liveTradingOn } from "./jupiterOrder.ts";
 import { liveEvents } from "./jupiterPredict.ts";
 
@@ -33,18 +31,6 @@ export const predict = {
   settle: buildPositionTx,
 };
 
-/** Refuses a transaction that would fail, or that would take more than `most` USDC out of the wallet. */
-export async function spendsAtMost(tx: string, owner: string, most: number, deps: AgentWalletDeps): Promise<void> {
-  const [ata] = await findAssociatedTokenPda({ owner: address(owner), mint: address(USDC), tokenProgram: TOKEN_PROGRAM_ADDRESS });
-  const before = (await holdingsOf(owner, deps)).usdc;
-  const sim = await deps.rpc<{ value: { err: unknown; accounts?: ({ data: [string, string] } | null)[] } }>("simulateTransaction", [tx, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed", accounts: { encoding: "base64", addresses: [String(ata)] } }]);
-  if (sim.value.err) throw new WalletError("The order would not go through, so it was not signed.");
-  const data = sim.value.accounts?.[0]?.data[0];
-  // A token account keeps its amount at byte 64.
-  const after = data ? Number(Buffer.from(data, "base64").readBigUInt64LE(64)) / 1e6 : 0;
-  if (before - after > most + 0.01) throw new WalletError("The order would take more USDC than was asked, so it was not signed.");
-}
-
 export async function predictTrade(req: PredictAsk & { accountId: string; agentId: string }, deps: AgentWalletDeps = liveDeps(), venue = predict) {
   const { stores } = deps;
   const wallet = await stores.agentWallets.get(req.accountId, req.agentId);
@@ -66,6 +52,7 @@ export async function predictTrade(req: PredictAsk & { accountId: string; agentI
     if (!req.marketId || !req.side) throw new WalletError("Say which market, and YES or NO.");
     const title = await venue.title(req.marketId);
     if (!title) throw new WalletError("That market wasn't found.");
+    await keepSolForFees(wallet, MIN_SOL, deps);
     const have = await holdingsOf(wallet.address, deps);
     if (have.usdc + 1e-9 < usd) throw new WalletError(`The wallet holds $${have.usdc.toFixed(2)} USDC, which is not enough.`);
     const order = await venue.buy(wallet.address, req.marketId, req.side === "yes", usd);

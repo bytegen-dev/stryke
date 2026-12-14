@@ -1,7 +1,7 @@
 import { address, type Instruction } from "@solana/kit";
 import { getJupiterMarkets } from "../perps/jupiter.ts";
 import { buildClose, buildOpen, isLiveMarket, unrealizedUsd } from "../perps/jupiterLive.ts";
-import { holdingsOf, liveDeps, signAndSend, USDC, WalletError, type AgentWalletDeps } from "./agentWallet.ts";
+import { holdingsOf, keepSolForFees, liveDeps, signAndSend, USDC, WalletError, type AgentWalletDeps } from "./agentWallet.ts";
 import { buildAndSimulate, liveEnabled, readWallet } from "./jupiterLive.ts";
 
 /**
@@ -63,6 +63,7 @@ export async function perpTrade(req: PerpAsk & { accountId: string; agentId: str
     if (!(usd >= 5)) throw new WalletError("The smallest position takes $5.");
     if (usd > wallet.maxOrderUsd) throw new WalletError(`That is over this wallet's limit of $${wallet.maxOrderUsd} an order.`);
     if (!(leverage >= 2 && leverage <= MAX_AGENT_LEVERAGE)) throw new WalletError(`Leverage from the wallet is 2x to ${MAX_AGENT_LEVERAGE}x.`);
+    await keepSolForFees(wallet, MIN_PERP_SOL, deps);
     const have = await holdingsOf(wallet.address, deps);
     if (have.usdc + 1e-9 < usd) throw new WalletError(`The wallet holds $${have.usdc.toFixed(2)} USDC, which is not enough.`);
     if (have.sol < MIN_PERP_SOL) throw new WalletError(`The wallet needs at least ${MIN_PERP_SOL} SOL for Jupiter's accounts and fees.`);

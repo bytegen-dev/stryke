@@ -156,6 +156,48 @@ async function outcomeOf(signature: string, owner: string, deps: AgentWalletDeps
   return { feeSol: tx.meta.fee / 1e9, change: (mint) => sum(tx.meta!.postTokenBalances, mint) - sum(tx.meta!.preTokenBalances, mint) };
 }
 
+/** Refuses a transaction that would fail, or that would take more than `most` USDC out of the wallet. */
+export async function spendsAtMost(tx: string, owner: string, most: number, deps: AgentWalletDeps): Promise<void> {
+  const [ata] = await findAssociatedTokenPda({ owner: address(owner), mint: address(USDC), tokenProgram: TOKEN_PROGRAM_ADDRESS });
+  const before = (await holdingsOf(owner, deps)).usdc;
+  const sim = await deps.rpc<{ value: { err: unknown; accounts?: ({ data: [string, string] } | null)[] } }>("simulateTransaction", [tx, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed", accounts: { encoding: "base64", addresses: [String(ata)] } }]);
+  if (sim.value.err) throw new WalletError("The order would not go through, so it was not signed.");
+  const data = sim.value.accounts?.[0]?.data[0];
+  // A token account keeps its amount at byte 64.
+  const after = data ? Number(Buffer.from(data, "base64").readBigUInt64LE(64)) / 1e6 : 0;
+  if (before - after > most + 0.01) throw new WalletError("The order would take more USDC than was asked, so it was not signed.");
+}
+
+/** What a fee top-up turns into SOL, which is about the least Jupiter will pay the network fee for itself. */
+export const TOP_UP_USD = 10;
+const ORDER = "https://api.jup.ag/swap/v2";
+
+/**
+ * Lets a wallet be funded with USDC alone: when it has too little SOL for fees and accounts, $10 of its USDC is swapped into SOL through Jupiter, which pays that swap's own fee
+ * when the wallet can't. The transaction is not signed if it takes more than the $10. A top-up that fails changes nothing: the trade then says what it needs.
+ */
+export async function keepSolForFees(wallet: AgentWallet, min: number, deps: AgentWalletDeps): Promise<void> {
+  const have = await holdingsOf(wallet.address, deps);
+  if (have.sol >= min || have.usdc < TOP_UP_USD) return;
+  const slot = await deps.stores.agentWallets.reserve({ accountId: wallet.accountId, agentId: wallet.agentId, at: deps.now(), kind: "buy", mint: SOL_MINT, symbol: "SOL (fees)", usd: 0 }, wallet.maxDayUsd);
+  if (!slot.ok) return;
+  try {
+    const key = process.env.JUPITER_API_KEY;
+    const headers: Record<string, string> = key ? { "x-api-key": key } : {};
+    const res = await deps.fetch(`${ORDER}/order?inputMint=${USDC}&outputMint=${SOL_MINT}&amount=${TOP_UP_USD * 1e6}&taker=${wallet.address}`, { headers, signal: AbortSignal.timeout(10_000) });
+    const order = res.ok ? ((await res.json()) as { transaction?: string; requestId?: string }) : null;
+    if (!order?.transaction || !order.requestId) throw new Error("Jupiter gave no order");
+    await spendsAtMost(order.transaction, wallet.address, TOP_UP_USD, deps);
+    const signedTransaction = await deps.sign(wallet.walletId, order.transaction);
+    const done = await deps.fetch(`${ORDER}/execute`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ signedTransaction, requestId: order.requestId }), signal: AbortSignal.timeout(30_000) });
+    const out = done.ok ? ((await done.json()) as { status?: string; signature?: string }) : null;
+    if (out?.status !== "Success") throw new Error("Jupiter did not complete the swap");
+    await deps.stores.agentWallets.finish(slot.id, { status: "done", ...(out.signature ? { signature: out.signature } : {}) });
+  } catch (e) {
+    await deps.stores.agentWallets.finish(slot.id, { status: "failed", error: e instanceof Error ? e.message.slice(0, 300) : "unknown error" });
+  }
+}
+
 export interface TradeRequest {
   accountId: string;
   agentId: string;
@@ -188,6 +230,7 @@ export async function tradeSpot(req: TradeRequest, deps = liveDeps()): Promise<T
   if (!wallet) throw new WalletError("This CoTrader has no wallet yet. Create one on the Agents screen.");
   if (wallet.stopped) throw new WalletError("Trading is stopped for this wallet. Turn it back on on the Agents screen.");
   if (req.mint === USDC || req.mint === SOL_MINT) throw new WalletError("SOL and USDC are what the wallet trades with. Choose another token.");
+  await keepSolForFees(wallet, MIN_SOL, deps);
   const have = await holdingsOf(wallet.address, deps);
   if (have.sol < MIN_SOL) throw new WalletError(`The wallet needs at least ${MIN_SOL} SOL for network fees.`);
 
