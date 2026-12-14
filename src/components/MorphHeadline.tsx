@@ -41,17 +41,20 @@ export function MorphHeadline({ from, to }: { from: string; to: string }) {
     const [out, into] = slot.querySelectorAll<HTMLElement>("span");
     const widths = [out.offsetWidth, into.offsetWidth];
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
-    const shape = (word: HTMLElement, share: number) => {
+    // Each word is squeezed or stretched to the slot as it is at that moment, so neither ever reaches what follows.
+    const shape = (word: HTMLElement, share: number, fit: number) => {
+      word.style.transform = `scaleX(${fit})`;
       word.style.opacity = String(share ** 0.4);
-      word.style.filter = `blur(${Math.min(8 / Math.max(share, 0.001) - 8, 60)}px)`;
+      word.style.filter = `blur(${Math.min(8 / Math.max(share, 0.001) - 8, 24)}px)`;
     };
     let raf = 0;
     let began = 0;
     const draw = (t: number) => {
       const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-      shape(out, 1 - eased);
-      shape(into, eased);
-      slot.style.width = `${widths[0] + (widths[1] - widths[0]) * eased}px`;
+      const width = widths[0] + (widths[1] - widths[0]) * eased;
+      shape(out, 1 - eased, width / widths[0]);
+      shape(into, eased, width / widths[1]);
+      slot.style.width = `${width}px`;
     };
     draw(0);
     const tick = (now: number) => {
@@ -76,7 +79,7 @@ export function MorphHeadline({ from, to }: { from: string; to: string }) {
           <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 255 -110" />
         </filter>
       </svg>
-      <span ref={ref} className="inline-grid justify-items-center whitespace-nowrap align-baseline [&>span]:[grid-area:1/1]" style={morphing ? { filter: `url(#${goo})` } : undefined}>
+      <span ref={ref} className="inline-grid grid-cols-[100%] justify-items-center whitespace-nowrap align-baseline [&>span]:[grid-area:1/1]" style={morphing ? { filter: `url(#${goo})` } : undefined}>
         <span key={settled ? "second" : "first"}>{settled ? second : first}</span>
         {morphing && <span key={up ? "second" : "first"}>{up ? second : first}</span>}
       </span>
