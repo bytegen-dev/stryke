@@ -1,6 +1,7 @@
 import type { PerpMarket } from "../perps/markets.ts";
 import { viewAccount, type PositionView } from "../perps/paper.ts";
 import { carryResult } from "./carry.ts";
+import { liveEquity } from "./live.ts";
 import { equityOf, progressPct } from "./engine.ts";
 import { planFor, type Plan } from "./plan.ts";
 import type { AutopilotConfig, AutopilotEvent, Status } from "./types.ts";
@@ -26,6 +27,8 @@ export interface RunView {
   /** Finished directional trades: how many, and how many gained. */
   closed: { total: number; wins: number };
   lastRunAt: number;
+  /** The wallet when it trades real money. */
+  wallet: string | null;
 }
 
 const round = (n: number, digits = 2) => Number(n.toFixed(digits));
@@ -33,7 +36,7 @@ const round = (n: number, digits = 2) => Number(n.toFixed(digits));
 /** The screen's view of a run. Pure: the markets are passed in (an empty map prices nothing, and the open positions then show no mark). */
 export function viewRun(state: AutopilotState, markets: Map<string, PerpMarket>): RunView {
   const acc = viewAccount(state.account, markets);
-  const equity = equityOf(state, markets);
+  const equity = state.live ? liveEquity(state) : equityOf(state, markets);
   const c = state.config;
   return {
     config: c,
@@ -50,5 +53,7 @@ export function viewRun(state: AutopilotState, markets: Map<string, PerpMarket>)
     events: state.events.slice(0, 40),
     closed: { total: state.account.history.length, wins: state.account.history.filter((t) => t.pnl > 0).length },
     lastRunAt: state.lastRunAt,
+    wallet: state.live?.wallet ?? null,
+    ...(state.live ? { positions: state.live.holdings.map((h) => ({ id: h.market, symbol: h.symbol, side: h.side, leverage: h.leverage, marginIn: round(h.margin), entryPx: 0, markPx: markets.get(h.market)?.markPx ?? null, unrealizedPnl: null, roePct: null, stopPx: null, liquidationPx: null, openedAt: h.openedAt })) } : {}),
   };
 }

@@ -266,7 +266,7 @@
     "perpsIntroStrike": "在 Strike 的市场用杠杆做多或做空，\n使用只能交易、不能提现的 API 钱包。",
     "researchIntro": "查看兑换成本、资金费率差距和股票代币定价。",
     "moversIntro": "当前异动的 Solana 代币。非投资建议。",
-    "autopilotIntro": "设定预算、目标和期限，你的 CoTrader 会在它无法更改的限制内，用练习资金自行交易"
+    "autopilotIntro": "设定预算、目标和期限，你的 CoTrader 会在无法更改的限制内自动交易"
   },
   "signin": {
     "panel": {
@@ -2260,7 +2260,7 @@
     },
     "autopilot": {
       "title": "自动驾驶",
-      "text": "让你的 CoTrader 用练习资金朝着目标自行交易"
+      "text": "让你的 CoTrader 朝目标自动交易"
     }
   },
   "search": {
@@ -2835,7 +2835,7 @@
     "gate": "连接钱包以启动自动驾驶。",
     "failed": "无法加载自动驾驶。请稍后再试。",
     "setupTitle": "开始运行",
-    "setupInfo": "自动驾驶在练习账户上交易，使用 Hyperliquid 的真实价格、手续费和资金费率。不涉及任何真实资金，目标只是目标，不是承诺。",
+    "setupInfo": "Autopilot 按 Hyperliquid 的真实价格交易；除非开启真实资金，否则使用练习资金。目标并非承诺。",
     "budget": "预算",
     "target": "目标收益",
     "time": "时间",
@@ -2906,7 +2906,8 @@
       "target": "已达成目标，赚取 {gain}。已全部平仓，利润存入金库。",
       "killed": "你已停止它。已全部平仓。",
       "paused": "已暂停。未平仓位保持不变。",
-      "resumed": "已继续。"
+      "resumed": "已继续。",
+      "failed": "失败：{reason}"
     },
     "strategyTitle": "你的策略",
     "copyStrategy": "复制策略",
@@ -2921,6 +2922,11 @@
     "rule_stopPct": "止损",
     "rule_takePct": "止盈",
     "rule_positionPct": "单个仓位上限",
-    "rule_drawdownPct": "回撤达到此值时停止"
+    "rule_drawdownPct": "回撤达到此值时停止",
+    "realTitle": "用真实资金交易",
+    "realWarn": "这会在你的 Hyperliquid 账户上下真实订单，你可能亏损。请先在 Perps 为该钱包开启交易。每个仓位都设有止损。",
+    "realWallet": "你的 Hyperliquid 钱包地址",
+    "startReal": "用真实资金开始",
+    "realNote": "实验性功能。使用你自己账户中的真实资金，不保证收益。"
   }
 }

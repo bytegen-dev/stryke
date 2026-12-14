@@ -3,7 +3,7 @@ import type { StrategyRules } from "./share.ts";
 
 /**
  * Autopilot: a CoTrader that trades by itself on a practice account, toward a goal the person sets (a budget, a target gain and a deadline), inside limits it cannot change.
- * It runs only on paper money on this server, at Hyperliquid's real prices, fees and funding. Nothing here ever touches a real account.
+ * It runs on paper money on this server, at Hyperliquid's real prices, fees and funding, unless the person turns on real money (`live.ts`).
  */
 
 /** `steady` earns funding on a hedged position (no bet on direction); `active` bets against a crowd that has piled in one way. */
@@ -55,7 +55,7 @@ export interface CarryLeg {
 }
 
 /** What the screen says about something it did: a code, with the numbers and names to put in the sentence. */
-export type EventCode = "opened" | "closed" | "carry_opened" | "carry_closed" | "waited" | "stop" | "trim" | "liquidated" | "drawdown" | "deadline" | "target" | "killed" | "paused" | "resumed";
+export type EventCode = "opened" | "closed" | "carry_opened" | "carry_closed" | "waited" | "stop" | "trim" | "liquidated" | "drawdown" | "deadline" | "target" | "killed" | "paused" | "resumed" | "failed";
 
 export interface AutopilotEvent {
   /** Seconds since 1970. */
@@ -64,7 +64,20 @@ export interface AutopilotEvent {
   data: Record<string, string | number>;
 }
 
+/** A position Autopilot opened with real money. `size` is 0 until the exchange has been read after the order. */
+export interface LiveHolding {
+  market: string;
+  symbol: string;
+  side: "long" | "short";
+  leverage: number;
+  margin: number;
+  size: number;
+  openedAt: number;
+}
+
 export interface AutopilotState {
+  /** Set when the run trades real money on this Hyperliquid wallet. */
+  live?: { wallet: string; holdings: LiveHolding[]; realized: number; unrealized: number };
   config: AutopilotConfig;
   status: Status;
   account: PaperPerpsAccount;

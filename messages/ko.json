@@ -266,7 +266,7 @@
     "perpsIntroStrike": "Strike 시장에서 레버리지로 롱이나 숏을 잡으세요.\n거래는 되지만 출금은 안 되는 API 지갑을 사용합니다.",
     "researchIntro": "스왑 비용, 펀딩 차이, 주식 토큰 가격을 확인하세요.",
     "moversIntro": "지금 움직이는 Solana 토큰. 투자 조언이 아닙니다.",
-    "autopilotIntro": "예산, 목표, 기한을 정하면 CoTrader가 바꿀 수 없는 한도 안에서 연습용 돈으로 스스로 거래합니다"
+    "autopilotIntro": "예산, 목표, 기한을 정하면 CoTrader가 바꿀 수 없는 한도 안에서 스스로 거래합니다"
   },
   "signin": {
     "panel": {
@@ -2260,7 +2260,7 @@
     },
     "autopilot": {
       "title": "오토파일럿",
-      "text": "목표를 향해 CoTrader가 연습용 돈으로 스스로 거래하게 합니다"
+      "text": "CoTrader가 목표를 향해 스스로 거래하게 합니다"
     }
   },
   "search": {
@@ -2835,7 +2835,7 @@
     "gate": "오토파일럿을 시작하려면 지갑을 연결하세요.",
     "failed": "오토파일럿을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
     "setupTitle": "실행 시작",
-    "setupInfo": "오토파일럿은 Hyperliquid의 실제 가격, 수수료, 펀딩으로 연습 계정에서 거래합니다. 실제 돈은 전혀 쓰이지 않으며, 목표는 약속이 아니라 목표일 뿐입니다.",
+    "setupInfo": "Autopilot은 Hyperliquid의 실제 가격으로 거래하며, 실제 자금을 켜지 않으면 연습용 자금을 씁니다. 목표는 약속이 아닙니다.",
     "budget": "예산",
     "target": "목표 수익",
     "time": "기간",
@@ -2906,7 +2906,8 @@
       "target": "목표를 달성해 {gain}을 벌었습니다. 모두 정리했고 수익은 금고로 옮겼습니다.",
       "killed": "직접 중지했습니다. 모두 정리했습니다.",
       "paused": "일시 중지했습니다. 열린 포지션은 그대로입니다.",
-      "resumed": "재개했습니다."
+      "resumed": "재개했습니다.",
+      "failed": "실패: {reason}"
     },
     "strategyTitle": "내 전략",
     "copyStrategy": "전략 복사",
@@ -2921,6 +2922,11 @@
     "rule_stopPct": "손절",
     "rule_takePct": "익절",
     "rule_positionPct": "포지션당 최대",
-    "rule_drawdownPct": "중단할 하락폭"
+    "rule_drawdownPct": "중단할 하락폭",
+    "realTitle": "실제 자금으로 거래",
+    "realWarn": "Hyperliquid 계정에 실제 주문을 내며 돈을 잃을 수 있습니다. 먼저 Perps에서 이 지갑의 거래를 켜세요. 모든 포지션에 손절이 설정됩니다.",
+    "realWallet": "Hyperliquid 지갑 주소",
+    "startReal": "실제 자금으로 시작",
+    "realNote": "실험 기능입니다. 본인 계정의 실제 자금을 사용하며 수익은 보장되지 않습니다."
   }
 }

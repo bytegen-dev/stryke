@@ -1,5 +1,7 @@
 import { equityOf, kill, step, type JournalNote } from "../autopilot/engine.ts";
+import { killLive, stepLive, type LiveIo } from "../autopilot/live.ts";
 import type { AutopilotState } from "../autopilot/types.ts";
+import { exchangeWith, readLive, runLiveAction, tradingKeyFor } from "./livePerps.ts";
 import { lessonsOf } from "../journal/lessons.ts";
 import { recall } from "../journal/recall.ts";
 import type { NewJournalEntry } from "../journal/types.ts";
@@ -41,11 +43,40 @@ function entryFor(accountId: string, n: JournalNote, state: AutopilotState, info
   };
 }
 
+/** One account's run is worked on by one caller at a time in this process. */
+const busy = new Set<string>();
+
+/** The wallet's live account through its trading key, or null when trading is not turned on for it. */
+export async function liveIo(accountId: string, wallet: string, markets: Map<string, PerpMarket>): Promise<LiveIo | null> {
+  const key = await tradingKeyFor(accountId, wallet);
+  if (!key) return null;
+  const send = exchangeWith(key.privateKey);
+  return {
+    read: () => readLive(wallet),
+    act: (action, state) => runLiveAction(action, state, markets, send, wallet),
+    save: (state) => getStores().autopilot.save(accountId, state),
+  };
+}
+
 /** Runs one account's Autopilot one step: reads the journal's rules, steps the run, keeps it, and writes what it did in the journal. Returns false when it was left alone. */
 export async function runOne(accountId: string, state: AutopilotState, markets: Map<string, PerpMarket>, now = Math.floor(Date.now() / 1000)): Promise<boolean> {
   if (now - state.lastRunAt < MIN_GAP) return false;
   const stores = getStores();
   const history = await stores.journal.list(accountId, { limit: 500 }).catch(() => []);
+  if (state.live) {
+    if (busy.has(accountId)) return false;
+    busy.add(accountId);
+    try {
+      const io = await liveIo(accountId, state.live.wallet, markets);
+      if (!io) return false;
+      // Claimed before anything is sent, so another scheduler leaves it alone.
+      await stores.autopilot.save(accountId, { ...state, lastRunAt: now });
+      await stepLive(state, markets, now, io, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
+      return true;
+    } finally {
+      busy.delete(accountId);
+    }
+  }
   const result = step(state, markets, now, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
   await stores.autopilot.save(accountId, result.state);
   if (result.notes.length) {
@@ -82,7 +113,18 @@ export async function killRun(accountId: string): Promise<AutopilotState | null>
   if (!state || (state.status !== "running" && state.status !== "paused")) return null;
   const markets = await readMarkets();
   if (!markets) return null;
-  const next = kill(state, markets, Math.floor(Date.now() / 1000));
+  const now = Math.floor(Date.now() / 1000);
+  if (state.live) {
+    const io = busy.has(accountId) ? null : await liveIo(accountId, state.live.wallet, markets);
+    if (!io) return null;
+    busy.add(accountId);
+    try {
+      return (await killLive(state, io, now)).state;
+    } finally {
+      busy.delete(accountId);
+    }
+  }
+  const next = kill(state, markets, now);
   await stores.autopilot.save(accountId, next);
   return next;
 }

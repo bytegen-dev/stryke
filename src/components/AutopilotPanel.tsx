@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Bot, CircleDollarSign, Gauge, Layers, ListChecks, ShieldCheck, TrendingDown, Vault } from "lucide-react";
-import { GainPill, Pill, Section, StatTile } from "@/components/kit/kit";
+import { GainPill, Pill, Section, StatTile, Toggle } from "@/components/kit/kit";
 import { UnitInput } from "@/components/perps/ExitFields";
 import { SignInGate } from "@/components/SignInGate";
 import { useMoney } from "@/components/SettingsProvider";
@@ -66,6 +66,9 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   const [error, setError] = useState("");
   const [rules, setRules] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(DEFAULT_RULES).map(([k, v]) => [k, String(v)])));
   const [pasted, setPasted] = useState("");
+  const [real, setReal] = useState(false);
+  const [wallet, setWallet] = useState("");
+  const live = real && mode === "active";
   const [imported, setImported] = useState<boolean | null>(null);
   const rulesN = Object.fromEntries(Object.entries(rules).map(([k, v]) => [k, Number(v)])) as StrategyRules;
   const rulesOk = Object.entries(RULE_RANGES).every(([k, [min, max]]) => Number.isInteger(rulesN[k as keyof StrategyRules]) && rulesN[k as keyof StrategyRules] >= min && rulesN[k as keyof StrategyRules] <= max);
@@ -80,14 +83,14 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   }
   const targetN = Number(target);
   const daysN = Number(days);
-  const ok = Number(budget) >= 100 && targetN >= 1 && targetN <= 100 && Number.isInteger(daysN) && daysN >= 3 && daysN <= 90 && rulesOk;
+  const ok = Number(budget) >= 100 && targetN >= 1 && targetN <= 100 && Number.isInteger(daysN) && daysN >= 3 && daysN <= 90 && rulesOk && (!live || /^0x[0-9a-fA-F]{40}$/.test(wallet.trim()));
   const plan = ok ? planFor(targetN, daysN) : null;
 
   async function start() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode, rules: rulesN }) });
+      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode, rules: rulesN, ...(live ? { wallet: wallet.trim() } : {}) }) });
       const j = (await res.json()) as { run?: RunView; error?: string };
       if (!res.ok || !j.run) setError(j.error ?? t("startFailed"));
       else onStarted(j.run);
@@ -153,6 +156,21 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
           {imported !== null && <p role="status" className={cn("text-sm", imported ? "text-primary" : "text-destructive")}>{imported ? t("importDone") : t("importBad")}</p>}
         </div>
 
+        {mode === "active" && (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-bold">{t("realTitle")}</span>
+              <Toggle on={real} onChange={setReal} label={t("realTitle")} />
+            </div>
+            {real && (
+              <>
+                <p className="text-sm text-muted-foreground text-pretty">{t("realWarn")}</p>
+                <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder={t("realWallet")} aria-label={t("realWallet")} className="h-11 border border-border bg-transparent px-3 text-sm outline-none focus:border-primary" />
+              </>
+            )}
+          </div>
+        )}
+
         {plan && (
           <div className="flex flex-col gap-2 border border-border bg-background/40 p-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -166,8 +184,8 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
 
         {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
         <div className="flex flex-wrap items-center gap-4">
-          <button type="button" onClick={() => void start()} disabled={!ok || busy} className={solid}>{t("start")}</button>
-          <p className="text-xs text-muted-foreground text-pretty">{t("practiceNote")}</p>
+          <button type="button" onClick={() => void start()} disabled={!ok || busy} className={solid}>{live ? t("startReal") : t("start")}</button>
+          <p className="text-xs text-muted-foreground text-pretty">{t(live ? "realNote" : "practiceNote")}</p>
         </div>
       </div>
     </Section>
@@ -286,7 +304,7 @@ function Dashboard({ run, now, onChange, onNew }: { run: RunView; now: number; o
         </dl>
       </Section>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground text-pretty">{t("practiceNote")}</p>
+        <p className="text-xs text-muted-foreground text-pretty">{t(run.wallet ? "realNote" : "practiceNote")}</p>
         <CopyStrategy mode={c.mode} rules={c.rules} />
       </div>
     </div>

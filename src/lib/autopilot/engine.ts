@@ -17,8 +17,9 @@ export const DEFAULT_MAX_DRAWDOWN_PCT = 10;
 /** A new run: the budget in cash, nothing open, and the limits the goal allows. */
 export function startState(input: StartInput, now: number): AutopilotState {
   const plan = planFor(input.targetPct, input.days);
-  const config: AutopilotConfig = { ...input, maxLeverage: plan.maxLeverage, maxPositionPct: input.rules?.positionPct ?? DEFAULT_MAX_POSITION_PCT, maxDrawdownPct: input.rules?.drawdownPct ?? DEFAULT_MAX_DRAWDOWN_PCT, startedAt: now, deadline: now + input.days * 86_400 };
-  return { config, status: "running", account: { ...newAccount(now), balance: input.budget }, carry: [], vault: 0, peakEquity: input.budget, events: [], lastDecisionAt: 0, lastRunAt: now, seq: 0 };
+  const { wallet, ...goal } = input;
+  const config: AutopilotConfig = { ...goal, maxLeverage: plan.maxLeverage, maxPositionPct: input.rules?.positionPct ?? DEFAULT_MAX_POSITION_PCT, maxDrawdownPct: input.rules?.drawdownPct ?? DEFAULT_MAX_DRAWDOWN_PCT, startedAt: now, deadline: now + input.days * 86_400 };
+  return { ...(wallet ? { live: { wallet, holdings: [], realized: 0, unrealized: 0 } } : {}), config, status: "running", account: { ...newAccount(now), balance: input.budget }, carry: [], vault: 0, peakEquity: input.budget, events: [], lastDecisionAt: 0, lastRunAt: now, seq: 0 };
 }
 
 /** What the run is worth now: cash, open positions at the mark, and hedged positions with their funding. The vault is not in it. */

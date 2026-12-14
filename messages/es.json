@@ -266,7 +266,7 @@
     "perpsIntroStrike": "Ve largo o corto en los mercados de Strike con apalancamiento,\ncon una wallet API que puede operar pero nunca retirar.",
     "researchIntro": "Mira cuánto cuestan tus swaps, dónde difiere el funding y cómo cotizan los tokens de acciones.",
     "moversIntro": "Tokens de Solana en movimiento ahora. No es asesoramiento financiero.",
-    "autopilotIntro": "Fija un presupuesto, un objetivo y un plazo, y tu CoTrader opera solo con dinero de práctica, dentro de límites que no puede cambiar"
+    "autopilotIntro": "Fija un presupuesto, un objetivo y un plazo, y tu CoTrader opera solo dentro de límites que no puede cambiar"
   },
   "signin": {
     "panel": {
@@ -2260,7 +2260,7 @@
     },
     "autopilot": {
       "title": "Piloto automático",
-      "text": "Deja que tu CoTrader opere solo con dinero de práctica hacia una meta"
+      "text": "Deja que tu CoTrader opere solo hacia un objetivo"
     }
   },
   "search": {
@@ -2835,7 +2835,7 @@
     "gate": "Conecta tu wallet para iniciar el piloto automático.",
     "failed": "No se pudo cargar el piloto automático. Inténtalo de nuevo en un momento.",
     "setupTitle": "Iniciar una ejecución",
-    "setupInfo": "El piloto automático opera en una cuenta de práctica con los precios, comisiones y funding reales de Hyperliquid. No interviene nada real, y un objetivo es una meta, no una promesa.",
+    "setupInfo": "Autopilot opera a los precios reales de Hyperliquid, con dinero de práctica salvo que actives el dinero real. Un objetivo no es una promesa.",
     "budget": "Presupuesto",
     "target": "Ganancia objetivo",
     "time": "Tiempo",
@@ -2906,7 +2906,8 @@
       "target": "Objetivo alcanzado con {gain} de ganancia. Se cerró todo y la ganancia pasó a la bóveda.",
       "killed": "Lo detuviste. Se cerró todo.",
       "paused": "En pausa. Las posiciones abiertas se quedan como están.",
-      "resumed": "Reanudado."
+      "resumed": "Reanudado.",
+      "failed": "Error: {reason}"
     },
     "strategyTitle": "Tu estrategia",
     "copyStrategy": "Copiar estrategia",
@@ -2921,6 +2922,11 @@
     "rule_stopPct": "Stop de pérdidas",
     "rule_takePct": "Toma de ganancias",
     "rule_positionPct": "Máximo por posición",
-    "rule_drawdownPct": "Parar ante una caída de"
+    "rule_drawdownPct": "Parar ante una caída de",
+    "realTitle": "Operar con dinero real",
+    "realWarn": "Esto envía órdenes reales a tu cuenta de Hyperliquid y puedes perder dinero. Activa antes las operaciones de la cartera en Perps. Cada posición lleva un stop de pérdidas.",
+    "realWallet": "La dirección de tu cartera de Hyperliquid",
+    "startReal": "Empezar con dinero real",
+    "realNote": "Experimental. Dinero real en tu propia cuenta. Ninguna ganancia está garantizada."
   }
 }

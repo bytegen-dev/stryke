@@ -266,7 +266,7 @@
     "perpsIntroStrike": "Prenez un long ou un short sur les marchés de Strike avec effet de levier,\navec un portefeuille API qui peut trader mais jamais retirer.",
     "researchIntro": "Voyez le coût de vos swaps, les écarts de funding et le prix des tokens d’actions.",
     "moversIntro": "Les tokens Solana qui bougent en ce moment. Ceci n’est pas un conseil financier.",
-    "autopilotIntro": "Fixe un budget, un objectif et une échéance, et ton CoTrader trade seul avec de l'argent d'entraînement, dans des limites qu'il ne peut pas changer"
+    "autopilotIntro": "Fixez un budget, un objectif et une échéance, et votre CoTrader trade seul dans des limites qu’il ne peut changer"
   },
   "signin": {
     "panel": {
@@ -2260,7 +2260,7 @@
     },
     "autopilot": {
       "title": "Pilote automatique",
-      "text": "Laisse ton CoTrader trader seul avec de l'argent d'entraînement vers un objectif"
+      "text": "Laissez votre CoTrader trader seul vers un objectif"
     }
   },
   "search": {
@@ -2835,7 +2835,7 @@
     "gate": "Connecte ton wallet pour lancer le pilote automatique.",
     "failed": "Impossible de charger le pilote automatique. Réessaie dans un instant.",
     "setupTitle": "Lancer une session",
-    "setupInfo": "Le pilote automatique trade sur un compte d'entraînement avec les prix, frais et funding réels de Hyperliquid. Rien de réel n'est en jeu, et un objectif est un but, pas une promesse.",
+    "setupInfo": "Autopilot trade aux prix réels de Hyperliquid, avec de l’argent d’entraînement sauf si vous activez l’argent réel. Un objectif n’est pas une promesse.",
     "budget": "Budget",
     "target": "Gain visé",
     "time": "Durée",
@@ -2906,7 +2906,8 @@
       "target": "Objectif atteint avec {gain} de gain. Tout a été fermé et le gain est allé au coffre.",
       "killed": "Tu l'as arrêté. Tout a été fermé.",
       "paused": "En pause. Les positions ouvertes restent telles quelles.",
-      "resumed": "Repris."
+      "resumed": "Repris.",
+      "failed": "Échec : {reason}"
     },
     "strategyTitle": "Votre stratégie",
     "copyStrategy": "Copier la stratégie",
@@ -2921,6 +2922,11 @@
     "rule_stopPct": "Stop de perte",
     "rule_takePct": "Prise de bénéfice",
     "rule_positionPct": "Maximum par position",
-    "rule_drawdownPct": "Arrêt après une baisse de"
+    "rule_drawdownPct": "Arrêt après une baisse de",
+    "realTitle": "Trader avec de l’argent réel",
+    "realWarn": "Ceci passe de vrais ordres sur votre compte Hyperliquid et vous pouvez perdre de l’argent. Activez d’abord le trading du portefeuille dans Perps. Chaque position a un stop de perte.",
+    "realWallet": "L’adresse de votre portefeuille Hyperliquid",
+    "startReal": "Démarrer avec de l’argent réel",
+    "realNote": "Expérimental. Argent réel sur votre propre compte. Aucun gain n’est garanti."
   }
 }

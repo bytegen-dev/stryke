@@ -6,6 +6,7 @@ import { hitRateLimit } from "@/lib/rateLimit.ts";
 import { accountFor } from "@/lib/server/auth.ts";
 import { readMarkets } from "@/lib/server/autopilotRun.ts";
 import { getStores } from "@/lib/server/stores.ts";
+import { keyStillApproved, readLive, tradingKeyFor } from "@/lib/server/livePerps.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
 
@@ -32,6 +33,14 @@ export async function POST(request: Request) {
   const store = getStores().autopilot;
   const current = await store.get(account.id);
   if (current && (current.status === "running" || current.status === "paused")) return NextResponse.json({ error: "A run is already going. Stop it before starting another." }, { status: 409, headers: NO_STORE });
+  const { wallet, budget } = cleaned.value;
+  if (wallet) {
+    const key = await tradingKeyFor(account.id, wallet);
+    if (!key || !(await keyStillApproved(wallet, key.address).catch(() => false))) return NextResponse.json({ error: "Turn on trading for this wallet on Perps first." }, { status: 400, headers: NO_STORE });
+    const live = await readLive(wallet).catch(() => null);
+    if (!live) return NextResponse.json({ error: "Hyperliquid can't be read right now. Try again in a moment." }, { status: 503, headers: NO_STORE });
+    if (budget > live.summary.withdrawable) return NextResponse.json({ error: "Your budget is more than your Hyperliquid account has free." }, { status: 400, headers: NO_STORE });
+  }
   const state = startState(cleaned.value, Math.floor(Date.now() / 1000));
   await store.save(account.id, state);
   return NextResponse.json({ run: viewRun(state, (await readMarkets()) ?? new Map()) }, { headers: NO_STORE });

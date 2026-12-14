@@ -266,7 +266,7 @@
     "perpsIntroStrike": "Go long or short on Strike's markets with leverage,\nwith an API wallet that can trade but never withdraw.",
     "researchIntro": "See what your swaps cost, where funding differs and how stock tokens are priced.",
     "moversIntro": "Solana tokens moving now. NFA.",
-    "autopilotIntro": "Set a budget, a target and a deadline, and your CoTrader trades by itself on practice money, inside limits it cannot change"
+    "autopilotIntro": "Set a budget, a target and a deadline, and your CoTrader trades by itself inside limits it cannot change"
   },
   "signin": {
     "panel": {
@@ -2260,7 +2260,7 @@
     },
     "autopilot": {
       "title": "Autopilot",
-      "text": "Let your CoTrader trade by itself on practice money toward a goal"
+      "text": "Let your CoTrader trade by itself toward a goal"
     }
   },
   "search": {
@@ -2835,7 +2835,7 @@
     "gate": "Connect your wallet to start Autopilot.",
     "failed": "Autopilot could not be loaded. Try again in a moment.",
     "setupTitle": "Start a run",
-    "setupInfo": "Autopilot trades on a practice account at Hyperliquid's real prices, fees and funding. Nothing real is ever involved, and a target is a goal, not a promise.",
+    "setupInfo": "Autopilot trades at Hyperliquid's real prices, on practice money unless you turn on real money. A target is a goal, not a promise.",
     "budget": "Budget",
     "target": "Target gain",
     "time": "Time",
@@ -2906,7 +2906,8 @@
       "target": "Target reached with {gain} gained. Everything was closed and the profit went to the vault.",
       "killed": "You stopped it. Everything was closed.",
       "paused": "Paused. Open positions stay as they are.",
-      "resumed": "Resumed."
+      "resumed": "Resumed.",
+      "failed": "Failed: {reason}"
     },
     "strategyTitle": "Your strategy",
     "copyStrategy": "Copy strategy",
@@ -2921,6 +2922,11 @@
     "rule_stopPct": "Stop loss",
     "rule_takePct": "Take profit",
     "rule_positionPct": "Most per position",
-    "rule_drawdownPct": "Stop at a fall of"
+    "rule_drawdownPct": "Stop at a fall of",
+    "realTitle": "Trade with real money",
+    "realWarn": "This places real orders on your Hyperliquid account and you can lose money. Turn on trading for the wallet on Perps first. Every position gets a stop loss.",
+    "realWallet": "Your Hyperliquid wallet address",
+    "startReal": "Start with real money",
+    "realNote": "Experimental. Real money on your own account. Nothing guarantees a gain."
   }
 }
