@@ -3053,6 +3053,13 @@ html {
 .signin-slide[data-on] {
   opacity: 1;
 }
+/* On a narrow screen the picture is the top of the page: no overhang, so the top of a head is not cut off. */
+@media (width < 64rem) {
+  .signin-art,
+  .signin-slide {
+    inset: 0;
+  }
+}
 /* The app's comet of light on the sign-in panel's edge: two thin lines with short tails, opposite each other, going round very slowly. The span covers the panel and is cut down to a 1px frame that follows its slanted corners. */
 .signin-pulse {
   position: absolute;
