@@ -2,6 +2,8 @@ import { equityOf, kill, step, type JournalNote } from "../autopilot/engine.ts";
 import { killLive, stepLive, type LiveIo } from "../autopilot/live.ts";
 import type { AutopilotState } from "../autopilot/types.ts";
 import { exchangeWith, readLive, runLiveAction, tradingKeyFor } from "./livePerps.ts";
+import { newEvents } from "../autopilot/report.ts";
+import { reportToChat } from "./autopilotReport.ts";
 import { lessonsOf } from "../journal/lessons.ts";
 import { recall } from "../journal/recall.ts";
 import type { NewJournalEntry } from "../journal/types.ts";
@@ -88,14 +90,17 @@ async function stepStored(accountId: string, state: AutopilotState, markets: Map
   if (now - state.lastRunAt < MIN_GAP) return false;
   const stores = getStores();
   const history = await stores.journal.list(accountId, { limit: 500 }).catch(() => []);
+  const before = [...state.events];
   if (state.live) {
     const io = await liveIo(accountId, state.live.wallet, markets);
     if (!io) return false;
     await stepLive(state, markets, now, io, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
+    await reportToChat(accountId, state, newEvents(before, state.events));
     return true;
   }
   const result = step(state, markets, now, { rules: lessonsOf(history).filter((l) => l.type === "rule") });
   await stores.autopilot.save(accountId, result.state);
+  await reportToChat(accountId, result.state, newEvents(before, result.state.events));
   if (result.notes.length) {
     const entries = result.notes.map((n) => entryFor(accountId, n, result.state, recall(history, { market: n.symbol, kind: "perp" }, n.at * 1000).scored > 0));
     await stores.journal.add(entries).catch((e) => console.error("autopilot journal not saved:", e instanceof Error ? e.message : e));

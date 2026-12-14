@@ -181,7 +181,7 @@ const onFastChange = (cb: () => void) => {
   };
 };
 /** What a CoTrader can look at to answer; each has its name in the messages under `chat.looked`. */
-const LOOKED = new Set(["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "get_paper_perps", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "get_perp_market", "analyze_market", "get_news", "get_predict_markets", "recall_journal", "get_wallet", "trade_with_wallet"]);
+const LOOKED = new Set(["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "get_paper_perps", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "get_perp_market", "analyze_market", "get_news", "get_predict_markets", "recall_journal", "get_wallet", "trade_with_wallet", "get_autopilot"]);
 
 /**
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
@@ -1187,6 +1187,33 @@ export function AgentChat() {
     window.addEventListener(AGENT_PROFILE_EVENT, load);
     return () => window.removeEventListener(AGENT_PROFILE_EVENT, load);
   }, []);
+
+  // Autopilot writes into its CoTrader's chat by itself, so a chat that was opened reads again for what it added.
+  const watching = open || dockNow !== null;
+  useEffect(() => {
+    if (!watching) return;
+    const ids = agents.map((a) => a.id);
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      for (const id of ids) {
+        void fetch(`/api/agent/${id}/messages`, { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((m: { messages?: Turn[] } | null) => {
+            const reports = (m?.messages ?? []).filter((t) => t.role === "assistant" && t.looked?.length === 1 && t.looked[0] === "get_autopilot" && t.content.startsWith("Autopilot"));
+            if (reports.length === 0) return;
+            setTalks((all) => {
+              const have = new Set((all[id] ?? []).map((t) => t.content + t.at));
+              const added = reports.filter((t) => !have.has(t.content + t.at));
+              return added.length ? { ...all, [id]: [...(all[id] ?? []), ...added] } : all;
+            });
+          })
+          .catch(() => {});
+      }
+    };
+    load();
+    const timer = window.setInterval(load, 30_000);
+    return () => window.clearInterval(timer);
+  }, [watching, agents]);
 
   // The windows on the screen: the pinned ones (on a wide screen) in their order, and the dialog if one is open and not pinned.
   const dialogId = open && active && active.id !== dockNow ? active.id : null;

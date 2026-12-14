@@ -128,7 +128,8 @@
       "recall_journal": "your journal",
       "other": "the app’s data",
       "get_wallet": "its wallet",
-      "trade_with_wallet": "a real trade"
+      "trade_with_wallet": "a real trade",
+      "get_autopilot": "your Autopilot run"
     },
     "ask1": "Summarize my wallets",
     "ask2": "What is my biggest position?",
@@ -2912,12 +2913,8 @@
       "failed": "Failed: {reason}"
     },
     "strategyTitle": "Your strategy",
-    "copyStrategy": "Copy strategy",
-    "copied": "Copied",
-    "importPlaceholder": "Paste a strategy",
-    "importButton": "Import",
     "importDone": "Strategy loaded. Check the settings, then start.",
-    "importBad": "That is not a Stryke strategy.",
+    "importBad": "That file is not a Stryke strategy.",
     "rule_openApr": "Funding to hedge, a year",
     "rule_crowdApr": "Crowded funding, a year",
     "rule_crowdMove": "Price move in a day",
@@ -2929,7 +2926,12 @@
     "realWarn": "This places real orders on your Hyperliquid account and you can lose money. Turn on trading for the wallet on Perps first. Every position gets a stop loss.",
     "realWallet": "Your Hyperliquid wallet address",
     "startReal": "Start with real money",
-    "realNote": "Experimental. Real money on your own account. Nothing guarantees a gain."
+    "realNote": "Experimental. Real money on your own account. Nothing guarantees a gain.",
+    "reporter": "Reports to",
+    "reportedBy": "Reported by {name}",
+    "chatPrefix": "Autopilot",
+    "importJson": "Import JSON",
+    "exportJson": "Export JSON"
   },
   "guest": {
     "tag": "Demo",

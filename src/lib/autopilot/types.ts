@@ -80,6 +80,9 @@ export interface LiveHolding {
 export interface AutopilotState {
   /** Set when the run trades real money on this Hyperliquid wallet. */
   live?: { wallet: string; holdings: LiveHolding[]; realized: number; unrealized: number };
+  /** The CoTrader that reports this run in its chat, and the language it was started in. */
+  agentId?: string;
+  locale?: string;
   config: AutopilotConfig;
   status: Status;
   account: PaperPerpsAccount;

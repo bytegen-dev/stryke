@@ -103,7 +103,8 @@ export async function chat(complete: Complete, profile: AgentProfile, history: C
   };
   // Said after everything else, so it is what holds where the two differ.
   const system = systemPrompt(profile, userName, language) + (ctx.wallet ? WALLET_PROMPT : "") + (ctx.demo ? DEMO_PROMPT : "");
-  const offered = ctx.demo ? TOOLS.filter((t) => !LIVE_ONLY_TOOLS.has(t.name)) : ctx.wallet ? [...TOOLS, ...WALLET_TOOLS] : TOOLS;
+  const base = TOOLS.filter((t) => (t.name !== "get_autopilot" || ctx.autopilot) && !(ctx.demo && LIVE_ONLY_TOOLS.has(t.name)));
+  const offered = ctx.wallet && !ctx.demo ? [...base, ...WALLET_TOOLS] : base;
   for (let step = 0; step < MAX_STEPS; step++) {
     const turn = await complete({ system, messages, tools: offered }, hooks.onText);
     if (turn.refused) return { reply: "I can't help with that one. Ask me about your wallets, positions, trades or alerts.", looked, proposals };

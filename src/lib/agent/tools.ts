@@ -40,6 +40,8 @@ export interface TokenName {
 export interface ToolContext {
   /** This CoTrader's own wallet, when it has one: real money, traded from the chat. */
   wallet?: import("../agentWallet/chat.ts").WalletChat;
+  /** The Autopilot run this CoTrader reports, when it reports one. */
+  autopilot?: () => Promise<unknown>;
   /** The signed-in account's watches, and only those. */
   watches: Watch[];
   alerts: StoredAlert[];
@@ -397,6 +399,12 @@ TOOLS.push({
   },
 });
 
+TOOLS.push({
+  name: "get_autopilot",
+  description: "The Autopilot run you report to the person: its budget, target and time, what it is worth now, what it holds, what it did lately and whether it trades real money. Read it when they ask how Autopilot is doing. You can't change the run: they pause or stop it on the Autopilot screen.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+});
+
 /** One market's figures as the tools show them. */
 function marketForTool(m: PerpMarket) {
   return {
@@ -519,6 +527,7 @@ export const LIVE_ONLY_TOOLS = new Set(["propose_perp", "propose_live_predict_tr
 export async function runTool(name: string, input: unknown, ctx: ToolContext): Promise<string> {
   const args = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const out = async (): Promise<unknown> => {
+    if (name === "get_autopilot") return ctx.autopilot ? ctx.autopilot() : { error: "No Autopilot run is reported by you." };
     if (name === "get_wallet" || name === "trade_with_wallet" || name === "pay_for_resource" || name === "wallet_perps" || name === "wallet_predict") {
       if (!ctx.wallet) return { error: "This CoTrader has no wallet. One is made on the Agents screen." };
       if (name === "get_wallet") return ctx.wallet.status();

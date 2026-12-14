@@ -58,7 +58,7 @@ test("the prompt names the agent, says it never trades with real money, allows a
 });
 
 test("no tool trades or changes anything: they read, and five suggest a trade that places nothing", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_holders", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "analyze_market", "get_news", "propose_paper_perp", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "propose_copy", "propose_perp", "get_strike", "propose_strike", "get_predict_markets", "propose_predict_trade", "get_live_markets", "get_live_positions", "propose_live_predict_trade", "recall_journal"]);
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_holders", "get_paper_account", "propose_paper_trade", "get_paper_perps", "get_perp_market", "analyze_market", "get_news", "propose_paper_perp", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "propose_copy", "propose_perp", "get_strike", "propose_strike", "get_predict_markets", "propose_predict_trade", "get_live_markets", "get_live_positions", "propose_live_predict_trade", "recall_journal", "get_autopilot"]);
   assert.match(TOOLS[7].description, /places nothing/);
   assert.match(TOOLS[7].description, /approve it in their own wallet/);
   assert.match(TOOLS[12].description, /places nothing/);
@@ -150,7 +150,7 @@ test("the chat answers straight when no tool is needed, with the profile as the 
   assert.deepEqual(r.looked, []);
   assert.match(seen[0].system, /You are Ada/);
   assert.deepEqual(seen[0].messages, [{ role: "user", content: "hi" }]);
-  assert.equal(seen[0].tools.length, TOOLS.length);
+  assert.equal(seen[0].tools.length, TOOLS.length - 1 /* Autopilot's is offered only to the CoTrader that reports a run */);
 });
 
 test("the chat runs the tools it is asked for, sends every result back and then answers", async () => {

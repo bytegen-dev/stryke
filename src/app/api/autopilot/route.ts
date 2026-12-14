@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { localeOfRequest } from "@/i18n/locales.ts";
 import { startState } from "@/lib/autopilot/engine.ts";
 import { cleanStart } from "@/lib/autopilot/plan.ts";
 import { viewRun } from "@/lib/autopilot/view.ts";
@@ -28,7 +29,8 @@ export async function POST(request: Request) {
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
   const limit = await hitRateLimit(`autopilot:${account.id}`, 10, 60);
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: NO_STORE });
-  const cleaned = cleanStart(await request.json().catch(() => null));
+  const body: unknown = await request.json().catch(() => null);
+  const cleaned = cleanStart(body);
   if (!cleaned.ok) return NextResponse.json({ error: cleaned.error }, { status: 400, headers: NO_STORE });
   const store = getStores().autopilot;
   const current = await store.get(account.id);
@@ -41,7 +43,12 @@ export async function POST(request: Request) {
     if (!live) return NextResponse.json({ error: "Hyperliquid can't be read right now. Try again in a moment." }, { status: 503, headers: NO_STORE });
     if (budget > live.summary.withdrawable) return NextResponse.json({ error: "Your budget is more than your Hyperliquid account has free." }, { status: 400, headers: NO_STORE });
   }
+  // The CoTrader that reports it: one of this account's own, else the one the chat opens with.
+  const asked = (body as { agentId?: unknown } | null)?.agentId;
+  const mine = await getStores().agent.list(account.id);
+  const reporter = mine.find((a) => a.id === asked) ?? mine.find((a) => a.isDefault);
   const state = startState(cleaned.value, Math.floor(Date.now() / 1000));
+  if (reporter) Object.assign(state, { agentId: reporter.id, locale: localeOfRequest(request.headers.get("cookie"), request.headers.get("accept-language")) });
   await store.save(account.id, state);
   return NextResponse.json({ run: viewRun(state, (await readMarkets()) ?? new Map()) }, { headers: NO_STORE });
 }

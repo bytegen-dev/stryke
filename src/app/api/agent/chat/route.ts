@@ -1,3 +1,5 @@
+import { viewRun } from "@/lib/autopilot/view.ts";
+import { readMarkets } from "@/lib/server/autopilotRun.ts";
 import { recall } from "@/lib/journal/recall.ts";
 import { checkTokens } from "@/lib/safety/check.ts";
 import { entriesFromProposals } from "@/lib/journal/entry.ts";
@@ -96,7 +98,8 @@ export async function POST(request: Request) {
     const liveWallet = typeof body?.liveWallet === "string" && isAddressFor("solana", body.liveWallet) ? body.liveWallet : null;
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
     wallet = body?.demo === true ? null : await walletChatFor(account.id, me.id, history.filter((m) => m.role === "user").map((m) => unquoted(m.content)));
-    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, chainOf: chainOfAddress, safety: async (mint, chain) => (await checkTokens(chain, [mint]))[mint], project: tokenProject, holders: floorHolders, demo: body?.demo === true, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
+    const run = await getStores().autopilot.get(account.id);
+    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, ...(run && run.agentId === me.id ? { autopilot: async () => viewRun(run, (await readMarkets()) ?? new Map()) } : {}), names: tokenNames, token: tokenDetails, chainOf: chainOfAddress, safety: async (mint, chain) => (await checkTokens(chain, [mint]))[mint], project: tokenProject, holders: floorHolders, demo: body?.demo === true, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
       // The perps of the demo account of the Solana wallet the person trades demo with on this device (or the account's own wallet), and Hyperliquid's markets: both read
       // once per reply, however many tools ask.
       perps: once(async () => {

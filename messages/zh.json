@@ -128,7 +128,8 @@
       "recall_journal": "日志",
       "other": "应用数据",
       "get_wallet": "自己的钱包",
-      "trade_with_wallet": "一笔真实交易"
+      "trade_with_wallet": "一笔真实交易",
+      "get_autopilot": "你的 Autopilot 运行"
     },
     "ask1": "总结我的钱包",
     "ask2": "我最大的仓位是哪个？",
@@ -2912,12 +2913,8 @@
       "failed": "失败：{reason}"
     },
     "strategyTitle": "你的策略",
-    "copyStrategy": "复制策略",
-    "copied": "已复制",
-    "importPlaceholder": "粘贴策略",
-    "importButton": "导入",
     "importDone": "策略已载入。请检查设置后开始。",
-    "importBad": "这不是 Stryke 策略。",
+    "importBad": "该文件不是 Stryke 策略。",
     "rule_openApr": "对冲的资金费率（年化）",
     "rule_crowdApr": "拥挤的资金费率（年化）",
     "rule_crowdMove": "单日价格波动",
@@ -2929,7 +2926,12 @@
     "realWarn": "这会在你的 Hyperliquid 账户上下真实订单，你可能亏损。请先在 Perps 为该钱包开启交易。每个仓位都设有止损。",
     "realWallet": "你的 Hyperliquid 钱包地址",
     "startReal": "用真实资金开始",
-    "realNote": "实验性功能。使用你自己账户中的真实资金，不保证收益。"
+    "realNote": "实验性功能。使用你自己账户中的真实资金，不保证收益。",
+    "reporter": "汇报给",
+    "reportedBy": "由 {name} 汇报",
+    "chatPrefix": "Autopilot",
+    "importJson": "导入 JSON",
+    "exportJson": "导出 JSON"
   },
   "guest": {
     "tag": "演示",

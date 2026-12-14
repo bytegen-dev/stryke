@@ -128,7 +128,8 @@
       "recall_journal": "tu diario",
       "other": "los datos de la app",
       "get_wallet": "su wallet",
-      "trade_with_wallet": "una operación real"
+      "trade_with_wallet": "una operación real",
+      "get_autopilot": "tu ejecución de Autopilot"
     },
     "ask1": "Resume mis wallets",
     "ask2": "¿Cuál es mi mayor posición?",
@@ -2912,12 +2913,8 @@
       "failed": "Error: {reason}"
     },
     "strategyTitle": "Tu estrategia",
-    "copyStrategy": "Copiar estrategia",
-    "copied": "Copiada",
-    "importPlaceholder": "Pega una estrategia",
-    "importButton": "Importar",
     "importDone": "Estrategia cargada. Revisa los ajustes y empieza.",
-    "importBad": "Eso no es una estrategia de Stryke.",
+    "importBad": "Ese archivo no es una estrategia de Stryke.",
     "rule_openApr": "Funding para cubrir, al año",
     "rule_crowdApr": "Funding saturado, al año",
     "rule_crowdMove": "Movimiento del precio en un día",
@@ -2929,7 +2926,12 @@
     "realWarn": "Esto envía órdenes reales a tu cuenta de Hyperliquid y puedes perder dinero. Activa antes las operaciones de la cartera en Perps. Cada posición lleva un stop de pérdidas.",
     "realWallet": "La dirección de tu cartera de Hyperliquid",
     "startReal": "Empezar con dinero real",
-    "realNote": "Experimental. Dinero real en tu propia cuenta. Ninguna ganancia está garantizada."
+    "realNote": "Experimental. Dinero real en tu propia cuenta. Ninguna ganancia está garantizada.",
+    "reporter": "Informa a",
+    "reportedBy": "Lo reporta {name}",
+    "chatPrefix": "Autopilot",
+    "importJson": "Importar JSON",
+    "exportJson": "Exportar JSON"
   },
   "guest": {
     "tag": "Demo",

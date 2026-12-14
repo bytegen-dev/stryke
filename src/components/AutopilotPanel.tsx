@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Bot, CircleDollarSign, Gauge, Layers, ListChecks, ShieldCheck, TrendingDown, Vault } from "lucide-react";
 import { useDemoMode } from "@/components/demo/demoMode";
@@ -45,15 +46,38 @@ function EventLine({ e, now }: { e: AutopilotEvent; now: number }) {
 
 const link = "text-sm font-bold text-muted-foreground underline underline-offset-4 hover:text-primary";
 
-/** Copies a strategy as text, to send to someone else. */
-function CopyStrategy({ mode, rules }: { mode: Mode; rules?: StrategyRules }) {
+/** Saves a strategy as a JSON file, to keep or to send to someone else. */
+function ExportStrategy({ mode, rules }: { mode: Mode; rules?: StrategyRules }) {
   const t = useTranslations("autopilot");
-  const [done, setDone] = useState(false);
+  function save() {
+    const url = URL.createObjectURL(new Blob([exportStrategy(mode, rules)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `stryke-strategy-${mode}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
   return (
-    <button type="button" className={link} onClick={() => void navigator.clipboard.writeText(exportStrategy(mode, rules)).then(() => setDone(true))}>
-      {done ? t("copied") : t("copyStrategy")}
+    <button type="button" className={link} onClick={save}>
+      {t("exportJson")}
     </button>
   );
+}
+
+/** The person's CoTraders that are awake, to choose which one reports a run. */
+function useCotraders(): { id: string; name: string; isDefault: boolean }[] {
+  const [agents, setAgents] = useState<{ id: string; name: string; isDefault: boolean }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/agent", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { agents?: { id: string; name: string; isDefault: boolean; asleep?: boolean }[] } | null) => alive && j?.agents && setAgents(j.agents.filter((a) => !a.asleep)))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return agents;
 }
 
 /** The form that starts a run: a budget, a target and a time, how hard that goal is, and how it will trade. */
@@ -66,8 +90,10 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [rules, setRules] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(DEFAULT_RULES).map(([k, v]) => [k, String(v)])));
-  const [pasted, setPasted] = useState("");
   const [real, setReal] = useState(false);
+  const agents = useCotraders();
+  const [picked, setPicked] = useState<string | null>(null);
+  const reporter = agents.find((a) => a.id === picked) ?? agents.find((a) => a.isDefault) ?? agents[0];
   const [wallet, setWallet] = useState("");
   // Demo mode never places real orders, so the switch is not offered there.
   const demo = useDemoMode() === true;
@@ -76,13 +102,14 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   const rulesN = Object.fromEntries(Object.entries(rules).map(([k, v]) => [k, Number(v)])) as StrategyRules;
   const rulesOk = Object.entries(RULE_RANGES).every(([k, [min, max]]) => Number.isInteger(rulesN[k as keyof StrategyRules]) && rulesN[k as keyof StrategyRules] >= min && rulesN[k as keyof StrategyRules] <= max);
 
-  function load() {
-    const s = importStrategy(pasted);
-    setImported(s !== null);
-    if (!s) return;
-    setMode(s.mode);
-    setRules(Object.fromEntries(Object.entries(s.rules).map(([k, v]) => [k, String(v)])));
-    setPasted("");
+  async function load(file: File | undefined) {
+    if (!file) return;
+    // A strategy is a few hundred bytes: anything far larger is not one, and is not read.
+    const read = file.size <= 2000 ? importStrategy(await file.text()) : null;
+    setImported(read !== null);
+    if (!read) return;
+    setMode(read.mode);
+    setRules(Object.fromEntries(Object.entries(read.rules).map(([k, v]) => [k, String(v)])));
   }
   const targetN = Number(target);
   const daysN = Number(days);
@@ -93,7 +120,7 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode, rules: rulesN, ...(live ? { wallet: wallet.trim() } : {}) }) });
+      const res = await fetch("/api/autopilot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: Number(budget), targetPct: targetN, days: daysN, mode, rules: rulesN, ...(reporter ? { agentId: reporter.id } : {}), ...(live ? { wallet: wallet.trim() } : {}) }) });
       const j = (await res.json()) as { run?: RunView; error?: string };
       if (!res.ok || !j.run) setError(j.error ?? t("startFailed"));
       else onStarted(j.run);
@@ -138,7 +165,13 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-bold">{t("strategyTitle")}</span>
-            {rulesOk && <CopyStrategy key={JSON.stringify([mode, rules])} mode={mode} rules={rulesN} />}
+            <span className="flex items-center gap-4">
+              <label className={cn(link, "cursor-pointer focus-within:text-primary")}>
+                {t("importJson")}
+                <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+              {rulesOk && <ExportStrategy mode={mode} rules={rulesN} />}
+            </span>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {MODE_RULES[mode].map((k) => (
@@ -150,14 +183,21 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
               </div>
             ))}
           </div>
-          <div className="flex border border-border">
-            <div className="cut-bl h-11 min-w-0 flex-1">
-              <input value={pasted} onChange={(e) => { setPasted(e.target.value); setImported(null); }} placeholder={t("importPlaceholder")} aria-label={t("importPlaceholder")} className="size-full bg-transparent px-3 text-sm outline-none" />
-            </div>
-            <button type="button" onClick={load} disabled={!pasted.trim()} className="cut-btn cut-btn-solid h-11 whitespace-nowrap px-5 text-sm font-bold disabled:opacity-50">{t("importButton")}</button>
-          </div>
           {imported !== null && <p role="status" className={cn("text-sm", imported ? "text-primary" : "text-destructive")}>{imported ? t("importDone") : t("importBad")}</p>}
         </div>
+
+        {reporter && (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-bold">{t("reporter")}</span>
+            <div role="radiogroup" aria-label={t("reporter")} className="flex flex-wrap gap-2">
+              {agents.map((a) => (
+                <button key={a.id} type="button" role="radio" aria-checked={a.id === reporter.id} onClick={() => setPicked(a.id)} className={cn(quiet, a.id === reporter.id && "border-primary text-primary")}>
+                  {a.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {mode === "active" && !demo && (
           <div className="flex flex-col gap-3">
@@ -200,6 +240,7 @@ function Dashboard({ run, now, onChange, onNew }: { run: RunView; now: number; o
   const t = useTranslations("autopilot");
   const money = useMoney();
   const demo = useDemoMode() === true;
+  const reporter = useCotraders().find((a) => a.id === run.agentId);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
@@ -230,6 +271,7 @@ function Dashboard({ run, now, onChange, onNew }: { run: RunView; now: number; o
       <div className="flex flex-wrap items-center gap-3">
         <Pill tone={run.status === "running" ? "good" : run.status === "target_hit" ? "good" : run.status === "paused" ? "warn" : "muted"}>{t(`status_${run.status}`)}</Pill>
         <span className="text-sm text-muted-foreground">{t(`mode_${c.mode}`)}</span>
+        {reporter && <Link href={`/agents/${reporter.id}`} className={link}>{t("reportedBy", { name: reporter.name })}</Link>}
         <div className="ml-auto flex flex-wrap items-center gap-3">
           {live && (
             <>
@@ -309,7 +351,7 @@ function Dashboard({ run, now, onChange, onNew }: { run: RunView; now: number; o
       </Section>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {demo && !run.wallet ? <span /> : <p className="text-xs text-muted-foreground text-pretty">{t(run.wallet ? "realNote" : "practiceNote")}</p>}
-        <CopyStrategy mode={c.mode} rules={c.rules} />
+        <ExportStrategy mode={c.mode} rules={c.rules} />
       </div>
     </div>
   );

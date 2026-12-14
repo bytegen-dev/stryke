@@ -42,7 +42,7 @@ export function cleanRules(input: unknown): StrategyRules | null {
 }
 
 export function exportStrategy(mode: Mode, rules: StrategyRules = DEFAULT_RULES): string {
-  return JSON.stringify({ stryke: "strategy", v: 1, mode, rules });
+  return JSON.stringify({ stryke: "strategy", v: 1, mode, rules }, null, 2);
 }
 
 /** A shared strategy read back, or null when the text is not one. */

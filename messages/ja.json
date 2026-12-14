@@ -128,7 +128,8 @@
       "recall_journal": "ジャーナル",
       "other": "アプリのデータ",
       "get_wallet": "自分のウォレット",
-      "trade_with_wallet": "実際の取引"
+      "trade_with_wallet": "実際の取引",
+      "get_autopilot": "Autopilot の実行"
     },
     "ask1": "ウォレットの状況をまとめて",
     "ask2": "一番大きいポジションは？",
@@ -2912,12 +2913,8 @@
       "failed": "失敗：{reason}"
     },
     "strategyTitle": "あなたの戦略",
-    "copyStrategy": "戦略をコピー",
-    "copied": "コピーしました",
-    "importPlaceholder": "戦略を貼り付け",
-    "importButton": "読み込む",
     "importDone": "戦略を読み込みました。設定を確認して開始してください。",
-    "importBad": "Strykeの戦略ではありません。",
+    "importBad": "このファイルは Stryke の戦略ではありません。",
     "rule_openApr": "ヘッジするファンディング（年率）",
     "rule_crowdApr": "偏ったファンディング（年率）",
     "rule_crowdMove": "1日の価格変動",
@@ -2929,7 +2926,12 @@
     "realWarn": "Hyperliquidの口座に実際の注文を出すため、損失が出ることがあります。先にPerpsでこのウォレットの取引を有効にしてください。すべてのポジションに損切りが設定されます。",
     "realWallet": "Hyperliquidのウォレットアドレス",
     "startReal": "実際の資金で開始",
-    "realNote": "実験的機能です。ご自身の口座の実際の資金を使います。利益は保証されません。"
+    "realNote": "実験的機能です。ご自身の口座の実際の資金を使います。利益は保証されません。",
+    "reporter": "報告先",
+    "reportedBy": "{name} が報告",
+    "chatPrefix": "Autopilot",
+    "importJson": "JSON を読み込む",
+    "exportJson": "JSON を書き出す"
   },
   "guest": {
     "tag": "デモ",

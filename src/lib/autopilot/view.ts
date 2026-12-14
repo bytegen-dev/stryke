@@ -29,6 +29,8 @@ export interface RunView {
   lastRunAt: number;
   /** The wallet when it trades real money. */
   wallet: string | null;
+  /** The CoTrader that reports it, when one was chosen. */
+  agentId: string | null;
 }
 
 const round = (n: number, digits = 2) => Number(n.toFixed(digits));
@@ -54,6 +56,7 @@ export function viewRun(state: AutopilotState, markets: Map<string, PerpMarket>)
     closed: { total: state.account.history.length, wins: state.account.history.filter((t) => t.pnl > 0).length },
     lastRunAt: state.lastRunAt,
     wallet: state.live?.wallet ?? null,
+    agentId: state.agentId ?? null,
     ...(state.live ? { positions: state.live.holdings.map((h) => ({ id: h.market, symbol: h.symbol, side: h.side, leverage: h.leverage, marginIn: round(h.margin), entryPx: 0, markPx: markets.get(h.market)?.markPx ?? null, unrealizedPnl: null, roePct: null, stopPx: null, liquidationPx: null, openedAt: h.openedAt })) } : {}),
   };
 }
