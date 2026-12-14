@@ -1884,8 +1884,8 @@
     "useStrykeToPractice": "用你的 Stryke 钱包练习",
     "keepStryke": "继续使用你的 Stryke 钱包",
     "keepThis": "继续使用此钱包",
-    "lostLogin": "你用邮箱或 Google 登录，但此浏览器丢失了解锁 Stryke 钱包的登录状态。请重新登录后使用。模拟账户初始资金为 {start}，每笔交易都在该钱包中批准。",
-    "belongs": "模拟账户属于你连接的钱包。现货和永续合约的初始资金为 {start}，每笔交易都在该钱包中批准。钱包需要少量测试 SOL，可在这里获取。",
+    "lostLogin": "此浏览器中的 Stryke 钱包已锁定。重新登录即可交易你的 {start} 演示账户。",
+    "belongs": "现货 {start}，永续 {start}，按真实价格成交。每笔交易由你的钱包在 Solana 测试网上签名。",
     "perpsReal": "永续合约，真实资金",
     "demoPerps": "模拟永续合约",
     "demoTrade": "模拟交易",
@@ -1894,7 +1894,7 @@
     "proposalDone": "已完成",
     "predictTrade": "预测市场",
     "proposalDeclined": "已拒绝",
-    "noWallet": "此浏览器中未找到 Solana 钱包。请安装一个，然后重新加载此页面。",
+    "noWallet": "此浏览器中没有 Solana 钱包。添加后请刷新页面。",
     "cantConnect": "钱包无法连接。",
     "signingIn": "正在登录",
     "liveTrading": "实盘交易",
@@ -1902,7 +1902,8 @@
     "searchPrompt": "搜索代号或合约地址",
     "accountOpen": "模拟账户 <b>{address}</b>",
     "accountOpens": "模拟账户 <m>将随这笔交易开立</m>",
-    "predictLive": "实时预测市场（真实资金）"
+    "predictLive": "实时预测市场（真实资金）",
+    "tradeTitle": "用 {start} 交易真实行情"
   },
   "presets": {
     "choose": "选择预设",

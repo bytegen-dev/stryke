@@ -1884,8 +1884,8 @@
     "useStrykeToPractice": "Strykeウォレットで練習する",
     "keepStryke": "Strykeウォレットを使い続ける",
     "keepThis": "このウォレットを使い続ける",
-    "lostLogin": "メールまたはGoogleでサインインしましたが、このブラウザはStrykeウォレットを解除するログインを失っています。使うにはもう一度サインインしてください。デモ口座は{start}から始まり、すべての取引はそのウォレットで承認します。",
-    "belongs": "デモ口座は接続したウォレットに紐づきます。現物とパーペチュアル用に{start}から始まり、すべての取引はそのウォレットで承認します。ウォレットには少額のテスト用SOLが必要で、ここで入手できます。",
+    "lostLogin": "このブラウザでは Stryke ウォレットがロックされています。再度サインインすると {start} のデモ口座を取引できます。",
+    "belongs": "スポットに {start}、パーペチュアルに {start}。価格は実際の市場価格で、各取引はウォレットが Solana テストネットで署名します。",
     "perpsReal": "パーペチュアル（実際の資金）",
     "demoPerps": "デモパーペチュアル",
     "demoTrade": "デモ取引",
@@ -1894,7 +1894,7 @@
     "proposalDone": "完了",
     "predictTrade": "予測市場",
     "proposalDeclined": "見送り",
-    "noWallet": "このブラウザにSolanaウォレットが見つかりません。インストールしてから、このページを再読み込みしてください。",
+    "noWallet": "このブラウザに Solana ウォレットがありません。追加して再読み込みしてください。",
     "cantConnect": "ウォレットを接続できませんでした。",
     "signingIn": "サインイン中",
     "liveTrading": "ライブ取引",
@@ -1902,7 +1902,8 @@
     "searchPrompt": "ティッカーまたはコントラクトアドレスで検索",
     "accountOpen": "デモアカウント <b>{address}</b>",
     "accountOpens": "デモアカウント <m>この取引で開設されます</m>",
-    "predictLive": "ライブ予測市場（実際の資金）"
+    "predictLive": "ライブ予測市場（実際の資金）",
+    "tradeTitle": "{start} で実際の市場を取引"
   },
   "presets": {
     "choose": "プリセットを選択",

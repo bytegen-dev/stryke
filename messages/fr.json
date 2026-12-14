@@ -1884,8 +1884,8 @@
     "useStrykeToPractice": "Utilisez votre portefeuille Stryke pour vous entraîner",
     "keepStryke": "Continuer avec votre portefeuille Stryke",
     "keepThis": "Continuer avec ce portefeuille",
-    "lostLogin": "Vous vous êtes connecté par e-mail ou Google, mais ce navigateur a perdu la session qui déverrouille votre portefeuille Stryke. Reconnectez-vous pour l’utiliser. Votre compte démo démarre avec {start}, et chaque trade est approuvé dans ce portefeuille.",
-    "belongs": "Votre compte démo appartient au portefeuille que vous connectez. Il démarre avec {start} pour le spot et les perps, et chaque trade est approuvé dans ce portefeuille. Le portefeuille a besoin d’un peu de SOL de test, que vous pouvez obtenir ici.",
+    "lostLogin": "Votre wallet Stryke est verrouillé sur ce navigateur. Reconnectez-vous pour trader votre compte démo de {start}.",
+    "belongs": "{start} en spot et {start} en perps, aux prix réels. Votre wallet signe chaque trade sur le réseau de test de Solana.",
     "perpsReal": "Perps, argent réel",
     "demoPerps": "Perps démo",
     "demoTrade": "Trade démo",
@@ -1894,7 +1894,7 @@
     "proposalDone": "Fait",
     "predictTrade": "Marché de prédiction",
     "proposalDeclined": "Refusé",
-    "noWallet": "Aucun portefeuille Solana n’a été trouvé dans ce navigateur. Installez-en un, puis rechargez cette page.",
+    "noWallet": "Aucun wallet Solana dans ce navigateur. Ajoutez-en un, puis rechargez.",
     "cantConnect": "Le portefeuille n’a pas pu se connecter.",
     "signingIn": "Connexion en cours",
     "liveTrading": "Trading réel",
@@ -1902,7 +1902,8 @@
     "searchPrompt": "Rechercher un ticker ou une adresse de contrat",
     "accountOpen": "Compte de démonstration <b>{address}</b>",
     "accountOpens": "Compte de démonstration <m>ouvert avec cette transaction</m>",
-    "predictLive": "Marché de prédiction en direct (argent réel)"
+    "predictLive": "Marché de prédiction en direct (argent réel)",
+    "tradeTitle": "Tradez {start} sur les marchés réels"
   },
   "presets": {
     "choose": "Choisir un préréglage",

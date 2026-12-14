@@ -1884,8 +1884,8 @@
     "useStrykeToPractice": "Nutze deine Stryke-Wallet zum Üben",
     "keepStryke": "Stryke-Wallet weiter nutzen",
     "keepThis": "Diese Wallet weiter nutzen",
-    "lostLogin": "Du hast dich mit E-Mail oder Google angemeldet, aber dieser Browser hat den Login verloren, der deine Stryke-Wallet entsperrt. Melde dich erneut an, um sie zu nutzen. Dein Demo-Konto startet mit {start}, und jeder Trade wird in dieser Wallet bestätigt.",
-    "belongs": "Dein Demo-Konto gehört zu der Wallet, die du verbindest. Es startet mit {start} für Spot und Perps, und jeder Trade wird in dieser Wallet bestätigt. Die Wallet braucht etwas Test-SOL, die du hier bekommst.",
+    "lostLogin": "Deine Stryke-Wallet ist in diesem Browser gesperrt. Melde dich erneut an, um dein Demokonto mit {start} zu handeln.",
+    "belongs": "{start} für Spot und {start} für Perps, zu echten Preisen. Deine Wallet signiert jeden Trade im Solana-Testnetz.",
     "perpsReal": "Perps, echtes Geld",
     "demoPerps": "Demo-Perps",
     "demoTrade": "Demo-Trade",
@@ -1894,7 +1894,7 @@
     "proposalDone": "Erledigt",
     "predictTrade": "Prognosemarkt",
     "proposalDeclined": "Abgelehnt",
-    "noWallet": "In diesem Browser wurde keine Solana-Wallet gefunden. Installiere eine und lade die Seite neu.",
+    "noWallet": "Keine Solana-Wallet in diesem Browser. Füge eine hinzu und lade neu.",
     "cantConnect": "Die Wallet konnte sich nicht verbinden.",
     "signingIn": "Anmeldung läuft",
     "liveTrading": "Live-Handel",
@@ -1902,7 +1902,8 @@
     "searchPrompt": "Ticker oder Contract-Adresse suchen",
     "accountOpen": "Demo-Konto <b>{address}</b>",
     "accountOpens": "Demo-Konto <m>wird mit diesem Trade eröffnet</m>",
-    "predictLive": "Live-Prognosemarkt (echtes Geld)"
+    "predictLive": "Live-Prognosemarkt (echtes Geld)",
+    "tradeTitle": "Handle {start} an echten Märkten"
   },
   "presets": {
     "choose": "Voreinstellung wählen",

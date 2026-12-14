@@ -1884,8 +1884,8 @@
     "useStrykeToPractice": "Use your Stryke wallet to practice",
     "keepStryke": "Keep using your Stryke wallet",
     "keepThis": "Keep using this wallet",
-    "lostLogin": "You signed in with email or Google, but this browser has lost the login that unlocks your Stryke wallet. Sign in again to use it. Your demo account starts with {start}, and every trade is approved in that wallet.",
-    "belongs": "Your demo account belongs to the wallet you connect. It starts with {start} for spot and perps, and every trade is approved in that wallet. The wallet needs a little test SOL, which you can get here.",
+    "lostLogin": "Your Stryke wallet is locked on this browser. Sign in again to trade your {start} demo account.",
+    "belongs": "{start} for spot and {start} for perps, at real prices. Your wallet signs each trade on Solana’s test network.",
     "perpsReal": "Perps, real money",
     "demoPerps": "Demo perps",
     "demoTrade": "Demo trade",
@@ -1894,7 +1894,7 @@
     "proposalDone": "Done",
     "predictTrade": "Prediction market",
     "proposalDeclined": "Declined",
-    "noWallet": "No Solana wallet was found in this browser. Install one, then reload this page.",
+    "noWallet": "No Solana wallet in this browser. Add one, then reload.",
     "cantConnect": "The wallet couldn’t connect.",
     "signingIn": "Signing in",
     "liveTrading": "Live trading",
@@ -1902,7 +1902,8 @@
     "searchPrompt": "Search for a ticker or contract address",
     "accountOpen": "Demo account <b>{address}</b>",
     "accountOpens": "Demo account <m>opens with this trade</m>",
-    "predictLive": "Live prediction market (real money)"
+    "predictLive": "Live prediction market (real money)",
+    "tradeTitle": "Trade {start} on live markets"
   },
   "presets": {
     "choose": "Choose a preset",

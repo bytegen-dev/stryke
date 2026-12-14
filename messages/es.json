@@ -1884,8 +1884,8 @@
     "useStrykeToPractice": "Usa tu billetera Stryke para practicar",
     "keepStryke": "Seguir usando tu billetera Stryke",
     "keepThis": "Seguir usando esta billetera",
-    "lostLogin": "Iniciaste sesión con correo o Google, pero este navegador perdió la sesión que desbloquea tu billetera Stryke. Inicia sesión de nuevo para usarla. Tu cuenta demo empieza con {start}, y cada operación se aprueba en esa billetera.",
-    "belongs": "Tu cuenta demo pertenece a la billetera que conectes. Empieza con {start} para spot y perps, y cada operación se aprueba en esa billetera. La billetera necesita un poco de SOL de prueba, que puedes obtener aquí.",
+    "lostLogin": "Tu wallet de Stryke está bloqueada en este navegador. Vuelve a iniciar sesión para operar tu cuenta demo de {start}.",
+    "belongs": "{start} para spot y {start} para perps, a precios reales. Tu wallet firma cada operación en la red de pruebas de Solana.",
     "perpsReal": "Perps, dinero real",
     "demoPerps": "Perps demo",
     "demoTrade": "Operación demo",
@@ -1894,7 +1894,7 @@
     "proposalDone": "Hecho",
     "predictTrade": "Mercado de predicción",
     "proposalDeclined": "Rechazado",
-    "noWallet": "No se encontró ninguna billetera de Solana en este navegador. Instala una y recarga esta página.",
+    "noWallet": "No hay wallet de Solana en este navegador. Añade una y recarga.",
     "cantConnect": "La billetera no pudo conectarse.",
     "signingIn": "Iniciando sesión",
     "liveTrading": "Trading real",
@@ -1902,7 +1902,8 @@
     "searchPrompt": "Busca un ticker o una dirección de contrato",
     "accountOpen": "Cuenta de demostración <b>{address}</b>",
     "accountOpens": "Cuenta de demostración <m>se abre con esta operación</m>",
-    "predictLive": "Mercado de predicción en vivo (dinero real)"
+    "predictLive": "Mercado de predicción en vivo (dinero real)",
+    "tradeTitle": "Opera {start} en mercados reales"
   },
   "presets": {
     "choose": "Elige un preajuste",
