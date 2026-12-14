@@ -272,6 +272,7 @@
   "signin": {
     "panel": {
       "headline": "认识你的 CoTrader™",
+      "summon": "召唤你的 CoTrader™",
       "rules": "按你的风控规则持续监控。",
       "alerts": "触及止损与减仓价位即时提醒。",
       "drafts": "订单备妥，待你审核。",

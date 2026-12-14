@@ -272,6 +272,7 @@
   "signin": {
     "panel": {
       "headline": "Conoce a tu CoTrader™",
+      "summon": "Invoca a tu CoTrader™",
       "rules": "Vigilancia continua según tus reglas de riesgo.",
       "alerts": "Alertas al instante en tus niveles de stop y recorte.",
       "drafts": "Órdenes preparadas para tu revisión.",

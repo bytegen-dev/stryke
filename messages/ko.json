@@ -272,6 +272,7 @@
   "signin": {
     "panel": {
       "headline": "당신의 CoTrader™",
+      "summon": "소환하세요 CoTrader™",
       "rules": "리스크 규칙에 따른 상시 모니터링.",
       "alerts": "손절·분할 매도 가격에서 즉시 알림.",
       "drafts": "검토만 하면 되는 주문 준비.",

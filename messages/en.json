@@ -272,6 +272,7 @@
   "signin": {
     "panel": {
       "headline": "Meet your CoTrader™",
+      "summon": "Summon your CoTrader™",
       "rules": "Continuous monitoring against your risk rules.",
       "alerts": "Instant alerts at your stop and trim levels.",
       "drafts": "Orders prepared for your review.",

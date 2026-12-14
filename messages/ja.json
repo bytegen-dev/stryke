@@ -272,6 +272,7 @@
   "signin": {
     "panel": {
       "headline": "あなたの CoTrader™",
+      "summon": "召喚せよ CoTrader™",
       "rules": "リスクルールに基づく常時監視。",
       "alerts": "損切り・利確の水準で即時通知。",
       "drafts": "確認を待つだけの注文案を作成。",

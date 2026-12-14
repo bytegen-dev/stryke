@@ -272,6 +272,7 @@
   "signin": {
     "panel": {
       "headline": "Triff deinen CoTrader™",
+      "summon": "Rufe deinen CoTrader™",
       "rules": "Laufende Überwachung nach deinen Risikoregeln.",
       "alerts": "Sofortige Alarme an deinen Stopp- und Teilverkaufsniveaus.",
       "drafts": "Orders, vorbereitet zu deiner Prüfung.",

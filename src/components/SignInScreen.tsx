@@ -7,6 +7,7 @@ import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Mark3d } from "@/components/Mark3d";
+import { MorphHeadline } from "@/components/MorphHeadline";
 import { BellRing, BookOpen, FileCheck, Wallet } from "lucide-react";
 import { DOCS, REPO_URL } from "@/lib/links.ts";
 
@@ -59,22 +60,22 @@ export function SignInScreen() {
   );
   return (
     <main className="relative isolate z-10 grid bg-background min-h-dvh w-full flex-1 gap-4 p-3 max-lg:flex max-lg:flex-col sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      {/* The glow in the bottom-left corner, and on a phone, where there is no panel to hold them, the diagonal lines from the top right. */}
+      {/* The glow in the bottom-left corner, and the diagonal lines from the top right. They are the page's, outside the panel, never on its picture. */}
       <span aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(65%_40%_at_0%_100%,color-mix(in_srgb,var(--primary)_16%,transparent),transparent)]" />
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,var(--hatch)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_55%)] lg:hidden"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,var(--hatch)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_55%)] lg:[mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_75%)]"
       />
       <section className="flex min-w-0 flex-col px-2 py-2 sm:px-6 lg:relative lg:isolate">
         {/* On a narrow screen this line lies over the top of the picture, in white. */}
-        <div className="flex items-center justify-between gap-3 max-lg:absolute max-lg:inset-x-4 max-lg:top-4 max-lg:z-10 max-lg:text-white max-lg:[&_a]:text-white max-lg:[&_svg]:drop-shadow-[0_1px_4px_rgb(0_0_0/0.8)]">
+        <div className="signin-bar flex items-center justify-between gap-3 max-lg:absolute max-lg:inset-x-4 max-lg:top-4 max-lg:z-10 max-lg:text-white max-lg:[&_a]:text-white max-lg:[&_svg]:drop-shadow-[0_1px_4px_rgb(0_0_0/0.8)]">
           <span className="bolt-hover inline-flex items-center gap-2.5">
-            <BrandMark size={36} priority className="size-8" />
+            <BrandMark size={36} priority className="signin-home size-8" />
             <Wordmark className="h-6 max-lg:text-white" />
           </span>
           <div className="lg:hidden">{links}</div>
         </div>
-        <div className="flex flex-1 items-center justify-center py-10 max-lg:py-3">
+        <div className="flex flex-1 items-center justify-center py-10 max-lg:pt-3 max-lg:pb-24">
           <div className="flex w-full max-w-sm flex-col gap-8">
             <div className="flex flex-col gap-3 text-center max-lg:sr-only">
               <h1 className="font-heading text-4xl font-bold tracking-tight">
@@ -116,27 +117,33 @@ export function SignInScreen() {
         </footer>
       </section>
       {/* The picture has the top of the panel to itself; the words stand straight on its foot, over a shade that keeps them readable on any picture. */}
-      <aside className="relative isolate flex flex-col justify-end p-5 max-lg:order-first max-lg:-mx-3 max-lg:-mt-3 max-lg:min-h-[46svh] max-lg:flex-1 max-lg:overflow-hidden max-lg:p-0 max-sm:-mx-3 sm:max-lg:-mx-4 sm:max-lg:-mt-4 lg:bg-primary lg:[clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] xl:p-6">
+      <aside className="relative isolate overflow-hidden flex flex-col justify-end p-5 max-lg:order-first max-lg:-mx-3 max-lg:-mt-3 max-lg:min-h-[46svh] max-lg:flex-1 max-lg:overflow-hidden max-lg:p-0 max-sm:-mx-3 sm:max-lg:-mx-4 sm:max-lg:-mt-4 lg:bg-primary lg:[clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] xl:p-6">
         {/* The picture for the chosen accent (see .signin-art in globals.css). */}
         <span aria-hidden className="signin-art pointer-events-none" />
         <SignInSlides />
-        {/* The page's diagonal lines, here and only here on this screen. */}
+        {/* On a narrow screen the picture covers the top of the page, so the diagonal lines are drawn over it as well. */}
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--primary-foreground)_16%,transparent)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_70%)]"
+          className="signin-shade pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--primary-foreground)_16%,transparent)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_70%)] lg:hidden"
         />
         {/* The picture softens toward its foot: three blurs, each stronger and shorter than the one before, faded in so no edge shows. */}
         <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-4/5 backdrop-blur-[2px] max-lg:h-2/5 [mask-image:linear-gradient(to_top,#000_45%,transparent)]" />
         <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-3/5 backdrop-blur-[6px] max-lg:h-1/4 [mask-image:linear-gradient(to_top,#000_45%,transparent)]" />
         <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/5 backdrop-blur-lg max-lg:hidden [mask-image:linear-gradient(to_top,#000_45%,transparent)]" />
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-linear-to-t from-black/95 via-black/70 to-transparent max-lg:hidden" />
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-background via-background/70 to-transparent lg:hidden" />
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-36 bg-linear-to-b from-black/90 via-black/55 to-transparent lg:hidden" />
+        <span aria-hidden className="signin-shade pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-linear-to-t from-black/95 via-black/70 to-transparent max-lg:hidden" />
+        <span aria-hidden className="signin-shade pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-background via-background/70 to-transparent lg:hidden" />
+        {/* Behind the logo on a narrow screen: the same progressive blur, strongest at the top edge, with a light shade over it. */}
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-24 backdrop-blur-[2px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] lg:hidden" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-18 backdrop-blur-[4px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] lg:hidden" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-14 backdrop-blur-[8px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] lg:hidden" />
+        <span aria-hidden className="signin-shade pointer-events-none absolute inset-x-0 top-0 -z-10 h-28 bg-linear-to-b from-black/75 via-black/40 to-transparent lg:hidden" />
         <span aria-hidden className="signin-pulse pointer-events-none max-lg:hidden" />
         <div className="signin-plate flex flex-col gap-5 p-4 max-lg:pb-1 max-lg:text-center lg:text-white xl:p-6">
           <div className="flex items-center justify-between gap-6 max-lg:justify-center">
-            <h2 className="max-w-[18ch] font-heading text-3xl font-bold leading-[1.1] tracking-tight xl:text-4xl">{t("panel.headline")}</h2>
-            <Mark3d className="size-16 shrink-0 text-white max-lg:hidden xl:size-20" />
+            <h2 className="max-w-[18ch] font-heading text-3xl font-bold leading-[1.1] tracking-tight xl:text-4xl">
+              <MorphHeadline from={t("panel.headline")} to={t("panel.summon")} />
+            </h2>
+            <Mark3d className="signin-mark size-16 shrink-0 text-white max-lg:hidden xl:size-20" />
           </div>
           <ul className="flex flex-col max-lg:hidden">
             {PANEL_ROWS.map(({ row, Icon }) => (
