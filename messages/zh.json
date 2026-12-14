@@ -2925,7 +2925,7 @@
     "rule_takePct": "止盈",
     "rule_positionPct": "单个仓位上限",
     "rule_drawdownPct": "回撤达到此值时停止",
-    "realTitle": "用真实资金交易",
+    "realTitle": "在 Hyperliquid 上使用真实资金",
     "realWarn": "这会在你的 Hyperliquid 账户上下真实订单，你可能亏损。请先在 Perps 为该钱包开启交易。每个仓位都设有止损。",
     "realWallet": "你的 Hyperliquid 钱包地址",
     "startReal": "用真实资金开始",

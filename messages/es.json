@@ -2925,7 +2925,7 @@
     "rule_takePct": "Toma de ganancias",
     "rule_positionPct": "Máximo por posición",
     "rule_drawdownPct": "Parar ante una caída de",
-    "realTitle": "Operar con dinero real",
+    "realTitle": "Usar dinero real en Hyperliquid",
     "realWarn": "Esto envía órdenes reales a tu cuenta de Hyperliquid y puedes perder dinero. Activa antes las operaciones de la cartera en Perps. Cada posición lleva un stop de pérdidas.",
     "realWallet": "La dirección de tu cartera de Hyperliquid",
     "startReal": "Empezar con dinero real",

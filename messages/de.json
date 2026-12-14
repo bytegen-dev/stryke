@@ -2925,7 +2925,7 @@
     "rule_takePct": "Gewinnmitnahme",
     "rule_positionPct": "Höchstens je Position",
     "rule_drawdownPct": "Stopp bei einem Rückgang von",
-    "realTitle": "Mit echtem Geld handeln",
+    "realTitle": "Echtes Geld auf Hyperliquid einsetzen",
     "realWarn": "Dies platziert echte Orders auf deinem Hyperliquid-Konto, und du kannst Geld verlieren. Aktiviere zuerst den Handel für die Wallet unter Perps. Jede Position erhält einen Stop-Loss.",
     "realWallet": "Deine Hyperliquid-Wallet-Adresse",
     "startReal": "Mit echtem Geld starten",

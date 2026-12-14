@@ -2925,7 +2925,7 @@
     "rule_takePct": "Take profit",
     "rule_positionPct": "Most per position",
     "rule_drawdownPct": "Stop at a fall of",
-    "realTitle": "Trade with real money",
+    "realTitle": "Use real money on Hyperliquid",
     "realWarn": "This places real orders on your Hyperliquid account and you can lose money. Turn on trading for the wallet on Perps first. Every position gets a stop loss.",
     "realWallet": "Your Hyperliquid wallet address",
     "startReal": "Start with real money",

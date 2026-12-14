@@ -2925,7 +2925,7 @@
     "rule_takePct": "利益確定",
     "rule_positionPct": "1ポジションの上限",
     "rule_drawdownPct": "停止する下落幅",
-    "realTitle": "実際の資金で取引する",
+    "realTitle": "Hyperliquid で実際の資金を使う",
     "realWarn": "Hyperliquidの口座に実際の注文を出すため、損失が出ることがあります。先にPerpsでこのウォレットの取引を有効にしてください。すべてのポジションに損切りが設定されます。",
     "realWallet": "Hyperliquidのウォレットアドレス",
     "startReal": "実際の資金で開始",

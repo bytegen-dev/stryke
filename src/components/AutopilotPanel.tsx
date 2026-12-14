@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Bot, CircleDollarSign, Gauge, Layers, ListChecks, ShieldCheck, TrendingDown, Vault } from "lucide-react";
+import { useDemoMode } from "@/components/demo/demoMode";
 import { GainPill, Pill, Section, StatTile, Toggle } from "@/components/kit/kit";
 import { UnitInput } from "@/components/perps/ExitFields";
 import { SignInGate } from "@/components/SignInGate";
@@ -68,7 +69,9 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   const [pasted, setPasted] = useState("");
   const [real, setReal] = useState(false);
   const [wallet, setWallet] = useState("");
-  const live = real && mode === "active";
+  // Demo mode never places real orders, so the switch is not offered there.
+  const demo = useDemoMode() === true;
+  const live = !demo && real && mode === "active";
   const [imported, setImported] = useState<boolean | null>(null);
   const rulesN = Object.fromEntries(Object.entries(rules).map(([k, v]) => [k, Number(v)])) as StrategyRules;
   const rulesOk = Object.entries(RULE_RANGES).every(([k, [min, max]]) => Number.isInteger(rulesN[k as keyof StrategyRules]) && rulesN[k as keyof StrategyRules] >= min && rulesN[k as keyof StrategyRules] <= max);
@@ -156,13 +159,13 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
           {imported !== null && <p role="status" className={cn("text-sm", imported ? "text-primary" : "text-destructive")}>{imported ? t("importDone") : t("importBad")}</p>}
         </div>
 
-        {mode === "active" && (
+        {mode === "active" && !demo && (
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm font-bold">{t("realTitle")}</span>
               <Toggle on={real} onChange={setReal} label={t("realTitle")} />
             </div>
-            {real && (
+            {live && (
               <>
                 <p className="text-sm text-muted-foreground text-pretty">{t("realWarn")}</p>
                 <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder={t("realWallet")} aria-label={t("realWallet")} className="h-11 border border-border bg-transparent px-3 text-sm outline-none focus:border-primary" />
@@ -185,7 +188,7 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
         {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
         <div className="flex flex-wrap items-center gap-4">
           <button type="button" onClick={() => void start()} disabled={!ok || busy} className={solid}>{live ? t("startReal") : t("start")}</button>
-          <p className="text-xs text-muted-foreground text-pretty">{t(live ? "realNote" : "practiceNote")}</p>
+          {!demo && <p className="text-xs text-muted-foreground text-pretty">{t(live ? "realNote" : "practiceNote")}</p>}
         </div>
       </div>
     </Section>
@@ -196,6 +199,7 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
 function Dashboard({ run, now, onChange, onNew }: { run: RunView; now: number; onChange: (run: RunView) => void; onNew: () => void }) {
   const t = useTranslations("autopilot");
   const money = useMoney();
+  const demo = useDemoMode() === true;
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
@@ -304,7 +308,7 @@ function Dashboard({ run, now, onChange, onNew }: { run: RunView; now: number; o
         </dl>
       </Section>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground text-pretty">{t(run.wallet ? "realNote" : "practiceNote")}</p>
+        {demo && !run.wallet ? <span /> : <p className="text-xs text-muted-foreground text-pretty">{t(run.wallet ? "realNote" : "practiceNote")}</p>}
         <CopyStrategy mode={c.mode} rules={c.rules} />
       </div>
     </div>

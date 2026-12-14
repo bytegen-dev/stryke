@@ -2925,7 +2925,7 @@
     "rule_takePct": "Prise de bénéfice",
     "rule_positionPct": "Maximum par position",
     "rule_drawdownPct": "Arrêt après une baisse de",
-    "realTitle": "Trader avec de l’argent réel",
+    "realTitle": "Utiliser de l’argent réel sur Hyperliquid",
     "realWarn": "Ceci passe de vrais ordres sur votre compte Hyperliquid et vous pouvez perdre de l’argent. Activez d’abord le trading du portefeuille dans Perps. Chaque position a un stop de perte.",
     "realWallet": "L’adresse de votre portefeuille Hyperliquid",
     "startReal": "Démarrer avec de l’argent réel",
