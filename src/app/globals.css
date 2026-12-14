@@ -3053,13 +3053,18 @@ html {
 .signin-slide[data-on] {
   opacity: 1;
 }
-/* The app's comet of light on the sign-in panel's edge: a thin line with a short tail, going round very slowly. The span covers the panel and is cut down to a 1px frame that follows its slanted corners. */
+/* The app's comet of light on the sign-in panel's edge: two thin lines with short tails, opposite each other, going round very slowly. The span covers the panel and is cut down to a 1px frame that follows its slanted corners. */
 .signin-pulse {
   position: absolute;
   inset: 0;
-  background: conic-gradient(from var(--ang), transparent 0deg 300deg, color-mix(in srgb, var(--primary) 70%, transparent) 345deg, color-mix(in srgb, var(--primary) 55%, white) 358deg, transparent 360deg);
+  background: repeating-conic-gradient(from var(--ang), transparent 0deg 120deg, color-mix(in srgb, var(--primary) 70%, transparent) 165deg, color-mix(in srgb, var(--primary) 55%, white) 178deg, transparent 180deg);
   clip-path: polygon(evenodd, 24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px, 24px 0, 24.4px 1px, 1px 24.4px, 1px calc(100% - 1px), calc(100% - 24.4px) calc(100% - 1px), calc(100% - 1px) calc(100% - 24.4px), calc(100% - 1px) 1px, 24.4px 1px);
   animation: ring-turn 24s linear infinite;
+}
+/* On the light theme a 1px line with a white head is lost against the white page: there it is 2px, solid accent, with a longer tail. */
+html[data-theme="light"] .signin-pulse {
+  background: repeating-conic-gradient(from var(--ang), transparent 0deg 90deg, var(--primary) 150deg 178deg, transparent 180deg);
+  clip-path: polygon(evenodd, 24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px, 24px 0, 24.8px 2px, 2px 24.8px, 2px calc(100% - 2px), calc(100% - 24.8px) calc(100% - 2px), calc(100% - 2px) calc(100% - 24.8px), calc(100% - 2px) 2px, 24.8px 2px);
 }
 html[data-motion="reduce"] .signin-pulse {
   display: none;
@@ -3082,6 +3087,8 @@ html[data-motion="reduce"] .signin-pulse {
   }
 }
 :root[data-accent="sky"] .signin-art { background-image: url(/signin/sky.jpg); background-blend-mode: normal; filter: none; }
+/* Mint has its own first picture on the light theme. */
+:root[data-theme="light"]:not([data-accent]) .signin-art { background-image: url(/signin/mint-light.jpg); background-position: center top; }
 :root[data-accent="violet"] .signin-art { background-image: url(/signin/violet-1.jpg); background-position: 20% center; background-blend-mode: normal; filter: none; }
 :root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
 :root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); background-position: center top; background-blend-mode: normal; filter: none; }

@@ -124,6 +124,10 @@ export function SignInScreen() {
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--primary-foreground)_16%,transparent)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_70%)]"
         />
+        {/* The picture softens toward its foot: three blurs, each stronger and shorter than the one before, faded in so no edge shows. */}
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-4/5 backdrop-blur-[2px] [mask-image:linear-gradient(to_top,#000_45%,transparent)]" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-3/5 backdrop-blur-[6px] [mask-image:linear-gradient(to_top,#000_45%,transparent)]" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/5 backdrop-blur-lg [mask-image:linear-gradient(to_top,#000_45%,transparent)]" />
         <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-linear-to-t from-black/95 via-black/70 to-transparent" />
         <span aria-hidden className="signin-pulse pointer-events-none" />
         <div className="signin-plate flex flex-col gap-5 p-4 text-white xl:p-6">
