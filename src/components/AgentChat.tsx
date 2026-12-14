@@ -1,5 +1,6 @@
 "use client";
 
+import { demoOn } from "@/components/demo/demoMode";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -318,7 +319,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
     setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(fast ? { fast: true } : {}), ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), ...(liveWallet ? { liveWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(fast ? { fast: true } : {}), ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), ...(demoOn() ? { demo: true } : {}), ...(liveWallet ? { liveWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
       type Answer = { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
       let j: Answer;
       if (res.ok && res.body && (res.headers.get("content-type") ?? "").includes("ndjson")) {

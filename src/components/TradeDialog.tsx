@@ -1,5 +1,6 @@
 "use client";
 
+import { setDemo, useDemoMode } from "@/components/demo/demoMode";
 import Image from "next/image";
 import { ArrowDownUp, Check, ExternalLink, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -33,7 +34,23 @@ export const fmtAmount = (n: number): string => (n >= 1000 ? n.toLocaleString("e
  * Buying or selling one token from the wallet the person has connected to sign. They choose Buy or Sell and how much, see what it would give (priced by Jupiter), and approve one
  * transaction in their own wallet. Nothing is sent without that approval, and nothing here holds a key.
  */
-export function TradeDialog({ open, onClose, onDone, token, startSide, solUsd }: { open: boolean; onClose: () => void; onDone: () => void; token: TradeToken; startSide: Side; solUsd: number | null }) {
+export function TradeDialog(props: { open: boolean; onClose: () => void; onDone: () => void; token: TradeToken; startSide: Side; solUsd: number | null }) {
+  const tg = useTranslations("guest");
+  // In demo mode nothing is bought or sold with real money.
+  if (useDemoMode()) {
+    return (
+      <Modal open={props.open} onClose={props.onClose} title={tg("tag")} className="sm:max-w-md">
+        <div className="flex flex-col items-start gap-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">{tg("noRealTrades")}</p>
+          <button type="button" onClick={() => setDemo(false)} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">{tg("switch")}</button>
+        </div>
+      </Modal>
+    );
+  }
+  return <LiveTrade {...props} />;
+}
+
+function LiveTrade({ open, onClose, onDone, token, startSide, solUsd }: { open: boolean; onClose: () => void; onDone: () => void; token: TradeToken; startSide: Side; solUsd: number | null }) {
   const ts = useTranslations("swap");
   const cm = useTranslations("common");
   const { liveSigner, signerFor, replayAddress, connect, disconnect } = useSigningWallet();

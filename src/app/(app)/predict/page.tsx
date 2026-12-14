@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { DemoPredict, InDemo } from "@/components/demo/DemoScreens";
 import { LiveScreen } from "@/components/predict/LiveScreen";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -7,5 +8,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function PredictPage() {
-  return <LiveScreen />;
+  return (
+    <InDemo demo={<DemoPredict />}>
+      <LiveScreen />
+    </InDemo>
+  );
 }

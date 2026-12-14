@@ -520,7 +520,6 @@
     "learnMore": "자세히 보기",
     "newTabSr": "(새 탭에서 열림)",
     "howItWorks": "사용 방법",
-    "planLabel": "{plan} 요금제",
     "alertsNew": "알림, 새 알림 {count}개"
   },
   "intro": {
@@ -2931,5 +2930,18 @@
     "realWallet": "Hyperliquid 지갑 주소",
     "startReal": "실제 자금으로 시작",
     "realNote": "실험 기능입니다. 본인 계정의 실제 자금을 사용하며 수익은 보장되지 않습니다."
+  },
+  "guest": {
+    "tag": "데모",
+    "switch": "실거래로 전환",
+    "enter": "데모로 전환",
+    "manage": "관리",
+    "agentsNote": "CoTrader가 채팅에서 데모 거래를 제안하고, 각 거래를 직접 확인합니다.",
+    "walletsIntro": "Solana 테스트넷의 데모 지갑입니다.\n실제 가격으로 사고팔고 언제든 초기화하세요.",
+    "perpsIntro": "데모 계좌에서 실제 시장 가격으로\n레버리지 롱·숏을 해보세요.",
+    "predictIntro": "데모 달러로 예측 시장을 거래하세요.",
+    "walletNote": "데모에서는 {name}이(가) 채팅에서 거래를 제안하고, 데모 계좌에서 직접 확인합니다.",
+    "noRealTrades": "데모 모드입니다. 실제 자금으로 거래하려면 실거래로 전환하세요.",
+    "settingsText": "데모는 데모 계좌로 거래합니다. 실제 자금은 쓰지 않습니다."
   }
 }

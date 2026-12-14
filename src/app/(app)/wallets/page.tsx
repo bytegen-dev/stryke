@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Info } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { CotraderWallets } from "@/components/CotraderWallets";
+import { DemoWallets, InDemo } from "@/components/demo/DemoScreens";
 import { GuidedHeader } from "@/components/shell/SectionGuide";
 import { TradesPanel } from "@/components/TradesPanel";
 import { WalletsTabs } from "@/components/WalletsTabs";
@@ -20,6 +21,7 @@ export default async function WalletsPage({ searchParams }: Props) {
   const t = await getTranslations("pages");
   const tab = (await searchParams).tab === "trades" ? "trades" : "wallets";
   return (
+    <InDemo demo={<DemoWallets />}>
     <div className="flex flex-col gap-8">
       <GuidedHeader key={tab} guide={tab} title={nav("wallets")}>{t(`${tab}Intro`)}</GuidedHeader>
       <WalletsTabs value={tab} />
@@ -36,5 +38,6 @@ export default async function WalletsPage({ searchParams }: Props) {
         </>
       )}
     </div>
+    </InDemo>
   );
 }

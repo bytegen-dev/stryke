@@ -520,7 +520,6 @@
     "learnMore": "了解更多",
     "newTabSr": "（在新标签页打开）",
     "howItWorks": "使用说明",
-    "planLabel": "{plan} 套餐",
     "alertsNew": "提醒，{count} 条新提醒"
   },
   "intro": {
@@ -2931,5 +2930,18 @@
     "realWallet": "你的 Hyperliquid 钱包地址",
     "startReal": "用真实资金开始",
     "realNote": "实验性功能。使用你自己账户中的真实资金，不保证收益。"
+  },
+  "guest": {
+    "tag": "演示",
+    "switch": "切换到实盘",
+    "enter": "切换到演示",
+    "manage": "管理",
+    "agentsNote": "CoTrader 在聊天中建议演示交易，由你逐笔确认。",
+    "walletsIntro": "这是你在 Solana 测试网上的演示钱包。\n按真实价格买卖，随时可以重置。",
+    "perpsIntro": "在演示账户上按真实市场价格\n用杠杆做多或做空。",
+    "predictIntro": "用演示美元交易预测市场。",
+    "walletNote": "演示模式下，{name} 在聊天中建议交易，由你从演示账户逐笔确认。",
+    "noRealTrades": "你正处于演示模式。切换到实盘才能用真实资金交易。",
+    "settingsText": "演示模式使用你的演示账户，不动用任何真实资金。"
   }
 }

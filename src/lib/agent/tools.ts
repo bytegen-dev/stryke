@@ -57,6 +57,8 @@ export interface ToolContext {
   holders?: (mint: string) => Promise<{ holders: HolderRow[]; skipped: number } | null>;
   /** Takes a paper trade proposal to show the person. Returns false when it cannot take another (too many in one reply). Missing where proposals cannot be shown. */
   propose?: (proposal: Proposal) => boolean;
+  /** The person is in demo mode: nothing live is offered. */
+  demo?: boolean;
   /** The person's paper accounts (practice trading on the test network), read now: the wallets they sign paper trades with. Missing where they cannot be read. */
   paper?: () => Promise<PaperSnapshot[]>;
   /** The person's paper perps account (practice with leverage on Hyperliquid's prices, in paper USDC), settled to now, and Hyperliquid's markets. Missing where they cannot be read. */
@@ -509,6 +511,9 @@ export const WALLET_TOOLS: ToolDefinition[] = [
     },
   },
 ];
+
+/** Left out while the person is in demo mode: each of these can end in a real-money order. */
+export const LIVE_ONLY_TOOLS = new Set(["propose_perp", "propose_live_predict_trade", "propose_strike", "propose_copy"]);
 
 /** Runs one tool and returns what it found as JSON text. A tool that is unknown, or asked about a wallet that is not the account's, says so in the text instead of failing. */
 export async function runTool(name: string, input: unknown, ctx: ToolContext): Promise<string> {

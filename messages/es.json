@@ -520,7 +520,6 @@
     "learnMore": "Más información",
     "newTabSr": "(se abre en una pestaña nueva)",
     "howItWorks": "Cómo funciona",
-    "planLabel": "Plan {plan}",
     "alertsNew": "Alertas, {count, plural, one {# nueva} other {# nuevas}}"
   },
   "intro": {
@@ -2931,5 +2930,18 @@
     "realWallet": "La dirección de tu cartera de Hyperliquid",
     "startReal": "Empezar con dinero real",
     "realNote": "Experimental. Dinero real en tu propia cuenta. Ninguna ganancia está garantizada."
+  },
+  "guest": {
+    "tag": "Demo",
+    "switch": "Cambiar a real",
+    "enter": "Cambiar a demo",
+    "manage": "Gestionar",
+    "agentsNote": "Tus CoTraders proponen operaciones demo en el chat y tú confirmas cada una.",
+    "walletsIntro": "Tu wallet demo en la red de pruebas de Solana.\nCompra y vende a precios reales y reiníciala cuando quieras.",
+    "perpsIntro": "Abre largos o cortos con apalancamiento,\na precios reales en tu cuenta demo.",
+    "predictIntro": "Opera en mercados de predicción con dólares demo.",
+    "walletNote": "En modo demo, {name} propone operaciones en el chat y tú confirmas cada una desde tu cuenta demo.",
+    "noRealTrades": "Estás en modo demo. Cambia a real para operar con dinero real.",
+    "settingsText": "El modo demo opera tu cuenta demo. Nada usa dinero real."
   }
 }
