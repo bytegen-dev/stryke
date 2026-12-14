@@ -4,7 +4,6 @@ import { ThemeMenu } from "@/components/ThemeSelector";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, XIcon } from "@/components/BrandIcons";
 import { ConnectButton } from "@/components/ConnectButton";
-import { FormSummon } from "@/components/FormSummon";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Mark3d } from "@/components/Mark3d";
 import { BookOpen } from "lucide-react";
@@ -60,7 +59,6 @@ export function SignInScreen() {
         className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,var(--hatch)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_55%)] lg:hidden"
       />
       <section className="relative isolate flex min-w-0 flex-col px-2 py-2 sm:px-6">
-        <FormSummon />
         <div className="flex items-center justify-between gap-3">
           <span className="bolt-hover inline-flex items-center gap-2.5">
             <BrandMark size={36} priority className="size-8" />
