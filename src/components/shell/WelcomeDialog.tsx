@@ -15,7 +15,7 @@ const VISUALS = [undefined, AgentWalletVisual, WalletVisual, RulesVisual, CoinsV
 /** The first-run intro: what the app does, one part at a step. It opens once for a new visitor, and again from the sidebar. */
 export function WelcomeDialog({ open, onClose, onAutoOpen }: { open: boolean; onClose: () => void; onAutoOpen: () => void }) {
   const t = useTranslations("intro");
-  const steps: IntroStep[] = VISUALS.map((visual, i) => ({ title: i === 0 ? "Stryke CoTrader" : t(`w${i}Title`), text: t(`w${i}Text`), visual }));
+  const steps: IntroStep[] = VISUALS.map((visual, i) => ({ title: i === 0 ? "Stryke CoTrader™" : t(`w${i}Title`), text: t(`w${i}Text`), visual }));
   useEffect(() => {
     if (!introSeen(WELCOME_KEY)) onAutoOpen();
   }, [onAutoOpen]);
