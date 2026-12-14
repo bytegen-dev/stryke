@@ -1,5 +1,6 @@
 "use client";
 
+import { addPerps, jupiterFigures, type PerpsFigures } from "@/lib/perps/overviewSummary.ts";
 import { demoWindows } from "@/lib/paper/windows.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
 import { useDemoMode } from "@/components/demo/demoMode";
@@ -324,6 +325,42 @@ function usePerpsSummary(): PerpsSummary {
 }
 
 /** The open live prediction positions (Polymarket, through Jupiter) of the Solana wallet trades are made from: how many, and what they are up or down, in dollars. Null until read or when there are none. */
+/** The open Jupiter perps of the Solana wallet trades are made from. Undefined until read; null when it can't be read; zero positions with no Solana wallet. */
+function useJupiterPerpsSummary(demo: boolean): PerpsFigures | null | undefined {
+  const { address } = useJupiterWallet();
+  const { replayChecked } = useSigningWallet();
+  const [read, setRead] = useState<{ wallet: string; summary: PerpsFigures | null } | null>(null);
+  useEffect(() => {
+    if (!address || demo) return;
+    let alive = true;
+    const load = () =>
+      fetch(`/api/perps/jupiter/live?wallet=${address}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { positions?: Parameters<typeof jupiterFigures>[0] } | null) => {
+          if (!alive) return;
+          const summary = j?.positions ? jupiterFigures(j.positions, Math.floor(Date.now() / 1000)) : null;
+          // A read that fails keeps what was last read.
+          setRead((was) => (summary || was?.wallet !== address ? { wallet: address, summary } : was));
+        })
+        .catch(() => alive && setRead((was) => (was?.wallet === address ? was : { wallet: address, summary: null })));
+    void load();
+    const id = window.setInterval(() => document.visibilityState === "visible" && void load(), 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [address, demo]);
+  if (!address) return replayChecked ? jupiterFigures([], 0) : undefined;
+  return read && read.wallet === address ? read.summary : undefined;
+}
+
+/** Hyperliquid's and Jupiter's perps as one. Null while either is still being read. */
+function withJupiter(live: PerpsSummary, jupiter: PerpsFigures | null | undefined): PerpsSummary {
+  if (live === null || jupiter === undefined) return null;
+  if (!jupiter || jupiter.open === 0) return live;
+  return typeof live === "object" ? addPerps(live, jupiter) : jupiter;
+}
+
 /** Undefined until it has been read; null when there are no positions (or no Solana wallet to read). */
 function usePredictSummary(): { open: number; unrealized: number; value: number } | null | undefined {
   const { address } = useJupiterWallet();
@@ -372,7 +409,8 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const demo = useDemoMode() === true;
   const livePerps = usePerpsSummary();
   const demoPerps = useDemoPerpsSummary(demo);
-  const perps = demo ? demoPerps : livePerps;
+  const jupiter = useJupiterPerpsSummary(demo);
+  const perps = demo ? demoPerps : withJupiter(livePerps, jupiter);
   const livePredict = usePredictSummary();
   const practice = usePredict(now, undefined, demo);
   const predict = !demo ? livePredict ?? null : practice.holdings.length === 0 ? null : { open: practice.holdings.length, unrealized: practice.holdings.reduce((s, h) => s + h.worth - h.cost, 0), value: practice.holdings.reduce((s, h) => s + h.worth, 0) };
@@ -445,7 +483,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const perpsValue = typeof perps === "object" && perps ? (toUnit(perps.value, "USD") ?? 0) : 0;
   // The total is three reads that land at different times. Until all are in, the last complete one shows, so the figure never counts up in front of you.
   const settled = lastChecked !== null && !ratesLoading && perps !== null && (demo ? practice.ready : livePredict !== undefined);
-  const total3 = useKeptTotal(`stryke:net:${demo ? "demo" : "live"}:${unit}:${data.watches.map((w) => w.wallet).join(",")}`, balance + coins + predictValue + perpsValue, settled && perps !== "failed");
+  const total3 = useKeptTotal(`stryke:net:${demo ? "demo" : "live"}:${unit}:${data.watches.map((w) => w.wallet).join(",")}`, balance + coins + predictValue + perpsValue, settled && perps !== "failed" && (demo || jupiter !== null));
   const sum = total3 ?? (settled ? balance + coins + predictValue + perpsValue : null);
   const portfolioFigure = figure(sum ?? 0, unit);
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
