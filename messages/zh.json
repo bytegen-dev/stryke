@@ -2811,7 +2811,8 @@
     "kind": {
       "buy": "买入",
       "sell": "卖出",
-      "withdraw": "提现"
+      "withdraw": "提现",
+      "pay": "支付"
     },
     "status": {
       "pending": "进行中",

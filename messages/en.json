@@ -2811,7 +2811,8 @@
     "kind": {
       "buy": "Bought",
       "sell": "Sold",
-      "withdraw": "Withdrew"
+      "withdraw": "Withdrew",
+      "pay": "Paid"
     },
     "status": {
       "pending": "In progress",

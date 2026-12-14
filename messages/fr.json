@@ -2811,7 +2811,8 @@
     "kind": {
       "buy": "Achat",
       "sell": "Vente",
-      "withdraw": "Retrait"
+      "withdraw": "Retrait",
+      "pay": "Payé"
     },
     "status": {
       "pending": "En cours",

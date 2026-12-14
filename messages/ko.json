@@ -2811,7 +2811,8 @@
     "kind": {
       "buy": "매수",
       "sell": "매도",
-      "withdraw": "출금"
+      "withdraw": "출금",
+      "pay": "결제"
     },
     "status": {
       "pending": "처리 중",

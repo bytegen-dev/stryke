@@ -2811,7 +2811,8 @@
     "kind": {
       "buy": "Gekauft",
       "sell": "Verkauft",
-      "withdraw": "Ausgezahlt"
+      "withdraw": "Ausgezahlt",
+      "pay": "Bezahlt"
     },
     "status": {
       "pending": "Läuft",
