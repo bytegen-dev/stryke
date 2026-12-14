@@ -2927,11 +2927,12 @@
     "realWallet": "你的 Hyperliquid 钱包地址",
     "startReal": "用真实资金开始",
     "realNote": "实验性功能。使用你自己账户中的真实资金，不保证收益。",
-    "reporter": "汇报给",
-    "reportedBy": "由 {name} 汇报",
     "chatPrefix": "Autopilot",
     "importJson": "导入 JSON",
-    "exportJson": "导出 JSON"
+    "exportJson": "导出 JSON",
+    "keepsYouPosted": "{name} 会在聊天中向你汇报进展",
+    "change": "更换",
+    "openChat": "与 {name} 聊天"
   },
   "guest": {
     "tag": "演示",

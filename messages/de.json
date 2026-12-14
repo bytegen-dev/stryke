@@ -2927,11 +2927,12 @@
     "realWallet": "Deine Hyperliquid-Wallet-Adresse",
     "startReal": "Mit echtem Geld starten",
     "realNote": "Experimentell. Echtes Geld auf deinem eigenen Konto. Kein Gewinn ist garantiert.",
-    "reporter": "Berichtet an",
-    "reportedBy": "Berichtet von {name}",
     "chatPrefix": "Autopilot",
     "importJson": "JSON importieren",
-    "exportJson": "JSON exportieren"
+    "exportJson": "JSON exportieren",
+    "keepsYouPosted": "{name} hält dich im Chat auf dem Laufenden",
+    "change": "Ändern",
+    "openChat": "Mit {name} chatten"
   },
   "guest": {
     "tag": "Demo",

@@ -2927,11 +2927,12 @@
     "realWallet": "Hyperliquidのウォレットアドレス",
     "startReal": "実際の資金で開始",
     "realNote": "実験的機能です。ご自身の口座の実際の資金を使います。利益は保証されません。",
-    "reporter": "報告先",
-    "reportedBy": "{name} が報告",
     "chatPrefix": "Autopilot",
     "importJson": "JSON を読み込む",
-    "exportJson": "JSON を書き出す"
+    "exportJson": "JSON を書き出す",
+    "keepsYouPosted": "{name} がチャットで状況を知らせます",
+    "change": "変更",
+    "openChat": "{name} とチャット"
   },
   "guest": {
     "tag": "デモ",

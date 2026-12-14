@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Bot, CircleDollarSign, Gauge, Layers, ListChecks, ShieldCheck, TrendingDown, Vault } from "lucide-react";
+import { Bot, Check, CircleDollarSign, Gauge, Layers, ListChecks, ShieldCheck, TrendingDown, Vault } from "lucide-react";
 import { useDemoMode } from "@/components/demo/demoMode";
 import { GainPill, Pill, Section, StatTile, Toggle } from "@/components/kit/kit";
 import { UnitInput } from "@/components/perps/ExitFields";
+import { AGENT_EVENT } from "@/components/AgentChat";
+import { AgentLogo } from "@/components/AgentLogo";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SignInGate } from "@/components/SignInGate";
 import { useMoney } from "@/components/SettingsProvider";
 import { JournalSkeleton } from "@/components/skeletons";
@@ -65,13 +67,13 @@ function ExportStrategy({ mode, rules }: { mode: Mode; rules?: StrategyRules }) 
 }
 
 /** The person's CoTraders that are awake, to choose which one reports a run. */
-function useCotraders(): { id: string; name: string; isDefault: boolean }[] {
-  const [agents, setAgents] = useState<{ id: string; name: string; isDefault: boolean }[]>([]);
+function useCotraders(): { id: string; name: string; logo: string; isDefault: boolean }[] {
+  const [agents, setAgents] = useState<{ id: string; name: string; logo: string; isDefault: boolean }[]>([]);
   useEffect(() => {
     let alive = true;
     fetch("/api/agent", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { agents?: { id: string; name: string; isDefault: boolean; asleep?: boolean }[] } | null) => alive && j?.agents && setAgents(j.agents.filter((a) => !a.asleep)))
+      .then((j: { agents?: { id: string; name: string; logo: string; isDefault: boolean; asleep?: boolean }[] } | null) => alive && j?.agents && setAgents(j.agents.filter((a) => !a.asleep)))
       .catch(() => {});
     return () => {
       alive = false;
@@ -93,6 +95,7 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
   const [real, setReal] = useState(false);
   const agents = useCotraders();
   const [picked, setPicked] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const reporter = agents.find((a) => a.id === picked) ?? agents.find((a) => a.isDefault) ?? agents[0];
   const [wallet, setWallet] = useState("");
   // Demo mode never places real orders, so the switch is not offered there.
@@ -187,15 +190,23 @@ function Setup({ onStarted }: { onStarted: (run: RunView) => void }) {
         </div>
 
         {reporter && (
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-bold">{t("reporter")}</span>
-            <div role="radiogroup" aria-label={t("reporter")} className="flex flex-wrap gap-2">
-              {agents.map((a) => (
-                <button key={a.id} type="button" role="radio" aria-checked={a.id === reporter.id} onClick={() => setPicked(a.id)} className={cn(quiet, a.id === reporter.id && "border-primary text-primary")}>
-                  {a.name}
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center gap-3 border border-border bg-background/40 p-3">
+            <AgentLogo logo={reporter.logo} size={32} />
+            <p className="min-w-0 flex-1 text-sm text-pretty">{t("keepsYouPosted", { name: reporter.name })}</p>
+            {agents.length > 1 && (
+              <Popover open={choosing} onOpenChange={setChoosing}>
+                <PopoverTrigger className={link}>{t("change")}</PopoverTrigger>
+                <PopoverContent align="end" className="w-56 gap-0 rounded-none p-1">
+                  {agents.map((a) => (
+                    <button key={a.id} type="button" aria-pressed={a.id === reporter.id} onClick={() => { setPicked(a.id); setChoosing(false); }} className="flex w-full items-center gap-3 p-2 text-left text-sm font-bold hover:bg-secondary">
+                      <AgentLogo logo={a.logo} size={24} />
+                      <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                      {a.id === reporter.id && <Check className="size-4 shrink-0 text-primary" aria-hidden />}
+                    </button>
+                  ))}
+                </PopoverContent>
+              </Popover>
+            )}
           </div>
         )}
 
@@ -271,7 +282,12 @@ function Dashboard({ run, now, onChange, onNew }: { run: RunView; now: number; o
       <div className="flex flex-wrap items-center gap-3">
         <Pill tone={run.status === "running" ? "good" : run.status === "target_hit" ? "good" : run.status === "paused" ? "warn" : "muted"}>{t(`status_${run.status}`)}</Pill>
         <span className="text-sm text-muted-foreground">{t(`mode_${c.mode}`)}</span>
-        {reporter && <Link href={`/agents/${reporter.id}`} className={link}>{t("reportedBy", { name: reporter.name })}</Link>}
+        {reporter && (
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: reporter.id } }))} className={cn(quiet, "h-9")}>
+            <AgentLogo logo={reporter.logo} size={20} />
+            {t("openChat", { name: reporter.name })}
+          </button>
+        )}
         <div className="ml-auto flex flex-wrap items-center gap-3">
           {live && (
             <>

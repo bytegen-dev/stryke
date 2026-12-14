@@ -2927,11 +2927,12 @@
     "realWallet": "La dirección de tu cartera de Hyperliquid",
     "startReal": "Empezar con dinero real",
     "realNote": "Experimental. Dinero real en tu propia cuenta. Ninguna ganancia está garantizada.",
-    "reporter": "Informa a",
-    "reportedBy": "Lo reporta {name}",
     "chatPrefix": "Autopilot",
     "importJson": "Importar JSON",
-    "exportJson": "Exportar JSON"
+    "exportJson": "Exportar JSON",
+    "keepsYouPosted": "{name} te irá avisando en el chat",
+    "change": "Cambiar",
+    "openChat": "Chatear con {name}"
   },
   "guest": {
     "tag": "Demo",
