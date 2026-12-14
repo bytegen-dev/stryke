@@ -3046,3 +3046,11 @@ html {
   background-image: linear-gradient(var(--primary), var(--primary)), url(/signin/violet.jpg);
   background-blend-mode: color;
 }
+
+/* Mint uses the V-engine shot recoloured to a deeper green, the same in both themes: its own photo is too pale. */
+:root:not([data-accent]) .signin-art,
+:root[data-accent="mint"] .signin-art {
+  background-image: linear-gradient(#2f9e73, #2f9e73), url(/signin/violet.jpg);
+  background-blend-mode: color;
+  filter: brightness(0.85) contrast(1.1);
+}
