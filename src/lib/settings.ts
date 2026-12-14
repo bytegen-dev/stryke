@@ -18,6 +18,7 @@ export const ACCENTS = [
   { id: "violet", label: "Violet", swatch: "#a78bfa", light: "#6d4fd6" },
   { id: "pink", label: "Pink", swatch: "#f472b6", light: "#c2307f" },
   { id: "amber", label: "Amber", swatch: "#fbbf24", light: "#a16207" },
+  { id: "red", label: "Red", swatch: "#ff5a45", light: "#c62f1c" },
   { id: "ice", label: "Ice", swatch: "#e6f1f5", light: "#1f2f36" },
 ] as const;
 /** A preset, or the one colour the person picked themselves ("custom", with `customAccent`). */

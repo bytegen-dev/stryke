@@ -20,11 +20,11 @@ interface Read {
  * The demo account of the wallet that signs for it, read from the test network: the account (or none yet), the wallet's test SOL for fees, and whether that is too little for
  * the next transaction. It reads again when the account changes elsewhere (a trade a CoTrader suggested) and when the person comes back from the faucet's tab.
  */
-export function usePaperAccount() {
+export function usePaperAccount(enabled = true) {
   const { paperSigner: signer, isReplayWallet, hasReplayWallet, disconnect, replayChecked } = useSigningWallet();
   const [read, setRead] = useState<Read | null>(null);
   const [tries, setTries] = useState(0);
-  const owner = signer?.address ?? null;
+  const owner = enabled ? signer?.address ?? null : null;
   const reading = Boolean(owner && read?.owner !== owner);
 
   useEffect(() => {

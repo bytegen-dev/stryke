@@ -40,6 +40,8 @@ export interface TokenName {
 export interface ToolContext {
   /** This CoTrader's own wallet, when it has one: real money, traded from the chat. */
   wallet?: import("../agentWallet/chat.ts").WalletChat;
+  /** The Autopilot run this CoTrader reports, when it reports one. */
+  autopilot?: () => Promise<unknown>;
   /** The signed-in account's watches, and only those. */
   watches: Watch[];
   alerts: StoredAlert[];
@@ -57,6 +59,8 @@ export interface ToolContext {
   holders?: (mint: string) => Promise<{ holders: HolderRow[]; skipped: number } | null>;
   /** Takes a paper trade proposal to show the person. Returns false when it cannot take another (too many in one reply). Missing where proposals cannot be shown. */
   propose?: (proposal: Proposal) => boolean;
+  /** The person is in demo mode: nothing live is offered. */
+  demo?: boolean;
   /** The person's paper accounts (practice trading on the test network), read now: the wallets they sign paper trades with. Missing where they cannot be read. */
   paper?: () => Promise<PaperSnapshot[]>;
   /** The person's paper perps account (practice with leverage on Hyperliquid's prices, in paper USDC), settled to now, and Hyperliquid's markets. Missing where they cannot be read. */
@@ -395,6 +399,12 @@ TOOLS.push({
   },
 });
 
+TOOLS.push({
+  name: "get_autopilot",
+  description: "The Autopilot run you report to the person: its budget, target and time, what it is worth now, what it holds, what it did lately and whether it trades real money. Read it when they ask how Autopilot is doing. You can't change the run: they pause or stop it on the Autopilot screen.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+});
+
 /** One market's figures as the tools show them. */
 function marketForTool(m: PerpMarket) {
   return {
@@ -510,10 +520,14 @@ export const WALLET_TOOLS: ToolDefinition[] = [
   },
 ];
 
+/** Left out while the person is in demo mode: each of these can end in a real-money order. */
+export const LIVE_ONLY_TOOLS = new Set(["propose_perp", "propose_live_predict_trade", "propose_strike", "propose_copy"]);
+
 /** Runs one tool and returns what it found as JSON text. A tool that is unknown, or asked about a wallet that is not the account's, says so in the text instead of failing. */
 export async function runTool(name: string, input: unknown, ctx: ToolContext): Promise<string> {
   const args = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const out = async (): Promise<unknown> => {
+    if (name === "get_autopilot") return ctx.autopilot ? ctx.autopilot() : { error: "No Autopilot run is reported by you." };
     if (name === "get_wallet" || name === "trade_with_wallet" || name === "pay_for_resource" || name === "wallet_perps" || name === "wallet_predict") {
       if (!ctx.wallet) return { error: "This CoTrader has no wallet. One is made on the Agents screen." };
       if (name === "get_wallet") return ctx.wallet.status();

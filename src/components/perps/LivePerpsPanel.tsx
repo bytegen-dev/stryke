@@ -114,8 +114,8 @@ export function LivePerpsPanel({ live, searching, setSearching, onPickTrader }: 
       </div>
 
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label={t("portfolio")} value={figure(account.accountValue, "USD").main} hint={t("available", { amount: figure(account.withdrawable, "USD").main })} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={t("realizedHint", { amount: `${other > 0.005 ? "+" : ""}${figure(other, "USD").main}` })} />
+        <StatTile icon={Wallet} label={t("portfolio")} value={figure(account.accountValue, "USD").main} hint={Math.abs(account.accountValue - account.withdrawable) > 0.005 ? t("available", { amount: figure(account.withdrawable, "USD").main }) : undefined} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={Math.abs(other) > 0.005 && Math.abs(other - shown) > 0.005 ? t("realizedHint", { amount: `${other > 0.005 ? "+" : ""}${figure(other, "USD").main}` }) : undefined} />
         <StatTile icon={Layers} label={t("positions")} value={figure(inPositions, "USD").main} hint={t("openCount", { count: account.positions.length })} />
         <StatTile
           icon={Trophy}

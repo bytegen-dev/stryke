@@ -219,6 +219,22 @@
   --cta-ring: rgba(161, 98, 7, 0.18);
   --selection: rgba(161, 98, 7, 0.25);
 }
+:root[data-accent="red"] {
+  --primary: #ff5a45;
+  --primary-foreground: #000000;
+  --glow-a: rgba(255, 90, 69, 0.035);
+  --cta-glow: rgba(255, 90, 69, 0.55);
+  --cta-ring: rgba(255, 90, 69, 0.18);
+  --selection: rgba(255, 90, 69, 0.28);
+}
+:root[data-theme="light"][data-accent="red"] {
+  --primary: #c62f1c;
+  --primary-foreground: #ffffff;
+  --glow-a: rgba(198, 47, 28, 0.075);
+  --cta-glow: rgba(198, 47, 28, 0.45);
+  --cta-ring: rgba(198, 47, 28, 0.18);
+  --selection: rgba(198, 47, 28, 0.25);
+}
 :root[data-accent="ice"] {
   --primary: #e6f1f5;
   --primary-foreground: #000000;
@@ -3022,10 +3038,288 @@ html {
   position: absolute;
   inset: -9% 0 -10% 0;
   z-index: -20;
-  /* Mint, the default: the V-engine shot recoloured to a deeper green, the same in both themes. */
-  background: center / cover no-repeat linear-gradient(#2f9e73, #2f9e73), center / cover no-repeat url(/signin/violet.jpg);
-  background-blend-mode: color;
-  filter: brightness(0.85) contrast(1.1);
+  /* Mint, the default: the picture fills the panel. */
+  background: center / cover no-repeat url(/signin/mint.jpg);
+}
+/* An accent's further pictures, faded in turn over the first of them (SignInSlides). */
+.signin-slide {
+  position: absolute;
+  inset: -9% 0 -10% 0;
+  z-index: -20;
+  background: center top / cover no-repeat;
+  opacity: 0;
+  scale: 1.18;
+}
+.signin-slide[data-on] {
+  opacity: 1;
+  scale: 1;
+}
+/* One picture zooms into the next: the one leaving grows as it fades, the one arriving settles back to size. */
+.signin-art,
+.signin-slide {
+  transition:
+    opacity 1.2s ease,
+    scale 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.signin-art[data-off] {
+  opacity: 0;
+  scale: 1.18;
+}
+html[data-motion="reduce"] .signin-art,
+html[data-motion="reduce"] .signin-slide {
+  scale: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin-art,
+  .signin-slide {
+    scale: 1 !important;
+  }
+}
+/* On a narrow screen the picture is the top of the page: no overhang, so the top of a head is not cut off. */
+@media (width < 64rem) {
+  .signin-art,
+  .signin-slide {
+    inset: 0;
+  }
+}
+/* The last turn has no panel at all: its fill, shades and edge go, so the logo and the pentagram stand on the page itself (SignInSlides). */
+aside:has(> .signin-art) {
+  transition: background-color 1s ease;
+}
+aside[data-logo] {
+  background-color: transparent;
+}
+.signin-shade {
+  transition: opacity 1s ease;
+}
+[data-logo] > .signin-shade,
+[data-logo] > .signin-pulse {
+  opacity: 0;
+}
+/* With the picture gone, the line across the top of a narrow light page is on white. */
+@media (width < 64rem) {
+  html[data-theme="light"] main:has(aside[data-logo]) .signin-bar,
+  html[data-theme="light"] main:has(aside[data-logo]) .signin-bar :is(a, svg:not(.signin-home)) {
+    color: var(--foreground);
+    filter: none;
+  }
+}
+/* On a narrow page the mark leaves the top to become the big logo: the name slides over into its place, and back again when the mark returns. */
+@media (width < 64rem) {
+  .signin-home + * {
+    transition: translate 1s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  main:has(aside[data-logo]) .signin-home + * {
+    /* The mark's width and the gap after it. */
+    translate: -2.625rem 0;
+  }
+}
+html[data-motion="reduce"] .signin-home + * {
+  transition: none;
+}
+.mark-spin {
+  /* One turn, setting off and coming to rest gently (LOGO less FLIGHT in SignInSlides). */
+  animation: mark-spin 8.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+}
+@keyframes mark-spin {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+html[data-motion="reduce"] .mark-spin {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mark-spin {
+    animation: none;
+  }
+}
+/* The logo's turn: the logo large in the middle, standing on a pentagram that lies on the floor. */
+.signin-altar {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+/* The floor and its light come and go on their own; the logo is moved and shown by SignInSlides, which flies it out of the small one by the title. */
+.altar-stage {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.signin-altar[data-on] .altar-stage {
+  opacity: 1;
+  /* It comes up as the pulses arrive to become its ring. */
+  transition: opacity 0.7s ease 0.85s;
+}
+.altar-mark {
+  opacity: 0;
+}
+.signin-altar[data-on] .altar-mark {
+  opacity: 1;
+}
+/* A wide screen's words make way for the logo. A narrow one keeps its headline, whose first word changes instead (MorphHeadline). */
+@media (width >= 64rem) {
+  .signin-plate {
+    /* On the way back it waits for the logo to get home. */
+    transition: opacity 0.8s ease 0.7s;
+  }
+  [data-logo] > .signin-plate {
+    opacity: 0;
+    transition-delay: 0s;
+  }
+}
+.pentagram-floor {
+  position: absolute;
+  /* Its middle is well below the foot of the logo, so there is air between them: the logo hovers over it. */
+  left: -40%;
+  top: 36%;
+  width: 180%;
+  aspect-ratio: 1;
+  transform: perspective(900px) rotateX(73deg);
+  color: color-mix(in srgb, var(--primary) 72%, #fff);
+}
+/* The floor itself: a dark glassy disc with the light pooled in the middle. */
+.pentagram-floor::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 48%, transparent), color-mix(in srgb, var(--primary) 14%, transparent) 45%, color-mix(in srgb, var(--primary) 6%, transparent) 70%, transparent);
+}
+/* On the white page the lines are the accent itself: a paler one would be lost. */
+html[data-theme="light"] .pentagram-floor {
+  color: var(--primary);
+}
+.pentagram-turn,
+.pentagram-runes {
+  position: absolute;
+  inset: 0;
+  animation: pentagram-turn 24s linear infinite;
+  filter: drop-shadow(0 0 2px var(--primary)) drop-shadow(0 0 9px var(--primary));
+}
+.pentagram-runes {
+  animation-duration: 40s;
+  animation-direction: reverse;
+  opacity: 0.75;
+}
+.pentagram-ghost-a {
+  color: #ff2d6f;
+  animation: pentagram-glitch 4.6s steps(1) infinite;
+  opacity: 0;
+}
+.pentagram-ghost-b {
+  color: #2de2ff;
+  animation: pentagram-glitch 5.9s steps(1) -2.2s infinite reverse;
+  opacity: 0;
+}
+.pentagram-line {
+  animation: pentagram-flicker 5.3s steps(1) infinite;
+}
+/* The logo glows, so it throws light on the floor, not a hard shadow: a wide soft pool under it that gathers and brightens as it comes down. Drawn with
+   screen, so it only lifts what is under it, and the lines of the pentagram most of all. */
+.altar-pool {
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  top: 101%;
+  height: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 42%, transparent), color-mix(in srgb, var(--primary) 22%, transparent) 30%, color-mix(in srgb, var(--primary) 8%, transparent) 62%, transparent);
+  filter: blur(10px);
+  mix-blend-mode: screen;
+  animation: altar-pool 4.3s ease-in-out infinite;
+}
+.altar-float {
+  animation: altar-float 4.3s ease-in-out infinite;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--primary) 55%, transparent));
+}
+.altar-ember {
+  position: absolute;
+  top: 126%;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 50%, #fff);
+  box-shadow: 0 0 6px 1px var(--primary);
+  opacity: 0;
+  animation: altar-ember 4s ease-out infinite;
+}
+@keyframes altar-float {
+  50% {
+    translate: 0 -9%;
+  }
+}
+@keyframes altar-pool {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 0.9;
+  }
+  50% {
+    opacity: 0.6;
+    scale: 1.08;
+  }
+}
+@keyframes altar-ember {
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -190px;
+  }
+}
+@keyframes pentagram-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes pentagram-glitch {
+  0%, 100% { opacity: 0; translate: 0 0; clip-path: inset(0); }
+  12% { opacity: 0.9; translate: 6% -2%; clip-path: inset(8% 0 62% 0); }
+  16% { opacity: 0; }
+  47% { opacity: 0.8; translate: -5% 1%; clip-path: inset(55% 0 12% 0); }
+  50% { opacity: 0.9; translate: 3% 0; clip-path: inset(30% 0 40% 0); }
+  53% { opacity: 0; }
+  81% { opacity: 0.7; translate: -3% -3%; clip-path: inset(70% 0 4% 0); }
+  85% { opacity: 0; }
+}
+@keyframes pentagram-flicker {
+  0%, 100% { opacity: 1; }
+  14% { opacity: 0.35; }
+  16% { opacity: 1; }
+  52% { opacity: 0.6; translate: -1.5% 0; }
+  55% { opacity: 1; translate: 0 0; }
+}
+html[data-motion="reduce"] .signin-altar *,
+html[data-motion="reduce"] .pentagram-floor * {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin-altar *,
+  .pentagram-floor * {
+    animation: none !important;
+  }
+}
+/* The app's comet of light on the sign-in panel's edge: two thin lines with short tails, opposite each other, going round very slowly. The span covers the panel and is cut down to a 1px frame that follows its slanted corners. */
+.signin-pulse {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from var(--ang), transparent 0deg 120deg, color-mix(in srgb, var(--primary) 70%, transparent) 165deg, color-mix(in srgb, var(--primary) 55%, white) 178deg, transparent 180deg);
+  clip-path: polygon(evenodd, 24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px, 24px 0, 24.4px 1px, 1px 24.4px, 1px calc(100% - 1px), calc(100% - 24.4px) calc(100% - 1px), calc(100% - 1px) calc(100% - 24.4px), calc(100% - 1px) 1px, 24.4px 1px);
+  animation: ring-turn 24s linear infinite;
+}
+/* On the light theme a 1px line with a white head is lost against the white page: there it is 2px, solid accent, with a longer tail. */
+html[data-theme="light"] .signin-pulse {
+  background: repeating-conic-gradient(from var(--ang), transparent 0deg 90deg, var(--primary) 150deg 178deg, transparent 180deg);
+  clip-path: polygon(evenodd, 24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px, 24px 0, 24.8px 2px, 2px 24.8px, 2px calc(100% - 2px), calc(100% - 24.8px) calc(100% - 2px), calc(100% - 2px) calc(100% - 24.8px), calc(100% - 2px) 2px, 24.8px 2px);
+}
+html[data-motion="reduce"] .signin-pulse {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin-pulse {
+    display: none;
+  }
 }
 /* The plate comes up once as the page arrives. */
 @keyframes signin-rise {
@@ -3040,11 +3334,15 @@ html {
   }
 }
 :root[data-accent="sky"] .signin-art { background-image: url(/signin/sky.jpg); background-blend-mode: normal; filter: none; }
-:root[data-accent="violet"] .signin-art { background-image: url(/signin/violet.jpg); background-blend-mode: normal; filter: none; }
-:root[data-accent="pink"] .signin-art { background-image: url(/signin/pink.jpg); background-blend-mode: normal; filter: none; }
-:root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); background-blend-mode: normal; filter: none; }
-/* Any other accent (Ice, or a colour of the person's own) borrows one picture and lays the accent over it: its light and shade stay, the colour is the accent's. */
-:root[data-accent="ice"] .signin-art,
+/* Mint has its own first picture on the light theme. */
+:root[data-theme="light"]:not([data-accent]) .signin-art { background-image: url(/signin/mint-light.jpg); background-position: center top; }
+:root[data-accent="violet"] .signin-art { background-image: url(/signin/violet-1.jpg); background-position: 20% center; background-blend-mode: normal; filter: none; }
+:root[data-accent="pink"] .signin-art { background-image: url(/signin/pink-2.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+:root[data-accent="amber"] .signin-art { background-image: url(/signin/amber.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+:root[data-accent="red"] .signin-art { background-image: url(/signin/red-2.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+/* Ice's picture is drawn as it is. */
+:root[data-accent="ice"] .signin-art { background-image: url(/signin/ice.jpg); background-position: center top; background-blend-mode: normal; filter: none; }
+/* A colour of the person's own borrows one picture and lays the colour over it: its light and shade stay. */
 :root[data-accent="custom"] .signin-art {
   background-image: linear-gradient(var(--primary), var(--primary)), url(/signin/violet.jpg);
   background-blend-mode: color;

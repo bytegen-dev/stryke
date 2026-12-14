@@ -123,7 +123,7 @@ test("the accent colour is one of the presets, mint unless chosen", () => {
   assert.equal(DEFAULT_SETTINGS.accent, "mint");
   assert.equal(ACCENTS[0].id, "mint");
   for (const a of ACCENTS) assert.equal(parseSettings(JSON.stringify({ accent: a.id })).accent, a.id);
-  for (const bad of ["red", "", 3, null, "MINT", "violet; x"]) assert.equal(parseSettings(JSON.stringify({ accent: bad })).accent, "mint");
+  for (const bad of ["teal", "", 3, null, "MINT", "violet; x"]) assert.equal(parseSettings(JSON.stringify({ accent: bad })).accent, "mint");
 });
 
 test("a custom accent is read back only as a six-digit colour", () => {

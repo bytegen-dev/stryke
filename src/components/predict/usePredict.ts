@@ -24,9 +24,9 @@ export interface Holding {
  * seconds and after each order. `also` names questions to read even when they are no longer in the list, such as the one on screen. A held question Polymarket has
  * resolved is paid out by asking the server once.
  */
-export function usePredict(now: number, also?: string) {
+export function usePredict(now: number, also?: string, enabled = true) {
   const { paperSigner } = useSigningWallet();
-  const owner = paperSigner?.address ?? null;
+  const owner = enabled ? paperSigner?.address ?? null : null;
   const [markets, setMarkets] = useState<PredictMarket[] | null>(null);
   const [read, setRead] = useState<{ owner: string; account: PredictAccountView } | null>(null);
   const account = read && read.owner === owner ? read.account : null;
@@ -55,6 +55,7 @@ export function usePredict(now: number, also?: string) {
   }, [owner]);
 
   useEffect(() => {
+    if (!enabled) return;
     const tick = () => {
       if (document.visibilityState === "hidden") return;
       void loadMarkets();
@@ -67,7 +68,7 @@ export function usePredict(now: number, also?: string) {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [loadMarkets, loadAccount, every]);
+  }, [loadMarkets, loadAccount, every, enabled]);
 
   const holdings = useMemo<Holding[]>(
     () =>

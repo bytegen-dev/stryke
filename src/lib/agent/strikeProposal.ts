@@ -25,6 +25,8 @@ export interface StrikeState {
   positions: { symbol: string; size: number; leverage?: number; entry?: number; pnl?: number; liquidation?: number }[];
   /** Their balances in dollars, when the account could be read. */
   account?: { available: number; equity: number; margin: number; unrealized: number };
+  /** True when the positions could not be read, so the empty list says nothing. */
+  positionsUnread?: boolean;
   /** The most one order may be worth, in dollars. */
   cap: number;
 }
