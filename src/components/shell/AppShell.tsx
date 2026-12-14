@@ -75,7 +75,6 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
 
 const SOON: { id: string; label: string; Icon: (props: { className?: string }) => React.ReactNode }[] = [
   { id: "telegram", label: "Telegram", Icon: Send },
-  { id: "autoMode", label: "Auto mode", Icon: Bot },
   { id: "rooms", label: "Rooms", Icon: DoorOpen },
 ];
 

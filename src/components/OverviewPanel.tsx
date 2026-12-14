@@ -274,11 +274,12 @@ function keptPerps(): { wallet: string; summary: PerpsRead } | null {
 /** The demo account's perps, in the Perps tile's shape. */
 function useDemoPerpsSummary(demo: boolean): PerpsSummary {
   const { account, needsWallet } = usePaperPerps("jupiter", demo);
+  const [now] = useState(() => Math.floor(Date.now() / 1000));
   if (!demo) return null;
   if (needsWallet) return "none";
   if (!account) return null;
   const value = account.balance + account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
-  return { value, open: account.positions.length, unrealized: account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0), pnl: demoWindows(account.history.map((h) => ({ at: h.closedAt, pnl: h.pnl })), account.positions.map((p) => ({ openedAt: p.openedAt, pnl: p.unrealizedPnl })), Math.floor(Date.now() / 1000)) };
+  return { value, open: account.positions.length, unrealized: account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0), pnl: demoWindows(account.history.map((h) => ({ at: h.closedAt, pnl: h.pnl })), account.positions.map((p) => ({ openedAt: p.openedAt, pnl: p.unrealizedPnl })), now) };
 }
 
 function usePerpsSummary(): PerpsSummary {

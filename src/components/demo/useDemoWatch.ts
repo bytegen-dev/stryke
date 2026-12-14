@@ -46,7 +46,7 @@ export function useDemoWatch(enabled: boolean) {
     if (account && !read) return null;
     const lastReset = read?.read?.resets.length ? Math.max(...read.read.resets) : -1;
     const sales = (read?.read?.trades ?? []).filter((x) => x.order > lastReset && x.side === "sell").map((x) => ({ at: x.time, pnl: usd(x.pnl) }));
-    const pnl = demoWindows(sales, view.map((p) => ({ openedAt: p.openedAt, pnl: p.value === null ? null : p.value - p.cost })), Math.floor(Date.now() / 1000));
+    const pnl = demoWindows(sales, view.map((p) => ({ openedAt: p.openedAt, pnl: p.value === null ? null : p.value - p.cost })), now);
     // A wallet with no demo account yet has the starting balance.
     const cash = account ? usd(account.balance) : 10_000;
     return {
