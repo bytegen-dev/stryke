@@ -50,7 +50,7 @@ export const maxDuration = 120;
 export async function POST(request: Request) {
   const account = await accountFor(request);
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
-  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown; demoWallet?: unknown; liveWallet?: unknown; stream?: unknown; fast?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { messages?: unknown; agentId?: unknown; shareName?: unknown; perpsWallet?: unknown; demoWallet?: unknown; liveWallet?: unknown; stream?: unknown; fast?: unknown; demo?: unknown } | null;
   const history = cleanHistory(body?.messages);
   if (!history) return NextResponse.json({ error: "Write a message first." }, { status: 400, headers: NO_STORE });
 
@@ -95,8 +95,8 @@ export async function POST(request: Request) {
     // The Solana wallet this device trades live prediction markets with: only an address, so only public positions are read.
     const liveWallet = typeof body?.liveWallet === "string" && isAddressFor("solana", body.liveWallet) ? body.liveWallet : null;
     const [list, alerts, who] = await Promise.all([watches.list(account.id), watches.listAlerts(account.id, 25), accounts.getProfile(account.id)]);
-    wallet = await walletChatFor(account.id, me.id, history.filter((m) => m.role === "user").map((m) => unquoted(m.content)));
-    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, chainOf: chainOfAddress, safety: async (mint, chain) => (await checkTokens(chain, [mint]))[mint], project: tokenProject, holders: floorHolders, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
+    wallet = body?.demo === true ? null : await walletChatFor(account.id, me.id, history.filter((m) => m.role === "user").map((m) => unquoted(m.content)));
+    const result = await chat(openAiCompatible(provider), me, history, { watches: list, alerts, names: tokenNames, token: tokenDetails, chainOf: chainOfAddress, safety: async (mint, chain) => (await checkTokens(chain, [mint]))[mint], project: tokenProject, holders: floorHolders, demo: body?.demo === true, paper: () => paperSnapshots([...(demoWallet ? [demoWallet] : []), account.wallet, ...list.filter((w) => w.chain === "solana").map((w) => w.wallet)]),
       // The perps of the demo account of the Solana wallet the person trades demo with on this device (or the account's own wallet), and Hyperliquid's markets: both read
       // once per reply, however many tools ask.
       perps: once(async () => {

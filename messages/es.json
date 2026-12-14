@@ -14,7 +14,6 @@
     "account": "Cuenta",
     "settings": "Ajustes",
     "telegram": "Telegram",
-    "autoMode": "Modo automático",
     "rooms": "Salas",
     "predictionMarkets": "Mercados de predicción",
     "comingSoon": "Próximamente",
@@ -235,16 +234,16 @@
     "nemotron": "Gratuito y compartido, así que a veces es lento o está ocupado."
   },
   "pages": {
-    "overviewIntro": "Tu cartera, posiciones, alertas y CoTraders en un solo lugar.",
-    "walletsIntro": "Tus wallets de Stryke se añaden solas y no cuentan para las tres wallets que puedes añadir. Observa cualquier otra wallet para ver sus posiciones y fijar reglas.",
-    "tradesIntro": "Lo que tienen tus billeteras ahora y las operaciones que han cerrado.",
-    "journalIntro": "Cada operación que sugirió tu CoTrader, lo que hiciste con ella y cómo acabó.",
-    "alertsIntro": "Cada vez que se cumple una de tus reglas, o una billetera seguida abre una posición nueva, aparece aquí una vez.",
+    "overviewIntro": "Tu dinero, posiciones y CoTraders.",
+    "walletsIntro": "Sigue wallets y fija sus reglas.",
+    "tradesIntro": "Posiciones abiertas y operaciones cerradas.",
+    "journalIntro": "Cada propuesta, tu decisión y el resultado.",
+    "alertsIntro": "Reglas cumplidas y posiciones nuevas.",
     "agentsIntro": "Crea y gestiona tus CoTraders.",
-    "connectionsIntro": "Agentes y servicios con los que trabajará tu CoTrader, y claves y webhooks para tus propias herramientas. Nada de esto está listo todavía.",
-    "callsIntro": "Sube un chat de Telegram y mira cómo le fue a cada token mencionado, quién acierta y qué regla de salida habría funcionado mejor.",
+    "connectionsIntro": "Claves, webhooks e integraciones. Próximamente.",
+    "callsIntro": "Sube un chat de Telegram. Mira quién acierta.",
     "demoIntro": "Practica el trading spot y de perps con 10.000 $ de demostración, a precios reales de mercado.",
-    "perpsIntro": "Ponte en largo o en corto en Hyperliquid,\ncon dinero real de tu propia billetera.",
+    "perpsIntro": "Largos o cortos en Hyperliquid, con dinero real.",
     "chat": "Chat",
     "chatIntro": "Pregunta a un CoTrader por tus billeteras, posiciones, operaciones y alertas.",
     "chatWith": "Chat con {name}",
@@ -258,15 +257,15 @@
     "searchMarketOrCommodity": "Buscar un mercado o materia prima",
     "spotOrPerps": "Spot o perps",
     "spot": "Spot",
-    "perpsIntroJup": "Ponte en largo o en corto en SOL, ETH y BTC con apalancamiento,\ncon dinero real de tu propia wallet.",
+    "perpsIntroJup": "SOL, ETH y BTC en largo o corto, con apalancamiento.",
     "predictIntro": "Compra y vende sí o no en preguntas sobre cripto, con dólares de práctica.",
-    "predictLiveIntro": "Mercados de predicción en vivo de Polymarket, con los precios de ahora.",
+    "predictLiveIntro": "Mercados en vivo de Polymarket.",
     "walletsDefaultNote": "Si marcas una wallet como predeterminada, seguirá siéndolo en toda la app.",
     "walletsManage": "Gestiona tus wallets en los ajustes de la cuenta",
-    "perpsIntroStrike": "Ve largo o corto en los mercados de Strike con apalancamiento,\ncon una wallet API que puede operar pero nunca retirar.",
-    "researchIntro": "Mira cuánto cuestan tus swaps, dónde difiere el funding y cómo cotizan los tokens de acciones.",
+    "perpsIntroStrike": "Largos o cortos en Strike. La clave no puede retirar.",
+    "researchIntro": "Coste de swaps, funding y acciones tokenizadas.",
     "moversIntro": "Tokens de Solana en movimiento ahora. No es asesoramiento financiero.",
-    "autopilotIntro": "Fija un presupuesto, un objetivo y un plazo, y tu CoTrader opera solo dentro de límites que no puede cambiar"
+    "autopilotIntro": "Fija presupuesto, meta y plazo. Tu CoTrader opera dentro."
   },
   "signin": {
     "panel": {
@@ -520,7 +519,6 @@
     "learnMore": "Más información",
     "newTabSr": "(se abre en una pestaña nueva)",
     "howItWorks": "Cómo funciona",
-    "planLabel": "Plan {plan}",
     "alertsNew": "Alertas, {count, plural, one {# nueva} other {# nuevas}}"
   },
   "intro": {
@@ -592,7 +590,7 @@
     "d4Text": "Define un stop loss y take profits al abrir una posición, o después. Se activan al precio real aunque la app esté cerrada. Las comisiones y el funding se cobran como en Hyperliquid.",
     "pLabel": "Cómo funcionan los perps",
     "p0Title": "Perps",
-    "p0Text": "Abre largos o cortos con apalancamiento, con dinero real de tu wallet o cuenta. Para practicar, usa Perps en la demo.",
+    "p0Text": "Largos o cortos con apalancamiento desde tu wallet. Practica en modo demo.",
     "p3Title": "El apalancamiento puede perderlo todo",
     "p3Text": "Cada posición tiene su propio margen. A 10x, un movimiento del 10 % en contra pierde ese margen y la posición se liquida. Define un stop loss al abrirla.",
     "p4Title": "Pregunta a un CoTrader",
@@ -602,7 +600,7 @@
     "prLabel": "Cómo funciona Predict",
     "prFinish": "Ver los mercados",
     "pr0Title": "Predict",
-    "pr0Text": "Mercados de predicción en vivo sobre cripto, política, deportes y más. Las preguntas y los precios vienen de Polymarket, a través de Jupiter. Practícalos con dólares de prueba en la pantalla Demo.",
+    "pr0Text": "Preguntas en vivo de Polymarket, vía Jupiter. Practica en modo demo.",
     "pr1Title": "Cada pregunta tiene una probabilidad",
     "pr1Text": "La barra muestra cuán probable cree el mercado que es el sí. En Polymarket se crean y se negocian estas preguntas; lee su documentación para ver cómo se decide un mercado.",
     "pr2Title": "Una acción paga 1 $ si aciertas",
@@ -644,7 +642,7 @@
     "gwLabel": "Guía de Wallets",
     "gwFinish": "Empezar a seguir",
     "gw0Title": "Wallets",
-    "gw0Text": "Tus wallets de Stryke se añaden por ti. Sigue cualquier otra wallet por su dirección para ver sus posiciones y fijar reglas para ella.",
+    "gw0Text": "Tus wallets de Stryke ya están. Añade cualquier dirección.",
     "gw1Title": "Se lee cada operación",
     "gw1Text": "El CoTrader lee cada operación de una wallet, sigue cada posición y compara lo que entró con lo que vale ahora.",
     "gw2Title": "Sigue sin firmar",
@@ -688,7 +686,7 @@
     "vAgVoice": "Elige cómo habla",
     "vAgAsk": "Pregunta por tus wallets",
     "w6Title": "Practica antes",
-    "w6Text": "La demo tiene 10.000 $ para spot y 10.000 $ para perps a precios reales. Tu dinero real no se toca.",
+    "w6Text": "El modo demo opera $10,000 spot y $10,000 perps a precios reales.",
     "w7Title": "Cada sugerencia se puntúa",
     "w7Text": "El Diario guarda cada sugerencia y la compara con el precio a la hora, al día y a la semana, también las que ignoraste.",
     "vWlAsk": "Lo pides en el chat",
@@ -715,7 +713,7 @@
     "pFund_hyperliquidTitle": "Deposita en Hyperliquid",
     "pFund_hyperliquidText": "Envía USDC en Arbitrum desde tu wallet. Llega en cerca de un minuto. Los depósitos de menos de 5 USDC se pierden, así que la app no los envía.",
     "pFund_phoenixTitle": "Practica primero",
-    "pFund_phoenixText": "Phoenix es solo demo por ahora. Opera sus mercados en la demo con dólares de práctica.",
+    "pFund_phoenixText": "Phoenix es solo demo por ahora.",
     "pSign_jupiterTitle": "Firmas cada orden",
     "pSign_jupiterText": "Tu wallet muestra cada orden y la apruebas. Stryke nunca tiene la clave de tu wallet.",
     "pSign_strikeTitle": "Conecta una wallet API, una vez",
@@ -791,7 +789,7 @@
   "wallets": {
     "signIn": "Iniciar sesión",
     "connectTitle": "Conecta una wallet para empezar",
-    "connectText": "Conecta tu wallet para guardar las wallets seguidas y tus reglas.",
+    "connectText": "Conecta la wallet de tu cuenta demo.",
     "loadFailed": "No se pudieron cargar tus billeteras. Revisa tu conexión e inténtalo de nuevo.",
     "syncFailed": "No se pudo sincronizar tu billetera.",
     "which": "¿Qué wallet quieres seguir?",
@@ -1453,7 +1451,7 @@
     "resetText": "Borra todas las posiciones de perps y todas las tenencias spot sin cerrarlas ni venderlas, y devuelve tu saldo a {amount}. No se puede deshacer. Tu billetera te pide firmar para confirmar.",
     "resetAccount": "Restablecer cuenta",
     "connectToPractice": "Conecta una billetera para practicar",
-    "connectText": "Tu cuenta demo pertenece a la billetera que conectes. Conecta una en la pantalla Demo.",
+    "connectText": "Conecta la wallet de tu cuenta demo.",
     "connectWallet": "Conectar una billetera",
     "noMarket": "No existe ese mercado",
     "loadFailed": "No se pudo cargar este mercado",
@@ -1885,8 +1883,8 @@
     "useStrykeToPractice": "Usa tu billetera Stryke para practicar",
     "keepStryke": "Seguir usando tu billetera Stryke",
     "keepThis": "Seguir usando esta billetera",
-    "lostLogin": "Iniciaste sesión con correo o Google, pero este navegador perdió la sesión que desbloquea tu billetera Stryke. Inicia sesión de nuevo para usarla. Tu cuenta demo empieza con {start}, y cada operación se aprueba en esa billetera.",
-    "belongs": "Tu cuenta demo pertenece a la billetera que conectes. Empieza con {start} para spot y perps, y cada operación se aprueba en esa billetera. La billetera necesita un poco de SOL de prueba, que puedes obtener aquí.",
+    "lostLogin": "Tu wallet de Stryke está bloqueada en este navegador. Vuelve a iniciar sesión para operar tu cuenta demo de {start}.",
+    "belongs": "{start} para spot y {start} para perps, a precios reales. Tu wallet firma cada operación en la red de pruebas de Solana.",
     "perpsReal": "Perps, dinero real",
     "demoPerps": "Perps demo",
     "demoTrade": "Operación demo",
@@ -1895,7 +1893,7 @@
     "proposalDone": "Hecho",
     "predictTrade": "Mercado de predicción",
     "proposalDeclined": "Rechazado",
-    "noWallet": "No se encontró ninguna billetera de Solana en este navegador. Instala una y recarga esta página.",
+    "noWallet": "No hay wallet de Solana en este navegador. Añade una y recarga.",
     "cantConnect": "La billetera no pudo conectarse.",
     "signingIn": "Iniciando sesión",
     "liveTrading": "Trading real",
@@ -1903,7 +1901,8 @@
     "searchPrompt": "Busca un ticker o una dirección de contrato",
     "accountOpen": "Cuenta de demostración <b>{address}</b>",
     "accountOpens": "Cuenta de demostración <m>se abre con esta operación</m>",
-    "predictLive": "Mercado de predicción en vivo (dinero real)"
+    "predictLive": "Mercado de predicción en vivo (dinero real)",
+    "tradeTitle": "Opera {start} en mercados reales"
   },
   "presets": {
     "choose": "Elige un preajuste",
@@ -2388,7 +2387,7 @@
     "w5Title": "Se le mide",
     "w5Text": "Cada sugerencia va al Diario y se puntúa después con el precio, para que lo juzgues por su historial.",
     "w6Title": "Empieza con Cadet",
-    "w6Text": "Añade a Cadet o crea el tuyo. Tienes 10 mensajes gratis al día, o conecta tu propia cuenta de modelo."
+    "w6Text": "El modo demo opera $10,000 spot y $10,000 perps a precios reales."
   },
   "providers": {
     "label": "Proveedor de perps",
@@ -2601,7 +2600,7 @@
     "liveNotice": "Las operaciones usan USDC real de tu wallet. No disponible en EE. UU., Corea del Sur ni Australia.",
     "practiceOnDemo": "Practicar en Demo",
     "liveDown": "Los precios en vivo no están disponibles ahora",
-    "liveDownText": "Vuelve en un momento o practica en la pantalla Demo.",
+    "liveDownText": "Inténtalo en un momento.",
     "moreMarkets": "{count, plural, one {# mercado más} other {# mercados más}}",
     "liveVolume": "{volume} negociados",
     "liveTrade": "Operar",
@@ -2931,5 +2930,13 @@
     "realWallet": "La dirección de tu cartera de Hyperliquid",
     "startReal": "Empezar con dinero real",
     "realNote": "Experimental. Dinero real en tu propia cuenta. Ninguna ganancia está garantizada."
+  },
+  "guest": {
+    "tag": "Demo",
+    "switch": "Cambiar a real",
+    "enter": "Cambiar a demo",
+    "walletNote": "En modo demo, {name} propone operaciones en el chat y tú confirmas cada una desde tu cuenta demo.",
+    "settingsText": "El modo demo opera tu cuenta demo. Nada usa dinero real.",
+    "account": "Cuenta demo"
   }
 }

@@ -1,3 +1,5 @@
+import { InDemo } from "@/components/demo/DemoSwitch";
+import { PaperPanel } from "@/components/paper/PaperPanel";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Info } from "lucide-react";
@@ -23,6 +25,7 @@ export default async function WalletsPage({ searchParams }: Props) {
     <div className="flex flex-col gap-8">
       <GuidedHeader key={tab} guide={tab} title={nav("wallets")}>{t(`${tab}Intro`)}</GuidedHeader>
       <WalletsTabs value={tab} />
+      <InDemo demo={<PaperPanel />}>
       {tab === "trades" ? (
         <TradesPanel />
       ) : (
@@ -35,6 +38,7 @@ export default async function WalletsPage({ searchParams }: Props) {
           </div>
         </>
       )}
+      </InDemo>
     </div>
   );
 }

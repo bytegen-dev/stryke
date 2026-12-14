@@ -8,8 +8,6 @@ import Link from "next/link";
 import { AgentWalletDialog } from "@/components/AgentWalletDialog";
 import { AgentLogo } from "@/components/AgentLogo";
 import { CadetBanner } from "@/components/CadetBanner";
-import { CadetIntro } from "@/components/CadetIntro";
-import { cameToDoSomething } from "@/components/shell/IntroDialog";
 import { Hint } from "@/components/Hint";
 import { Pill, Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
@@ -49,9 +47,6 @@ export function AgentPanel() {
   const opened = useOpenChats();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [editing, setEditing] = useState<{ agent: Agent | null } | null>(null);
-  const [intro, setIntro] = useState(false);
-  // Read before the mark is taken off the address: someone who came to create one is not shown the intro first.
-  const [came] = useState(() => typeof window !== "undefined" && cameToDoSomething());
   const [deleting, setDeleting] = useState<Agent | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [wallet, setWallet] = useState<Agent | null>(null);
@@ -110,7 +105,6 @@ export function AgentPanel() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       {/* A new account with no CoTrader yet is shown what one is, with Cadet as the example, once. */}
-      {loaded.agents.length === 0 && !came && <CadetIntro open={intro} onOpen={() => setIntro(true)} onClose={() => setIntro(false)} onMakeOwn={() => setEditing({ agent: null })} onAdded={changed} />}
       {/* Chat is off until there is a model behind it: said once, up by the title, with the way to fix it when there is one. Nothing is said before the person has a CoTrader to chat with. */}
       {!loaded.available && loaded.agents.length > 0 && (
         <div className="-mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoMode } from "@/components/demo/demoMode";
 import { FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -20,7 +21,9 @@ import type { Trader } from "@/lib/perps/traders.ts";
 export function PerpsScreen() {
   const t = useTranslations("pages");
   const nav = useTranslations("nav");
-  const { provider } = usePerpProvider();
+  const chosen = usePerpProvider().provider;
+  // The demo trades Jupiter's markets.
+  const provider = useDemoMode() ? "jupiter" : chosen;
   const [guiding, setGuiding] = useState(false);
   const [searching, setSearching] = useState(false);
   return (

@@ -2,11 +2,9 @@
 
 import { FlaskConical } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
 import { ProviderChoice } from "@/components/perps/ProviderChoice";
-import { IntroDialog, type IntroStep, autoOpenIntro, introSeen } from "@/components/shell/IntroDialog";
+import { IntroDialog, type IntroStep } from "@/components/shell/IntroDialog";
 import { PaperExitsVisual, PaperLeverageVisual, PaperMoneyVisual, PaperSpotVisual } from "@/components/shell/IntroVisuals";
-import { WELCOME_CLOSED_EVENT, WELCOME_KEY } from "@/components/shell/WelcomeDialog";
 
 const KEY = "replay:paper-guided";
 
@@ -38,17 +36,5 @@ const PARTS: Pick<IntroStep, "icon" | "visual">[] = [
 export function PaperGuide({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const t = useTranslations("intro");
   const steps: IntroStep[] = PARTS.map((part, i) => ({ ...part, title: t(`d${i}Title`), text: t(`d${i}Text`) }));
-  useEffect(() => {
-    let cancel = () => {};
-    const maybe = () => {
-      if (introSeen(WELCOME_KEY) && !introSeen(KEY)) cancel = autoOpenIntro(() => setOpen(true));
-    };
-    maybe();
-    window.addEventListener(WELCOME_CLOSED_EVENT, maybe);
-    return () => {
-      cancel();
-      window.removeEventListener(WELCOME_CLOSED_EVENT, maybe);
-    };
-  }, [setOpen]);
   return <IntroDialog open={open} onClose={() => setOpen(false)} steps={steps} label={t("dLabel")} finish={t("startTrading")} storageKey={KEY} />;
 }

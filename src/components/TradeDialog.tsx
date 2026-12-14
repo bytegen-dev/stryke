@@ -1,5 +1,10 @@
 "use client";
 
+import type { ChainId } from "@/lib/chain/chains.ts";
+import { useDemoMode } from "@/components/demo/demoMode";
+import { PaperTradeDialog } from "@/components/paper/PaperTradeDialog";
+import { usePaperAccount } from "@/components/paper/usePaperAccount";
+import { unopenedAccount } from "@/lib/paper/positions.ts";
 import Image from "next/image";
 import { ArrowDownUp, Check, ExternalLink, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -21,6 +26,8 @@ export interface TradeToken {
   symbol: string;
   name: string;
   wallet?: string;
+  /** The chain it is on, for a demo trade; live trades here are Solana's. */
+  chain?: ChainId;
 }
 
 /** SOL kept back from a buy for the network fee and the new token account's rent. */
@@ -33,7 +40,21 @@ export const fmtAmount = (n: number): string => (n >= 1000 ? n.toLocaleString("e
  * Buying or selling one token from the wallet the person has connected to sign. They choose Buy or Sell and how much, see what it would give (priced by Jupiter), and approve one
  * transaction in their own wallet. Nothing is sent without that approval, and nothing here holds a key.
  */
-export function TradeDialog({ open, onClose, onDone, token, startSide, solUsd }: { open: boolean; onClose: () => void; onDone: () => void; token: TradeToken; startSide: Side; solUsd: number | null }) {
+export function TradeDialog(props: { open: boolean; onClose: () => void; onDone: () => void; token: TradeToken; startSide: Side; solUsd: number | null }) {
+  // In demo mode the same "Buy" and "Sell" go to the demo account.
+  if (useDemoMode()) return <DemoTrade {...props} />;
+  return <LiveTrade {...props} />;
+}
+
+function DemoTrade({ open, onClose, onDone, token, startSide }: { open: boolean; onClose: () => void; onDone: () => void; token: TradeToken; startSide: Side }) {
+  const { account, signer, refresh } = usePaperAccount();
+  if (!signer) return null;
+  return (
+    <PaperTradeDialog startSide={startSide} initial={{ mint: token.mint, symbol: token.symbol, name: token.name, logo: null }} chain={token.chain ?? "solana"} open={open} onClose={onClose} account={account ?? unopenedAccount(signer.address)} opened={Boolean(account)} trader={signer.address} signer={signer} onDone={(next) => { void refresh(next, account); onDone(); }} />
+  );
+}
+
+function LiveTrade({ open, onClose, onDone, token, startSide, solUsd }: { open: boolean; onClose: () => void; onDone: () => void; token: TradeToken; startSide: Side; solUsd: number | null }) {
   const ts = useTranslations("swap");
   const cm = useTranslations("common");
   const { liveSigner, signerFor, replayAddress, connect, disconnect } = useSigningWallet();
