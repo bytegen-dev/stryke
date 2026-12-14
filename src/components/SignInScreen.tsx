@@ -110,6 +110,8 @@ export function SignInScreen() {
       </section>
       {/* Words above and below, the mark in the space between. */}
       <aside className="relative isolate hidden flex-col bg-primary p-10 text-primary-foreground [clip-path:polygon(24px_0,100%_0,100%_calc(100%-24px),calc(100%-24px)_100%,0_100%,0_24px)] lg:flex xl:p-12">
+        {/* The picture for the chosen accent (see .signin-art in globals.css). */}
+        <span aria-hidden className="signin-art pointer-events-none" />
         {/* The page's diagonal lines, here and only here on this screen. */}
         <span
           aria-hidden
