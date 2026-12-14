@@ -1,5 +1,6 @@
 "use client";
 
+import { demoWindows } from "@/lib/paper/windows.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
 import { useDemoMode } from "@/components/demo/demoMode";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
@@ -277,7 +278,7 @@ function useDemoPerpsSummary(demo: boolean): PerpsSummary {
   if (needsWallet) return "none";
   if (!account) return null;
   const value = account.balance + account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
-  return { value, open: account.positions.length, unrealized: account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0), pnl: null };
+  return { value, open: account.positions.length, unrealized: account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0), pnl: demoWindows(account.history.map((h) => ({ at: h.closedAt, pnl: h.pnl })), account.positions.map((p) => ({ openedAt: p.openedAt, pnl: p.unrealizedPnl })), Math.floor(Date.now() / 1000)) };
 }
 
 function usePerpsSummary(): PerpsSummary {
