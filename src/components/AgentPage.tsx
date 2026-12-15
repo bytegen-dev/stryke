@@ -59,8 +59,8 @@ export function AgentPage({ id }: { id: string }) {
   const load = useCallback(async () => {
     const res = await fetch("/api/agent", { cache: "no-store" }).catch(() => null);
     if (!res?.ok) return setLoaded("failed");
-    const j = (await res.json()) as { agents: Agent[]; provider: { model: string; kind?: string } | null; wallets?: boolean };
-    setLoaded({ agents: j.agents, connection: { own: j.provider !== null, openrouter: j.provider?.kind === "openrouter", wallets: j.wallets === true, model: j.provider?.model ?? DEFAULT_MODEL } });
+    const j = (await res.json()) as { agents: Agent[]; provider: { model: string; kind?: string } | null; wallets?: boolean; allFavorites?: boolean };
+    setLoaded({ agents: j.agents, connection: { own: j.provider !== null, openrouter: j.provider?.kind === "openrouter", wallets: j.wallets === true, allFavorites: j.allFavorites === true, model: j.provider?.model ?? DEFAULT_MODEL } });
     // The wallet and the suggestions come after, so the page is not held back by the chain.
     void fetch(`/api/agent/${id}/wallet`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setWallet).catch(() => {});
     void fetch("/api/journal", { cache: "no-store" })

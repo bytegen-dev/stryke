@@ -1338,6 +1338,7 @@
       "mnemosyne": "判断を記憶する",
       "zadkiel": "損失のあとに寄り添う",
       "ananke": "数字で量を決める",
+      "clauneck": "お金の流れを追う",
       "orobas": "率直で正直",
       "aletheia": "熱狂よりデータ",
       "sandalphon": "やさしい言葉で説明"
@@ -2987,7 +2988,11 @@
     "enter": "デモに切り替え",
     "walletNote": "デモでは {name} がチャットで取引を提案し、あなたがデモ口座から確認します。",
     "settingsText": "デモはデモ口座で取引します。実際の資金は使いません。",
-    "account": "デモ口座"
+    "account": "デモ口座",
+    "confirmLiveTitle": "ライブに切り替えますか？",
+    "confirmLiveText": "ライブでは実際のウォレットが表示され、承認した操作には本物のお金が使われます。",
+    "confirmDemoTitle": "デモに切り替えますか？",
+    "confirmDemoText": "デモではデモ口座を使います。本物のお金は使われません。"
   },
   "summon": {
     "title": "{name}を召喚",

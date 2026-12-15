@@ -17,7 +17,21 @@ export interface Account {
   plan: string;
   /** Seconds since 1970. */
   createdAt: number;
+  /** The admin opened every fan favorite to this account. Absent when not. */
+  allFavorites?: boolean;
 }
+
+/** One line of the admin page's list of users. */
+export interface UserRow {
+  id: string;
+  wallet: string;
+  name: string;
+  /** Seconds since 1970. */
+  createdAt: number;
+  allFavorites: boolean;
+}
+/** The most users listed at once; the rest are found by searching. */
+export const USERS_SHOWN = 50;
 
 /** How a Privy login signed in, for display only (never for deciding who someone is). */
 export type IdentityProvider = "email" | "google" | "twitter" | "passkey" | "wallet";
@@ -55,6 +69,10 @@ export interface AccountStore {
    * failure part way is finished by asking again. (The in-memory version only holds accounts and logins; the other in-memory stores keep nothing past the process.)
    */
   deleteAccount(accountId: string): Promise<void>;
+  /** For the admin page: accounts whose wallet or name holds `search` (all of them when empty), those with every favorite open first, then newest, at most USERS_SHOWN. */
+  listUsers(search: string): Promise<UserRow[]>;
+  /** Opens every fan favorite to the account, or closes them again. False when there is no such account. */
+  setAllFavorites(accountId: string, on: boolean): Promise<boolean>;
 }
 
 export function createMemoryAccountStore(now: () => number = () => Math.floor(Date.now() / 1000)): AccountStore {
@@ -78,6 +96,21 @@ export function createMemoryAccountStore(now: () => number = () => Math.floor(Da
       const did = accountToDid.get(accountId);
       if (did) didToAccount.delete(did);
       accountToDid.delete(accountId);
+    },
+    async listUsers(search) {
+      const q = search.toLowerCase();
+      return [...byId.values()]
+        .map((a) => ({ id: a.id, wallet: a.wallet, name: profiles.get(a.id)?.displayName ?? "", createdAt: a.createdAt, allFavorites: a.allFavorites === true }))
+        .filter((u) => u.wallet.toLowerCase().includes(q) || u.name.toLowerCase().includes(q))
+        .sort((a, b) => Number(b.allFavorites) - Number(a.allFavorites) || b.createdAt - a.createdAt)
+        .slice(0, USERS_SHOWN);
+    },
+    async setAllFavorites(accountId, on) {
+      const a = byId.get(accountId);
+      if (!a) return false;
+      if (on) a.allFavorites = true;
+      else delete a.allFavorites;
+      return true;
     },
     async getProfile(accountId) {
       return { ...(profiles.get(accountId) ?? NO_PROFILE) };
@@ -128,7 +161,8 @@ export function createMemoryAccountStore(now: () => number = () => Math.floor(Da
   return store;
 }
 
-const toAccount = (r: Record<string, unknown>): Account => ({ id: String(r.id), wallet: String(r.wallet), email: r.email === null || r.email === undefined ? null : String(r.email), plan: String(r.plan), createdAt: Math.floor((r.created_at instanceof Date ? r.created_at : new Date(String(r.created_at))).getTime() / 1000) });
+const seconds = (at: unknown): number => Math.floor((at instanceof Date ? at : new Date(String(at))).getTime() / 1000);
+const toAccount = (r: Record<string, unknown>): Account => ({ id: String(r.id), wallet: String(r.wallet), email: r.email === null || r.email === undefined ? null : String(r.email), plan: String(r.plan), createdAt: seconds(r.created_at), ...(r.all_favorites === true ? { allFavorites: true } : {}) });
 
 export function createSqlAccountStore(query: Query): AccountStore {
   const store: AccountStore = {
@@ -163,6 +197,20 @@ export function createSqlAccountStore(query: Query): AccountStore {
       ];
       for (const text of own) await query(text, [accountId]);
     },
+    async listUsers(search) {
+      await ensureSchema(query);
+      const rows = await query(
+        `SELECT id, wallet, display_name, created_at, all_favorites FROM accounts
+         WHERE $1 = '' OR position(lower($1) in lower(wallet)) > 0 OR position(lower($1) in lower(display_name)) > 0
+         ORDER BY all_favorites DESC, created_at DESC LIMIT ${USERS_SHOWN}`,
+        [search],
+      );
+      return rows.map((r) => ({ id: String(r.id), wallet: String(r.wallet), name: String(r.display_name), createdAt: seconds(r.created_at), allFavorites: r.all_favorites === true }));
+    },
+    async setAllFavorites(accountId, on) {
+      await ensureSchema(query);
+      return (await query(`UPDATE accounts SET all_favorites = $2 WHERE id = $1 RETURNING id`, [accountId, on])).length > 0;
+    },
     async getProfile(accountId) {
       await ensureSchema(query);
       const rows = await query(`SELECT display_name, avatar FROM accounts WHERE id = $1`, [accountId]);
@@ -178,14 +226,14 @@ export function createSqlAccountStore(query: Query): AccountStore {
       const rows = await query(
         `INSERT INTO accounts (id, wallet, display_name) VALUES ($1, $2, $3)
          ON CONFLICT (wallet) DO UPDATE SET wallet = EXCLUDED.wallet
-         RETURNING id, wallet, email, plan, created_at`,
+         RETURNING id, wallet, email, plan, created_at, all_favorites`,
         [`acct_${randomUUID()}`, wallet, randomDisplayName()],
       );
       return toAccount(rows[0]);
     },
     async get(id) {
       await ensureSchema(query);
-      const rows = await query(`SELECT id, wallet, email, plan, created_at FROM accounts WHERE id = $1`, [id]);
+      const rows = await query(`SELECT id, wallet, email, plan, created_at, all_favorites FROM accounts WHERE id = $1`, [id]);
       return rows.length ? toAccount(rows[0]) : null;
     },
     async loginOf(accountId) {
@@ -201,7 +249,7 @@ export function createSqlAccountStore(query: Query): AccountStore {
     },
     async resolveOrClaimDid(wallet, identity) {
       await ensureSchema(query);
-      const linkedTo = async () => (await query(`SELECT a.id, a.wallet, a.email, a.plan, a.created_at FROM identities i JOIN accounts a ON a.id = i.account_id WHERE i.did = $1`, [identity.did]))[0];
+      const linkedTo = async () => (await query(`SELECT a.id, a.wallet, a.email, a.plan, a.created_at, a.all_favorites FROM identities i JOIN accounts a ON a.id = i.account_id WHERE i.did = $1`, [identity.did]))[0];
       const linked = await linkedTo();
       if (linked) return { ok: true, account: toAccount(linked), created: false };
       const account = await store.upsertByWallet(wallet);

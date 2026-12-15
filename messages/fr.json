@@ -1338,6 +1338,7 @@
       "mnemosyne": "Se souvient de vos choix",
       "zadkiel": "Vous apaise après une perte",
       "ananke": "Calcule la taille",
+      "clauneck": "Suit l’argent",
       "orobas": "Franc et honnête",
       "aletheia": "Les données avant l’emballement",
       "sandalphon": "Explique simplement"
@@ -2987,7 +2988,11 @@
     "enter": "Passer en démo",
     "walletNote": "En mode démo, {name} propose des trades dans le chat, et vous confirmez chacun depuis votre compte démo.",
     "settingsText": "Le mode démo trade votre compte démo. Rien n’utilise d’argent réel.",
-    "account": "Compte démo"
+    "account": "Compte démo",
+    "confirmLiveTitle": "Passer en réel ?",
+    "confirmLiveText": "Le mode réel affiche vos vrais wallets, et ce que vous y approuvez utilise de l’argent réel.",
+    "confirmDemoTitle": "Passer en démo ?",
+    "confirmDemoText": "La démo utilise votre compte démo. Rien n’y utilise d’argent réel."
   },
   "summon": {
     "title": "Invoquez {name}",

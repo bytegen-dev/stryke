@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 
 interface Loaded {
   wallets?: boolean;
+  /** Whether the locked fan favorites are open to this person (the admin). */
+  allFavorites?: boolean;
   agents: Agent[];
   left: number;
   limit: number;
@@ -198,7 +200,7 @@ export function AgentPanel() {
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
       <AgentWalletDialog agent={wallet} onClose={() => setWallet(null)} />
-      <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, openrouter: loaded.provider?.kind === "openrouter", wallets: loaded.wallets === true, model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
+      <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, openrouter: loaded.provider?.kind === "openrouter", wallets: loaded.wallets === true, allFavorites: loaded.allFavorites === true, model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
     </div>
   );
 }
@@ -208,6 +210,9 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
   const t = useTranslations("agents");
   const [removing, setRemoving] = useState(false);
   const [foot, setFoot] = useState<HTMLDivElement | null>(null);
+  // The question about a new CoTrader's wallet takes the form's place in the same dialog (never a second dialog on top); closing it goes back to the form.
+  const [ask, setAsk] = useState<WalletQuestion | null>(null);
+  const heading = ask ? t("walletTitle", { name: ask.name }) : editing?.agent ? t("editTitle") : t("createTitle");
 
   async function remove(a: Agent) {
     setRemoving(true);
@@ -230,13 +235,31 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
     <>
       <Modal
         open={editing !== null}
-        onClose={() => onEditing(null)}
-        title={editing?.agent ? t("editTitle") : t("createTitle")}
+        onClose={() => (ask ? setAsk(null) : onEditing(null))}
+        title={heading}
         className="sm:max-w-xl"
-        header={<p aria-hidden className="font-heading text-2xl font-medium tracking-tight">{editing?.agent ? t("editTitle") : t("createTitle")}</p>}
-        footer={<div ref={setFoot} className="w-full" />}
+        header={<p aria-hidden className="pr-8 font-heading text-2xl font-medium tracking-tight">{heading}</p>}
+        footer={
+          <>
+            <div ref={setFoot} className={cn("w-full", ask && "hidden")} />
+            {ask && (
+              <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-3 max-sm:flex-row-reverse">
+                <button type="button" onClick={() => { setAsk(null); ask.go(true); }} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold">
+                  <Wallet className="size-4" aria-hidden /> {t("walletCreate")}
+                </button>
+                <button type="button" onClick={() => { setAsk(null); ask.go(false); }} className="text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                  {t("walletSkip")}
+                </button>
+              </div>
+            )}
+          </>
+        }
       >
-        {editing && <AgentForm foot={foot} key={editing.agent?.id ?? "new"} agents={agents} connection={connection} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
+        {ask && <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{t("walletText", { name: ask.name })}</p>}
+        {/* The form stays where it is, out of sight, so nothing typed is lost. */}
+        <div className={cn(ask && "hidden")}>
+          {editing && <AgentForm foot={foot} onAsk={setAsk} key={editing.agent?.id ?? "new"} agents={agents} connection={connection} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
+        </div>
       </Modal>
 
       <Modal open={deleting !== null} onClose={() => !removing && onDeleting(null)} title={t("deleteTitle")}>
@@ -260,8 +283,14 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
   );
 }
 
+/** What the dialog asks before a CoTrader is made: whether it gets a wallet. */
+interface WalletQuestion {
+  name: string;
+  go: (withWallet: boolean) => void;
+}
+
 /** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
-function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete }: { /** The dialog's pinned foot, where the buttons are drawn. */ foot: HTMLElement | null; agents: Agent[]; connection: Connection; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
+function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, onDelete }: { /** The dialog's pinned foot, where the buttons are drawn. */ foot: HTMLElement | null; onAsk: (question: WalletQuestion) => void; agents: Agent[]; connection: Connection; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
   const t = useTranslations("model");
   const ta = useTranslations("agents");
   const c = useTranslations("common");
@@ -281,8 +310,6 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
     else setError(ta("pictureBad"));
   }
 
-  /** Whether the person is being told about the wallet a new CoTrader can have. */
-  const [asking, setAsking] = useState(false);
 
   async function send(method: "POST" | "PUT", andDefault = false, withWallet = false) {
     if (nameTaken(agents, draft.name.trim() || DEFAULT_PROFILE.name, agent?.id)) {
@@ -323,33 +350,38 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!agent && connection.wallets && !nameTaken(agents, draft.name.trim() || DEFAULT_PROFILE.name)) setAsking(true);
+        if (!agent && connection.wallets && !nameTaken(agents, draft.name.trim() || DEFAULT_PROFILE.name)) onAsk({ name: draft.name.trim() || DEFAULT_PROFILE.name, go: (withWallet) => void send("POST", false, withWallet) });
         else void send(agent ? "PUT" : "POST");
       }}
     >
       {!agent && (
         <div className="flex min-w-0 flex-col gap-2">
           <span id="template-label" className="text-sm font-bold">{ta("templatesTitle")}</span>
-          <Rail previous={ta("earlier")} next={ta("later")} className="border border-border py-2">
+          <Rail previous={ta("earlier")} next={ta("later")} className="cut-card py-2 [--cut:14px]">
             <div role="radiogroup" aria-labelledby="template-label" className="flex gap-2">
             {TEMPLATES.map((x, i) => {
               const on = draft.logo === templateLogo(x.id);
-              const locked = i >= OPEN_TEMPLATES;
+              const locked = i >= OPEN_TEMPLATES && !connection.allFavorites;
               const added = !locked && (agents.some((a) => a.logo === templateLogo(x.id)) || nameTaken(agents, x.name));
               return (
-                <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("group flex w-28 shrink-0 snap-start flex-col border text-left transition-colors disabled:cursor-not-allowed", on ? "border-primary bg-primary/10" : "border-border bg-background/40 enabled:hover:border-primary/50")}>
-                  <span className="relative block aspect-square w-full overflow-hidden">
+                <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("marquee-group group flex w-28 shrink-0 snap-start flex-col p-px text-left transition-colors [--c:14px] [clip-path:polygon(var(--c)_0,100%_0,100%_calc(100%-var(--c)),calc(100%-var(--c))_100%,0_100%,0_var(--c))] disabled:cursor-not-allowed", on ? "bg-primary p-0.5" : "bg-border focus-visible:bg-primary enabled:hover:bg-primary/60")}>
+                  {/* The card's edge is its own colour showing round the picture, both cut alike. The picture fills it; the words stand on its foot, over a blur that grows towards the edge. */}
+                  <span className={cn(!locked && !added && "summon-gloss", "relative block aspect-[3/4] w-full overflow-hidden bg-card text-white [--in:calc(var(--c)-0.6px)] [clip-path:polygon(var(--in)_0,100%_0,100%_calc(100%-var(--in)),calc(100%-var(--in))_100%,0_100%,0_var(--in))]")}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of our own, already cut to size */}
-                    <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 blur-[3px] grayscale", added && "opacity-40")} />
+                    <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("absolute inset-0 size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 blur-[3px] grayscale", added && "opacity-50")} />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 backdrop-blur-[1px] [mask-image:linear-gradient(to_bottom,transparent,black_45%)]" />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 backdrop-blur-[3px] [mask-image:linear-gradient(to_bottom,transparent,black_55%)]" />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/5 backdrop-blur-[8px] [mask-image:linear-gradient(to_bottom,transparent,black_65%)]" />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-black/85 via-black/50 to-transparent" />
                     {locked && (
-                      <span className="absolute inset-0 grid place-items-center bg-background/40">
-                        <Lock className="size-5 text-foreground" aria-label={ta("locked")} />
+                      <span className="absolute inset-x-0 top-0 bottom-1/3 grid place-items-center">
+                        <Lock className="size-5 drop-shadow-md" aria-label={ta("locked")} />
                       </span>
                     )}
-                  </span>
-                  <span className={cn("flex flex-col gap-0.5 px-2 py-1.5", (locked || added) && "opacity-60")}>
-                    <span className={cn("truncate font-heading text-xs font-bold", on && "text-primary")}>{x.name}</span>
-                    <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{added ? ta("added") : ta(`templates.${x.id}`)}</span>
+                    <span className={cn("absolute inset-x-0 bottom-0 flex flex-col gap-0.5 px-2 pt-1 pb-2.5", (locked || added) && "opacity-70")}>
+                      <span className={cn("truncate font-heading text-xs font-bold", on && "text-primary")}>{x.name}</span>
+                      <Marquee onHover className="text-[11px] leading-snug text-white/75">{added ? ta("added") : ta(`templates.${x.id}`)}</Marquee>
+                    </span>
                   </span>
                 </button>
               );
@@ -440,26 +472,12 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
         </div>
       )}
 
-      <Modal open={asking} onClose={() => setAsking(false)} title={ta("walletTitle", { name: draft.name.trim() || DEFAULT_PROFILE.name })} className="sm:max-w-md">
-        <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{ta("walletText")}</p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button type="button" onClick={() => { setAsking(false); void send("POST", false, true); }} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold">
-            <Wallet className="size-4" aria-hidden /> {ta("walletCreate")}
-          </button>
-          <button type="button" onClick={() => { setAsking(false); void send("POST"); }} className="text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-            {ta("walletSkip")}
-          </button>
-          <button type="button" onClick={() => setAsking(false)} className="ml-auto text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-            {ta("keepIt")}
-          </button>
-        </div>
-      </Modal>
       {foot &&
         createPortal(
           <div className="flex w-full flex-col gap-3">
             {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:flex-row-reverse">
               <button type="submit" form="agent-form" disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
                 {busy && <MarkLoader className="size-4" />}
                 {agent ? c("save") : ta("createShort")}

@@ -504,7 +504,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const hasRules = data.watches.some((w) => hasMeasurableRules(w.rules));
 
   const ADD = t("addToSee");
-  // What Demo holds, and its rules, are on the Trades tab; the Wallets tab is the real wallets.
+  // What Demo holds, and its rules, are on the Trades tab.
   const walletsHref = demo ? "/wallets?tab=trades" : "/wallets";
   // A coin held in Demo opens its Demo page, never the live one.
   const coinHref = (mint: string) => {

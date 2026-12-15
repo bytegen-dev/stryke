@@ -34,7 +34,7 @@ export function Rail({ children, previous, next, className }: { children: ReactN
 
   return (
     <div className={cn("relative min-w-0", className)}>
-      <div ref={row} onScroll={look} style={{ maskImage: mask }} className="flex snap-x scroll-px-2 gap-2 overflow-x-auto px-2 overscroll-x-contain [scrollbar-width:none]">
+      <div ref={row} onScroll={look} style={{ maskImage: mask }} className="flex snap-x scroll-px-2 gap-2 overflow-x-auto px-2 overflow-y-hidden overscroll-x-contain [scrollbar-width:none]">
         {children}
       </div>
       {/* Always there, so that they can leave as smoothly as they come; one that is not wanted can't be reached. */}

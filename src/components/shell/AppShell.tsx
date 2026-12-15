@@ -10,6 +10,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import { AgentChat } from "@/components/AgentChat";
 import { CreateAgent } from "@/components/CreateAgent";
+import { DemoConfirm } from "@/components/demo/DemoConfirm";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, PolymarketIcon, XIcon } from "@/components/BrandIcons";
 import { PentagramIcon } from "@/components/home/PentagramIcon";
@@ -738,6 +739,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
 
       <AgentChat />
       <CreateAgent />
+      <DemoConfirm />
       <PaperTradeHost />
       <DemoAlertsHost />
       <PerpAlertsHost />

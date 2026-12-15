@@ -22,9 +22,9 @@ export function CreateAgent() {
       try {
         const res = await fetch("/api/agent", { cache: "no-store" });
         if (!res.ok) return;
-        const j = (await res.json()) as { agents: Agent[]; max: number; provider: { model: string; kind?: string } | null; wallets?: boolean };
+        const j = (await res.json()) as { agents: Agent[]; max: number; provider: { model: string; kind?: string } | null; wallets?: boolean; allFavorites?: boolean };
         if (j.agents.length >= j.max) return;
-        setState({ agents: j.agents, connection: { own: j.provider !== null, openrouter: j.provider?.kind === "openrouter", wallets: j.wallets === true, model: j.provider?.model ?? DEFAULT_MODEL } });
+        setState({ agents: j.agents, connection: { own: j.provider !== null, openrouter: j.provider?.kind === "openrouter", wallets: j.wallets === true, allFavorites: j.allFavorites === true, model: j.provider?.model ?? DEFAULT_MODEL } });
         setEditing({ agent: null });
       } catch {
         // Nothing to open; the CoTraders screen says what went wrong.

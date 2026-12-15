@@ -868,3 +868,31 @@ test("a suggested trade's result is kept on its answer, once for each suggestion
   assert.deepEqual(readResults(["placed", "nope", 3], 4), ["placed", null, null, null]);
   assert.deepEqual(readResults("x", 2), [null, null]);
 });
+
+test("a locked fan favorite is told apart, and only the admin opens it", async () => {
+  const { lockedLogo } = await import("../src/lib/agent/templates.ts");
+  const { opensAllFavorites } = await import("../src/lib/server/adminAuth.ts");
+  assert.equal(lockedLogo("art:vassago"), false);
+  assert.equal(lockedLogo("art:clauneck"), true);
+  const env = { ADMIN_WALLET: "So11111111111111111111111111111111111111112" };
+  const request = new Request("http://localhost/api/agent");
+  assert.equal(opensAllFavorites(request, { wallet: env.ADMIN_WALLET }, env), true);
+  assert.equal(opensAllFavorites(request, { wallet: "11111111111111111111111111111111" }, env), false);
+  assert.equal(opensAllFavorites(request, { wallet: "11111111111111111111111111111111", allFavorites: true }, env), true);
+  assert.equal(opensAllFavorites(request, { wallet: "" }, {}), false);
+});
+
+test("the admin lists users and opens every favorite to one of them", async () => {
+  const { createMemoryAccountStore } = await import("../src/lib/accounts/store.ts");
+  const store = createMemoryAccountStore();
+  const a = await store.upsertByWallet("So11111111111111111111111111111111111111112");
+  await store.upsertByWallet("11111111111111111111111111111111");
+  assert.equal(await store.setAllFavorites(a.id, true), true);
+  assert.equal(await store.setAllFavorites("acct_none", true), false);
+  assert.equal((await store.get(a.id))?.allFavorites, true);
+  const found = await store.listUsers("so1111");
+  assert.deepEqual(found.map((u) => [u.id, u.allFavorites]), [[a.id, true]]);
+  assert.equal((await store.listUsers("")).length, 2);
+  await store.setAllFavorites(a.id, false);
+  assert.equal((await store.get(a.id))?.allFavorites, undefined);
+});

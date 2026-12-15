@@ -1,4 +1,5 @@
 import { InDemo } from "@/components/demo/DemoSwitch";
+import { DemoWallet } from "@/components/demo/DemoWallet";
 import { PaperPanel } from "@/components/paper/PaperPanel";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -25,20 +26,20 @@ export default async function WalletsPage({ searchParams }: Props) {
     <div className="flex flex-col gap-8">
       <GuidedHeader key={tab} guide={tab} title={nav("wallets")}>{t(`${tab}Intro`)}</GuidedHeader>
       <WalletsTabs value={tab} />
-      {/* Demo has its own trades; the wallets are the same ones either way. */}
+      {/* Demo has its own trades and its own account: nothing live, balances above all, is shown there. */}
       {tab === "trades" ? (
         <InDemo demo={<PaperPanel />}>
           <TradesPanel />
         </InDemo>
       ) : (
-        <>
+        <InDemo demo={<DemoWallet />}>
           <WatchPanel />
           <CotraderWallets />
           <div className="flex flex-col gap-3 border-t border-border pt-5 text-sm text-muted-foreground">
             <p className="flex items-start gap-2 text-pretty"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />{t("walletsDefaultNote")}</p>
             <Link href="/account" className="w-fit font-bold text-foreground underline underline-offset-4 hover:text-primary">{t("walletsManage")}</Link>
           </div>
-        </>
+        </InDemo>
       )}
     </div>
   );

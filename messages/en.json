@@ -1338,6 +1338,7 @@
       "mnemosyne": "Remembers your calls",
       "zadkiel": "Steadies you after losses",
       "ananke": "Sizes it by the numbers",
+      "clauneck": "Follows the money",
       "orobas": "Blunt and honest",
       "aletheia": "Data over hype",
       "sandalphon": "Explains in plain words"
@@ -2987,7 +2988,11 @@
     "enter": "Switch to demo",
     "walletNote": "In demo mode {name} suggests trades in chat, and you confirm each one from your demo account.",
     "settingsText": "Demo mode trades your demo account. Nothing uses real money.",
-    "account": "Demo account"
+    "account": "Demo account",
+    "confirmLiveTitle": "Switch to live?",
+    "confirmLiveText": "Live shows your real wallets, and what you approve there uses real money.",
+    "confirmDemoTitle": "Switch to demo?",
+    "confirmDemoText": "Demo uses your demo account. Nothing there uses real money."
   },
   "summon": {
     "title": "Summon {name}",

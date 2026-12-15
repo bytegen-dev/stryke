@@ -37,7 +37,8 @@ export function Circle({ agents, chosen, onChoose, charge, summoning, words }: {
   const { turn, holder } = useWheel(Math.max(0, names.indexOf(chosen?.id ?? "")), (slot) => names[slot] && onChoose(names[slot]));
   const { clone, pull } = useClone(holder);
   const phrase = `${words.join("  ✦  ")}  ✦  `;
-  const band = phrase.repeat(Math.max(1, Math.round(90 / phrase.length)));
+  // Said as many times as it takes to go all the way round by its own width (a letter of the band is 6 wide): not every browser stretches text along a curve to a length.
+  const band = phrase.repeat(Math.max(1, Math.round(INSCRIBED / 6 / phrase.length)));
   return (
     <div ref={holder} className={cn("summon-circle relative mx-auto aspect-square w-[min(100%,26rem,52dvh)] min-w-[17rem] cursor-grab touch-none overflow-clip select-none active:cursor-grabbing", summoning && "summoning")}>
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full overflow-visible" aria-hidden>
@@ -49,8 +50,9 @@ export function Circle({ agents, chosen, onChoose, charge, summoning, words }: {
           </filter>
         </defs>
         <g className="summon-band">
-          <text className="fill-primary/70 font-mono text-[10px]" textLength={round(INSCRIBED - 8)} lengthAdjust="spacing">
-            <textPath href="#summon-band">{band}</textPath>
+          {/* Drawn afresh when the words change, so their places along the curve are worked out again. */}
+          <text key={band} className="fill-primary/70 font-mono text-[10px]">
+            <textPath href="#summon-band" textLength={round(INSCRIBED - 8)} lengthAdjust="spacing">{band}</textPath>
           </text>
         </g>
         <circle cx={MID} cy={MID} r={BAND} className="fill-none stroke-border" />

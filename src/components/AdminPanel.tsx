@@ -1,7 +1,8 @@
 "use client";
 
-import { Database, KeyRound, LogOut } from "lucide-react";
+import { Database, KeyRound, LogOut, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { AdminUsers } from "@/components/AdminUsers";
 import { Pill, Section } from "@/components/kit/kit";
 import { MarkLoader } from "@/components/MarkLoader";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
@@ -457,6 +458,9 @@ export function AdminPanel() {
       </Section>
       <Section title="Database" icon={Database}>
         <DatabaseViewer />
+      </Section>
+      <Section title="Users" icon={Users}>
+        <AdminUsers />
       </Section>
       <Section title="Backup" icon={Database}>
         <div className="flex flex-col gap-3 px-4 py-4">

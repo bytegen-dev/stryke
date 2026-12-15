@@ -3448,12 +3448,12 @@ html[data-motion="reduce"] :is(.roll-in, .roll-out) {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.2) 50%, transparent 62%);
+  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.1) 50%, transparent 62%);
   translate: -110% 0;
 }
 .summon-gloss:hover::after {
   translate: 110% 0;
-  transition: translate 0.75s ease-out;
+  transition: translate 0.4s ease-out;
 }
 html[data-motion="reduce"] .summon-gloss::after {
   display: none;
