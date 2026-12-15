@@ -154,7 +154,7 @@ export function AgentPanel() {
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span className="inline-flex">
-                            <button type="button" onClick={() => openChat(a.id)} disabled={opened.includes(a.id)} aria-label={t("chatWith", { name: a.name })} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent disabled:hover:text-muted-foreground">
+                            <button type="button" onClick={() => openChat(a.id)} disabled={opened.includes(a.id)} aria-label={t("chatWith", { name: a.name })} className="corners-diag corners-diag-edge grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-muted-foreground">
                               <MessagesSquare className="size-5" aria-hidden />
                             </button>
                           </span>
@@ -165,7 +165,7 @@ export function AgentPanel() {
                   )}
                   <Popover open={menu === a.id} onOpenChange={(o) => setMenu(o ? a.id : null)}>
                     <PopoverTrigger asChild>
-                      <button type="button" aria-label={t("optionsFor", { name: a.name })} className="corners-diag corners-diag-edge grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
+                      <button type="button" aria-label={t("optionsFor", { name: a.name })} className="corners-diag corners-diag-edge grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:text-foreground aria-expanded:text-foreground">
                         <Ellipsis className="size-5" aria-hidden />
                       </button>
                     </PopoverTrigger>
