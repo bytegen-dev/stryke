@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { alertAsk } from "@/components/AgentChat";
+import { type Activity, activityOf } from "@/components/home/askPrompts";
 import { MORE, OmenFeeds, type Tab } from "@/components/home/OmenFeeds";
 import { DockHint } from "@/components/kit/DockTab";
 import { Section } from "@/components/kit/kit";
@@ -49,7 +50,7 @@ export interface Omen {
 const pct = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}%`;
 
 /** What is stirring in the person's wallets: unread alerts first, then the rules closest to being met, then the biggest movers. Each is a question ready to ask. */
-export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | null; status: { alerts: number; checked: number | null; now: number } } {
+export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | null; activity: Activity | null; status: { alerts: number; checked: number | null; now: number } } {
   const t = useTranslations("summon");
   const { data, now } = useWatchData(enabled);
   const watches = data?.watches ?? [];
@@ -87,7 +88,7 @@ export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | n
   // One line per token: the most pressing thing about it comes first.
   const omens = list.filter((o, i) => !o.token || list.findIndex((x) => x.token?.mint === o.token!.mint) === i).slice(0, 5);
   const checked = watches.reduce<number | null>((latest, w) => (w.checkedAt !== null && (latest === null || w.checkedAt > latest) ? w.checkedAt : latest), null);
-  return { omens, wallets: data ? watches.length : null, status: { alerts: (data?.alerts ?? []).filter((a) => !a.read).length, checked, now } };
+  return { omens, wallets: data ? watches.length : null, activity: activityOf(data), status: { alerts: (data?.alerts ?? []).filter((a) => !a.read).length, checked, now } };
 }
 
 const PLACE_KEY = "stryke:omens-place";
@@ -237,7 +238,11 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
                   </span>
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className={cn("font-heading text-sm font-bold", o.kind === "alert" ? "text-pretty" : "truncate")}>{o.title}</span>
+                  {o.token && o.kind !== "alert" ? (
+                    <Link href={tokenHref(o.token.mint, o.token.chain)} draggable={false} className="pointer-events-auto w-fit max-w-full truncate font-heading text-sm font-bold hover:text-primary hover:underline">{o.title}</Link>
+                  ) : (
+                    <span className={cn("font-heading text-sm font-bold", o.kind === "alert" ? "text-pretty" : "truncate")}>{o.title}</span>
+                  )}
                   <span className={cn("text-xs text-muted-foreground", o.kind === "alert" ? "line-clamp-2" : "truncate", o.kind === "stop" && "text-destructive")}>{o.detail}</span>
                 </div>
                 {o.pct !== undefined && (

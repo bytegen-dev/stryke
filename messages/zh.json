@@ -218,7 +218,10 @@
     "hello": "你好，我是 {name}",
     "dockFull": "侧边栏已满",
     "dockFullBody": "最多放 {max} 个。请先关闭一个。",
-    "panel": "面板"
+    "panel": "面板",
+    "askWhat": "你能为我做什么?",
+    "askMarket": "今天市场上有什么在动?",
+    "askDemo": "如何用模拟资金练习?"
   },
   "model": {
     "label": "模型",
@@ -3000,7 +3003,7 @@
     "resume": "接着上次聊",
     "back": "祭坛",
     "omens": "预兆",
-    "omensInfo": "你钱包里的动静。点击一行即可提问，点击图片打开代币。也可以把一行拖到圆环上。",
+    "omensInfo": "你钱包里的动静。点击一行即可提问，点击名称或图片打开代币。也可以把一行拖到圆环上。",
     "addWallet": "添加钱包，查看动静",
     "quiet": "一切平静，钱包里暂时没有要处理的事。",
     "askStop": "{token} 快到我的止损位了，你会怎么做？",
@@ -3026,6 +3029,8 @@
     "watch": "监控钱包",
     "dashboard": "仪表盘",
     "status": "已监控 {wallets} 个钱包，{alerts} 条提醒，上次检查 {when}",
-    "never": "尚未"
+    "never": "尚未",
+    "askNews": "请帮我看看这条新闻:“{title}”({source})。背后是什么,可能对市场意味着什么?",
+    "openSource": "在 {source} 打开文章"
   }
 }

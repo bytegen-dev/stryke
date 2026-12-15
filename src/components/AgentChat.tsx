@@ -3,12 +3,13 @@
 import { DOCK_DROP, DOCK_MAX_ITEMS, DOCK_MOTION, dockSlot, rightDock, swallowClick, useInDock, useRightDock } from "@/lib/rightDock.ts";
 import { demoOn } from "@/components/demo/demoMode";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PictureInPicture2, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PictureInPicture2, Pin, Reply, SquareArrowOutUpRight, Upload, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { usePerpsWallet } from "@/lib/perps/wallet.ts";
 import { UserAvatar } from "@/components/UserAvatar";
+import { useAsks } from "@/components/useAsks";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
 import { useScrollLock } from "@/components/useScrollLock";
@@ -233,7 +234,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
   const tc = t;
   const cm = useTranslations("common");
   const lookedAt = (names: string[]) => [...new Set(names.map((l) => tc(LOOKED.has(l) ? `looked.${l}` : "looked.other")))].join(", ");
-  const asks = [{ text: tc("ask1"), Icon: Wallet }, { text: tc("ask2"), Icon: TrendingUp }, { text: tc("ask3"), Icon: BellRing }];
+  const asks = useAsks(Boolean(me) && turns.length === 0, tc);
   const msgAgo = (at: number, now: number) => {
     const s = Math.max(0, Math.floor((now - at) / 1000));
     if (s < 30) return tc("justNow");
@@ -935,7 +936,7 @@ export function AgentChat() {
   const folded = scrolled || phone;
   // The floating button can be dragged: it then goes to the nearer edge and stays there (kept in this browser).
   const [place, setPlace] = useState<FabPlace>(DEFAULT_PLACE);
-  const [drag, setDrag] = useState<{ dx: number; dy: number; settling: boolean; snapped?: boolean; dropped?: boolean } | null>(null);
+  const [drag, setDrag] = useState<{ dx: number; dy: number; settling: boolean; snapped?: boolean; dropped?: boolean; landed?: boolean } | null>(null);
   const fabBox = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; x: number; y: number; rect: DOMRect; moved: boolean } | null>(null);
   const justDragged = useRef(false);
@@ -1564,7 +1565,10 @@ export function AgentChat() {
     setTimeout(() => {
       const next: FabPlace = { side, y: top };
       setPlace(next);
-      setDrag(null);
+      // The place and the end of the movement swap in the same frame, with no transition on the movement: letting it go while the base class still eased it made the button
+      // jump out and glide back. It is cleared two frames later, once the new place has been painted.
+      setDrag({ dx: 0, dy: 0, settling: false, landed: true });
+      requestAnimationFrame(() => requestAnimationFrame(() => setDrag(null)));
       try {
         window.localStorage.setItem(FAB_KEY, JSON.stringify(next));
       } catch {
@@ -1575,7 +1579,7 @@ export function AgentChat() {
 
   const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && pathname !== "/home" && !(wide && isPinned(fab.id)) && !isDocked(fab.id);
   // The cross is up while the button is being dragged, and while it shrinks into it.
-  const binUp = showButton && !!drag && (!drag.settling || !!drag.dropped);
+  const binUp = showButton && !!drag && !drag.landed && (!drag.settling || !!drag.dropped);
 
   const windowFor = (id: string, order: number) => {
     const agent = agents.find((a) => a.id === id);
@@ -1656,7 +1660,7 @@ export function AgentChat() {
           <div className={cn("absolute inset-x-0 bottom-0 transition-opacity duration-300 motion-reduce:transition-none [mask-image:linear-gradient(to_top,black_50%,transparent)]", "h-2/5 backdrop-blur-[14px]", binUp ? "opacity-100" : "opacity-0")} />
           <div className={cn("absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent transition-opacity duration-300 motion-reduce:transition-none", binUp ? "opacity-100" : "opacity-0")} />
       </div>
-      <div ref={bin} aria-hidden className={cn("pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 grid size-14 -translate-x-1/2 place-items-center border transition-[opacity,translate,scale,color,background-color,border-color] duration-300 ease-out motion-reduce:transition-none", binUp ? "opacity-100" : "translate-y-8 scale-75 opacity-0", overBin ? "border-destructive text-destructive" : "border-border text-foreground", "bg-card")}>
+      <div ref={bin} aria-hidden className={cn("pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 grid size-14 -translate-x-1/2 place-items-center rounded-full border transition-[opacity,translate,scale,color,background-color,border-color] duration-300 ease-out motion-reduce:transition-none", binUp ? "opacity-100" : "translate-y-8 scale-75 opacity-0", overBin ? "border-destructive text-destructive" : "border-border text-foreground", "bg-card")}>
         <X className="size-6" />
       </div>
       {showButton && (
@@ -1665,7 +1669,7 @@ export function AgentChat() {
           ref={fabBox}
           inert={away}
           aria-hidden={away || undefined}
-          style={{ ...(place.y !== null ? { top: place.y, bottom: "auto" } : {}), ...(drag ? { translate: `${drag.dx}px ${drag.dy}px`, transition: drag.settling ? "translate 200ms cubic-bezier(0.16, 1, 0.3, 1), scale 200ms ease-in, opacity 200ms ease-in" : drag.snapped ? "translate 150ms ease-out, scale 150ms ease-out" : "scale 150ms ease-out" } : {}) }}
+          style={{ ...(place.y !== null ? { top: place.y, bottom: "auto" } : {}), ...(drag ? { translate: `${drag.dx}px ${drag.dy}px`, transition: drag.landed ? "none" : drag.settling ? "translate 200ms cubic-bezier(0.16, 1, 0.3, 1), scale 200ms ease-in, opacity 200ms ease-in" : drag.snapped ? "translate 150ms ease-out, scale 150ms ease-out" : "scale 150ms ease-out" } : {}) }}
           className={cn(
             "group/chat animate-in fade-in zoom-in-90 fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 transition-[opacity,translate,scale] duration-300 ease-out motion-reduce:transition-none md:bottom-6",
             place.side === "left" ? "left-4 md:left-6" : "right-4 md:right-6",

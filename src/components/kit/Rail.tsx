@@ -30,7 +30,7 @@ export function Rail({ children, previous, next, className }: { children: ReactN
   }, []);
   const go = (way: 1 | -1) => row.current?.scrollBy({ left: way * row.current.clientWidth * 0.8, behavior: motionReduced() ? "auto" : "smooth" });
   const mask = `linear-gradient(to right, transparent, black ${more.left ? FADE : "0px"}, black calc(100% - ${more.right ? FADE : "0px"}), transparent)`;
-  const button = "absolute top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center border border-border bg-card text-muted-foreground transition-[opacity,scale,translate,color,border-color] duration-200 motion-reduce:transition-none hover:border-primary/50 hover:text-foreground";
+  const button = "absolute top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full border border-border bg-card text-muted-foreground transition-[opacity,scale,translate,color,border-color] duration-200 motion-reduce:transition-none hover:border-primary/50 hover:text-foreground";
 
   return (
     <div className={cn("relative min-w-0", className)}>

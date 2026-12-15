@@ -218,7 +218,10 @@
     "hello": "Salut, moi c’est {name}",
     "dockFull": "La barre latérale est pleine",
     "dockFullBody": "Elle en contient {max}. Fermez-en un pour faire de la place.",
-    "panel": "Panneau"
+    "panel": "Panneau",
+    "askWhat": "Que peux-tu faire pour moi ?",
+    "askMarket": "Qu'est-ce qui bouge sur le marché aujourd'hui ?",
+    "askDemo": "Comment m'entraîner avec des dollars de démo ?"
   },
   "model": {
     "label": "Modèle",
@@ -3000,7 +3003,7 @@
     "resume": "Reprendre où vous en étiez",
     "back": "Autel",
     "omens": "Présages",
-    "omensInfo": "Ce qui bouge dans vos wallets. Touchez une ligne pour poser la question, ou une image pour ouvrir le token. Ou faites-en glisser une sur le cercle.",
+    "omensInfo": "Ce qui bouge dans vos wallets. Touchez une ligne pour poser la question, ou un nom ou une image pour ouvrir le token. Ou faites-en glisser une sur le cercle.",
     "addWallet": "Ajoutez un wallet pour voir ce qui remue",
     "quiet": "Tout est calme. Rien dans vos wallets ne vous attend.",
     "askStop": "{token} approche de mon stop. Que feriez-vous ?",
@@ -3026,6 +3029,8 @@
     "watch": "Suivre un wallet",
     "dashboard": "Tableau de bord",
     "status": "{wallets, plural, one {# wallet suivi} other {# wallets suivis}}, {alerts, plural, =0 {aucune alerte} one {# alerte} other {# alertes}}, vérifié {when}",
-    "never": "pas encore"
+    "never": "pas encore",
+    "askNews": "Renseigne-toi sur ce titre pour moi : « {title} » ({source}). Qu'y a-t-il derrière, et que pourrait-il signifier pour le marché ?",
+    "openSource": "Ouvrir l'article sur {source}"
   }
 }

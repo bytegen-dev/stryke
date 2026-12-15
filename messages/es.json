@@ -218,7 +218,10 @@
     "hello": "Hola, soy {name}",
     "dockFull": "La barra lateral está llena",
     "dockFullBody": "Caben {max}. Cierra uno para hacer sitio.",
-    "panel": "Panel"
+    "panel": "Panel",
+    "askWhat": "¿Qué puedes hacer por mí?",
+    "askMarket": "¿Qué se mueve hoy en el mercado?",
+    "askDemo": "¿Cómo practico con dólares de demo?"
   },
   "model": {
     "label": "Modelo",
@@ -3000,7 +3003,7 @@
     "resume": "Seguir donde lo dejaste",
     "back": "Altar",
     "omens": "Presagios",
-    "omensInfo": "Lo que se mueve en tus wallets. Toca una línea para preguntar, o una imagen para abrir el token. O arrastra una al círculo.",
+    "omensInfo": "Lo que se mueve en tus wallets. Toca una línea para preguntar, o un nombre o una imagen para abrir el token. O arrastra una al círculo.",
     "addWallet": "Añade una cartera para ver qué se mueve",
     "quiet": "Todo en calma. Nada en tus carteras te necesita.",
     "askStop": "{token} se acerca a mi stop. ¿Qué harías?",
@@ -3026,6 +3029,8 @@
     "watch": "Vigilar una wallet",
     "dashboard": "Panel",
     "status": "{wallets, plural, one {# wallet vigilada} other {# wallets vigiladas}}, {alerts, plural, =0 {sin alertas} one {# alerta} other {# alertas}}, revisado {when}",
-    "never": "aún no"
+    "never": "aún no",
+    "askNews": "Investiga este titular por mí: «{title}» ({source}). ¿Qué hay detrás y qué podría significar para el mercado?",
+    "openSource": "Abrir el artículo en {source}"
   }
 }

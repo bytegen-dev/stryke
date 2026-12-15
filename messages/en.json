@@ -218,7 +218,10 @@
     "hello": "Hi, I’m {name}",
     "dockFull": "The sidebar is full",
     "dockFullBody": "It holds {max}. Close one to make room.",
-    "panel": "Panel"
+    "panel": "Panel",
+    "askWhat": "What can you do for me?",
+    "askMarket": "What is moving in the market today?",
+    "askDemo": "How do I practice with demo dollars?"
   },
   "model": {
     "label": "Model",
@@ -3000,7 +3003,7 @@
     "resume": "Pick up where you left off",
     "back": "Altar",
     "omens": "Omens",
-    "omensInfo": "What is stirring in your wallets. Tap a line to ask about it, or a picture to open the token. Or drag one onto the circle.",
+    "omensInfo": "What is stirring in your wallets. Tap a line to ask about it, or a name or picture to open the token. Or drag one onto the circle.",
     "addWallet": "Add a wallet to see what is stirring",
     "quiet": "All quiet. Nothing in your wallets needs you.",
     "askStop": "{token} is getting close to my stop. What would you do?",
@@ -3026,6 +3029,8 @@
     "watch": "Watch a wallet",
     "dashboard": "Dashboard",
     "status": "{wallets, plural, one {# wallet} other {# wallets}} watched, {alerts, plural, =0 {no alerts} one {# alert} other {# alerts}}, checked {when}",
-    "never": "not yet"
+    "never": "not yet",
+    "askNews": "Look into this headline for me: \"{title}\" ({source}). What is behind it, and what could it mean for the market?",
+    "openSource": "Open the article on {source}"
   }
 }

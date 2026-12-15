@@ -13,6 +13,7 @@ import { moverAsk, type Mover } from "@/lib/movers/movers.ts";
 import type { Headline } from "@/lib/news/cryptopanic.ts";
 import type { PerpMarket } from "@/lib/perps/markets.ts";
 import { compareFunding } from "@/lib/research/funding.ts";
+import { tokenHref } from "@/lib/tokens/href.ts";
 import { cn } from "@/lib/utils";
 
 const TABS = ["yours", "movers", "research", "news"] as const;
@@ -26,14 +27,28 @@ export const MORE: Partial<Record<Tab, { href: string; label: "allMovers" | "all
 /** A funding gap on a market this small or smaller is too thin to act on (the Research screen's own floor). */
 const MIN_OI_USD = 500_000;
 
-const row = "group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-none";
-
 /** Each row comes in a moment after the one above. */
 const Item = ({ i, children }: { i: number; children: ReactNode }) => (
   <li style={{ animationDelay: `${i * 60}ms` }} className="animate-in fade-in-0 slide-in-from-right-3 fill-mode-backwards duration-500 motion-reduce:animate-none">
     {children}
   </li>
 );
+
+/**
+ * A line with two kinds of press: the whole line does one thing (asks the CoTrader, or goes somewhere), and what is drawn inside it can do another (a coin's name and
+ * picture open the coin). The line's own press sits behind, and only what is marked `pointer-events-auto` inside it catches its own.
+ */
+function Line({ i, label, act, children, className }: { i: number; label: string; act: { onClick: () => void } | { href: string }; children: ReactNode; className?: string }) {
+  const behind = "absolute inset-0 transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-none";
+  return (
+    <Item i={i}>
+      <div className="relative">
+        {"href" in act ? <Link href={act.href} aria-label={label} className={behind} /> : <button type="button" onClick={act.onClick} aria-label={label} className={cn(behind, "w-full")} />}
+        <div className={cn("pointer-events-none relative flex items-center gap-3 px-4 py-3", className)}>{children}</div>
+      </div>
+    </Item>
+  );
+}
 
 /** Waiting, refused or empty; else the rows, and where to see all of them. */
 function Feed<T>({ load, rows, children }: { load: Loaded<T>; rows: number; children: ReactNode }) {
@@ -53,16 +68,16 @@ function Movers({ onAsk }: { onAsk: (text: string) => void }) {
   return (
     <Feed load={load} rows={rows.length}>
       {rows.map((m, i) => (
-        <Item key={m.mint} i={i}>
-          <button type="button" onClick={() => onAsk(moverAsk(m))} className={row}>
+        <Line key={m.mint} i={i} label={`${m.symbol}. ${t("traded", { amount: money(m.volumeUsd, "USD") })}`} act={{ onClick: () => onAsk(moverAsk(m)) }}>
+          <Link href={tokenHref(m.mint)} aria-label={t("open", { token: m.symbol })} className="pointer-events-auto shrink-0 transition-[scale] hover:scale-110">
             <TokenLogo from={[{ logo: m.logo ?? undefined }]} mint={m.mint} size={32} />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate font-heading text-sm font-bold">{m.symbol}</span>
-              <span className="truncate text-xs text-muted-foreground">{t("traded", { amount: money(m.volumeUsd, "USD") })}</span>
-            </span>
-            {m.changePct !== null && <span className={cn("shrink-0 text-sm font-bold tabular-nums", m.changePct < 0 ? "text-destructive" : "text-primary")}>{`${m.changePct < 0 ? "−" : "+"}${Math.abs(m.changePct).toFixed(1)}%`}</span>}
-          </button>
-        </Item>
+          </Link>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <Link href={tokenHref(m.mint)} className="pointer-events-auto w-fit max-w-full truncate font-heading text-sm font-bold hover:text-primary hover:underline">{m.symbol}</Link>
+            <span className="truncate text-xs text-muted-foreground">{t("traded", { amount: money(m.volumeUsd, "USD") })}</span>
+          </span>
+          {m.changePct !== null && <span className={cn("shrink-0 text-sm font-bold tabular-nums", m.changePct < 0 ? "text-destructive" : "text-primary")}>{`${m.changePct < 0 ? "−" : "+"}${Math.abs(m.changePct).toFixed(1)}%`}</span>}
+        </Line>
       ))}
     </Feed>
   );
@@ -79,39 +94,38 @@ function Research() {
   return (
     <Feed load={load} rows={rows.length}>
       {rows.map((r, i) => (
-        <Item key={r.symbol} i={i}>
-          <Link href="/research" className={row}>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate font-heading text-sm font-bold">{r.symbol}</span>
-              <span className="text-xs text-muted-foreground text-pretty">{t("fundingSides", { long: venue(r.longOn), short: venue(r.shortOn) })}</span>
-            </span>
-            <span className="flex shrink-0 flex-col items-end gap-0.5 tabular-nums">
-              <span className="text-sm font-bold text-primary">{`${r.spreadPts!.toFixed(1)}%`}</span>
-              <span className="text-xs text-muted-foreground">{t("yearly")}</span>
-            </span>
-          </Link>
-        </Item>
+        <Line key={r.symbol} i={i} label={`${r.symbol}. ${t("fundingSides", { long: venue(r.longOn), short: venue(r.shortOn) })}`} act={{ href: "/research" }}>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <Link href={`/perps?market=${encodeURIComponent(r.longOn ?? r.symbol)}`} className="pointer-events-auto w-fit max-w-full truncate font-heading text-sm font-bold hover:text-primary hover:underline">{r.symbol}</Link>
+            <span className="text-xs text-muted-foreground text-pretty">{t("fundingSides", { long: venue(r.longOn), short: venue(r.shortOn) })}</span>
+          </span>
+          <span className="flex shrink-0 flex-col items-end gap-0.5 tabular-nums">
+            <span className="text-sm font-bold text-primary">{`${r.spreadPts!.toFixed(1)}%`}</span>
+            <span className="text-xs text-muted-foreground">{t("yearly")}</span>
+          </span>
+        </Line>
       ))}
     </Feed>
   );
 }
 
-/** Headlines, each read where it was published. */
-function News() {
+/** Headlines. Pressing one asks the CoTrader about it; the arrow opens it where it was published. */
+function News({ onAsk }: { onAsk: (text: string) => void }) {
+  const t = useTranslations("summon");
   const [load] = useJson<{ rows: Headline[]; at: number }>("/api/news");
   const rows = load.state === "ready" ? load.data.rows : [];
   return (
     <Feed load={load} rows={rows.length}>
       {rows.map((h, i) => (
-        <Item key={h.url} i={i}>
-          <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className={cn(row, "items-start")}>
-            <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="line-clamp-2 font-heading text-sm leading-snug font-bold text-pretty">{h.title}</span>
-              <span className="truncate text-xs text-muted-foreground">{load.state === "ready" && `${h.source} · ${ago(h.at, load.data.at / 1000)}`}</span>
-            </span>
-            <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden />
+        <Line key={h.url} i={i} label={`${h.title}. ${h.source}`} act={{ onClick: () => onAsk(t("askNews", { title: h.title, source: h.source })) }} className="items-start">
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="line-clamp-2 font-heading text-sm leading-snug font-bold text-pretty">{h.title}</span>
+            <span className="truncate text-xs text-muted-foreground">{load.state === "ready" && `${h.source} · ${ago(h.at, load.data.at / 1000)}`}</span>
+          </span>
+          <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={t("openSource", { source: h.source })} className="pointer-events-auto mt-0.5 shrink-0 p-1 text-muted-foreground transition-colors hover:text-primary">
+            <ArrowUpRight className="size-3.5" aria-hidden />
           </a>
-        </Item>
+        </Line>
       ))}
     </Feed>
   );
@@ -152,7 +166,7 @@ export function OmenFeeds({ yours, onAsk, tab, onTab }: { yours: ReactNode; onAs
           ))}
         </div>
       </div>
-      <Grow>{tab === "yours" ? yours : tab === "movers" ? <Movers onAsk={onAsk} /> : tab === "research" ? <Research /> : <News />}</Grow>
+      <Grow>{tab === "yours" ? yours : tab === "movers" ? <Movers onAsk={onAsk} /> : tab === "research" ? <Research /> : <News onAsk={onAsk} />}</Grow>
     </>
   );
 }
