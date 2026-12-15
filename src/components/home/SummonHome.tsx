@@ -194,13 +194,13 @@ export function SummonHome() {
                   <div className="absolute inset-y-0 right-[3.25rem] w-10 sm:right-[7.5rem]">
                     <FastToggle fast={fast} onToggle={toggleFast} />
                   </div>
-                  <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className={cn("group cut-both cut-nested absolute top-2 right-2 h-10 w-10 gap-2 rounded-none border-0 bg-primary p-0 text-sm font-bold text-primary-foreground hover:bg-primary disabled:opacity-40 sm:w-28", busy && "disabled:opacity-100")}>
+                  <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className={cn("group cut-both cut-nested absolute top-2 right-2 h-10 w-10 gap-0 rounded-none border-0 bg-primary p-0 text-sm font-bold text-primary-foreground hover:bg-primary disabled:opacity-40 sm:w-28", busy && "disabled:opacity-100")}>
                     <span aria-hidden className="absolute inset-px bg-[linear-gradient(135deg,var(--card)_0_50%,transparent_50%)] bg-[length:250%_250%] bg-[position:100%_100%] bg-no-repeat transition-[background-position] duration-400 ease-out [clip-path:polygon(calc(8px_-_0.41px)_0,100%_0,100%_calc(100%_-_8px_+_0.41px),calc(100%_-_8px_+_0.41px)_100%,0_100%,0_calc(8px_-_0.41px))] group-hover:bg-[position:0_0] group-focus-visible:bg-[position:0_0] group-disabled:hidden motion-reduce:transition-none" />
                     <span className="relative grid size-5 place-items-center">
                       <ArrowUpRight className={cn("absolute size-5 transition-[opacity,transform,color] duration-300 group-hover:text-primary group-focus-visible:text-primary group-disabled:text-primary-foreground motion-reduce:transition-none", busy ? "scale-50 rotate-90 opacity-0" : "scale-100 opacity-100")} aria-hidden />
                       <MarkLoader className={cn("absolute size-5 transition-[opacity,transform,color] duration-300 group-hover:text-primary motion-reduce:transition-none", busy ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
                     </span>
-                    <span className="relative hidden text-primary-foreground transition-colors duration-300 group-hover:text-primary group-focus-visible:text-primary group-disabled:text-primary-foreground sm:inline">{t("send")}</span>
+                    <span className={cn("relative hidden overflow-hidden text-primary-foreground whitespace-nowrap transition-[max-width,opacity,color,padding] duration-300 ease-out group-hover:text-primary group-focus-visible:text-primary group-disabled:text-primary-foreground sm:inline-block motion-reduce:transition-none", busy ? "max-w-0 pl-0 opacity-0" : "max-w-20 pl-2 opacity-100")}>{t("send")}</span>
                   </Button>
                 </div>
               </form>
