@@ -1340,7 +1340,9 @@
       "orobas": "솔직하고 직설적입니다",
       "aletheia": "과열보다 데이터",
       "sandalphon": "쉬운 말로 설명합니다"
-    }
+    },
+    "earlier": "이전",
+    "later": "다음"
   },
   "perps": {
     "title": "무기한 선물",

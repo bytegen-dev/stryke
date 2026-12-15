@@ -1340,7 +1340,9 @@
       "orobas": "直率诚实",
       "aletheia": "数据胜过炒作",
       "sandalphon": "用大白话讲解"
-    }
+    },
+    "earlier": "向前",
+    "later": "向后"
   },
   "perps": {
     "title": "永续合约",

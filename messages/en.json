@@ -1340,7 +1340,9 @@
       "orobas": "Blunt and honest",
       "aletheia": "Data over hype",
       "sandalphon": "Explains in plain words"
-    }
+    },
+    "earlier": "Scroll back",
+    "later": "Scroll on"
   },
   "perps": {
     "title": "Perps",

@@ -1340,7 +1340,9 @@
       "orobas": "Directo y honesto",
       "aletheia": "Datos antes que euforia",
       "sandalphon": "Explica con palabras sencillas"
-    }
+    },
+    "earlier": "Anteriores",
+    "later": "Siguientes"
   },
   "perps": {
     "title": "Perps",

@@ -11,6 +11,7 @@ import { CadetBanner } from "@/components/CadetBanner";
 import { Hint } from "@/components/Hint";
 import { Pill, Section, SettingRow, Toggle } from "@/components/kit/kit";
 import { Modal } from "@/components/kit/Modal";
+import { Rail } from "@/components/kit/Rail";
 import { Marquee } from "@/components/kit/Marquee";
 import { MarkLoader } from "@/components/MarkLoader";
 import { ModelPicker, type Connection } from "@/components/ModelPicker";
@@ -296,13 +297,14 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
       }}
     >
       {!agent && (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           <span id="template-label" className="text-sm font-bold">{ta("templatesTitle")}</span>
-          <div role="radiogroup" aria-labelledby="template-label" className="grid max-h-60 grid-cols-3 gap-2 overflow-y-auto overscroll-contain border-y border-border py-2 [scrollbar-width:none] sm:grid-cols-5">
+          <Rail previous={ta("earlier")} next={ta("later")} className="border-y border-border py-2">
+            <div role="radiogroup" aria-labelledby="template-label" className="flex gap-2">
             {favorites.map((x) => {
               const on = draft.logo === templateLogo(x.id);
               return (
-                <button key={x.id} type="button" role="radio" aria-checked={on} onClick={() => setDraft({ ...draft, name: nameTaken(agents, x.name) ? `${x.name} 2` : x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("group flex flex-col border text-left transition-colors", on ? "border-primary bg-primary/10" : "border-border bg-background/40 hover:border-primary/50")}>
+                <button key={x.id} type="button" role="radio" aria-checked={on} onClick={() => setDraft({ ...draft, name: nameTaken(agents, x.name) ? `${x.name} 2` : x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("group flex w-28 shrink-0 snap-start flex-col border text-left transition-colors", on ? "border-primary bg-primary/10" : "border-border bg-background/40 hover:border-primary/50")}>
                   <span className="block aspect-square w-full overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of our own, already cut to size */}
                     <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className="size-full object-cover transition-[scale] duration-300 group-hover:scale-105 motion-reduce:transition-none" />
@@ -314,7 +316,8 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
                 </button>
               );
             })}
-          </div>
+            </div>
+          </Rail>
         </div>
       )}
 

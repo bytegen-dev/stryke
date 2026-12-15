@@ -1340,7 +1340,9 @@
       "orobas": "Franc et honnête",
       "aletheia": "Les données avant l’emballement",
       "sandalphon": "Explique simplement"
-    }
+    },
+    "earlier": "Précédents",
+    "later": "Suivants"
   },
   "perps": {
     "title": "Perps",
