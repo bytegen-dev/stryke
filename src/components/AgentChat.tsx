@@ -936,6 +936,9 @@ export function AgentChat() {
   const fabBox = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; x: number; y: number; rect: DOMRect; moved: boolean } | null>(null);
   const justDragged = useRef(false);
+  // While the button is being dragged, a cross waits at the bottom of the screen: let go on it and the button is hidden.
+  const bin = useRef<HTMLDivElement>(null);
+  const [overBin, setOverBin] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setPlace(readPlace(window.localStorage.getItem(FAB_KEY))), 0);
     return () => clearTimeout(id);
@@ -1498,6 +1501,15 @@ export function AgentChat() {
   // Nor when the default CoTrader's chat is already on the screen, pinned. (Other chats on the screen do not hide it: it opens the default one.)
   // On the Account screen the button steps aside: it slides down and fades out (and back in when they leave), rather than vanishing.
   const away = pathname === "/account";
+  const hideButton = () => {
+    set({ chatButton: false });
+    pushToast({ id: `chat-button-hidden:${clock()}`, title: tc("hiddenTitle"), body: tc("hiddenBody"), tone: "good", kind: "info", href: "/settings", silent: true });
+  };
+  /** Whether the pointer is on the cross, with room for a thumb around it. */
+  const onBin = (x: number, y: number) => {
+    const r = bin.current?.getBoundingClientRect();
+    return !!r && Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) < r.width / 2 + 24;
+  };
   // Dragging the floating button: it follows the pointer, and on letting go slides to the nearer edge at the height it was let go.
   const onFabDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 || drag) return;
@@ -1514,6 +1526,7 @@ export function AgentChat() {
       e.currentTarget.setPointerCapture(e.pointerId);
     }
     setDrag({ dx, dy, settling: false });
+    setOverBin(onBin(e.clientX, e.clientY));
   };
   const onFabUp = (e: React.PointerEvent<HTMLButtonElement>) => {
     const p = press.current;
@@ -1521,6 +1534,13 @@ export function AgentChat() {
     if (!p || p.id !== e.pointerId || !p.moved) return;
     justDragged.current = true;
     setTimeout(() => (justDragged.current = false), 0);
+    setOverBin(false);
+    // Let go on the cross: hidden, and its old place is kept for when it is turned on again.
+    if (onBin(e.clientX, e.clientY)) {
+      setDrag(null);
+      hideButton();
+      return;
+    }
     const { rect } = p;
     const side = nearestSide(rect.left + (e.clientX - p.x) + rect.width / 2, window.innerWidth);
     const gap = FAB_GAP();
@@ -1614,6 +1634,20 @@ export function AgentChat() {
 
   return (
     <>
+      {showButton && drag && !drag.settling && (
+        <>
+          {/* The foot of the page is blurred and darkened under the cross, more the lower it is, so the cross stands out on anything. */}
+          <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-56 animate-in fade-in">
+            <div className="absolute inset-x-0 bottom-0 h-full backdrop-blur-[2px] [mask-image:linear-gradient(to_top,black_40%,transparent)]" />
+            <div className="absolute inset-x-0 bottom-0 h-2/3 backdrop-blur-[6px] [mask-image:linear-gradient(to_top,black_40%,transparent)]" />
+            <div className="absolute inset-x-0 bottom-0 h-2/5 backdrop-blur-[14px] [mask-image:linear-gradient(to_top,black_50%,transparent)]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent" />
+          </div>
+          <div ref={bin} aria-hidden className={cn("pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 grid size-14 -translate-x-1/2 animate-in place-items-center border fade-in slide-in-from-bottom-4 transition-[scale,color,background-color,border-color] duration-200", overBin ? "scale-125 border-destructive bg-destructive text-white" : "border-border bg-card text-foreground")}>
+            <X className="size-6" />
+          </div>
+        </>
+      )}
       {showButton && (
         // The cut-corner button sets its own position, so the fixed place is the wrapper's.
         <div
@@ -1632,15 +1666,12 @@ export function AgentChat() {
             type="button"
             aria-label={tc("hideButton")}
             title={tc("hideButton")}
-            onClick={() => {
-              set({ chatButton: false });
-              pushToast({ id: `chat-button-hidden:${clock()}`, title: tc("hiddenTitle"), body: tc("hiddenBody"), tone: "good", kind: "info", href: "/settings", silent: true });
-            }}
+            onClick={hideButton}
             className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center border border-border bg-card text-muted-foreground opacity-0 transition-[opacity,color,background-color,border-color] hover:border-destructive hover:bg-destructive hover:text-white focus-visible:opacity-100 group-hover/chat:opacity-100"
           >
             <X className="size-3.5" aria-hidden />
           </button>
-          <button type="button" onPointerDown={onFabDown} onPointerMove={onFabMove} onPointerUp={onFabUp} onPointerCancel={() => { press.current = null; setDrag(null); }} onClick={(e) => { if (justDragged.current) return; if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(tokenMint ? fab.id : (fabTarget ?? fab.id)); }} aria-label={waiting ? `${fabText}. ${tc("unread", { count: waiting })}` : fabText} className={cn("cut-btn group flex touch-none items-center transition-[padding] duration-300 motion-reduce:transition-none", folded ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+          <button type="button" onPointerDown={onFabDown} onPointerMove={onFabMove} onPointerUp={onFabUp} onPointerCancel={() => { press.current = null; setDrag(null); setOverBin(false); }} onClick={(e) => { if (justDragged.current) return; if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(tokenMint ? fab.id : (fabTarget ?? fab.id)); }} aria-label={waiting ? `${fabText}. ${tc("unread", { count: waiting })}` : fabText} className={cn("cut-btn group flex touch-none items-center transition-[padding] duration-300 motion-reduce:transition-none", folded ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
             {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
             {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
                 clipped to the button's cut corners. */}
