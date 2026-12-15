@@ -2992,7 +2992,7 @@
   "summon": {
     "title": "Beschwöre {name}",
     "coming": "{name} kommt",
-    "intro": "Frag in deinen Worten nach deinen Wallets, Positionen oder einem Trade.",
+    "intro": "Wallets, Positionen, Trades. Frag einfach.",
     "placeholder": "Frag {name} etwas",
     "send": "Beschwören",
     "talkTo": "Mit {name} sprechen",

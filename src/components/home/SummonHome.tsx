@@ -8,6 +8,7 @@ import { AGENT_PROFILE_EVENT, ChatThread, FastToggle, useFastMode, type AgentAsk
 import { AgentLogo } from "@/components/AgentLogo";
 import { CadetBanner } from "@/components/CadetBanner";
 import { Circle } from "@/components/home/Circle";
+import { SpotlightText } from "@/components/SpotlightText";
 import { MorphText } from "@/components/home/MorphText";
 import { OMEN_DRAG, Omens, useOmens } from "@/components/home/Omens";
 import { SignInGate } from "@/components/SignInGate";
@@ -147,7 +148,7 @@ export function SummonHome() {
           <>
             <div className="flex flex-col items-center gap-2 text-center">
               <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">{phase === "summoning" ? t("coming", { name: chosen.name }) : <MorphText words={[t("title", { name: chosen.name }), tc("chatWith", { name: chosen.name })]} name={chosen.name} />}</h1>
-              <p className="max-w-md text-sm leading-relaxed text-muted-foreground text-pretty">{chosen.asleep ? tc("asleepText") : t("intro")}</p>
+              <SpotlightText text={chosen.asleep ? tc("asleepText") : t("intro")} className="max-w-md text-sm leading-relaxed text-muted-foreground text-pretty" />
             </div>
 
             {chosen.asleep ? (

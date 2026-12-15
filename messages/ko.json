@@ -2992,7 +2992,7 @@
   "summon": {
     "title": "{name} 소환",
     "coming": "{name}이(가) 오고 있어요",
-    "intro": "지갑, 포지션, 거래에 대해 편한 말로 물어보세요.",
+    "intro": "지갑, 포지션, 거래. 그냥 물어보세요.",
     "placeholder": "{name}에게 무엇이든 물어보기",
     "send": "소환",
     "talkTo": "{name}와 대화",

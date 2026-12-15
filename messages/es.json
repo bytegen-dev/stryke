@@ -2992,7 +2992,7 @@
   "summon": {
     "title": "Invoca a {name}",
     "coming": "{name} ya viene",
-    "intro": "Pregunta con tus palabras por tus carteras, tus posiciones o una operación.",
+    "intro": "Carteras, posiciones, operaciones. Solo pregunta.",
     "placeholder": "Pregunta a {name} lo que quieras",
     "send": "Invocar",
     "talkTo": "Hablar con {name}",

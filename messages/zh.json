@@ -2992,7 +2992,7 @@
   "summon": {
     "title": "召唤 {name}",
     "coming": "{name} 正在赶来",
-    "intro": "用你自己的话询问钱包、持仓或一笔交易。",
+    "intro": "钱包、持仓、交易，开口就问。",
     "placeholder": "向 {name} 提问",
     "send": "召唤",
     "talkTo": "与 {name} 对话",

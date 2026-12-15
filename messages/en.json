@@ -2992,7 +2992,7 @@
   "summon": {
     "title": "Summon {name}",
     "coming": "{name} is coming",
-    "intro": "Ask about your wallets, your positions or a trade, in your own words.",
+    "intro": "Wallets, positions, trades. Just ask.",
     "placeholder": "Ask {name} anything",
     "send": "Summon",
     "talkTo": "Talk to {name}",

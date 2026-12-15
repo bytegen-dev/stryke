@@ -2992,7 +2992,7 @@
   "summon": {
     "title": "Invoquez {name}",
     "coming": "{name} arrive",
-    "intro": "Demandez avec vos mots des nouvelles de vos wallets, positions ou d'un trade.",
+    "intro": "Wallets, positions, trades. Demandez.",
     "placeholder": "Demandez ce que vous voulez à {name}",
     "send": "Invoquer",
     "talkTo": "Parler à {name}",
