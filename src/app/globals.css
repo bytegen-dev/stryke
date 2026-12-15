@@ -2282,9 +2282,9 @@ a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .f
 }
 /* On an icon button the marks are smaller and sit close round the icon: set on the button. */
 .corners-diag-sm {
-  --l-size: 4px;
-  --l-rest: 10px;
-  --l-hover: 8px;
+  --l-size: 5px;
+  --l-rest: 9px;
+  --l-hover: 7px;
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion="reduce"]) :is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
