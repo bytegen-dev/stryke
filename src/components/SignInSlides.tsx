@@ -13,7 +13,9 @@ const MORE: Record<string, string[]> = {
   ice: ["/signin/ice-2.jpg"],
   sky: ["/signin/sky-2.jpg"],
 };
-const EVERY = 8_000;
+const EVERY = 14_000;
+/** How many times the pictures go round before the logo's turn (the pentagram, and Summon in the headline). */
+const ROUNDS = 3;
 /** How long the logo, the last turn, stays up. */
 const LOGO = 10_000;
 /** The flight from the small logo to the big one, and back. What is left of LOGO is one full turn (.mark-spin), so it is face on again when it leaves. */
@@ -33,13 +35,16 @@ export function SignInSlides() {
   return <Slides key={accent} more={MORE[accent]} />;
 }
 
-/** Zooms and fades an accent's sign-in pictures into one another, ending on the turning logo, then starts over. A click on the panel goes to the next. With motion reduced, only a click changes it. */
+/** Zooms and fades an accent's sign-in pictures into one another, and after a few rounds of them shows the turning logo, then starts over. A click on the panel goes to the next. With motion reduced, only a click changes it. */
 function Slides({ more = [] }: { more?: string[] }) {
   const [at, setAt] = useState(0);
   const marker = useRef<HTMLSpanElement>(null);
-  // Turn 0 is the picture underneath, then the further pictures, then the logo.
-  const turn = at % (more.length + 2);
-  const logo = turn === more.length + 1;
+  // The picture underneath and then the further ones, ROUNDS times over, then the logo.
+  const pictures = more.length + 1;
+  const turn = at % (pictures * ROUNDS + 1);
+  const logo = turn === pictures * ROUNDS;
+  // Which picture is up; none during the logo's turn.
+  const shownPicture = logo ? -1 : turn % pictures;
 
   useEffect(() => {
     const panel = marker.current?.parentElement;
@@ -62,10 +67,10 @@ function Slides({ more = [] }: { more?: string[] }) {
   // The first picture leaves the same way the others do, so it zooms away as the next comes in.
   useEffect(() => {
     const first = marker.current?.parentElement?.querySelector(".signin-art");
-    first?.toggleAttribute("data-off", turn > 0);
+    first?.toggleAttribute("data-off", shownPicture !== 0);
     marker.current?.parentElement?.toggleAttribute("data-logo", logo);
     return () => first?.removeAttribute("data-off");
-  }, [turn, logo]);
+  }, [shownPicture, logo]);
 
   // The small logo grows into the big one and flies to the middle, and goes back the same way.
   const big = useRef<HTMLSpanElement>(null);
@@ -111,7 +116,7 @@ function Slides({ more = [] }: { more?: string[] }) {
     <>
       <span ref={marker} hidden />
       <FloorMorph on={logo} duration={FLIGHT} />
-      {more.map((src, i) => <span key={src} aria-hidden data-on={turn === i + 1 || undefined} className="signin-slide pointer-events-none" style={{ backgroundImage: `url(${src})` }} />)}
+      {more.map((src, i) => <span key={src} aria-hidden data-on={shownPicture === i + 1 || undefined} className="signin-slide pointer-events-none" style={{ backgroundImage: `url(${src})` }} />)}
       {/* Above the shade and the blurs, in the middle of the panel, standing on a pentagram seen in perspective. The words step aside for it (globals.css). */}
       <span aria-hidden data-on={logo || undefined} className="signin-altar pointer-events-none">
         <span className="relative block size-44 -translate-y-[18%] lg:size-64">
