@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BellRing, History, Plus, TrendingUp, Wallet, Zap } from "lucide-react";
+import { ArrowLeft, BellRing, History, Plus, Send, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -193,7 +193,7 @@ export function SummonHome() {
                 </div>
                 <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="group cut-br cut-primary relative h-14 gap-2.5 overflow-hidden rounded-none border-0 px-5 text-sm font-bold text-primary-foreground sm:px-6">
                   <span aria-hidden className="absolute inset-0 origin-bottom scale-y-0 bg-black/25 transition-transform duration-300 ease-out group-hover:scale-y-100 group-focus-visible:scale-y-100 group-disabled:hidden motion-reduce:transition-none" />
-                  <Zap className="relative size-5 fill-current transition-transform duration-300 group-hover:scale-110 group-active:scale-90 motion-reduce:transition-none" aria-hidden />
+                  <Send className="relative size-5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-active:scale-90 motion-reduce:transition-none" aria-hidden />
                   <span className="relative hidden sm:inline">{t("send")}</span>
                 </Button>
               </form>
