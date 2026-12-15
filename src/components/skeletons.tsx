@@ -452,21 +452,15 @@ export function ResearchSkeleton() {
 
 /** The home screen while it waits: the circle, the box to speak in, and the column beside it. */
 export function HomeSkeleton() {
-  // Where the circle's five places are, as parts of its width and height.
-  const spots = [[25, 16], [75, 16], [90, 63], [50, 92], [10, 63]];
   return (
     <div role="status" aria-busy="true" aria-label="Loading" className="flex min-h-[calc(100dvh-11rem)] flex-col items-center justify-center gap-6 pt-6 md:min-h-[calc(100dvh-8.5rem)] md:pt-8">
-      {/* The circle as it will be: two rings, the star, the CoTrader in the middle and the others at its points. */}
+      {/* The circle as it will be: two rings and the star, with no places for CoTraders. */}
       <div className="relative aspect-square w-[min(100%,26rem,52dvh)] min-w-[17rem]">
         <div className="absolute inset-0 rounded-full border border-border" />
         <div className="absolute inset-[8%] animate-pulse rounded-full border-2 border-border motion-reduce:animate-none" />
         <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 size-full text-border">
           <polygon points="25,16 50,92 75,16 10,63 90,63" fill="none" stroke="currentColor" strokeWidth="0.4" />
         </svg>
-        <Skeleton className="absolute top-1/2 left-1/2 size-28 -translate-1/2" />
-        {spots.map(([x, y]) => (
-          <Skeleton key={`${x}-${y}`} className="absolute size-10 -translate-1/2" style={{ left: `${x}%`, top: `${y}%` }} />
-        ))}
       </div>
       <div className="flex flex-col items-center gap-3">
         <Skeleton className="h-9 w-64 max-w-full" />
