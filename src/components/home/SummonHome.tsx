@@ -69,6 +69,9 @@ export function SummonHome() {
   const agents = read?.agents ?? [];
   const chosen = agents.find((a) => a.id === picked) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
   const id = chosen?.id;
+  // The default is who the person last made or chose, so when it changes (a new CoTrader was made) the old pick gives way to it.
+  const defaultId = agents.find((a) => a.isDefault)?.id;
+  useEffect(() => setPicked(null), [defaultId]);
   const turns = id ? talk[id] : undefined;
 
   useEffect(() => {
