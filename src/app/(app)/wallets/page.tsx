@@ -8,6 +8,7 @@ import { getTranslations } from "next-intl/server";
 import { CotraderWallets } from "@/components/CotraderWallets";
 import { GuidedHeader } from "@/components/shell/SectionGuide";
 import { TradesPanel } from "@/components/TradesPanel";
+import { ScrambleText } from "@/components/kit/ScrambleText";
 import { WalletsTabs } from "@/components/WalletsTabs";
 import { WatchPanel } from "@/components/WatchPanel";
 
@@ -22,9 +23,19 @@ export default async function WalletsPage({ searchParams }: Props) {
   const nav = await getTranslations("nav");
   const t = await getTranslations("pages");
   const tab = (await searchParams).tab === "trades" ? "trades" : "wallets";
+  // On the Trades tab the title says where you are inside Wallets, the second part smaller.
+  const title =
+    tab === "trades" ? (
+      <span className="flex flex-wrap items-baseline gap-x-2">
+        <ScrambleText text={nav("wallets")} />
+        <span className="text-xl text-muted-foreground sm:text-2xl">/ <ScrambleText text={nav("trades")} /></span>
+      </span>
+    ) : (
+      nav("wallets")
+    );
   return (
     <div className="flex flex-col gap-8">
-      <GuidedHeader key={tab} guide={tab} title={nav("wallets")}>{t(`${tab}Intro`)}</GuidedHeader>
+      <GuidedHeader key={tab} guide={tab} title={title}>{t(`${tab}Intro`)}</GuidedHeader>
       <WalletsTabs value={tab} />
       {/* Demo has its own trades and its own account: nothing live, balances above all, is shown there. */}
       {tab === "trades" ? (
