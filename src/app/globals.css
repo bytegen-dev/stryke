@@ -770,6 +770,10 @@ html[data-motion="reduce"] .figures-loop {
   .cut-both {
     clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
   }
+  /* A cut button 0.5rem inside a box cut 12px: its diagonals are 8px, so they sit as far from the box's diagonals as its sides do from the box's sides. */
+  .cut-both.cut-nested {
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
   .form-cta.cut-both:not(:disabled):hover {
     box-shadow: none;
     filter: brightness(1.08);
@@ -2000,8 +2004,7 @@ html[data-motion="reduce"] .pulse-layer {
   }
   /* The same box with its bottom-right corner cut as well (the Altar's box, with its button inside). */
   .cut-tl.cut-corners {
-    /* Cut so that a 12px-cut button 8px in from the edges sits 8px from the diagonals too. */
-    --c: 17px;
+    --c: 12px;
     --poly-out: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
     --poly-in: polygon(var(--cin) 0, 100% 0, 100% calc(100% - var(--cin)), calc(100% - var(--cin)) 100%, 0 100%, 0 var(--cin));
   }
