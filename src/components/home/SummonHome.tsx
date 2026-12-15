@@ -57,7 +57,7 @@ export function SummonHome() {
   const me = useMe();
   const read = useAgents(Boolean(me));
   const { omens, wallets, activity } = useOmens(Boolean(me));
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ id: string; base?: string } | null>(null);
   const [phase, setPhase] = useState<"circle" | "summoning" | "go">("circle");
   const [draft, setDraft] = useState("");
   const asked = useRef<AgentAsk | null>(null);
@@ -68,7 +68,9 @@ export function SummonHome() {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const agents = read?.agents ?? [];
-  const chosen = agents.find((a) => a.id === picked) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
+  // The default is who the person last made or chose, so a pick made before it changed (a new CoTrader was made) gives way to it.
+  const defaultId = agents.find((a) => a.isDefault)?.id;
+  const chosen = agents.find((a) => a.id === (picked && picked.base === defaultId ? picked.id : null)) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
   const id = chosen?.id;
   const turns = id ? talk[id] : undefined;
 
@@ -97,7 +99,7 @@ export function SummonHome() {
 
   /** Whoever is chosen on the pentagram is the CoTrader the person goes to, so it becomes the default. One that is asleep can be looked at but not made it. */
   function choose(next: string) {
-    setPicked(next);
+    setPicked({ id: next, base: agents.find((a) => a.isDefault)?.id });
     const agent = agents.find((a) => a.id === next);
     if (!agent || agent.asleep || agent.isDefault) return;
     void fetch(`/api/agent/${next}/default`, { method: "POST" })

@@ -3011,7 +3011,7 @@
     "resume": "Seguir donde lo dejaste",
     "back": "Altar",
     "omens": "Presagios",
-    "omensInfo": "Lo que se mueve en tus wallets. Toca una línea para preguntar, o una imagen para abrir el token. O arrastra una al círculo.",
+    "omensInfo": "Lo que se mueve en tus wallets. Toca una línea para preguntar, o un nombre o una imagen para abrir el token. O arrastra una al círculo.",
     "addWallet": "Añade una cartera para ver qué se mueve",
     "quiet": "Todo en calma. Nada en tus carteras te necesita.",
     "askStop": "{token} se acerca a mi stop. ¿Qué harías?",
@@ -3034,6 +3034,8 @@
     "yearly": "al año",
     "nothing": "Nada que contar.",
     "unavailable": "No disponible ahora.",
+    "askNews": "Investiga este titular por mí: «{title}» ({source}). ¿Qué hay detrás y qué podría significar para el mercado?",
+    "openSource": "Abrir el artículo en {source}",
     "dashboard": "Ir al panel"
   }
 }

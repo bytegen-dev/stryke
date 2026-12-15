@@ -237,7 +237,11 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
                   </span>
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className={cn("font-heading text-sm font-bold", o.kind === "alert" ? "text-pretty" : "truncate")}>{o.title}</span>
+                  {o.token && o.kind !== "alert" ? (
+                    <Link href={tokenHref(o.token.mint, o.token.chain)} draggable={false} className="pointer-events-auto w-fit max-w-full truncate font-heading text-sm font-bold hover:text-primary hover:underline">{o.title}</Link>
+                  ) : (
+                    <span className={cn("font-heading text-sm font-bold", o.kind === "alert" ? "text-pretty" : "truncate")}>{o.title}</span>
+                  )}
                   <span className={cn("text-xs text-muted-foreground", o.kind === "alert" ? "line-clamp-2" : "truncate", o.kind === "stop" && "text-destructive")}>{o.detail}</span>
                 </div>
                 {o.pct !== undefined && (
