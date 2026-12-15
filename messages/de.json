@@ -218,7 +218,10 @@
     "hello": "Hi, ich bin {name}",
     "dockFull": "Die Seitenleiste ist voll",
     "dockFullBody": "Sie fasst {max}. Schließe eines, um Platz zu schaffen.",
-    "panel": "Panel"
+    "panel": "Panel",
+    "askWhat": "Was kannst du für mich tun?",
+    "askMarket": "Was bewegt heute den Markt?",
+    "askDemo": "Wie übe ich mit Demo-Dollar?"
   },
   "model": {
     "label": "Modell",
@@ -3032,6 +3035,7 @@
     "nothing": "Nichts zu melden.",
     "unavailable": "Gerade nicht verfügbar.",
     "askNews": "Sieh dir diese Schlagzeile für mich an: „{title}“ ({source}). Was steckt dahinter, und was könnte sie für den Markt bedeuten?",
-    "openSource": "Artikel bei {source} öffnen"
+    "openSource": "Artikel bei {source} öffnen",
+    "dashboard": "Zum Dashboard"
   }
 }

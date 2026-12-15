@@ -218,7 +218,10 @@
     "hello": "Hola, soy {name}",
     "dockFull": "La barra lateral está llena",
     "dockFullBody": "Caben {max}. Cierra uno para hacer sitio.",
-    "panel": "Panel"
+    "panel": "Panel",
+    "askWhat": "¿Qué puedes hacer por mí?",
+    "askMarket": "¿Qué se mueve hoy en el mercado?",
+    "askDemo": "¿Cómo practico con dólares de demo?"
   },
   "model": {
     "label": "Modelo",
@@ -3032,6 +3035,7 @@
     "nothing": "Nada que contar.",
     "unavailable": "No disponible ahora.",
     "askNews": "Investiga este titular por mí: «{title}» ({source}). ¿Qué hay detrás y qué podría significar para el mercado?",
-    "openSource": "Abrir el artículo en {source}"
+    "openSource": "Abrir el artículo en {source}",
+    "dashboard": "Ir al panel"
   }
 }

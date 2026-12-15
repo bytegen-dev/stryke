@@ -218,7 +218,10 @@
     "hello": "안녕하세요, {name}예요",
     "dockFull": "사이드바가 가득 찼습니다",
     "dockFullBody": "{max}개까지 들어갑니다. 하나를 닫아 주세요.",
-    "panel": "패널"
+    "panel": "패널",
+    "askWhat": "무엇을 해줄 수 있나요?",
+    "askMarket": "오늘 시장에서 움직이는 건 무엇인가요?",
+    "askDemo": "데모 달러로 연습하려면 어떻게 하나요?"
   },
   "model": {
     "label": "모델",
@@ -3032,6 +3035,7 @@
     "nothing": "알릴 내용이 없습니다.",
     "unavailable": "지금은 이용할 수 없습니다.",
     "askNews": "이 헤드라인을 살펴봐 주세요: \"{title}\" ({source}). 배경에 무엇이 있고 시장에 어떤 의미일 수 있나요?",
-    "openSource": "{source}에서 기사 열기"
+    "openSource": "{source}에서 기사 열기",
+    "dashboard": "대시보드로 이동"
   }
 }

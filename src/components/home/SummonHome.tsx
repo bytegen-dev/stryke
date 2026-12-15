@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowUp, BellRing, History, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowUp, History, LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { Circle } from "@/components/home/Circle";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { SpotlightText } from "@/components/SpotlightText";
 import { MorphText } from "@/components/home/MorphText";
+import { askPrompts } from "@/components/home/askPrompts";
 import { OMEN_DRAG, Omens, useOmens } from "@/components/home/Omens";
 import { SignInGate } from "@/components/SignInGate";
 import { HomeSkeleton } from "@/components/skeletons";
@@ -55,7 +56,7 @@ export function SummonHome() {
   const router = useRouter();
   const me = useMe();
   const read = useAgents(Boolean(me));
-  const { omens, wallets } = useOmens(Boolean(me));
+  const { omens, wallets, activity } = useOmens(Boolean(me));
   const [picked, setPicked] = useState<{ id: string; base?: string } | null>(null);
   const [phase, setPhase] = useState<"circle" | "summoning" | "go">("circle");
   const [draft, setDraft] = useState("");
@@ -116,11 +117,7 @@ export function SummonHome() {
     timer.current = setTimeout(() => setPhase("go"), SUMMON_MS);
   }
 
-  const prompts = [
-    { text: tc("ask1"), Icon: Wallet },
-    { text: tc("ask2"), Icon: TrendingUp },
-    { text: tc("ask3"), Icon: BellRing },
-  ];
+  const prompts = askPrompts(tc, activity);
   const words = [...omens.map((o) => o.mark), ...(chosen ? [chosen.name] : []), "stryke.markets"];
   return (
     // Centred when the screen is taller than it needs; on a short one it starts below the space at the top and scrolls.
@@ -175,7 +172,7 @@ export function SummonHome() {
               </form>
             )}
 
-            {!chosen.asleep && (
+            {!chosen.asleep && prompts.length > 0 && (
               <ScrollRow className="w-full max-w-2xl sm:flex-wrap sm:justify-center">
                 {prompts.map(({ text: prompt, Icon }, n) => (
                   <div key={prompt} style={{ animationDelay: `${n * 80}ms` }} className="animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-backwards duration-500 motion-reduce:animate-none">
@@ -188,11 +185,16 @@ export function SummonHome() {
               </ScrollRow>
             )}
 
-            {turns && turns.length > 0 && (
-              <button type="button" onClick={() => setPhase("go")} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-                <History className="size-4" aria-hidden /> {t("resume")}
-              </button>
-            )}
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+              {turns && turns.length > 0 && (
+                <button type="button" onClick={() => setPhase("go")} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                  <History className="size-4" aria-hidden /> {t("resume")}
+                </button>
+              )}
+              <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                <LayoutDashboard className="size-4" aria-hidden /> {t("dashboard")}
+              </Link>
+            </div>
           </>
         )}
       </div>
