@@ -189,10 +189,10 @@ export function SummonHome() {
               >
                 <div className="cut-tl cut-corners relative min-w-0 flex-1">
                   <input ref={field} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setDraft("")} placeholder={t("placeholder", { name: chosen.name })} aria-label={t("placeholder", { name: chosen.name })} maxLength={2000} className="h-14 w-full bg-transparent pl-4 text-base [--pr:6rem] pr-(--pr) sm:[--pr:10.5rem] [mask-image:linear-gradient(to_right,transparent,#000_1rem,#000_calc(100%-var(--pr)-1.25rem),transparent_calc(100%-var(--pr)))] outline-none placeholder:text-muted-foreground" />
-                  <div className="absolute inset-y-0 right-14 w-10 sm:right-[7.75rem]">
+                  <div className="absolute inset-y-0 right-[3.25rem] w-10 sm:right-[7.5rem]">
                     <FastToggle fast={fast} onToggle={toggleFast} />
                   </div>
-                  <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="group cut-both absolute top-1.5 right-1.5 h-11 w-11 gap-2 rounded-none border-0 bg-primary p-0 text-sm font-bold text-primary-foreground hover:bg-primary disabled:opacity-40 sm:w-28">
+                  <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="group cut-both absolute top-2 right-2 h-10 w-10 gap-2 rounded-none border-0 bg-primary p-0 text-sm font-bold text-primary-foreground hover:bg-primary disabled:opacity-40 sm:w-28">
                     <span aria-hidden className="absolute inset-px bg-card [clip-path:polygon(calc(12px_-_0.41px)_0,100%_0,100%_calc(100%_-_12px_+_0.41px),calc(100%_-_12px_+_0.41px)_100%,0_100%,0_calc(12px_-_0.41px))]" />
                     <span aria-hidden className="absolute inset-0 bg-[linear-gradient(135deg,var(--primary)_0_50%,transparent_50%)] bg-[length:250%_250%] bg-[position:100%_100%] bg-no-repeat transition-[background-position] duration-400 ease-out group-hover:bg-[position:0_0] group-focus-visible:bg-[position:0_0] group-disabled:hidden motion-reduce:transition-none" />
                     <ArrowUpRight className="relative size-5 text-primary transition-colors duration-300 group-hover:text-primary-foreground group-focus-visible:text-primary-foreground motion-reduce:transition-none" aria-hidden />
