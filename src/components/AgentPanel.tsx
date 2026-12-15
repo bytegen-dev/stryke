@@ -243,7 +243,7 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
           <>
             <div ref={setFoot} className={cn("w-full", ask && "hidden")} />
             {ask && (
-              <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-3">
+              <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-3 max-sm:flex-row-reverse">
                 <button type="button" onClick={() => { setAsk(null); ask.go(true); }} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold">
                   <Wallet className="size-4" aria-hidden /> {t("walletCreate")}
                 </button>
@@ -477,7 +477,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
           <div className="flex w-full flex-col gap-3">
             {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:flex-row-reverse">
               <button type="submit" form="agent-form" disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
                 {busy && <MarkLoader className="size-4" />}
                 {agent ? c("save") : ta("createShort")}
