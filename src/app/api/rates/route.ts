@@ -96,5 +96,6 @@ async function fx(c: Cache): Promise<Record<string, number>> {
 export async function GET() {
   const c = cache();
   const [native, perUsd] = await Promise.all([nativePrices(c), fx(c)]);
-  return NextResponse.json({ native, perUsd }, { headers: { "cache-control": "public, max-age=30" } });
+  // `s-maxage` has the host's edge keep one answer for everyone, so the price providers are asked about once a minute in all, not once a minute by every server that wakes.
+  return NextResponse.json({ native, perUsd }, { headers: { "cache-control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } });
 }
