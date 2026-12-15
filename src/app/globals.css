@@ -3389,6 +3389,35 @@ html[data-motion="reduce"] .signin-pulse {
 .summon-spot {
   transition: scale 0.2s ease, border-color 0.2s ease;
 }
+/* Words in a heading that change: the old roll up and away as the new come up from below. */
+.roll-in {
+  animation: roll-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.roll-out {
+  animation: roll-out 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes roll-in {
+  from {
+    translate: 0 100%;
+    opacity: 0;
+  }
+}
+@keyframes roll-out {
+  to {
+    translate: 0 -100%;
+    opacity: 0;
+  }
+}
+html[data-motion="reduce"] :is(.roll-in, .roll-out) {
+  animation-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roll-in,
+  .roll-out {
+    animation-duration: 0s;
+  }
+}
+
 /* The star gives off its own light, in the theme's colour. */
 .summon-glow {
   filter: drop-shadow(0 0 4px var(--primary)) drop-shadow(0 0 14px color-mix(in oklab, var(--primary) 60%, transparent));

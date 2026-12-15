@@ -6,52 +6,57 @@ import { cn } from "@/lib/utils";
 
 const HOLD_MS = 8000;
 
-/** The words that differ, one rolling up as the other comes up from below. The room taken follows the one showing, so what stays glides into place. */
-function Roll({ words, at, side }: { words: [string, string]; at: number; /** Which edge is held, the one against the words that stay. */ side: "left" | "right" }) {
-  const refs = useRef<(HTMLSpanElement | null)[]>([]);
-  const [widths, setWidths] = useState<number[]>([]);
+/** A few words that, when they change, roll up and away while the new ones come up from below. The room taken follows the words showing, so what stays glides into place. */
+function Roll({ text, side }: { text: string; /** Which edge is held, the one against the words beside it. */ side: "left" | "right" }) {
+  const [shown, setShown] = useState<{ now: string; before: string | null; n: number }>({ now: text, before: null, n: 0 });
+  if (shown.now !== text) setShown({ now: text, before: shown.now, n: shown.n + 1 });
+  const ref = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState<number>();
   useLayoutEffect(() => {
-    const measure = () => setWidths(refs.current.map((el) => el?.offsetWidth ?? 0));
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWidth(el.offsetWidth);
     measure();
     // The heading's font can arrive after the first measure, and its size changes with the screen's.
     const watch = new ResizeObserver(measure);
-    refs.current.forEach((el) => el && watch.observe(el));
+    watch.observe(el);
     return () => watch.disconnect();
-  }, []);
+  }, [shown.n]);
+  const at = cn("absolute top-0 w-max", side === "left" ? "left-0" : "right-0");
   return (
-    <span aria-hidden className="relative inline-block overflow-y-clip whitespace-pre align-bottom transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" style={{ width: widths[at] }}>
+    <span aria-hidden className="relative inline-block overflow-y-clip whitespace-pre align-bottom transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" style={{ width }}>
       {"​"}
-      {words.map((w, i) => (
-        <span key={i} ref={(el) => void (refs.current[i] = el)} className={cn("absolute top-0 w-max transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none", side === "left" ? "left-0" : "right-0", i === at ? "translate-y-0 opacity-100" : i === 0 ? "-translate-y-full opacity-0" : "translate-y-full opacity-0")}>
-          {w}
+      {shown.before !== null && (
+        <span key={shown.n - 1} className={cn(at, "roll-out")}>
+          {shown.before}
         </span>
-      ))}
+      )}
+      <span key={shown.n} ref={ref} className={cn(at, shown.n > 0 && "roll-in")}>
+        {shown.now}
+      </span>
     </span>
   );
 }
 
 /**
- * One line that turns from one set of words into the other and back, by itself now and then and at once when clicked. Only what differs moves: `keep` (a name, say) stays
- * put, with the words before and after it changing around it. With motion reduced it changes only when clicked.
+ * One line that turns from one set of words into the other and back, by itself now and then and at once when clicked. Only what differs moves: `name` rolls when it is
+ * another's, and the words around it when the line turns. With motion reduced it changes only when clicked, without rolling.
  */
-export function MorphText({ words, keep }: { words: [string, string]; keep: string }) {
+export function MorphText({ words, name }: { words: [string, string]; name: string }) {
   const [at, setAt] = useState(0);
   // Each change starts the wait again, so a click is not undone a moment later.
   useEffect(() => {
     const t = setTimeout(() => !motionReduced() && setAt((n) => 1 - n), HOLD_MS);
     return () => clearTimeout(t);
-  }, [at]);
-  const cut = (w: string) => {
-    const i = w.indexOf(keep);
-    return i < 0 ? [w, ""] : [w.slice(0, i), w.slice(i + keep.length)];
-  };
-  const [a, b] = [cut(words[0]), cut(words[1])];
+  }, [at, name]);
+  const i = words[at].indexOf(name);
+  const [before, after] = i < 0 ? [words[at], ""] : [words[at].slice(0, i), words[at].slice(i + name.length)];
   return (
     <span className="cursor-pointer select-none" onClick={() => setAt((n) => 1 - n)}>
       <span className="sr-only">{words[0]}</span>
-      {a[0] === b[0] ? <span aria-hidden>{a[0]}</span> : <Roll words={[a[0], b[0]]} at={at} side="right" />}
-      <span aria-hidden>{keep}</span>
-      {a[1] === b[1] ? <span aria-hidden>{a[1]}</span> : <Roll words={[a[1], b[1]]} at={at} side="left" />}
+      <Roll text={before} side="right" />
+      <Roll text={i < 0 ? "" : name} side="left" />
+      <Roll text={after} side="left" />
     </span>
   );
 }
