@@ -1,6 +1,6 @@
 "use client";
 
-import { DOCK_DROP, DOCK_MAX_ITEMS, DOCK_MOTION, PUSH_PAGE_FROM, dockSlot, rightDock, useInDock, useRightDock } from "@/lib/rightDock.ts";
+import { DOCK_DROP, DOCK_MAX_ITEMS, DOCK_MOTION, dockSlot, rightDock, useInDock, useRightDock } from "@/lib/rightDock.ts";
 import { demoOn } from "@/components/demo/demoMode";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, ChevronLeft, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PictureInPicture2, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
@@ -632,9 +632,6 @@ interface WindowProps {
   /** How wide the docked chat is, and the way to change it (`commit` when the drag is over). */
   /** The docked chat is folded away to a small tab at the edge. */
   collapsed: boolean;
-  onCollapse: () => void;
-  /** The docked chat floats over the page, so it folds away by itself when the pointer and focus leave it. */
-  autoCollapse: boolean;
   /** Its slice of the sidebar, when it is there. */
   slot: { top: string; height: string; first: boolean } | null;
   dockWidth: number;
@@ -689,7 +686,7 @@ function Tip({ text, children }: { text: string; children: React.ReactNode }) {
  * to drag and resize it. The same window is a dialog over the dimmed page until it is pinned, and then stays on the screen over the page without dimming it, so the app can
  * be used while it is open. Its place and size come from, and go back to, the one that holds the windows.
  */
-function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, collapsed, onCollapse, autoCollapse, slot, dockWidth, canDock, onDock, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, ask, onAsked, onClear, onExpand }: WindowProps) {
+function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, collapsed, slot, dockWidth, canDock, onDock, fade, fadeLevel, canPin, turns, draft, left, attachPanel, onRect, onRaise, onPin, onClose, onChoose, onTurns, onText, onLeft, onReply, onSetup, ask, onAsked, onClear, onExpand }: WindowProps) {
   const tc = useTranslations("chat");
   const cm = useTranslations("common");
   const [switching, setSwitching] = useState(false);
@@ -741,22 +738,6 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
   const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
   // In a narrow window the header has no room for the buttons: they go into a menu (the close button stays).
   const header = useRef<HTMLDivElement>(null);
-  // Over the page (not pushing it), the docked chat folds away once neither the pointer nor the focus is on it. A menu of its own (a popover) counts as being on it.
-  const awayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelAway = () => {
-    if (awayTimer.current) clearTimeout(awayTimer.current);
-    awayTimer.current = null;
-  };
-  const away = () => {
-    if (!docked || !autoCollapse || collapsed) return;
-    cancelAway();
-    awayTimer.current = setTimeout(() => {
-      const el = rootEl.current;
-      if (!el || document.querySelector("[data-docked]:hover") || el.contains(document.activeElement) || document.querySelector("[data-radix-popper-content-wrapper], [role=\"dialog\"][data-state=\"open\"]:not([aria-label^=\"Chat with\"])")) return;
-      onCollapse();
-    }, 700);
-  };
-  useEffect(() => cancelAway, []);
   const rootEl = useRef<HTMLDivElement | null>(null);
   const [compact, setCompact] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -788,14 +769,6 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
       aria-label={tc("chatWith", { name: agent.name })}
       onPointerDownCapture={onRaise}
       inert={docked && collapsed ? true : undefined}
-      onPointerEnter={cancelAway}
-      onPointerLeave={(e) => {
-        // Leaving through the right edge of the screen (the chat sits there) is not leaving it: it stays.
-        if (e.clientX >= window.innerWidth - 2) return;
-        away();
-      }}
-      onFocus={cancelAway}
-      onBlur={away}
       style={docked ? { zIndex: z, width: dockWidth, ...slot, translate: collapsed ? "100%" : undefined } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
       className={cn("fixed flex flex-col", docked ? cn("right-0 overflow-hidden", DOCK_MOTION, slot && !slot.first && "border-t border-border") : "border border-primary/15 bg-card/45 backdrop-blur-xl backdrop-saturate-150", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] top-[calc(5rem+env(safe-area-inset-top))] z-[81]")}
     >
@@ -1013,7 +986,6 @@ export function AgentChat() {
   // Chats in the right sidebar (stacked with other widgets, lib/rightDock): only on a screen wide enough for it.
   const dock = useRightDock();
   const [canDock, setCanDock] = useState(false);
-  const [viewportWidth, setViewportWidth] = useState(0);
   /** Where a chat was when it was docked: its slice of the sidebar fills out from there. */
   const dockFrom = useRef<{ id: string; rect: DOMRect } | null>(null);
   const [rects, setRects] = useState<Record<string, Stored>>({});
@@ -1130,7 +1102,6 @@ export function AgentChat() {
     const id = setTimeout(() => {
       sync();
       sync2();
-      setViewportWidth(window.innerWidth);
       rectsRef.current = readRects();
       setRects(rectsRef.current);
       setPinned(readPinned());
@@ -1141,7 +1112,6 @@ export function AgentChat() {
     // A smaller window of the browser pulls the chats back onto the screen (what is remembered is not changed until one is moved).
     const onResize = () => {
       setRects((r) => ({ ...r }));
-      setViewportWidth(window.innerWidth);
     };
     window.addEventListener("resize", onResize);
     return () => {
@@ -1577,8 +1547,6 @@ export function AgentChat() {
         pinned={pinnedNow}
         docked={docked}
         collapsed={docked && dock.folded}
-        onCollapse={() => rightDock.setFolded(true)}
-        autoCollapse={viewportWidth < dock.width + PUSH_PAGE_FROM}
         slot={slot}
         dockWidth={dock.width}
         canDock={wide && canDock}
