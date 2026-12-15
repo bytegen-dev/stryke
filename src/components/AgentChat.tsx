@@ -1701,7 +1701,7 @@ export function AgentChat() {
           <span aria-hidden className={cn("pointer-events-none absolute inset-0 z-20 grid place-items-center bg-destructive/80 text-white transition-opacity duration-200 [clip-path:polygon(11px_0,100%_0,100%_calc(100%-11px),calc(100%-11px)_100%,0_100%,0_11px)]", drag && overBin ? "opacity-100" : "opacity-0")}>
             <X className="size-6" />
           </span>
-          {drag && overBin && !drag.dropped && <span aria-hidden className="pointer-events-none absolute inset-0 animate-ping border-2 border-destructive motion-reduce:hidden" />}
+          {drag && overBin && !drag.dropped && <span aria-hidden className="pointer-events-none absolute inset-0 animate-ping bg-destructive motion-reduce:hidden [clip-path:polygon(evenodd,11px_0,100%_0,100%_calc(100%-11px),calc(100%-11px)_100%,0_100%,0_11px,11px_0,11.8px_2px,2px_11.8px,2px_calc(100%-2px),calc(100%-11.8px)_calc(100%-2px),calc(100%-2px)_calc(100%-11.8px),calc(100%-2px)_2px,11.8px_2px)]" />}
           {waiting > 0 && (
             <span aria-hidden className="pointer-events-none absolute -left-2 -top-2 z-10 grid h-6 min-w-6 place-items-center border border-primary bg-primary px-1 text-xs font-bold leading-none tabular-nums text-primary-foreground">
               {badgeText(waiting)}
