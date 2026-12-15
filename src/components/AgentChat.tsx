@@ -925,7 +925,7 @@ export function AgentChat() {
   // The chats pinned to the screen, in the order they were last used: the last is on top.
   const [pinned, setPinned] = useState<string[]>([]);
   const [scrolled, setScrolled] = useState(false);
-  // On a phone the button is folded to its picture from the start: its words take room from a small screen. (They still show when it is hovered or focused.)
+  // On a phone the button is folded to its picture from the start: its words take room from a small screen. It stays folded there: a finger has no hover, and a tap would leave it opened.
   const [phone, setPhone] = useState(false);
   useEffect(() => {
     const q = window.matchMedia("(max-width: 767px)");
@@ -940,10 +940,13 @@ export function AgentChat() {
   const folded = scrolled || phone;
   // The floating button can be dragged: it then goes to the nearer edge and stays there (kept in this browser).
   const [place, setPlace] = useState<FabPlace>(DEFAULT_PLACE);
-  const [drag, setDrag] = useState<{ dx: number; dy: number; settling: boolean } | null>(null);
+  const [drag, setDrag] = useState<{ dx: number; dy: number; settling: boolean; snapped?: boolean; dropped?: boolean } | null>(null);
   const fabBox = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; x: number; y: number; rect: DOMRect; moved: boolean } | null>(null);
   const justDragged = useRef(false);
+  // While the button is being dragged, a cross waits at the bottom of the screen: let go on it and the button is hidden.
+  const bin = useRef<HTMLDivElement>(null);
+  const [overBin, setOverBin] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setPlace(readPlace(window.localStorage.getItem(FAB_KEY))), 0);
     return () => clearTimeout(id);
@@ -1508,9 +1511,19 @@ export function AgentChat() {
   // Nor when the default CoTrader's chat is already on the screen, pinned. (Other chats on the screen do not hide it: it opens the default one.)
   // On the Account screen the button steps aside: it slides down and fades out (and back in when they leave), rather than vanishing.
   const away = pathname === "/account";
+  const hideButton = () => {
+    set({ chatButton: false });
+    pushToast({ id: `chat-button-hidden:${clock()}`, title: tc("hiddenTitle"), body: tc("hiddenBody"), tone: "good", kind: "info", href: "/settings", silent: true });
+  };
+  /** Whether the pointer is on the cross, with room for a thumb around it. */
+  const onBin = (x: number, y: number) => {
+    const r = bin.current?.getBoundingClientRect();
+    return !!r && Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) < r.width / 2 + 24;
+  };
   // Dragging the floating button: it follows the pointer, and on letting go slides to the nearer edge at the height it was let go.
   const onFabDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 || drag) return;
+    setOverBin(false);
     press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, rect: (fabBox.current ?? e.currentTarget).getBoundingClientRect(), moved: false };
   };
   const onFabMove = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -1523,7 +1536,12 @@ export function AgentChat() {
       p.moved = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    setDrag({ dx, dy, settling: false });
+    const over = onBin(e.clientX, e.clientY);
+    const at = over ? bin.current?.getBoundingClientRect() : undefined;
+    if (over && !overBin) navigator.vibrate?.(15);
+    setOverBin(over);
+    // Over the cross the button jumps to its middle, so it is plain that letting go drops it there.
+    setDrag(at ? { dx: at.left + at.width / 2 - (p.rect.left + p.rect.width / 2), dy: at.top + at.height / 2 - (p.rect.top + p.rect.height / 2), settling: false, snapped: true } : { dx, dy, settling: false });
   };
   const onFabUp = (e: React.PointerEvent<HTMLButtonElement>) => {
     const p = press.current;
@@ -1532,6 +1550,16 @@ export function AgentChat() {
     justDragged.current = true;
     setTimeout(() => (justDragged.current = false), 0);
     const { rect } = p;
+    // Let go on the cross: it shrinks away into it and is then hidden. Its old place is kept for when it is turned on again.
+    if (onBin(e.clientX, e.clientY)) {
+      setDrag((d) => d && { ...d, settling: true, dropped: true });
+      setTimeout(() => {
+        setDrag(null);
+        hideButton();
+      }, 220);
+      return;
+    }
+    setOverBin(false);
     const side = nearestSide(rect.left + (e.clientX - p.x) + rect.width / 2, window.innerWidth);
     const gap = FAB_GAP();
     const top = clampY(rect.top + (e.clientY - p.y), rect.height, window.innerHeight, FAB_TOP, gap);
@@ -1551,6 +1579,8 @@ export function AgentChat() {
   };
 
   const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && pathname !== "/home" && !(wide && isPinned(fab.id)) && !isDocked(fab.id);
+  // The cross is up while the button is being dragged, and while it shrinks into it.
+  const binUp = showButton && !!drag && (!drag.settling || !!drag.dropped);
 
   const windowFor = (id: string, order: number) => {
     const agent = agents.find((a) => a.id === id);
@@ -1624,17 +1654,29 @@ export function AgentChat() {
 
   return (
     <>
+      {/* Always there, and faded in while the button is dragged. Each layer fades by itself: a faded parent would switch the blur off until the fade was over. */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-56">
+          <div className={cn("absolute inset-x-0 bottom-0 transition-opacity duration-300 motion-reduce:transition-none [mask-image:linear-gradient(to_top,black_40%,transparent)]", "h-full backdrop-blur-[2px]", binUp ? "opacity-100" : "opacity-0")} />
+          <div className={cn("absolute inset-x-0 bottom-0 transition-opacity duration-300 motion-reduce:transition-none [mask-image:linear-gradient(to_top,black_40%,transparent)]", "h-2/3 backdrop-blur-[6px]", binUp ? "opacity-100" : "opacity-0")} />
+          <div className={cn("absolute inset-x-0 bottom-0 transition-opacity duration-300 motion-reduce:transition-none [mask-image:linear-gradient(to_top,black_50%,transparent)]", "h-2/5 backdrop-blur-[14px]", binUp ? "opacity-100" : "opacity-0")} />
+          <div className={cn("absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent transition-opacity duration-300 motion-reduce:transition-none", binUp ? "opacity-100" : "opacity-0")} />
+      </div>
+      <div ref={bin} aria-hidden className={cn("pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 grid size-14 -translate-x-1/2 place-items-center border transition-[opacity,translate,scale,color,background-color,border-color] duration-300 ease-out motion-reduce:transition-none", binUp ? "opacity-100" : "translate-y-8 scale-75 opacity-0", overBin ? "border-destructive text-destructive" : "border-border text-foreground", "bg-card")}>
+        <X className="size-6" />
+      </div>
       {showButton && (
         // The cut-corner button sets its own position, so the fixed place is the wrapper's.
         <div
           ref={fabBox}
           inert={away}
           aria-hidden={away || undefined}
-          style={{ ...(place.y !== null ? { top: place.y, bottom: "auto" } : {}), ...(drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)`, transition: drag.settling ? "transform 200ms cubic-bezier(0.16, 1, 0.3, 1)" : "none" } : {}) }}
+          style={{ ...(place.y !== null ? { top: place.y, bottom: "auto" } : {}), ...(drag ? { translate: `${drag.dx}px ${drag.dy}px`, transition: drag.settling ? "translate 200ms cubic-bezier(0.16, 1, 0.3, 1), scale 200ms ease-in, opacity 200ms ease-in" : drag.snapped ? "translate 150ms ease-out, scale 150ms ease-out" : "scale 150ms ease-out" } : {}) }}
           className={cn(
-            "group/chat fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 transition-[opacity,translate,scale] duration-300 ease-out motion-reduce:transition-none md:bottom-6",
+            "group/chat animate-in fade-in zoom-in-90 fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 transition-[opacity,translate,scale] duration-300 ease-out motion-reduce:transition-none md:bottom-6",
             place.side === "left" ? "left-4 md:left-6" : "right-4 md:right-6",
             away && "pointer-events-none translate-y-4 scale-95 opacity-0",
+            drag && overBin && "scale-125",
+            drag?.dropped && "scale-0 opacity-0",
           )}
         >
           {/* Shows on hover or focus, at the top right: hides the button, and the toast says where it comes back. */}
@@ -1642,15 +1684,13 @@ export function AgentChat() {
             type="button"
             aria-label={tc("hideButton")}
             title={tc("hideButton")}
-            onClick={() => {
-              set({ chatButton: false });
-              pushToast({ id: `chat-button-hidden:${clock()}`, title: tc("hiddenTitle"), body: tc("hiddenBody"), tone: "good", kind: "info", href: "/settings", silent: true });
-            }}
-            className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center border border-border bg-card text-muted-foreground opacity-0 transition-[opacity,color,background-color,border-color] hover:border-destructive hover:bg-destructive hover:text-white focus-visible:opacity-100 group-hover/chat:opacity-100"
+            onClick={hideButton}
+            className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center [&[hidden]]:hidden border border-border bg-card text-muted-foreground opacity-0 transition-[opacity,color,background-color,border-color] hover:border-destructive hover:bg-destructive hover:text-white focus-visible:opacity-100 group-hover/chat:opacity-100"
+            hidden={phone || !!drag}
           >
             <X className="size-3.5" aria-hidden />
           </button>
-          <button type="button" onPointerDown={onFabDown} onPointerMove={onFabMove} onPointerUp={onFabUp} onPointerCancel={() => { press.current = null; setDrag(null); }} onClick={(e) => { if (justDragged.current) return; if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(tokenMint ? fab.id : (fabTarget ?? fab.id)); }} aria-label={waiting ? `${fabText}. ${tc("unread", { count: waiting })}` : fabText} className={cn("cut-btn group flex touch-none items-center transition-[padding] duration-300 motion-reduce:transition-none", folded ? "p-0 hover:p-[4px] focus-visible:p-[4px]" : "p-[4px]")}>
+          <button type="button" onPointerDown={onFabDown} onPointerMove={onFabMove} onPointerUp={onFabUp} onPointerCancel={() => { press.current = null; setDrag(null); setOverBin(false); }} onClick={(e) => { if (justDragged.current) return; if (tokenMint) setPendingAsk({ agentId: fab.id, text: analysisAsk(shortMint(tokenMint), tokenMint), nonce: Date.now() }); openFor(tokenMint ? fab.id : (fabTarget ?? fab.id)); }} aria-label={waiting ? `${fabText}. ${tc("unread", { count: waiting })}` : fabText} className={cn("cut-btn group flex touch-none items-center transition-[padding] duration-300 motion-reduce:transition-none", folded ? cn("p-0", !phone && "hover:p-[4px] focus-visible:p-[4px]") : "p-[4px]", drag && overBin && "[--edge:var(--destructive)]!")}>
             {/* The margin is 4px, not 0.25rem (3.5px here): the picture is 46px, so a half-pixel margin put its top and bottom edges between two rows of pixels and its 1px border was drawn at half strength, which looked dull. */}
             {/* Smoke and chevrons drift across the button while it is open and not pointed at. It sits above the button's own fill and under the picture and the words, and is
                 clipped to the button's cut corners. */}
@@ -1660,13 +1700,18 @@ export function AgentChat() {
                 sides, where a border on the image itself would stop at the cut. While the button is open, the picture's cut is 8.66px, not the button's 11px: the picture's corner is 4px in from the button's on both axes, which
                 would leave the two slants 4 x 1.41 = 5.66px apart; trimming the cut brings them to 4px, the same as the top, left and bottom. It fills the button inside its 1px edge while the button is folded, and shrinks to leave a 4px margin
                 when it opens. */}
-            <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(var(--tl)_0,100%_0,100%_calc(100%_-_var(--br)),calc(100%_-_var(--br))_100%,0_100%,0_var(--tl))] motion-reduce:transition-none", folded ? "size-[54px] [--br:11px] [--bri:10.4px] [--tl:11px] [--tli:10.4px] group-hover:size-[46px] group-hover:[--br:0px] group-hover:[--bri:0px] group-hover:[--tl:8.66px] group-hover:[--tli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--br:0px] group-focus-visible:[--bri:0px] group-focus-visible:[--tl:8.66px] group-focus-visible:[--tli:8.07px]" : "size-[46px] [--br:0px] [--bri:0px] [--tl:8.66px] [--tli:8.07px]")}>
+            <span className={cn("relative block shrink-0 bg-border p-px transition-[clip-path,width,height] duration-300 [clip-path:polygon(var(--tl)_0,100%_0,100%_calc(100%_-_var(--br)),calc(100%_-_var(--br))_100%,0_100%,0_var(--tl))] motion-reduce:transition-none", folded ? cn("size-[54px] [--br:11px] [--bri:10.4px] [--tl:11px] [--tli:10.4px]", !phone && "group-hover:size-[46px] group-hover:[--br:0px] group-hover:[--bri:0px] group-hover:[--tl:8.66px] group-hover:[--tli:8.07px] group-focus-visible:size-[46px] group-focus-visible:[--br:0px] group-focus-visible:[--bri:0px] group-focus-visible:[--tl:8.66px] group-focus-visible:[--tli:8.07px]") : "size-[46px] [--br:0px] [--bri:0px] [--tl:8.66px] [--tli:8.07px]")}>
               <span className="block size-full [clip-path:polygon(var(--tli)_0,100%_0,100%_calc(100%_-_var(--bri)),calc(100%_-_var(--bri))_100%,0_100%,0_var(--tli))]">
                 <AgentLogo logo={fab.logo} size={52} fill always className="border-0" />
               </span>
             </span>
-            <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", folded ? "ml-0 max-w-0 opacity-0 group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100" : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>{fabText}</span>
+            <span ref={label} className={cn("relative overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-300 motion-reduce:transition-none", folded ? cn("ml-0 max-w-0 opacity-0", !phone && "group-hover:ml-[12px] group-hover:mr-[18px] group-hover:max-w-[19rem] group-hover:opacity-100 group-focus-visible:ml-[12px] group-focus-visible:mr-[18px] group-focus-visible:max-w-[19rem] group-focus-visible:opacity-100") : "ml-[12px] mr-[18px] max-w-[19rem] opacity-100")}>{fabText}</span>
           </button>
+          {/* On the cross: the button turns red with a cross of its own, and rings. */}
+          <span aria-hidden className={cn("pointer-events-none absolute inset-0 z-20 grid place-items-center bg-destructive/80 text-white transition-opacity duration-200 [clip-path:polygon(11px_0,100%_0,100%_calc(100%-11px),calc(100%-11px)_100%,0_100%,0_11px)]", drag && overBin ? "opacity-100" : "opacity-0")}>
+            <X className="size-6" />
+          </span>
+          {drag && overBin && !drag.dropped && <span aria-hidden className="pointer-events-none absolute inset-0 animate-ping bg-destructive motion-reduce:hidden [clip-path:polygon(evenodd,11px_0,100%_0,100%_calc(100%-11px),calc(100%-11px)_100%,0_100%,0_11px,11px_0,11.8px_2px,2px_11.8px,2px_calc(100%-2px),calc(100%-11.8px)_calc(100%-2px),calc(100%-2px)_calc(100%-11.8px),calc(100%-2px)_2px,11.8px_2px)]" />}
           {waiting > 0 && (
             <span aria-hidden className="pointer-events-none absolute -left-2 -top-2 z-10 grid h-6 min-w-6 place-items-center border border-primary bg-primary px-1 text-xs font-bold leading-none tabular-nums text-primary-foreground">
               {badgeText(waiting)}
