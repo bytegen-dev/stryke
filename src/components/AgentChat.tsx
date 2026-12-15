@@ -568,7 +568,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
               <p className="font-bold">{replyTo.from === "assistant" ? tc("replyingToAnswer", { name }) : tc("replyingToYours")}</p>
               <p className="line-clamp-2 text-muted-foreground">{replyTo.text}</p>
             </div>
-            <button type="button" onClick={() => setReplyTo(null)} aria-label={tc("cancelReply")} className="grid size-6 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+            <button type="button" onClick={() => setReplyTo(null)} aria-label={tc("cancelReply")} className="corners-diag corners-diag-sm grid size-6 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <X className="size-4" aria-hidden />
             </button>
           </div>
@@ -749,7 +749,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
     onRect(g.last, true);
   };
 
-  const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
+  const iconButton = "corners-diag corners-diag-sm grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none";
   // In a narrow window the header has no room for the buttons: they go into a menu (the close button stays).
   const header = useRef<HTMLDivElement>(null);
   const rootEl = useRef<HTMLDivElement | null>(null);
@@ -864,7 +864,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           ))
         )}
         <Tip text={cm("close")}>
-          <button type="button" onClick={onClose} aria-label={tc("closeChat")} className={cn(iconButton, "text-destructive hover:bg-destructive/10 hover:text-destructive")}>
+          <button type="button" onClick={onClose} aria-label={tc("closeChat")} className={cn(iconButton, "text-destructive hover:text-destructive")}>
             <X className="size-4" aria-hidden />
           </button>
         </Tip>
