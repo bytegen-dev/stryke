@@ -65,11 +65,6 @@ export function SettingsPanel() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Section title={tg("tag")} icon={FlaskConical}>
-        <SettingRow title={tg("enter")} text={tg("settingsText")}>
-          <Toggle label={tg("enter")} on={demoMode === true} onChange={setDemo} />
-        </SettingRow>
-      </Section>
       <Section title={t("appearance")} icon={Palette}>
         <SettingRow title={t("theme")} text={t("themeText")}>
           <ThemeSelector className="w-full sm:w-[26rem]" />
@@ -155,6 +150,12 @@ export function SettingsPanel() {
       <Section title={t("signing")} icon={Signature}>
         <SettingRow title={t("confirmSigning")} text={t("confirmSigningText")}>
           <Toggle on={settings.confirmSigning} onChange={(confirmSigning) => set({ confirmSigning })} label={t("confirmSigning")} />
+        </SettingRow>
+      </Section>
+
+      <Section title={tg("tag")} icon={FlaskConical}>
+        <SettingRow title={tg("enter")} text={tg("settingsText")}>
+          <Toggle label={tg("enter")} on={demoMode === true} onChange={setDemo} />
         </SettingRow>
       </Section>
 
