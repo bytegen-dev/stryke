@@ -22,11 +22,14 @@ export const TEMPLATES: { id: string; name: string; tone: Tone; personality: str
   { id: "clauneck", name: "Clauneck", tone: "encouraging", personality: "You are Clauneck, keeper of treasures and finder of riches. Generous and shrewd. Follow the money: what has actually made or cost this person, what sits idle, what leaks away in fees and funding. Point to gains worth securing as readily as new ones. Never promise wealth, and never dress up luck as skill." },
 ];
 
-/** The first few can be added; the rest are shown locked. */
+/** The first few can be added; the rest are shown locked, to all but the admin. */
 export const OPEN_TEMPLATES = 4;
 
-/** The favorite a picture belongs to, if it is one that can be added. */
-export const templateOf = (logo: string) => TEMPLATES.slice(0, OPEN_TEMPLATES).find((t) => templateLogo(t.id) === logo);
+/** The favorite a picture belongs to. */
+export const templateOf = (logo: string) => TEMPLATES.find((t) => templateLogo(t.id) === logo);
+
+/** Whether this is a favorite's picture that only the admin may add. */
+export const lockedLogo = (logo: string): boolean => TEMPLATES.slice(OPEN_TEMPLATES).some((t) => templateLogo(t.id) === logo);
 
 /** A template's picture as a profile's `logo`. */
 export const TEMPLATE_LOGO = /^art:[a-z]{3,16}$/;

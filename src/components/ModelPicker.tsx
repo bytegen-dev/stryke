@@ -14,6 +14,8 @@ export interface Connection {
   openrouter: boolean;
   /** CoTraders can be given wallets of their own here. */
   wallets: boolean;
+  /** Whether the locked fan favorites are open to this person (the admin). */
+  allFavorites?: boolean;
   model: string;
 }
 

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
 import { agentWalletsOn } from "@/lib/server/agentWallet.ts";
 import { configEnv } from "@/lib/server/appSettings.ts";
+import { lockedLogo } from "@/lib/agent/templates.ts";
+import { opensAllFavorites } from "@/lib/server/adminAuth.ts";
 import { providerFromEnv } from "@/lib/agent/provider.ts";
 import { secretFromEnv } from "@/lib/agent/secret.ts";
 import { DAILY_MESSAGES, dayOf, MAX_AGENTS } from "@/lib/agent/store.ts";
@@ -25,6 +27,7 @@ export async function GET(request: Request) {
       limit: DAILY_MESSAGES,
       max: MAX_AGENTS,
       wallets: agentWalletsOn(),
+      allFavorites: opensAllFavorites(request, account.wallet),
       available: own !== null || providerFromEnv(await configEnv()) !== null,
       provider: own ? { kind: own.kind, baseUrl: own.baseUrl, model: own.model } : null,
       canConnect: secretFromEnv() !== null,
@@ -39,7 +42,8 @@ export async function POST(request: Request) {
   if (!account) return NextResponse.json({ error: "Connect your wallet first." }, { status: 401, headers: NO_STORE });
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Send the name, tone, notes and picture." }, { status: 400, headers: NO_STORE });
-  const profile = cleanProfile(body);
+  const asked = cleanProfile(body);
+  const profile = lockedLogo(asked.logo) && !opensAllFavorites(request, account.wallet) ? cleanProfile({ ...body, logo: "" }) : asked;
   if (nameTaken(await getStores().agent.list(account.id), profile.name)) return NextResponse.json({ error: "A CoTrader with that name already exists. Choose another name." }, { status: 409, headers: NO_STORE });
   const created = await getStores().agent.create(account.id, profile);
   if (!created) return NextResponse.json({ error: `You can have up to ${MAX_AGENTS} CoTraders. Delete one to make another.` }, { status: 409, headers: NO_STORE });

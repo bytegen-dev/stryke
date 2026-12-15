@@ -66,3 +66,6 @@ function hasCookie(kind: Kind, name: string, request: Request, now: number, env:
 export const isAdmin = (request: Request, now: number = Date.now(), env: Record<string, string | undefined> = process.env): boolean => hasCookie("admin", ADMIN_COOKIE, request, now, env);
 /** Whether this request has given the password lately and may now be asked to sign with the admin wallet. */
 export const passwordDone = (request: Request, now: number = Date.now(), env: Record<string, string | undefined> = process.env): boolean => hasCookie("password", ADMIN_PENDING_COOKIE, request, now, env);
+
+/** Whether every fan favorite is open to this person: signed in to the admin page, or signed in to the app with the admin wallet itself. */
+export const opensAllFavorites = (request: Request, wallet: string, env: Record<string, string | undefined> = process.env): boolean => isAdmin(request, Date.now(), env) || (adminWallet(env) !== "" && wallet === adminWallet(env));

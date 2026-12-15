@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 
 interface Loaded {
   wallets?: boolean;
+  /** Whether the locked fan favorites are open to this person (the admin). */
+  allFavorites?: boolean;
   agents: Agent[];
   left: number;
   limit: number;
@@ -198,7 +200,7 @@ export function AgentPanel() {
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
       <AgentWalletDialog agent={wallet} onClose={() => setWallet(null)} />
-      <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, openrouter: loaded.provider?.kind === "openrouter", wallets: loaded.wallets === true, model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
+      <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, openrouter: loaded.provider?.kind === "openrouter", wallets: loaded.wallets === true, allFavorites: loaded.allFavorites === true, model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
     </div>
   );
 }
@@ -359,7 +361,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
             <div role="radiogroup" aria-labelledby="template-label" className="flex gap-2">
             {TEMPLATES.map((x, i) => {
               const on = draft.logo === templateLogo(x.id);
-              const locked = i >= OPEN_TEMPLATES;
+              const locked = i >= OPEN_TEMPLATES && !connection.allFavorites;
               const added = !locked && (agents.some((a) => a.logo === templateLogo(x.id)) || nameTaken(agents, x.name));
               return (
                 <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("marquee-group group flex w-28 shrink-0 snap-start flex-col p-px text-left transition-colors [--c:14px] [clip-path:polygon(var(--c)_0,100%_0,100%_calc(100%-var(--c)),calc(100%-var(--c))_100%,0_100%,0_var(--c))] disabled:cursor-not-allowed", on ? "bg-primary p-0.5" : "bg-border focus-visible:bg-primary enabled:hover:bg-primary/60")}>

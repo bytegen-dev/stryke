@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
-import { TEMPLATE_LOGO } from "@/lib/agent/templates.ts";
+import { lockedLogo, TEMPLATE_LOGO } from "@/lib/agent/templates.ts";
+import { opensAllFavorites } from "@/lib/server/adminAuth.ts";
 import { handOverDefault } from "@/lib/agent/sleep.ts";
 import { holdsMoney } from "@/lib/server/agentWallet.ts";
 import { accountFor } from "@/lib/server/auth.ts";
@@ -20,7 +21,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const mine = await store.list(account.id);
   // A fan favorite stays one: whatever is sent, it keeps its picture, and with it its name and manner.
   const logo = mine.find((a) => a.id === id)?.logo;
-  const profile = cleanProfile(logo && TEMPLATE_LOGO.test(logo) ? { ...body, logo } : body);
+  const asked = cleanProfile(logo && TEMPLATE_LOGO.test(logo) ? { ...body, logo } : body);
+  // A locked favorite it already has stays; taking one on is the admin's alone.
+  const profile = asked.logo !== logo && lockedLogo(asked.logo) && !opensAllFavorites(request, account.wallet) ? cleanProfile({ ...body, logo: "" }) : asked;
   if (nameTaken(mine, profile.name, id)) return NextResponse.json({ error: "A CoTrader with that name already exists. Choose another name." }, { status: 409, headers: NO_STORE });
   const saved = await store.update(account.id, id, profile);
   if (!saved) return NextResponse.json(NOT_FOUND, { status: 404, headers: NO_STORE });
