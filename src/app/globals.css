@@ -2254,6 +2254,34 @@ html[data-motion="reduce"] .tex-hover:hover::before {
   }
 }
 
+/* For a text link or text button: no border, only two L marks, at the top left and the bottom right, that fade in and step out a little when it is pointed at or focused. */
+.corners-diag {
+  position: relative;
+}
+.corners-diag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease-out, inset 0.25s ease-out;
+  --cs: 9px;
+  background:
+    linear-gradient(var(--primary), var(--primary)) left top / var(--cs) 2px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) left top / 2px var(--cs) no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right bottom / var(--cs) 2px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right bottom / 2px var(--cs) no-repeat;
+}
+.corners-diag:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  inset: -4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .corners-diag::after {
+    transition: none;
+  }
+}
+
 /* The same dotted texture as .tex-hover, for a card that wears it all the time (the chosen option on Wayback). It is a real element, not a
    pseudo-element, because a cut card already uses both of those for its edge and fill, and it is clipped to the card's cut corners. */
 .tex-layer {

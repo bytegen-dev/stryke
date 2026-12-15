@@ -222,7 +222,7 @@ export function SummonHome() {
             )}
 
             {turns && turns.length > 0 && (
-              <button type="button" onClick={() => setPhase("go")} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+              <button type="button" onClick={() => setPhase("go")} className="corners-diag inline-flex items-center gap-2 px-3 py-1.5 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none">
                 <History className="size-4" aria-hidden /> {t("resume")}
               </button>
             )}
