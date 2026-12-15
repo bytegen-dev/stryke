@@ -54,6 +54,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             position that caused hydration mismatches and a reload loop in this Next.js version. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
+        {/* Installed on an iPhone, the first layout is a status bar short and jumps a moment later; the screen's own height is right from the start (globals.css). */}
+        <script dangerouslySetInnerHTML={{ __html: "if(navigator.standalone)document.documentElement.style.setProperty('--screen-h',screen.height+'px')" }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <NextIntlClientProvider>
