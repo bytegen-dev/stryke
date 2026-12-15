@@ -208,6 +208,9 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
   const t = useTranslations("agents");
   const [removing, setRemoving] = useState(false);
   const [foot, setFoot] = useState<HTMLDivElement | null>(null);
+  // The question about a new CoTrader's wallet takes the form's place in the same dialog (never a second dialog on top); closing it goes back to the form.
+  const [ask, setAsk] = useState<WalletQuestion | null>(null);
+  const heading = ask ? t("walletTitle", { name: ask.name }) : editing?.agent ? t("editTitle") : t("createTitle");
 
   async function remove(a: Agent) {
     setRemoving(true);
@@ -230,13 +233,31 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
     <>
       <Modal
         open={editing !== null}
-        onClose={() => onEditing(null)}
-        title={editing?.agent ? t("editTitle") : t("createTitle")}
+        onClose={() => (ask ? setAsk(null) : onEditing(null))}
+        title={heading}
         className="sm:max-w-xl"
-        header={<p aria-hidden className="font-heading text-2xl font-medium tracking-tight">{editing?.agent ? t("editTitle") : t("createTitle")}</p>}
-        footer={<div ref={setFoot} className="w-full" />}
+        header={<p aria-hidden className="pr-8 font-heading text-2xl font-medium tracking-tight">{heading}</p>}
+        footer={
+          <>
+            <div ref={setFoot} className={cn("w-full", ask && "hidden")} />
+            {ask && (
+              <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-3">
+                <button type="button" onClick={() => { setAsk(null); ask.go(true); }} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold">
+                  <Wallet className="size-4" aria-hidden /> {t("walletCreate")}
+                </button>
+                <button type="button" onClick={() => { setAsk(null); ask.go(false); }} className="text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                  {t("walletSkip")}
+                </button>
+              </div>
+            )}
+          </>
+        }
       >
-        {editing && <AgentForm foot={foot} key={editing.agent?.id ?? "new"} agents={agents} connection={connection} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
+        {ask && <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{t("walletText", { name: ask.name })}</p>}
+        {/* The form stays where it is, out of sight, so nothing typed is lost. */}
+        <div className={cn(ask && "hidden")}>
+          {editing && <AgentForm foot={foot} onAsk={setAsk} key={editing.agent?.id ?? "new"} agents={agents} connection={connection} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
+        </div>
       </Modal>
 
       <Modal open={deleting !== null} onClose={() => !removing && onDeleting(null)} title={t("deleteTitle")}>
@@ -260,8 +281,14 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
   );
 }
 
+/** What the dialog asks before a CoTrader is made: whether it gets a wallet. */
+interface WalletQuestion {
+  name: string;
+  go: (withWallet: boolean) => void;
+}
+
 /** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
-function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete }: { /** The dialog's pinned foot, where the buttons are drawn. */ foot: HTMLElement | null; agents: Agent[]; connection: Connection; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
+function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, onDelete }: { /** The dialog's pinned foot, where the buttons are drawn. */ foot: HTMLElement | null; onAsk: (question: WalletQuestion) => void; agents: Agent[]; connection: Connection; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
   const t = useTranslations("model");
   const ta = useTranslations("agents");
   const c = useTranslations("common");
@@ -281,8 +308,6 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
     else setError(ta("pictureBad"));
   }
 
-  /** Whether the person is being told about the wallet a new CoTrader can have. */
-  const [asking, setAsking] = useState(false);
 
   async function send(method: "POST" | "PUT", andDefault = false, withWallet = false) {
     if (nameTaken(agents, draft.name.trim() || DEFAULT_PROFILE.name, agent?.id)) {
@@ -323,7 +348,7 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!agent && connection.wallets && !nameTaken(agents, draft.name.trim() || DEFAULT_PROFILE.name)) setAsking(true);
+        if (!agent && connection.wallets && !nameTaken(agents, draft.name.trim() || DEFAULT_PROFILE.name)) onAsk({ name: draft.name.trim() || DEFAULT_PROFILE.name, go: (withWallet) => void send("POST", false, withWallet) });
         else void send(agent ? "PUT" : "POST");
       }}
     >
@@ -440,20 +465,6 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
         </div>
       )}
 
-      <Modal open={asking} onClose={() => setAsking(false)} title={ta("walletTitle", { name: draft.name.trim() || DEFAULT_PROFILE.name })} className="sm:max-w-md">
-        <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{ta("walletText", { name: draft.name.trim() || DEFAULT_PROFILE.name })}</p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button type="button" onClick={() => { setAsking(false); void send("POST", false, true); }} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold">
-            <Wallet className="size-4" aria-hidden /> {ta("walletCreate")}
-          </button>
-          <button type="button" onClick={() => { setAsking(false); void send("POST"); }} className="text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-            {ta("walletSkip")}
-          </button>
-          <button type="button" onClick={() => setAsking(false)} className="ml-auto text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-            {ta("keepIt")}
-          </button>
-        </div>
-      </Modal>
       {foot &&
         createPortal(
           <div className="flex w-full flex-col gap-3">
