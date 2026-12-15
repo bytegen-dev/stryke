@@ -150,7 +150,7 @@ export function AgentPage({ id }: { id: string }) {
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-muted-foreground">{tw("balance")}</span>
                 <span className="font-heading text-3xl font-medium tabular-nums">{money(wallet.holdings?.usdc ?? 0, "USD")}</span>
-                <span className="text-xs text-muted-foreground">{tw("feeSol", { sol: (wallet.holdings?.sol ?? 0).toFixed(4) })} · {shortMint(wallet.wallet.address)}</span>
+                <span className="text-xs text-muted-foreground">{shortMint(wallet.wallet.address)}</span>
               </div>
               <Pill tone={wallet.wallet.stopped ? undefined : "good"}>{wallet.wallet.stopped ? tw("stopped") : tw("trading")}</Pill>
             </div>

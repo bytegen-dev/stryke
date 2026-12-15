@@ -2878,9 +2878,8 @@
     "noWallet": "Noch kein Wallet",
     "unread": "Wallet nicht lesbar",
     "balance": "USDC-Guthaben",
-    "feeSol": "{sol} SOL für Gebühren",
     "limits": "Limits",
-    "depositHint": "Sende USDC auf Solana. Braucht die Wallet SOL für Netzwerkgebühren, tauscht sie selbst 10 $ davon in SOL.",
+    "depositHint": "Sende USDC auf Solana.",
     "noOwn": "Kein eigenes Wallet für die Auszahlung.",
     "qr": "QR-Code der Wallet-Adresse"
   },

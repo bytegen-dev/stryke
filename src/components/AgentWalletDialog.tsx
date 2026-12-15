@@ -124,8 +124,6 @@ function Body({ agent }: { agent: Agent }) {
   const { wallet, holdings, trades = [], own = [], minSol = 0 } = data;
   const symbol = (mint: string) => trades.find((x) => x.mint === mint)?.symbol ?? shortMint(mint);
   const destination = own.includes(to) ? to : (own[0] ?? "");
-  // With $10 of USDC it gets its own SOL, so only a wallet that can't is short.
-  const lowSol = !holdings || (holdings.sol < minSol && holdings.usdc < 10);
   const changed = limits !== null && (Number(limits.order) !== wallet.maxOrderUsd || Number(limits.day) !== wallet.maxDayUsd);
   const qr = qrCells(wallet.address);
 
@@ -139,7 +137,6 @@ function Body({ agent }: { agent: Agent }) {
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-xs text-muted-foreground">{t("balance")}</span>
             <span className="font-heading text-3xl font-medium tabular-nums">{money(holdings?.usdc ?? 0, "USD")}</span>
-            <span className={cn("text-xs text-muted-foreground", lowSol && "text-destructive")}>{t("feeSol", { sol: (holdings?.sol ?? 0).toFixed(4) })}</span>
           </div>
           <div className="flex shrink-0 items-center gap-2.5">
             <span className="text-xs font-bold">{wallet.stopped ? t("stopped") : t("trading")}</span>
