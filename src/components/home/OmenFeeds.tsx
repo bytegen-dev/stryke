@@ -125,16 +125,16 @@ export function OmenFeeds({ yours, onAsk }: { yours: ReactNode; onAsk: (text: st
   const [tab, setTab] = useState<Tab>("yours");
   return (
     <>
-      <div role="tablist" className="sticky top-0 z-10 grid grid-cols-4 border-b border-border">
-        {TABS.map((id) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("truncate px-1 pt-2.5 pb-3 text-xs font-bold transition-colors", tab === id ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
-            {t(`tab_${id}`)}
-          </button>
-        ))}
-        {/* A small pill under the chosen name, sliding to the next. */}
-        <span aria-hidden className="pointer-events-none absolute bottom-1 left-0 flex w-1/4 justify-center transition-[translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" style={{ translate: `${TABS.indexOf(tab) * 100}% 0` }}>
-          <span className="h-1 w-6 rounded-full bg-primary" />
-        </span>
+      {/* The same segmented control as the theme choice (ThemeSelector): a filled block that slides to the chosen name. */}
+      <div className="sticky top-0 z-10 border-b border-border bg-secondary p-2">
+        <div role="tablist" className="relative grid grid-cols-4 border border-border">
+          <span aria-hidden className="absolute inset-y-0 left-0 w-1/4 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.5,1)] motion-reduce:transition-none" style={{ transform: `translateX(${TABS.indexOf(tab) * 100}%)` }} />
+          {TABS.map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("relative z-10 h-8 truncate px-1 text-xs transition-colors duration-300", tab === id ? "font-bold text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+              {t(`tab_${id}`)}
+            </button>
+          ))}
+        </div>
       </div>
       {tab === "yours" ? yours : tab === "movers" ? <Movers onAsk={onAsk} /> : tab === "research" ? <Research /> : <News />}
     </>
