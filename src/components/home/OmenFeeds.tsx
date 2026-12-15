@@ -3,7 +3,7 @@
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useJson, type Loaded } from "@/components/research/useJson";
 import { useMoney } from "@/components/SettingsProvider";
 import { RowsSkeleton } from "@/components/skeletons";
@@ -119,6 +119,24 @@ function News() {
   );
 }
 
+/** Lets its height follow what is inside it, so a tab with more or fewer rows, or a feed that has just loaded, slides to its size instead of jumping. */
+function Grow({ children }: { children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => setHeight(el.offsetHeight));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <div style={{ height }} className="overflow-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none">
+      <div ref={inner}>{children}</div>
+    </div>
+  );
+}
+
 /** Omens in four parts: what is stirring in the person's own wallets, and then the market, summed up. A part is read when it is first opened. */
 export function OmenFeeds({ yours, onAsk, empty }: { yours: ReactNode; onAsk: (text: string) => void; empty?: boolean }) {
   const t = useTranslations("summon");
@@ -139,7 +157,7 @@ export function OmenFeeds({ yours, onAsk, empty }: { yours: ReactNode; onAsk: (t
           ))}
         </div>
       </div>
-      {tab === "yours" ? yours : tab === "movers" ? <Movers onAsk={onAsk} /> : tab === "research" ? <Research /> : <News />}
+      <Grow>{tab === "yours" ? yours : tab === "movers" ? <Movers onAsk={onAsk} /> : tab === "research" ? <Research /> : <News />}</Grow>
     </>
   );
 }
