@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BellRing, History, Plus, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeft, BellRing, History, Plus, TrendingUp, Wallet, Zap } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +12,6 @@ import { CadetBanner } from "@/components/CadetBanner";
 import { Circle } from "@/components/home/Circle";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { SpotlightText } from "@/components/SpotlightText";
-import { PentagramIcon } from "@/components/home/PentagramIcon";
 import { MorphText } from "@/components/home/MorphText";
 import { OMEN_DRAG, Omens, useOmens } from "@/components/home/Omens";
 import { SignInGate } from "@/components/SignInGate";
@@ -192,9 +191,10 @@ export function SummonHome() {
                   <input ref={field} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setDraft("")} placeholder={t("placeholder", { name: chosen.name })} aria-label={t("placeholder", { name: chosen.name })} maxLength={2000} className="h-14 w-full bg-transparent pr-12 pl-4 text-base outline-none placeholder:text-muted-foreground" />
                   <FastToggle fast={fast} onToggle={toggleFast} />
                 </div>
-                <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="group cut-br cut-primary h-14 gap-2.5 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground sm:px-6">
-                  <PentagramIcon className="size-5 transition-transform duration-500 ease-[cubic-bezier(0.34,1.3,0.5,1)] group-hover:rotate-[144deg] group-focus-visible:rotate-[144deg] group-active:scale-90 motion-reduce:transition-none" />
-                  <span className="hidden sm:inline">{t("send")}</span>
+                <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="group cut-br cut-primary relative h-14 gap-2.5 overflow-hidden rounded-none border-0 px-5 text-sm font-bold text-primary-foreground sm:px-6">
+                  <span aria-hidden className="absolute inset-0 origin-bottom scale-y-0 bg-black/25 transition-transform duration-300 ease-out group-hover:scale-y-100 group-focus-visible:scale-y-100 group-disabled:hidden motion-reduce:transition-none" />
+                  <Zap className="relative size-5 fill-current transition-transform duration-300 group-hover:scale-110 group-active:scale-90 motion-reduce:transition-none" aria-hidden />
+                  <span className="relative hidden sm:inline">{t("send")}</span>
                 </Button>
               </form>
             )}
