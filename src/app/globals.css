@@ -2254,17 +2254,21 @@ html[data-motion="reduce"] .tex-hover:hover::before {
   }
 }
 
-/* For a text link or text button: no border, only two L marks, at the top left and the bottom right, that fade in and step out a little when it is pointed at or focused. */
-.corners-diag {
+/* For a text link or text button: no border, only two L marks, at the top left and the bottom right, that blink in and then breathe, a little way out, while it is pointed at or
+   focused. .corners-diag asks for it; so does every text button with a standing underline, and every such link that stands on its own line (not one inside a sentence,
+   whose box would be broken across lines). */
+.corners-diag,
+button.underline.underline-offset-4:not(.absolute, .fixed, .sticky),
+a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .fixed, .sticky) {
   position: relative;
 }
-.corners-diag::after {
+:is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky)::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.25s ease-out, inset 0.25s ease-out;
+  transition: inset 0.25s ease-out;
   --cs: 9px;
   background:
     linear-gradient(var(--primary), var(--primary)) left top / var(--cs) 2px no-repeat,
@@ -2272,13 +2276,37 @@ html[data-motion="reduce"] .tex-hover:hover::before {
     linear-gradient(var(--primary), var(--primary)) right bottom / var(--cs) 2px no-repeat,
     linear-gradient(var(--primary), var(--primary)) right bottom / 2px var(--cs) no-repeat;
 }
-.corners-diag:is(:hover, :focus-visible)::after {
-  opacity: 1;
+:is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
   inset: -4px;
+  opacity: 1;
 }
-@media (prefers-reduced-motion: reduce) {
-  .corners-diag::after {
-    transition: none;
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) :is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
+    animation:
+      l-blink 0.55s steps(1, end),
+      l-breathe 1.8s ease-in-out 0.55s infinite;
+  }
+}
+@keyframes l-blink {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.15;
+  }
+  60% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.3;
+  }
+}
+@keyframes l-breathe {
+  50% {
+    opacity: 0.5;
   }
 }
 
