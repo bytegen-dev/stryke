@@ -369,7 +369,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
                   <span className={cn(!locked && !added && "summon-gloss", "relative block aspect-[3/4] w-full overflow-hidden bg-card text-white [--in:calc(var(--c)-0.6px)] [clip-path:polygon(var(--in)_0,100%_0,100%_calc(100%-var(--in)),calc(100%-var(--in))_100%,0_100%,0_var(--in))]")}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of our own, already cut to size */}
                     <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("absolute inset-0 size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 grayscale brightness-75", added && "opacity-50")} />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 z-[1] h-3/5 bg-linear-to-t from-black/90 via-black/60 to-transparent" />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 z-[1] h-2/3 bg-linear-to-t from-black/95 via-black/75 via-45% to-transparent" />
                     {locked && (
                       <span className="absolute inset-x-0 top-0 bottom-1/3 z-10 grid place-items-center">
                         <Lock className="size-5 drop-shadow-md" aria-label={ta("locked")} />
@@ -377,7 +377,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
                     )}
                     <span className={cn("absolute inset-x-0 bottom-0 z-10 flex flex-col gap-0.5 px-2 pt-1 pb-2.5", (locked || added) && "opacity-70")}>
                       <span className={cn("truncate font-heading text-xs font-bold", on && "text-primary")}>{x.name}</span>
-                      <Marquee onHover className="text-[11px] leading-snug text-white/75">{added ? ta("added") : ta(`templates.${x.id}`)}</Marquee>
+                      <Marquee onHover className="text-[11px] leading-snug text-white/90">{added ? ta("added") : ta(`templates.${x.id}`)}</Marquee>
                     </span>
                   </span>
                 </button>
