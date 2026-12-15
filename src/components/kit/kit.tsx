@@ -48,7 +48,7 @@ export function StatTile({ icon: Icon, label, value, tone, hint, hintBad, action
       {controlsBelow ? (
         <div className="mt-auto flex flex-col gap-2 pt-1">
           {hint && <Marquee className={cn("text-xs", hintBad ? "text-destructive" : "text-muted-foreground")}>{hint}</Marquee>}
-          {controls && <div className="relative z-10 w-fit">{controls}</div>}
+          {controls && <div className="relative z-10 w-fit has-[[data-wide]]:w-full">{controls}</div>}
         </div>
       ) : (
         hint && <Marquee className={cn("mt-auto pt-1 text-xs", hintBad ? "text-destructive" : "text-muted-foreground")}>{hint}</Marquee>
