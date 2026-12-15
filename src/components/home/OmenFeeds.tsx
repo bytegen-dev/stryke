@@ -125,16 +125,16 @@ export function OmenFeeds({ yours, onAsk }: { yours: ReactNode; onAsk: (text: st
   const [tab, setTab] = useState<Tab>("yours");
   return (
     <>
-      <div className="sticky top-0 z-10 border-b border-border bg-secondary/80 p-1 backdrop-blur-md">
-        <div role="tablist" className="relative grid grid-cols-4">
-          {/* The mark slides to the tab that is chosen. */}
-          <span aria-hidden className="absolute inset-y-0 left-0 w-1/4 border border-primary/40 bg-primary/15 transition-[translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" style={{ translate: `${TABS.indexOf(tab) * 100}% 0` }} />
-          {TABS.map((id) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("relative truncate px-1 py-2 text-xs font-bold transition-colors", tab === id ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
-              {t(`tab_${id}`)}
-            </button>
-          ))}
-        </div>
+      <div role="tablist" className="sticky top-0 z-10 grid grid-cols-4 border-b border-border">
+        {TABS.map((id) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("truncate px-1 pt-2.5 pb-3 text-xs font-bold transition-colors", tab === id ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
+            {t(`tab_${id}`)}
+          </button>
+        ))}
+        {/* A small pill under the chosen name, sliding to the next. */}
+        <span aria-hidden className="pointer-events-none absolute bottom-1 left-0 flex w-1/4 justify-center transition-[translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" style={{ translate: `${TABS.indexOf(tab) * 100}% 0` }}>
+          <span className="h-1 w-6 rounded-full bg-primary" />
+        </span>
       </div>
       {tab === "yours" ? yours : tab === "movers" ? <Movers onAsk={onAsk} /> : tab === "research" ? <Research /> : <News />}
     </>

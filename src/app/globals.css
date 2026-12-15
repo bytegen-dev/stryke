@@ -3419,7 +3419,7 @@ html[data-motion="reduce"] :is(.roll-in, .roll-out) {
 }
 
 .summon-pulse {
-  opacity: 0.75;
+  opacity: 0.35;
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion="reduce"]) .summon-pulse {
@@ -3428,13 +3428,13 @@ html[data-motion="reduce"] :is(.roll-in, .roll-out) {
 }
 @keyframes summon-pulse {
   50% {
-    opacity: 1;
+    opacity: 0.55;
   }
 }
 
 /* The star gives off its own light, in the theme's colour. */
 .summon-glow {
-  filter: drop-shadow(0 0 4px var(--primary)) drop-shadow(0 0 14px color-mix(in oklab, var(--primary) 60%, transparent));
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--primary) 60%, transparent));
 }
 .summon-charge {
   filter: drop-shadow(0 0 5px var(--primary));

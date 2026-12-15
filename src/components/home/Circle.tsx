@@ -55,9 +55,10 @@ export function Circle({ agents, chosen, onChoose, charge, summoning, words }: {
         <circle cx={MID} cy={MID} r={BAND} className="fill-none stroke-border" />
         <g transform={`rotate(${round(turn)} ${MID} ${MID})`}>
         <g className="summon-star">
-          <circle cx={MID} cy={MID} r={RING} className="fill-none stroke-border" />
-          <path d={STAR} filter="url(#summon-blur)" className="summon-pulse fill-none stroke-primary" strokeWidth={9} />
-          <path d={STAR} className="summon-glow fill-none stroke-primary" strokeWidth={1.5} />
+          <circle cx={MID} cy={MID} r={RING} filter="url(#summon-blur)" className="summon-pulse fill-none stroke-primary" strokeWidth={4} />
+          <circle cx={MID} cy={MID} r={RING} className="fill-none stroke-primary/35" />
+          <path d={STAR} filter="url(#summon-blur)" className="summon-pulse fill-none stroke-primary" strokeWidth={4} />
+          <path d={STAR} className="fill-none stroke-primary/45" />
           <path d={STAR} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - (summoning ? 1 : charge)} className="summon-charge summon-glow fill-none stroke-primary" strokeWidth={2} />
         </g>
         </g>
