@@ -218,7 +218,10 @@
     "hello": "Hi, ich bin {name}",
     "dockFull": "Die Seitenleiste ist voll",
     "dockFullBody": "Sie fasst {max}. Schließe eines, um Platz zu schaffen.",
-    "panel": "Panel"
+    "panel": "Panel",
+    "askWhat": "Was kannst du für mich tun?",
+    "askMarket": "Was bewegt heute den Markt?",
+    "askDemo": "Wie übe ich mit Demo-Dollar?"
   },
   "model": {
     "label": "Modell",
@@ -3030,6 +3033,7 @@
     "fundingSides": "Long bei {long}, Short bei {short}",
     "yearly": "pro Jahr",
     "nothing": "Nichts zu melden.",
-    "unavailable": "Gerade nicht verfügbar."
+    "unavailable": "Gerade nicht verfügbar.",
+    "dashboard": "Zum Dashboard"
   }
 }

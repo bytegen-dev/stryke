@@ -218,7 +218,10 @@
     "hello": "こんにちは、{name}です",
     "dockFull": "サイドバーがいっぱいです",
     "dockFullBody": "入るのは{max}個までです。1つ閉じてください。",
-    "panel": "パネル"
+    "panel": "パネル",
+    "askWhat": "あなたは何をしてくれますか?",
+    "askMarket": "今日の市場で動いているものは?",
+    "askDemo": "デモのドルで練習するには?"
   },
   "model": {
     "label": "モデル",
@@ -3030,6 +3033,7 @@
     "fundingSides": "{long}でロング、{short}でショート",
     "yearly": "年率",
     "nothing": "特にありません。",
-    "unavailable": "現在ご利用いただけません。"
+    "unavailable": "現在ご利用いただけません。",
+    "dashboard": "ダッシュボードへ"
   }
 }

@@ -218,7 +218,10 @@
     "hello": "你好，我是 {name}",
     "dockFull": "侧边栏已满",
     "dockFullBody": "最多放 {max} 个。请先关闭一个。",
-    "panel": "面板"
+    "panel": "面板",
+    "askWhat": "你能为我做什么?",
+    "askMarket": "今天市场上有什么在动?",
+    "askDemo": "如何用模拟资金练习?"
   },
   "model": {
     "label": "模型",
@@ -3030,6 +3033,7 @@
     "fundingSides": "在 {long} 做多，在 {short} 做空",
     "yearly": "年化",
     "nothing": "暂无内容。",
-    "unavailable": "暂时无法使用。"
+    "unavailable": "暂时无法使用。",
+    "dashboard": "前往仪表盘"
   }
 }

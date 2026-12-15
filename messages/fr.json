@@ -218,7 +218,10 @@
     "hello": "Salut, moi c’est {name}",
     "dockFull": "La barre latérale est pleine",
     "dockFullBody": "Elle en contient {max}. Fermez-en un pour faire de la place.",
-    "panel": "Panneau"
+    "panel": "Panneau",
+    "askWhat": "Que peux-tu faire pour moi ?",
+    "askMarket": "Qu'est-ce qui bouge sur le marché aujourd'hui ?",
+    "askDemo": "Comment m'entraîner avec des dollars de démo ?"
   },
   "model": {
     "label": "Modèle",
@@ -3030,6 +3033,7 @@
     "fundingSides": "Long sur {long}, short sur {short}",
     "yearly": "par an",
     "nothing": "Rien à signaler.",
-    "unavailable": "Indisponible pour le moment."
+    "unavailable": "Indisponible pour le moment.",
+    "dashboard": "Aller au tableau de bord"
   }
 }

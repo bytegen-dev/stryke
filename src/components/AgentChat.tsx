@@ -3,12 +3,13 @@
 import { DOCK_DROP, DOCK_MAX_ITEMS, DOCK_MOTION, dockSlot, rightDock, swallowClick, useInDock, useRightDock } from "@/lib/rightDock.ts";
 import { demoOn } from "@/components/demo/demoMode";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PictureInPicture2, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PictureInPicture2, Pin, Reply, SquareArrowOutUpRight, Upload, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { usePerpsWallet } from "@/lib/perps/wallet.ts";
 import { UserAvatar } from "@/components/UserAvatar";
+import { useAsks } from "@/components/useAsks";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
 import { useScrollLock } from "@/components/useScrollLock";
@@ -234,7 +235,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
   const tc = t;
   const cm = useTranslations("common");
   const lookedAt = (names: string[]) => [...new Set(names.map((l) => tc(LOOKED.has(l) ? `looked.${l}` : "looked.other")))].join(", ");
-  const asks = [{ text: tc("ask1"), Icon: Wallet }, { text: tc("ask2"), Icon: TrendingUp }, { text: tc("ask3"), Icon: BellRing }];
+  const asks = useAsks(Boolean(me) && turns.length === 0, tc);
   const msgAgo = (at: number, now: number) => {
     const s = Math.max(0, Math.floor((now - at) / 1000));
     if (s < 30) return tc("justNow");

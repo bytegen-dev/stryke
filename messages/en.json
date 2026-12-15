@@ -218,7 +218,10 @@
     "hello": "Hi, I’m {name}",
     "dockFull": "The sidebar is full",
     "dockFullBody": "It holds {max}. Close one to make room.",
-    "panel": "Panel"
+    "panel": "Panel",
+    "askWhat": "What can you do for me?",
+    "askMarket": "What is moving in the market today?",
+    "askDemo": "How do I practice with demo dollars?"
   },
   "model": {
     "label": "Model",
@@ -3030,6 +3033,7 @@
     "fundingSides": "Long on {long}, short on {short}",
     "yearly": "a year",
     "nothing": "Nothing to report.",
-    "unavailable": "Not available right now."
+    "unavailable": "Not available right now.",
+    "dashboard": "Go to dashboard"
   }
 }
