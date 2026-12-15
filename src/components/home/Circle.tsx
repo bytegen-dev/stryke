@@ -66,7 +66,10 @@ export function Circle({ agents, chosen, onChoose, charge, summoning, words }: {
 
       <div className="absolute inset-0 grid place-items-center">
         <div className="summon-heart corners corners-on pointer-events-none relative">
-          <AgentLogo logo={chosen?.logo} size={112} always className={cn(!chosen && "opacity-40 grayscale", chosen?.asleep && "opacity-50 grayscale")} />
+          {/* Pointing at the picture sends a gleam across it. */}
+          <span className="summon-gloss pointer-events-auto relative block overflow-hidden">
+            <AgentLogo logo={chosen?.logo} size={112} always className={cn(!chosen && "opacity-40 grayscale", chosen?.asleep && "opacity-50 grayscale")} />
+          </span>
         </div>
       </div>
 

@@ -3432,6 +3432,28 @@ html[data-motion="reduce"] :is(.roll-in, .roll-out) {
   }
 }
 
+/* A band of light that crosses a picture once each time it is pointed at. */
+.summon-gloss::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  translate: -110% 0;
+}
+.summon-gloss:hover::after {
+  translate: 110% 0;
+  transition: translate 0.75s ease-out;
+}
+html[data-motion="reduce"] .summon-gloss::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .summon-gloss::after {
+    display: none;
+  }
+}
+
 /* The star gives off its own light, in the theme's colour. */
 .summon-glow {
   filter: drop-shadow(0 0 4px color-mix(in oklab, var(--primary) 60%, transparent));
