@@ -310,7 +310,7 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
       {!agent && (
         <div className="flex min-w-0 flex-col gap-2">
           <span id="template-label" className="text-sm font-bold">{ta("templatesTitle")}</span>
-          <Rail previous={ta("earlier")} next={ta("later")} className="border-y border-border py-2">
+          <Rail previous={ta("earlier")} next={ta("later")} className="border border-border py-2">
             <div role="radiogroup" aria-labelledby="template-label" className="flex gap-2">
             {TEMPLATES.map((x, i) => {
               const on = draft.logo === templateLogo(x.id);
