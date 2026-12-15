@@ -3348,3 +3348,17 @@ html[data-motion="reduce"] .signin-pulse {
   background-blend-mode: color;
   filter: none;
 }
+
+/* iOS, opened from the home screen: at launch `dvh` and `100%` come up short by the status bar, which leaves a strip under the page. `vh` is the whole screen there,
+   and with no browser bars to come and go it stays right. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    body,
+    .min-h-dvh {
+      min-height: 100vh;
+    }
+    .h-dvh {
+      height: 100vh;
+    }
+  }
+}
