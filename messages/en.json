@@ -510,7 +510,7 @@
     "coinPrice": "{coin} price",
     "deposit": "Deposit",
     "withdraw": "Withdraw",
-    "feesNote": "Onchain fees are included in quotes."
+    "feesNote": "Deposit in USDC on any supported chain. Onchain fees are included in quotes."
   },
   "shell": {
     "home": "Stryke CoTrader home",

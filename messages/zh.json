@@ -510,7 +510,7 @@
     "coinPrice": "{coin} 价格",
     "deposit": "充值",
     "withdraw": "提现",
-    "feesNote": "链上费用已包含在报价中。"
+    "feesNote": "可在任意支持的链上充值 USDC。链上费用已包含在报价中。"
   },
   "shell": {
     "home": "Stryke CoTrader 首页",

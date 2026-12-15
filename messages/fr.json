@@ -510,7 +510,7 @@
     "coinPrice": "Prix {coin}",
     "deposit": "Déposer",
     "withdraw": "Retirer",
-    "feesNote": "Les frais on-chain sont inclus dans les devis."
+    "feesNote": "Déposez des USDC sur n’importe quelle chaîne prise en charge. Les frais on-chain sont inclus dans les devis."
   },
   "shell": {
     "home": "Accueil de Stryke CoTrader",

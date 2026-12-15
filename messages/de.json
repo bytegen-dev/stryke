@@ -510,7 +510,7 @@
     "coinPrice": "{coin}-Preis",
     "deposit": "Einzahlen",
     "withdraw": "Auszahlen",
-    "feesNote": "Onchain-Gebühren sind in den Angeboten enthalten."
+    "feesNote": "Zahle USDC auf jeder unterstützten Chain ein. Onchain-Gebühren sind in den Angeboten enthalten."
   },
   "shell": {
     "home": "Stryke CoTrader Startseite",

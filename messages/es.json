@@ -510,7 +510,7 @@
     "coinPrice": "Precio de {coin}",
     "deposit": "Depositar",
     "withdraw": "Retirar",
-    "feesNote": "Las comisiones on-chain están incluidas en las cotizaciones."
+    "feesNote": "Deposita USDC en cualquier cadena compatible. Las comisiones on-chain están incluidas en las cotizaciones."
   },
   "shell": {
     "home": "Inicio de Stryke CoTrader",

@@ -510,7 +510,7 @@
     "coinPrice": "{coin} 価格",
     "deposit": "入金",
     "withdraw": "出金",
-    "feesNote": "オンチェーン手数料は見積もりに含まれています。"
+    "feesNote": "対応するどのチェーンでもUSDCを入金できます。オンチェーン手数料は見積もりに含まれています。"
   },
   "shell": {
     "home": "Stryke CoTraderのホーム",
