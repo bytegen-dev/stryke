@@ -24,6 +24,7 @@ import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/Set
 import { PerpsLogo } from "@/components/perps/PerpsLogo";
 import { useJupiterWallet } from "@/components/perps/useJupiterWallet";
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
+import { DashboardFunds } from "@/components/DashboardFunds";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { PositionMenu } from "@/components/PositionMenu";
@@ -514,6 +515,8 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   return (
     <div className="flex flex-col gap-6">
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
+
+      <DashboardFunds demo={demo} />
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Wallet} label={t("portfolio")} href={walletsHref} loading={hasWallets && !settled} value={!hasWallets || sum === null ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.filter((w) => !data.free?.includes(w.wallet)).length, max: data.max }), predictValue > 0 ? t("inPredictions", { amount: fmt(predictValue, unit) }) : null, perpsValue > 0 ? t("inPerps", { amount: fmt(perpsValue, unit) }) : null, syncedNote].filter(Boolean).join(" · ")} />

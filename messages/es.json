@@ -507,7 +507,10 @@
     "inPerps": "{amount} en perps",
     "dexVolume": "Volumen 24h",
     "tvl": "Valor bloqueado",
-    "coinPrice": "Precio de {coin}"
+    "coinPrice": "Precio de {coin}",
+    "deposit": "Depositar",
+    "withdraw": "Retirar",
+    "feesNote": "Las comisiones on-chain están incluidas en las cotizaciones."
   },
   "shell": {
     "home": "Inicio de Stryke CoTrader",

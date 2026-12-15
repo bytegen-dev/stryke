@@ -507,7 +507,10 @@
     "inPerps": "선물에 {amount}",
     "dexVolume": "24h 거래량",
     "tvl": "예치 자산",
-    "coinPrice": "{coin} 가격"
+    "coinPrice": "{coin} 가격",
+    "deposit": "입금",
+    "withdraw": "출금",
+    "feesNote": "온체인 수수료는 견적에 포함되어 있습니다."
   },
   "shell": {
     "home": "Stryke CoTrader 홈",

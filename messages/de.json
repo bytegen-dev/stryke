@@ -507,7 +507,10 @@
     "inPerps": "{amount} in Perps",
     "dexVolume": "Volumen 24h",
     "tvl": "Gebundener Wert",
-    "coinPrice": "{coin}-Preis"
+    "coinPrice": "{coin}-Preis",
+    "deposit": "Einzahlen",
+    "withdraw": "Auszahlen",
+    "feesNote": "Onchain-Gebühren sind in den Angeboten enthalten."
   },
   "shell": {
     "home": "Stryke CoTrader Startseite",
