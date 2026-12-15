@@ -2792,6 +2792,7 @@
     "title": "{name} のウォレット",
     "intro": "チャットで指示すると、{name} がこのウォレットで取引します。実験的機能、実際の資金です。",
     "unavailable": "ここでは CoTrader のウォレットは設定されていません。",
+    "unavailableHelp": "CoTraderのウォレットの仕組み",
     "create": "ウォレットを作成",
     "copy": "アドレスをコピー",
     "copied": "アドレスをコピーしました",

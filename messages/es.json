@@ -2792,6 +2792,7 @@
     "title": "Wallet de {name}",
     "intro": "{name} opera con esta wallet cuando lo pides en el chat. Experimental, dinero real.",
     "unavailable": "Las wallets para CoTraders no están configuradas aquí.",
+    "unavailableHelp": "Cómo funcionan las carteras de CoTrader",
     "create": "Crear wallet",
     "copy": "Copiar dirección",
     "copied": "Dirección copiada",

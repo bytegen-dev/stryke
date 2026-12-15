@@ -31,6 +31,7 @@ export const DOC_PAGES = {
   settings: docsUrl("/account"),
   connections: docsUrl("/roadmap"),
   paper: docsUrl("/trading/demo"),
+  cotraderWallet: docsUrl("/cotrader/cotrader-wallet"),
 } as const;
 
 /** InsightX's embeddable map (Atlas): the embed id InsightX gave this site (public: it is in the page's own markup), and the chains it draws, by the name it uses for each. */

@@ -2792,6 +2792,7 @@
     "title": "{name} 지갑",
     "intro": "채팅에서 요청하면 {name}이(가) 이 지갑으로 거래합니다. 실험적 기능, 실제 자금입니다.",
     "unavailable": "여기에는 CoTrader 지갑이 설정되어 있지 않습니다.",
+    "unavailableHelp": "CoTrader 지갑 작동 방식",
     "create": "지갑 만들기",
     "copy": "주소 복사",
     "copied": "주소를 복사했습니다",
