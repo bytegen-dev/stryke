@@ -237,7 +237,7 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
         open={editing !== null}
         onClose={() => (ask ? setAsk(null) : onEditing(null))}
         title={heading}
-        className="sm:max-w-xl"
+        className="sm:max-w-2xl"
         header={<p aria-hidden className="pr-8 font-heading text-2xl font-medium tracking-tight">{heading}</p>}
         footer={
           <>
@@ -365,22 +365,19 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
               const added = !locked && (agents.some((a) => a.logo === templateLogo(x.id)) || nameTaken(agents, x.name));
               return (
                 <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("marquee-group group flex w-28 shrink-0 snap-start flex-col p-px text-left transition-colors [--c:14px] [clip-path:polygon(var(--c)_0,100%_0,100%_calc(100%-var(--c)),calc(100%-var(--c))_100%,0_100%,0_var(--c))] disabled:cursor-not-allowed", on ? "bg-primary p-0.5" : "bg-border focus-visible:bg-primary enabled:hover:bg-primary/60")}>
-                  {/* The card's edge is its own colour showing round the picture, both cut alike. The picture fills it; the words stand on its foot, over a blur that grows towards the edge. */}
+                  {/* The card's edge is its own colour showing round the picture, both cut alike. The picture fills it; the words stand on its foot, over a shade that darkens towards the edge. */}
                   <span className={cn(!locked && !added && "summon-gloss", "relative block aspect-[3/4] w-full overflow-hidden bg-card text-white [--in:calc(var(--c)-0.6px)] [clip-path:polygon(var(--in)_0,100%_0,100%_calc(100%-var(--in)),calc(100%-var(--in))_100%,0_100%,0_var(--in))]")}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of our own, already cut to size */}
-                    <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("absolute inset-0 size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 blur-[3px] grayscale", added && "opacity-50")} />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 backdrop-blur-[1px] [mask-image:linear-gradient(to_bottom,transparent,black_45%)]" />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 backdrop-blur-[3px] [mask-image:linear-gradient(to_bottom,transparent,black_55%)]" />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/5 backdrop-blur-[8px] [mask-image:linear-gradient(to_bottom,transparent,black_65%)]" />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 z-[1] h-3/5 bg-linear-to-t from-black/85 via-black/50 to-transparent" />
+                    <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("absolute inset-0 size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 grayscale brightness-75", added && "opacity-50")} />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 z-[1] h-2/3 bg-linear-to-t from-black/95 via-black/75 via-45% to-transparent" />
                     {locked && (
-                      <span className="absolute inset-x-0 top-0 bottom-1/3 grid place-items-center">
+                      <span className="absolute inset-x-0 top-0 bottom-1/3 z-10 grid place-items-center">
                         <Lock className="size-5 drop-shadow-md" aria-label={ta("locked")} />
                       </span>
                     )}
                     <span className={cn("absolute inset-x-0 bottom-0 z-10 flex flex-col gap-0.5 px-2 pt-1 pb-2.5", (locked || added) && "opacity-70")}>
                       <span className={cn("truncate font-heading text-xs font-bold", on && "text-primary")}>{x.name}</span>
-                      <Marquee onHover className="text-[11px] leading-snug text-white/75">{added ? ta("added") : ta(`templates.${x.id}`)}</Marquee>
+                      <Marquee onHover className="text-[11px] leading-snug text-white/90">{added ? ta("added") : ta(`templates.${x.id}`)}</Marquee>
                     </span>
                   </span>
                 </button>
@@ -421,7 +418,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
 
       <div className="flex flex-col gap-2">
         <span id="tone-label" className="text-sm font-bold">{ta("howItSpeaks")}</span>
-        <div role="radiogroup" aria-labelledby="tone-label" className="grid gap-2 sm:grid-cols-3">
+        <div role="radiogroup" aria-labelledby="tone-label" className="grid gap-2 min-[500px]:grid-cols-3">
           {TONES.map((t) => {
             const on = draft.tone === t;
             return (
@@ -455,7 +452,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
           value={draft.personality}
           onChange={(e) => setDraft({ ...draft, personality: e.target.value })}
           maxLength={MAX_PERSONALITY}
-          rows={4}
+          rows={3}
           placeholder={ta("notesPlaceholder")}
           className="w-full resize-y rounded-none border border-input bg-background/40 px-3 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring disabled:opacity-50"
         />
