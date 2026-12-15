@@ -12,6 +12,8 @@ export const DOCK_WIDTH = { start: 320, min: 280, max: 560 };
 export const DOCK_BAR = "2.5rem";
 /** How the panel and what is in it move: all by the same rule, so that they move as one. */
 export const DOCK_MOTION = "transition-[translate,top,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none";
+/** The height of an item's header, which is all that shows of a closed one. Both kinds of item draw theirs at this height. */
+export const DOCK_HEAD = "64px";
 /** How close to the window's right side a drag lets go to land in the sidebar. */
 export const DOCK_DROP = 48;
 /** With less than this left beside it the sidebar floats over the page, does not push it, and folds away when left. */
@@ -25,13 +27,15 @@ interface Dock {
   items: string[];
   width: number;
   folded: boolean;
+  /** The one item open; the others show their headers. */
+  open: string;
   /** The floating widget was touched last, so it is above the floating chat windows. */
   widgetFront: boolean;
   /** Those on the screen now (a widget belongs to one screen), in the sidebar's order. */
   shown: string[];
 }
 
-const EMPTY: Dock = { items: [], width: DOCK_WIDTH.start, folded: false, widgetFront: false, shown: [] };
+const EMPTY: Dock = { items: [], width: DOCK_WIDTH.start, folded: false, open: "", widgetFront: false, shown: [] };
 let dock: Dock = EMPTY;
 let read = false;
 const present = new Set<string>();
@@ -46,7 +50,7 @@ function load(): Dock {
     const before = localStorage.getItem("replay:agent-docked");
     const width = Number(saved?.width ?? localStorage.getItem("replay:agent-dock-width"));
     const items = saved?.items ?? (before ? [before] : []);
-    dock = { ...dock, items: items.filter((x) => typeof x === "string").slice(0, DOCK_MAX_ITEMS), width: width > 0 ? clampDock(width) : DOCK_WIDTH.start, folded: saved?.folded === true };
+    dock = { ...dock, items: items.filter((x) => typeof x === "string").slice(0, DOCK_MAX_ITEMS), width: width > 0 ? clampDock(width) : DOCK_WIDTH.start, folded: saved?.folded === true, open: typeof saved?.open === "string" ? saved.open : "" };
   } catch {
     /* nothing remembered */
   }
@@ -59,7 +63,7 @@ function apply(to: Partial<Dock>, keep = true) {
   dock = next;
   if (keep) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ items: next.items, width: next.width, folded: next.folded }));
+      localStorage.setItem(KEY, JSON.stringify({ items: next.items, width: next.width, folded: next.folded, open: next.open }));
     } catch {
       /* storage blocked: it holds for this visit */
     }
@@ -76,11 +80,11 @@ export const rightDock = {
   /** Adds to the bottom of the stack; false when it is full. */
   add(id: string): boolean {
     const { items } = load();
-    if (items.includes(id)) return (apply({ folded: false }), true);
+    if (items.includes(id)) return (apply({ folded: false, open: id }), true);
     if (items.filter((x) => present.has(x)).length >= DOCK_MAX_ITEMS) return false;
     // Room is made by forgetting what is not on any screen now.
     const kept = items.length >= DOCK_MAX_ITEMS ? items.filter((x) => present.has(x)) : items;
-    apply({ items: [...kept, id], folded: false });
+    apply({ items: [...kept, id], folded: false, open: id });
     return true;
   },
   remove(id: string) {
@@ -88,7 +92,7 @@ export const rightDock = {
   },
   replace(id: string, by: string) {
     const items = load().items;
-    apply({ items: items.includes(by) ? items : items.map((x) => (x === id ? by : x)), folded: false });
+    apply({ items: items.includes(by) ? items : items.map((x) => (x === id ? by : x)), folded: false, open: by });
   },
   setWidth(width: number, keep = true) {
     apply({ width: clampDock(width) }, keep);
@@ -96,6 +100,9 @@ export const rightDock = {
   /** Floating windows and the widget take turns on top: the last one touched. */
   setWidgetFront(widgetFront: boolean) {
     if (load().widgetFront !== widgetFront) apply({ widgetFront }, false);
+  },
+  expand(id: string) {
+    if (load().items.includes(id)) apply({ open: id, folded: false });
   },
   setFolded(folded: boolean) {
     apply({ folded });
@@ -128,10 +135,14 @@ export function useInDock(ids: string[]) {
   }, [key]);
 }
 
-/** The slice of the column that is an item's: its top and height, or null when it is not in the sidebar. */
-export function dockSlot(dock: Dock, id: string): { top: string; height: string; first: boolean } | null {
+/**
+ * Where an item lies in the panel, or null when it is not in it. One is open and takes the height the others leave; each of those is its header only. With the one
+ * that was open gone, the last is.
+ */
+export function dockSlot(dock: Dock, id: string): { top: string; height: string; first: boolean; open: boolean } | null {
   const i = dock.shown.indexOf(id);
   if (i < 0) return null;
-  const each = `((100dvh - ${DOCK_BAR}) / ${dock.shown.length})`;
-  return { top: `calc(${DOCK_BAR} + ${each} * ${i})`, height: `calc(${each})`, first: i === 0 };
+  const k = dock.shown.includes(dock.open) ? dock.shown.indexOf(dock.open) : dock.shown.length - 1;
+  const tall = `(100dvh - ${DOCK_BAR} - ${DOCK_HEAD} * ${dock.shown.length - 1})`;
+  return { top: i > k ? `calc(${DOCK_BAR} + ${DOCK_HEAD} * ${i - 1} + ${tall})` : `calc(${DOCK_BAR} + ${DOCK_HEAD} * ${i})`, height: i === k ? `calc${tall}` : DOCK_HEAD, first: i === 0, open: i === k };
 }

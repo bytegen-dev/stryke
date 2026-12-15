@@ -633,7 +633,7 @@ interface WindowProps {
   /** The docked chat is folded away to a small tab at the edge. */
   collapsed: boolean;
   /** Its slice of the sidebar, when it is there. */
-  slot: { top: string; height: string; first: boolean } | null;
+  slot: { top: string; height: string; first: boolean; open: boolean } | null;
   dockWidth: number;
   /** The screen is wide enough to dock a chat. */
   canDock: boolean;
@@ -715,7 +715,12 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
     onRaise();
   };
   const track = (e: React.PointerEvent<HTMLElement>) => {
-    if (gesture.current?.kind === "move") setDocking(canDock && e.clientX > window.innerWidth - DOCK_DROP);
+    if (gesture.current?.kind === "move") {
+      const near = canDock && e.clientX > window.innerWidth - DOCK_DROP;
+      setDocking(near);
+      // A folded panel opens to take it.
+      if (near) rightDock.setFolded(false);
+    }
     const g = gesture.current;
     if (!g) return;
     const dx = e.clientX - g.px;
@@ -765,12 +770,13 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
       }}
       role="dialog"
       data-docked={docked || undefined}
+      onClickCapture={slot && !slot.open ? () => rightDock.expand(agent.id) : undefined}
       aria-modal={modal || undefined}
       aria-label={tc("chatWith", { name: agent.name })}
       onPointerDownCapture={onRaise}
       inert={docked && collapsed ? true : undefined}
       style={docked ? { zIndex: z, width: dockWidth, ...slot, translate: collapsed ? "100%" : undefined } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
-      className={cn("fixed flex flex-col", docked ? cn("right-0 overflow-hidden", DOCK_MOTION, slot && !slot.first && "border-t border-border") : "border border-primary/15 bg-card/45 backdrop-blur-xl backdrop-saturate-150", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] top-[calc(5rem+env(safe-area-inset-top))] z-[81]")}
+      className={cn("fixed flex flex-col", docked ? cn("right-0 overflow-clip", DOCK_MOTION, slot && !slot.first && "border-t border-border") : "border border-primary/15 bg-card/45 backdrop-blur-xl backdrop-saturate-150", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] top-[calc(5rem+env(safe-area-inset-top))] z-[81]")}
     >
       {/* The corner marks, on a layer of their own: the window is already placed, and .corners would place it again. */}
       {!docked && (
@@ -785,7 +791,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           </div>
         </div>
       )}
-      <div ref={header} onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex items-center gap-2 border-b border-border px-4 pb-3", wide && !docked ? "pt-0" : "pt-3", wide && "cursor-grab touch-none active:cursor-grabbing")}>
+      <div ref={header} onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className={cn("flex shrink-0 items-center gap-2 border-b border-border px-4", docked ? "h-[64px]" : wide ? "pt-0 pb-3" : "py-3", wide && "cursor-grab touch-none active:cursor-grabbing")}>
         {docking && <DockHint />}
         {agents.length > 1 && (!pinned || docked) ? (
           // With several CoTraders the name in the header is the way to change which one is talking (not in a pinned window: that one is its CoTrader's).
@@ -1029,7 +1035,7 @@ export function AgentChat() {
     (id: string) => {
       // In the sidebar already: it is shown there, and the sidebar unfolded.
       if (rightDock.shown().includes(id)) {
-        rightDock.setFolded(false);
+        rightDock.expand(id);
         setActiveId(id);
         setOpen(false);
         return;
@@ -1192,7 +1198,7 @@ export function AgentChat() {
   const shown = [...(wide ? livePinned.filter((id) => !isDocked(id)) : []), ...(dialogId && !(wide && isPinned(dialogId)) ? [dialogId] : []), ...docks];
   useEffect(() => {
     // A docked chat that is folded away is not on the screen.
-    visible.current = new Set(shown.filter((id) => !(isDocked(id) && dock.folded)));
+    visible.current = new Set(shown.filter((id) => !(isDocked(id) && (dock.folded || !dockSlot(dock, id)?.open))));
     // What is on the screen has been read.
     if ([...visible.current].some((id) => unread[id])) setUnread((all) => Object.fromEntries(Object.entries(all).filter(([id]) => !visible.current.has(id))));
     setOpenChats([...shown].sort());

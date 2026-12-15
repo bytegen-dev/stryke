@@ -174,7 +174,10 @@ function useWidgetPlace() {
         });
       }
       move({ x: ev.clientX - from.x, y: ev.clientY - from.y });
-      setDocking(ev.clientX > window.innerWidth - DOCK_DROP);
+      const near = ev.clientX > window.innerWidth - DOCK_DROP;
+      setDocking(near);
+      // A folded panel opens to take it.
+      if (near) rightDock.setFolded(false);
     };
     const drop = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", drag);
@@ -267,12 +270,13 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
     <div
       ref={box}
       data-docked={docked || undefined}
+      onClickCapture={slot && !slot.open ? () => rightDock.expand(ID) : undefined}
       onPointerDownCapture={() => rightDock.setWidgetFront(true)}
       onPointerDown={onPointerDown}
       style={docked && folded ? { ...style, translate: "100%" } : style}
       className={cn(
         "lg:fixed",
-        docked ? cn("right-0 flex flex-col overflow-hidden lg:z-[58]", DOCK_MOTION) : "lg:top-6 lg:right-[calc(var(--chat-dock,0px)+1.5rem)] lg:w-80 lg:[translate:var(--x)_var(--y)]",
+        docked ? cn("right-0 flex flex-col overflow-clip lg:z-[58]", DOCK_MOTION) : "lg:top-6 lg:right-[calc(var(--chat-dock,0px)+1.5rem)] lg:w-80 lg:[translate:var(--x)_var(--y)]",
         slot && !slot.first && "border-t border-border",
         // Among the floating chat windows (60 and up), over them when it was touched last.
         !docked && (front ? "lg:z-[75]" : "lg:z-[59]"),
@@ -283,7 +287,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
       {docking && <DockHint />}
       {docked ? (
         <section aria-label={t("omens")} inert={folded || undefined} className="flex min-h-0 flex-1 flex-col">
-          <div data-handle className="flex cursor-move touch-none items-center gap-2 border-b border-border px-4 py-3 select-none">
+          <div data-handle className="flex h-[64px] shrink-0 cursor-move touch-none items-center gap-2 border-b border-border px-4 select-none">
             <span className="grid size-10 shrink-0 place-items-center border border-border">
               <Radar className="size-5 text-primary" aria-hidden />
             </span>
