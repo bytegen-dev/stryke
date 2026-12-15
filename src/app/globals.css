@@ -2269,7 +2269,7 @@ a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .f
   pointer-events: none;
   opacity: 0;
   transition: inset 0.25s ease-out;
-  --cs: var(--l-size, 9px);
+  --cs: var(--l-size, 13px);
   background:
     linear-gradient(var(--primary), var(--primary)) left top / var(--cs) 2px no-repeat,
     linear-gradient(var(--primary), var(--primary)) left top / 2px var(--cs) no-repeat,
