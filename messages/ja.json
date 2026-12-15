@@ -218,7 +218,7 @@
     "hello": "こんにちは、{name}です",
     "dockFull": "サイドバーがいっぱいです",
     "dockFullBody": "入るのは{max}個までです。1つ閉じてください。",
-    "sidebar": "サイドバー"
+    "panel": "パネル"
   },
   "model": {
     "label": "モデル",

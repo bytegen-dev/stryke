@@ -15,7 +15,7 @@ import { useWatchData } from "@/components/useWatchData";
 import type { ChainId } from "@/lib/chain/chains.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { shortMint } from "@/lib/format.ts";
-import { DOCK_DROP, dockSlot, rightDock, useInDock, useRightDock } from "@/lib/rightDock.ts";
+import { DOCK_DROP, DOCK_MOTION, dockSlot, rightDock, useInDock, useRightDock } from "@/lib/rightDock.ts";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { tokenHref } from "@/lib/tokens/href.ts";
 import { nearRules } from "@/lib/watch/overview.ts";
@@ -194,35 +194,14 @@ function useWidgetPlace() {
     window.addEventListener("pointercancel", drop);
   }
 
-  /** The strip on the sidebar's left edge, dragged to set its width. */
-  function onResize(e: ReactPointerEvent) {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const start = { x: e.clientX, w: dock.width };
-    const root = document.documentElement;
-    root.dataset.dockDrag = "";
-    let width = start.w;
-    const drag = (ev: PointerEvent) => rightDock.setWidth((width = start.w + start.x - ev.clientX), false);
-    const drop = () => {
-      window.removeEventListener("pointermove", drag);
-      window.removeEventListener("pointerup", drop);
-      window.removeEventListener("pointercancel", drop);
-      delete root.dataset.dockDrag;
-      rightDock.setWidth(width);
-    };
-    window.addEventListener("pointermove", drag);
-    window.addEventListener("pointerup", drop);
-    window.addEventListener("pointercancel", drop);
-  }
-
-  return { box, wide, onPointerDown, onResize, docking, slot, front: dock.widgetFront, folded: dock.folded, style: slot ? ({ width: dock.width, top: slot.top, height: slot.height } as CSSProperties) : ({ "--x": `${place.x}px`, "--y": `${place.y}px` } as CSSProperties) };
+  return { box, wide, onPointerDown, docking, slot, front: dock.widgetFront, folded: dock.folded, style: slot ? ({ width: dock.width, top: slot.top, height: slot.height } as CSSProperties) : ({ "--x": `${place.x}px`, "--y": `${place.y}px` } as CSSProperties) };
 }
 
 export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wallets: number | null; onAsk: (text: string) => void; className?: string }) {
   const t = useTranslations("summon");
   const money = useMoney();
   const tc = useTranslations("chat");
-  const { box, wide, onPointerDown, onResize, docking, slot, front, folded, style } = useWidgetPlace();
+  const { box, wide, onPointerDown, docking, slot, front, folded, style } = useWidgetPlace();
   const docked = slot !== null;
   const body = (
     <>
@@ -290,12 +269,11 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
       data-docked={docked || undefined}
       onPointerDownCapture={() => rightDock.setWidgetFront(true)}
       onPointerDown={onPointerDown}
-      style={style}
+      style={docked && folded ? { ...style, translate: "100%" } : style}
       className={cn(
         "lg:fixed",
-        docked ? "right-0 flex flex-col overflow-hidden border-l border-foreground/10 bg-card/45 backdrop-blur-xl backdrop-saturate-150 transition-[transform,top,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:z-20" : "lg:top-6 lg:right-[calc(var(--chat-dock,0px)+1.5rem)] lg:w-80 lg:[translate:var(--x)_var(--y)]",
-        docked && folded && "translate-x-full",
-        slot && !slot.first && "border-t",
+        docked ? cn("right-0 flex flex-col overflow-hidden lg:z-[58]", DOCK_MOTION) : "lg:top-6 lg:right-[calc(var(--chat-dock,0px)+1.5rem)] lg:w-80 lg:[translate:var(--x)_var(--y)]",
+        slot && !slot.first && "border-t border-border",
         // Among the floating chat windows (60 and up), over them when it was touched last.
         !docked && (front ? "lg:z-[75]" : "lg:z-[59]"),
         className,
@@ -318,7 +296,6 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]">{body}</div>
-          <div aria-hidden onPointerDown={onResize} className="absolute top-0 -left-1 z-10 h-full w-2 cursor-col-resize touch-none transition-colors hover:bg-primary/40 active:bg-primary/60" />
         </section>
       ) : (
         <Section title={t("omens")} info={t("omensInfo")} icon={Radar} action={<GripVertical className="hidden size-4 text-muted-foreground lg:block" aria-hidden />} className="border-foreground/10 bg-secondary/45 backdrop-blur-xl backdrop-saturate-150 lg:shadow-hard" headerClassName="lg:cursor-move lg:touch-none lg:select-none">

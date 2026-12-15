@@ -120,7 +120,7 @@ function useClone(wheel: React.RefObject<HTMLDivElement | null>) {
       const swallow = (c: Event) => c.stopPropagation();
       button.addEventListener("click", swallow, { capture: true, once: true });
       setTimeout(() => button.removeEventListener("click", swallow, { capture: true }), 0);
-      if (e.type === "pointerup" && outside(e)) window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: agent.id } }));
+      if (e.type === "pointerup" && outside(e)) window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: agent.id, at: { x: e.clientX, y: e.clientY } } }));
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);

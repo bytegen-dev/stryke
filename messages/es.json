@@ -218,7 +218,7 @@
     "hello": "Hola, soy {name}",
     "dockFull": "La barra lateral está llena",
     "dockFullBody": "Caben {max}. Cierra uno para hacer sitio.",
-    "sidebar": "Barra lateral"
+    "panel": "Panel"
   },
   "model": {
     "label": "Modelo",

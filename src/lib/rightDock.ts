@@ -10,6 +10,8 @@ export const DOCK_MAX_ITEMS = 5;
 export const DOCK_WIDTH = { start: 320, min: 280, max: 560 };
 /** The bar across the top of the sidebar, with the control for all of it. */
 export const DOCK_BAR = "2.5rem";
+/** How the panel and what is in it move: all by the same rule, so that they move as one. */
+export const DOCK_MOTION = "transition-[translate,top,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none";
 /** How close to the window's right side a drag lets go to land in the sidebar. */
 export const DOCK_DROP = 48;
 /** With less than this left beside it the sidebar floats over the page, does not push it, and folds away when left. */

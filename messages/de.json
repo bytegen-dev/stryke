@@ -218,7 +218,7 @@
     "hello": "Hi, ich bin {name}",
     "dockFull": "Die Seitenleiste ist voll",
     "dockFullBody": "Sie fasst {max}. Schließe eines, um Platz zu schaffen.",
-    "sidebar": "Seitenleiste"
+    "panel": "Panel"
   },
   "model": {
     "label": "Modell",

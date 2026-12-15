@@ -218,7 +218,7 @@
     "hello": "Hi, I’m {name}",
     "dockFull": "The sidebar is full",
     "dockFullBody": "It holds {max}. Close one to make room.",
-    "sidebar": "Sidebar"
+    "panel": "Panel"
   },
   "model": {
     "label": "Model",
