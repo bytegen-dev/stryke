@@ -535,7 +535,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
         <Section className="order-3 lg:order-none lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/wallets?tab=trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
           <AnimatedHeight center={!hasWallets || positions.length === 0}>
           {!hasWallets ? (
-            <EmptyState icon={CyclingIcon} title={t("noWallet")} action={<Link href="/wallets?add=1" className="text-sm font-bold text-primary underline underline-offset-4">{t("addWallet")}</Link>}>
+            <EmptyState icon={CyclingIcon} title={t("noWallet")} action={<Link href="/wallets?add=1" className="corners-diag inline-block text-sm font-bold text-primary underline underline-offset-4">{t("addWallet")}</Link>}>
               {t("noWalletText")}
             </EmptyState>
           ) : positions.length === 0 ? (

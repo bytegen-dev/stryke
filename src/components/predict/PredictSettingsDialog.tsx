@@ -48,7 +48,7 @@ function Body({ onClose }: { onClose: () => void }) {
               }
             />
           ) : (
-            <Link href="/wallets" className="text-sm font-bold underline underline-offset-4 hover:text-primary">{t("liveConnect")}</Link>
+            <Link href="/wallets" className="corners-diag inline-block text-sm font-bold underline underline-offset-4 hover:text-primary">{t("liveConnect")}</Link>
           )}
         </div>
       </div>

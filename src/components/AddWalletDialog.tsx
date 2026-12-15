@@ -267,7 +267,7 @@ export function AddWalletDialog({ open, onClose, ownWallet, replayWallet = false
               {t("safe")} <ExternalLink className="size-3" aria-hidden />
               <span className="sr-only">{sh("newTabSr")}</span>
             </a>
-            <Link href="/account?highlight=wallets" onClick={onClose} className="mx-auto whitespace-nowrap text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-primary">
+            <Link href="/account?highlight=wallets" onClick={onClose} className="corners-diag mx-auto whitespace-nowrap text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-primary">
               {t("manage")}
             </Link>
 

@@ -128,7 +128,7 @@ export function NearRulesSection({ items, hasRules, className, rulesHref = "/wal
   return (
     <Section className={className} headerClassName="min-h-14" title={t("monitoring")} icon={Crosshair} action={<Link href={rulesHref} className={HEAD_LINK}>{t("rules")}</Link>}>
       {!hasRules ? (
-        <EmptyState icon={Crosshair} title={t("noRules")} action={<Link href={rulesHref} className="text-sm font-bold text-primary underline underline-offset-4">{t("setRules")}</Link>}>
+        <EmptyState icon={Crosshair} title={t("noRules")} action={<Link href={rulesHref} className="corners-diag inline-block text-sm font-bold text-primary underline underline-offset-4">{t("setRules")}</Link>}>
           {t("noRulesText")}
         </EmptyState>
       ) : shown.length === 0 ? (
