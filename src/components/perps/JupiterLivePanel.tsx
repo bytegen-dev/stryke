@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { paperPerpHref } from "@/lib/paper/link.ts";
 import { useDemoMode } from "@/components/demo/demoMode";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { TestSolNotice } from "@/components/perps/TestSolNotice";
@@ -96,6 +98,7 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
   const alerts = usePerpAlerts("jupLive");
   // In demo mode this same screen is fed by the demo account: its balance, positions and orders, at Jupiter's prices.
   const demo = useDemoMode() === true;
+  const router = useRouter();
   const paper = usePaperPerps("jupiter", demo);
   const [resetting, setResetting] = useState(false);
   const [liveData, setData] = useState<Wallet | null>(null);
@@ -299,7 +302,9 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
             value={null}
             onPick={(m) => {
               setSearching(false);
-              if (!data.tradable.includes(m.name)) setBeta(m);
+              // In Demo a market found in search opens its page, to look at before trading. Real money has no market page, so the order opens here.
+              if (demo) router.push(paperPerpHref(m.name));
+              else if (!data.tradable.includes(m.name)) setBeta(m);
               else if (data.enabled) setOrderFor(m);
             }}
           />
