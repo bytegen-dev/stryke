@@ -2792,6 +2792,7 @@
     "title": "{name} 的钱包",
     "intro": "在聊天中提出要求后，{name} 会用此钱包交易。实验性功能，真实资金。",
     "unavailable": "此处未设置 CoTrader 钱包。",
+    "unavailableHelp": "CoTrader 钱包的工作方式",
     "create": "创建钱包",
     "copy": "复制地址",
     "copied": "地址已复制",

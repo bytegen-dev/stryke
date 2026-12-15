@@ -1,5 +1,6 @@
 "use client";
 
+import { DOC_PAGES } from "@/lib/links.ts";
 import { Check, Copy, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useDemoMode } from "@/components/demo/demoMode";
@@ -99,7 +100,14 @@ function Body({ agent }: { agent: Agent }) {
   const intro = <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />{t("intro", { name: agent.name })}</p>;
   if (!data) return alert || <div className="grid h-32 place-items-center"><MarkLoader className="size-6" /></div>;
   if (demoMode) return <p className="text-sm leading-relaxed text-muted-foreground">{tg("walletNote", { name: agent.name })}</p>;
-  if (!data.available) return <p className="text-sm text-muted-foreground">{t("unavailable")}</p>;
+  if (!data.available) return (
+    <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+      {t("unavailable")}{" "}
+      <a href={DOC_PAGES.cotraderWallet} target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline underline-offset-4">
+        {t("unavailableHelp")}
+      </a>
+    </p>
+  );
 
   if (!data.wallet) {
     return (
