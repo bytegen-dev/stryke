@@ -509,8 +509,7 @@
     "tvl": "預かり資産",
     "coinPrice": "{coin} 価格",
     "deposit": "入金",
-    "withdraw": "出金",
-    "feesNote": "対応するどのチェーンでもUSDCを入金できます。オンチェーン手数料は見積もりに含まれています。"
+    "withdraw": "出金"
   },
   "shell": {
     "home": "Stryke CoTraderのホーム",

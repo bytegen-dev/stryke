@@ -509,8 +509,7 @@
     "tvl": "예치 자산",
     "coinPrice": "{coin} 가격",
     "deposit": "입금",
-    "withdraw": "출금",
-    "feesNote": "지원되는 모든 체인에서 USDC를 입금할 수 있습니다. 온체인 수수료는 견적에 포함되어 있습니다."
+    "withdraw": "출금"
   },
   "shell": {
     "home": "Stryke CoTrader 홈",

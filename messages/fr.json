@@ -509,8 +509,7 @@
     "tvl": "Valeur bloquée",
     "coinPrice": "Prix {coin}",
     "deposit": "Déposer",
-    "withdraw": "Retirer",
-    "feesNote": "Déposez des USDC sur n’importe quelle chaîne prise en charge. Les frais on-chain sont inclus dans les devis."
+    "withdraw": "Retirer"
   },
   "shell": {
     "home": "Accueil de Stryke CoTrader",

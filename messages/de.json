@@ -509,8 +509,7 @@
     "tvl": "Gebundener Wert",
     "coinPrice": "{coin}-Preis",
     "deposit": "Einzahlen",
-    "withdraw": "Auszahlen",
-    "feesNote": "Zahle USDC auf jeder unterstützten Chain ein. Onchain-Gebühren sind in den Angeboten enthalten."
+    "withdraw": "Auszahlen"
   },
   "shell": {
     "home": "Stryke CoTrader Startseite",

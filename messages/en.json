@@ -509,8 +509,7 @@
     "tvl": "Value locked",
     "coinPrice": "{coin} price",
     "deposit": "Deposit",
-    "withdraw": "Withdraw",
-    "feesNote": "Deposit in USDC on any supported chain. Onchain fees are included in quotes."
+    "withdraw": "Withdraw"
   },
   "shell": {
     "home": "Stryke CoTrader home",
