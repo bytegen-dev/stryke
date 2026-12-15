@@ -3008,7 +3008,7 @@
     "resume": "Pick up where you left off",
     "back": "Altar",
     "omens": "Omens",
-    "omensInfo": "What is stirring in your wallets. Tap a line to ask about it, or a picture to open the token. Or drag one onto the circle.",
+    "omensInfo": "What is stirring in your wallets. Tap a line to ask about it, or a name or picture to open the token. Or drag one onto the circle.",
     "addWallet": "Add a wallet to see what is stirring",
     "quiet": "All quiet. Nothing in your wallets needs you.",
     "askStop": "{token} is getting close to my stop. What would you do?",
@@ -3030,6 +3030,8 @@
     "fundingSides": "Long on {long}, short on {short}",
     "yearly": "a year",
     "nothing": "Nothing to report.",
-    "unavailable": "Not available right now."
+    "unavailable": "Not available right now.",
+    "askNews": "Look into this headline for me: \"{title}\" ({source}). What is behind it, and what could it mean for the market?",
+    "openSource": "Open the article on {source}"
   }
 }

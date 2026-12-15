@@ -3008,7 +3008,7 @@
     "resume": "Da weitermachen, wo du warst",
     "back": "Altar",
     "omens": "Omen",
-    "omensInfo": "Was sich in deinen Wallets regt. Tippe auf eine Zeile, um danach zu fragen, oder auf ein Bild, um den Token zu öffnen. Oder zieh eine auf den Kreis.",
+    "omensInfo": "Was sich in deinen Wallets regt. Tippe auf eine Zeile, um danach zu fragen, oder auf einen Namen oder ein Bild, um den Token zu öffnen. Oder zieh eine auf den Kreis.",
     "addWallet": "Wallet hinzufügen, um zu sehen, was sich regt",
     "quiet": "Alles ruhig. Nichts in deinen Wallets braucht dich.",
     "askStop": "{token} nähert sich meinem Stop. Was würdest du tun?",
@@ -3030,6 +3030,8 @@
     "fundingSides": "Long bei {long}, Short bei {short}",
     "yearly": "pro Jahr",
     "nothing": "Nichts zu melden.",
-    "unavailable": "Gerade nicht verfügbar."
+    "unavailable": "Gerade nicht verfügbar.",
+    "askNews": "Sieh dir diese Schlagzeile für mich an: „{title}“ ({source}). Was steckt dahinter, und was könnte sie für den Markt bedeuten?",
+    "openSource": "Artikel bei {source} öffnen"
   }
 }
