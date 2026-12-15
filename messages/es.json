@@ -2878,9 +2878,8 @@
     "noWallet": "Aún sin wallet",
     "unread": "No se pudo leer la wallet",
     "balance": "Saldo en USDC",
-    "feeSol": "{sol} SOL para comisiones",
     "limits": "Límites",
-    "depositHint": "Envía USDC en Solana. Cuando la wallet necesita SOL para las comisiones, convierte por sí sola 10 $ en SOL.",
+    "depositHint": "Envía USDC en Solana.",
     "noOwn": "No tienes una wallet propia a la que retirar.",
     "qr": "Código QR de la dirección"
   },

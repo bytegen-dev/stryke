@@ -2878,9 +2878,8 @@
     "noWallet": "아직 지갑 없음",
     "unread": "지갑을 읽지 못했습니다",
     "balance": "USDC 잔액",
-    "feeSol": "수수료용 {sol} SOL",
     "limits": "한도",
-    "depositHint": "Solana에서 USDC를 보내세요. 수수료용 SOL이 필요하면 지갑이 알아서 10달러를 SOL로 바꿉니다.",
+    "depositHint": "Solana에서 USDC를 보내세요.",
     "noOwn": "출금할 내 지갑이 없습니다.",
     "qr": "지갑 주소 QR 코드"
   },

@@ -2878,9 +2878,8 @@
     "noWallet": "ウォレット未作成",
     "unread": "ウォレットを読み込めません",
     "balance": "USDC 残高",
-    "feeSol": "手数料用 {sol} SOL",
     "limits": "上限",
-    "depositHint": "Solana の USDC を送ってください。手数料の SOL が必要になると、ウォレットが自動で 10 ドル分を SOL に換えます。",
+    "depositHint": "Solana の USDC を送ってください。",
     "noOwn": "出金先の自分のウォレットがありません。",
     "qr": "ウォレットアドレスの QR コード"
   },

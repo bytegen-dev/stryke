@@ -2878,9 +2878,8 @@
     "noWallet": "No wallet yet",
     "unread": "Couldn’t read this wallet",
     "balance": "USDC balance",
-    "feeSol": "{sol} SOL for fees",
     "limits": "Limits",
-    "depositHint": "Send USDC on Solana. When the wallet needs SOL for network fees, it turns $10 of it into SOL by itself.",
+    "depositHint": "Send USDC on Solana.",
     "noOwn": "No wallet of yours to withdraw to.",
     "qr": "QR code of the wallet address"
   },
