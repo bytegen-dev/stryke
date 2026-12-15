@@ -59,16 +59,16 @@ export function SignInScreen() {
     </nav>
   );
   return (
-    <main className="relative isolate z-10 grid bg-background min-h-dvh w-full flex-1 gap-4 p-3 max-lg:flex max-lg:flex-col sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <main className="relative isolate z-10 grid bg-background min-h-dvh w-full flex-1 gap-4 p-3 max-lg:flex max-lg:flex-col max-lg:pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))] sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       {/* The glow in the bottom-left corner, and the diagonal lines from the top right. They are the page's, outside the panel, never on its picture. */}
       <span aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(65%_40%_at_0%_100%,color-mix(in_srgb,var(--primary)_16%,transparent),transparent)]" />
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,var(--hatch)_0_1px,transparent_1px_18.385px)] [mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_55%)] lg:[mask-image:linear-gradient(to_bottom_left,#000_0%,transparent_75%)]"
       />
-      <section className="flex min-w-0 flex-col px-2 py-2 sm:px-6 lg:relative lg:isolate">
+      <section className="flex min-w-0 flex-col px-2 py-2 max-lg:pb-0 sm:px-6 lg:relative lg:isolate">
         {/* On a narrow screen this line lies over the top of the picture, in white. */}
-        <div className="signin-bar flex items-center justify-between gap-3 max-lg:absolute max-lg:inset-x-4 max-lg:top-4 max-lg:z-10 max-lg:text-white max-lg:[&_a]:text-white max-lg:[&_svg]:drop-shadow-[0_1px_4px_rgb(0_0_0/0.8)]">
+        <div className="signin-bar flex items-center justify-between gap-3 max-lg:absolute max-lg:inset-x-4 max-lg:top-[calc(1rem+env(safe-area-inset-top))] max-lg:z-10 max-lg:text-white max-lg:[&_a]:text-white max-lg:[&_svg]:drop-shadow-[0_1px_4px_rgb(0_0_0/0.8)]">
           <span className="bolt-hover inline-flex items-center gap-2.5">
             <BrandMark size={36} priority className="signin-home size-8" />
             <Wordmark className="h-6 max-lg:text-white" />
@@ -107,7 +107,7 @@ export function SignInScreen() {
             </p>
           </div>
         </div>
-        <footer className="flex flex-wrap items-center justify-between gap-3 pb-[env(safe-area-inset-bottom)]">
+        <footer className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <LanguagePicker className="w-36 border-muted-foreground/60 bg-background" />
             <ThemeMenu className="border-muted-foreground/60 bg-background text-foreground" />
@@ -133,10 +133,10 @@ export function SignInScreen() {
         <span aria-hidden className="signin-shade pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-linear-to-t from-black/95 via-black/70 to-transparent max-lg:hidden" />
         <span aria-hidden className="signin-shade pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-background via-background/70 to-transparent lg:hidden" />
         {/* Behind the logo on a narrow screen: the same progressive blur, strongest at the top edge, with a light shade over it. */}
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-24 backdrop-blur-[2px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] lg:hidden" />
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-18 backdrop-blur-[4px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] lg:hidden" />
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-14 backdrop-blur-[8px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] lg:hidden" />
-        <span aria-hidden className="signin-shade pointer-events-none absolute inset-x-0 top-0 -z-10 h-28 bg-linear-to-b from-black/75 via-black/40 to-transparent lg:hidden" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(6rem+env(safe-area-inset-top))] backdrop-blur-[2px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] lg:hidden" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(4.5rem+env(safe-area-inset-top))] backdrop-blur-[4px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] lg:hidden" />
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(3.5rem+env(safe-area-inset-top))] backdrop-blur-[8px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] lg:hidden" />
+        <span aria-hidden className="signin-shade pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(7rem+env(safe-area-inset-top))] bg-linear-to-b from-black/75 via-black/40 to-transparent lg:hidden" />
         <span aria-hidden className="signin-pulse pointer-events-none max-lg:hidden" />
         <div className="signin-plate flex flex-col gap-5 p-4 max-lg:pb-1 max-lg:text-center lg:text-white xl:p-6">
           <div className="flex items-center justify-between gap-6 max-lg:justify-center">
