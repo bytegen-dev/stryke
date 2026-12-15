@@ -120,15 +120,15 @@ export function PnlAndTradesSection({ points, unit, range, loading, rows, now, s
 const pctText = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(0)}%`;
 
 /** The rules something has started moving toward, closest first, each with a bar of how far along it is. */
-export function NearRulesSection({ items, hasRules, className, hrefFor = (mint) => `/token/${mint}` }: { items: NearRule[]; hasRules: boolean; className?: string; /** Where a coin's name goes. */ hrefFor?: (mint: string) => string }) {
+export function NearRulesSection({ items, hasRules, className, rulesHref = "/wallets", hrefFor = (mint) => `/token/${mint}` }: { /** Where the rules are set. */ rulesHref?: string; items: NearRule[]; hasRules: boolean; className?: string; /** Where a coin's name goes. */ hrefFor?: (mint: string) => string }) {
   const fmt = useMoney();
   const t = useTranslations("overview");
   const shown = items.slice(0, 5);
   const briefs = useTokenBriefs(shown.flatMap((r) => (r.mint ? [r.mint] : [])));
   return (
-    <Section className={className} headerClassName="min-h-14" title={t("monitoring")} icon={Crosshair} action={<Link href="/wallets" className={HEAD_LINK}>{t("rules")}</Link>}>
+    <Section className={className} headerClassName="min-h-14" title={t("monitoring")} icon={Crosshair} action={<Link href={rulesHref} className={HEAD_LINK}>{t("rules")}</Link>}>
       {!hasRules ? (
-        <EmptyState icon={Crosshair} title={t("noRules")} action={<Link href="/wallets" className="text-sm font-bold text-primary underline underline-offset-4">{t("setRules")}</Link>}>
+        <EmptyState icon={Crosshair} title={t("noRules")} action={<Link href={rulesHref} className="text-sm font-bold text-primary underline underline-offset-4">{t("setRules")}</Link>}>
           {t("noRulesText")}
         </EmptyState>
       ) : shown.length === 0 ? (
