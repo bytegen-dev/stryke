@@ -47,7 +47,7 @@ export function StatTile({ icon: Icon, label, value, tone, hint, hintBad, action
       {controls && !controlsBelow && <div className="relative z-10 w-fit">{controls}</div>}
       {controlsBelow ? (
         // One line: the controls, and the small print beside them, sliding when it is too long. The corner keeps its own room.
-        <div className={cn("mt-auto flex items-center gap-3 pt-1", corner && "pr-11")}>
+        <div className={cn("mt-auto flex min-h-6 items-center gap-3 pt-1", corner && "pr-11")}>
           {controls && <div className="relative z-10 shrink-0 has-[[data-wide]]:flex-1">{controls}</div>}
           {hint && <Marquee className={cn("relative z-10 min-w-0 flex-1 text-xs", hintBad ? "text-destructive" : "text-muted-foreground")}>{hint}</Marquee>}
         </div>
