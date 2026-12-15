@@ -6,6 +6,13 @@ The app is at [app.stryke.markets](https://app.stryke.markets), the site at [str
 
 ## New since 1 December 2026
 
+- **Altar**: the first screen. Talk to a CoTrader from the summoning circle, with movers, research and news (Omens) summed up beside it.
+- **Autopilot** (experimental): a CoTrader trades toward a goal inside fixed limits, on practice money or, if you choose, real money.
+- **Demo mode**: one switch turns the same screens over to your demo account.
+- **More from a CoTrader wallet**: perps and prediction trades from its USDC, and x402 payments for paid data.
+- **Dashboard**: deposit and withdraw USDC from the Portfolio tile.
+- **Chat**: replies type out as they arrive; dock chats in one side panel; drag the chat button to the cross to hide it.
+- **Fan favorites**: ready-made CoTraders to start from.
 - **Robinhood Chain and Elysium**: Buy, Sell and Send work there too, through KyberSwap like the other EVM chains. Coins on Elysium have no safety checks yet, and the trade dialog says so.
 - **Copy trading** for perps: follow a Hyperliquid trader, on a demo account or from your own Hyperliquid wallet.
 - **A new look and sign-in page**: light, dark or the device's theme and seven languages, both changeable before signing in.
@@ -21,7 +28,9 @@ The app is at [app.stryke.markets](https://app.stryke.markets), the site at [str
 
 | Screen | Address | What it does |
 | --- | --- | --- |
-| Overview | `/dashboard` | Portfolio, P&L over 24 hours, 7 days or 30 days, open positions, latest alerts. |
+| Altar | `/home` | The first screen: talk to a CoTrader from the circle, with Omens (movers, research, news) beside it. |
+| Autopilot | `/autopilot` | A CoTrader trades toward a budget, target and time inside fixed limits. Practice money unless you start it with real money. Experimental. |
+| Dashboard | `/dashboard` | Deposit and withdraw USDC, portfolio, P&L over 24 hours, 7 days or 30 days, open positions, latest alerts. |
 | Wallets | `/wallets` | The wallets being watched: add, name, hide, search, sort and filter them, and set the rules for each. Wallets of your own start with a name (Stryke wallet, Connected wallet, Connected wallet 2) and have Deposit and Transfer: SOL or any token it holds, to up to five wallets in one transfer. A wallet with no SOL for the fee is offered Deposit SOL, and the Stryke wallet can choose Ghost Gas for a USDC transfer to one wallet (see `GHOST_GAS_NOTE` below). |
 | Trades | `/trades` | Open positions and finished trades as tables. History is one row per trade, from the buy that opened a position to the sell that closed it: what went in, what came out, what it made and how long it was held. A three-dot menu on each row: Trade, Share P&L and Hide (and Transfer on a position). **Buy** and **Sell** are done from a wallet connected to sign, which shows and approves each transaction: on Solana through Jupiter, and on Ethereum, Base, BNB Chain, Arbitrum, Robinhood Chain and Elysium through KyberSwap. |
 | Alerts | `/alerts` | Every alert the rules have raised. |
@@ -97,7 +106,7 @@ A person can connect their own model account under Agents: "Connect OpenRouter" 
 
 ### CoTrader wallet (experimental)
 
-A CoTrader can have its own Solana wallet. You own it; you send it USDC and a little SOL for fees; then "buy $5 of BONK" in chat makes the swap with no approval popup, and it goes in the journal with its fee and transaction. The server holds a signing key for that wallet, so the protection is what the server enforces: a limit per buy and per day, a stop switch, a trade only when your own message names the coin and amount, no buying of coins that can be frozen or taken, and withdrawals only to your own wallet. Spot only so far.
+A CoTrader can have its own Solana wallet. You own it; you send it USDC and a little SOL for fees; then "buy $5 of BONK" in chat makes the swap with no approval popup, and it goes in the journal with its fee and transaction. The server holds a signing key for that wallet, so the protection is what the server enforces: a limit per buy and per day, a stop switch, a trade only when your own message names the coin and amount, no buying of coins that can be frozen or taken, and withdrawals only to your own wallet. It can also open perps on Jupiter and trade predictions from its USDC, inside the same limits, and pay for paid web resources over x402. It needs only USDC: it gets its own SOL for fees.
 
 ### Demo account
 
