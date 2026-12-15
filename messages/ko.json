@@ -2977,6 +2977,17 @@
     "best": "가장 큰 수익",
     "worst": "가장 큰 하락",
     "unnamed": "이름 없는 토큰",
-    "open": "{token} 열기"
+    "open": "{token} 열기",
+    "tab_yours": "내 종목",
+    "tab_movers": "급등락",
+    "tab_research": "리서치",
+    "tab_news": "뉴스",
+    "traded": "지난 1시간 거래액 {amount}",
+    "allMovers": "급등락 전체 보기",
+    "allResearch": "리서치 전체 보기",
+    "fundingSides": "{long} 롱, {short} 숏",
+    "yearly": "연간",
+    "nothing": "알릴 내용이 없습니다.",
+    "unavailable": "지금은 이용할 수 없습니다."
   }
 }

@@ -2977,6 +2977,17 @@
     "best": "いちばんの値上がり",
     "worst": "いちばんの値下がり",
     "unnamed": "名称不明のトークン",
-    "open": "{token}を開く"
+    "open": "{token}を開く",
+    "tab_yours": "あなた",
+    "tab_movers": "値動き",
+    "tab_research": "リサーチ",
+    "tab_news": "ニュース",
+    "traded": "この1時間の出来高 {amount}",
+    "allMovers": "値動きをすべて見る",
+    "allResearch": "リサーチをすべて見る",
+    "fundingSides": "{long}でロング、{short}でショート",
+    "yearly": "年率",
+    "nothing": "特にありません。",
+    "unavailable": "現在ご利用いただけません。"
   }
 }

@@ -2977,6 +2977,17 @@
     "best": "Votre plus forte hausse",
     "worst": "Votre plus forte baisse",
     "unnamed": "Token sans nom",
-    "open": "Ouvrir {token}"
+    "open": "Ouvrir {token}",
+    "tab_yours": "Vous",
+    "tab_movers": "Mouvements",
+    "tab_research": "Recherche",
+    "tab_news": "Actus",
+    "traded": "{amount} échangés cette heure",
+    "allMovers": "Tous les mouvements",
+    "allResearch": "Toute la recherche",
+    "fundingSides": "Long sur {long}, short sur {short}",
+    "yearly": "par an",
+    "nothing": "Rien à signaler.",
+    "unavailable": "Indisponible pour le moment."
   }
 }

@@ -12,6 +12,8 @@ export interface Headline {
   important: number;
   positive: number;
   negative: number;
+  /** Where to read it, when the source says (https only). */
+  url?: string;
 }
 
 const URL_DEFAULT = "https://cryptopanic.com/api/developer/v2/posts/";

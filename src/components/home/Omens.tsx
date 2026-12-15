@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { alertAsk } from "@/components/AgentChat";
+import { OmenFeeds } from "@/components/home/OmenFeeds";
 import { DockHint } from "@/components/kit/DockTab";
 import { Section } from "@/components/kit/kit";
 import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
@@ -207,7 +208,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
   const tc = useTranslations("chat");
   const { box, wide, onPointerDown, docking, slot, front, folded, style } = useWidgetPlace();
   const docked = slot !== null;
-  const body = (
+  const yours = (
     <>
       {omens.length > 0 ? (
         <ul className="divide-y divide-border/60">
@@ -265,6 +266,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
       )}
     </>
   );
+  const body = <OmenFeeds yours={yours} onAsk={onAsk} />;
   const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
   // On a wide screen a widget floating over the page or a sidebar on its right, moved by its header; on a narrow one a box under the circle.
   const widget = (
@@ -305,7 +307,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
         </section>
       ) : (
         <Section title={t("omens")} info={t("omensInfo")} icon={Radar} action={<GripVertical className="hidden size-4 text-muted-foreground lg:block" aria-hidden />} className="border-foreground/10 bg-secondary/45 backdrop-blur-xl backdrop-saturate-150 lg:shadow-hard" headerClassName="lg:cursor-move lg:touch-none lg:select-none">
-          {body}
+          <div className="lg:max-h-[min(28rem,60dvh)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none]">{body}</div>
         </Section>
       )}
     </div>

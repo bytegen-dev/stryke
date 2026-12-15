@@ -2977,6 +2977,17 @@
     "best": "Tu mayor ganancia",
     "worst": "Tu mayor caída",
     "unnamed": "Token sin nombre",
-    "open": "Abrir {token}"
+    "open": "Abrir {token}",
+    "tab_yours": "Tuyos",
+    "tab_movers": "Movimientos",
+    "tab_research": "Análisis",
+    "tab_news": "Noticias",
+    "traded": "{amount} negociados esta hora",
+    "allMovers": "Todos los movimientos",
+    "allResearch": "Todo el análisis",
+    "fundingSides": "Largo en {long}, corto en {short}",
+    "yearly": "al año",
+    "nothing": "Nada que contar.",
+    "unavailable": "No disponible ahora."
   }
 }

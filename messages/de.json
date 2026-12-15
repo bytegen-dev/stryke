@@ -2977,6 +2977,17 @@
     "best": "Dein größter Gewinn",
     "worst": "Dein größter Rückgang",
     "unnamed": "Unbenannter Token",
-    "open": "{token} öffnen"
+    "open": "{token} öffnen",
+    "tab_yours": "Deine",
+    "tab_movers": "Movers",
+    "tab_research": "Research",
+    "tab_news": "News",
+    "traded": "{amount} in dieser Stunde gehandelt",
+    "allMovers": "Alle Movers",
+    "allResearch": "Alle Analysen",
+    "fundingSides": "Long bei {long}, Short bei {short}",
+    "yearly": "pro Jahr",
+    "nothing": "Nichts zu melden.",
+    "unavailable": "Gerade nicht verfügbar."
   }
 }

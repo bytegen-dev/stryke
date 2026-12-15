@@ -2977,6 +2977,17 @@
     "best": "Your biggest gain",
     "worst": "Your biggest drop",
     "unnamed": "Unnamed token",
-    "open": "Open {token}"
+    "open": "Open {token}",
+    "tab_yours": "Yours",
+    "tab_movers": "Movers",
+    "tab_research": "Research",
+    "tab_news": "News",
+    "traded": "{amount} traded this hour",
+    "allMovers": "All movers",
+    "allResearch": "All research",
+    "fundingSides": "Long on {long}, short on {short}",
+    "yearly": "a year",
+    "nothing": "Nothing to report.",
+    "unavailable": "Not available right now."
   }
 }
