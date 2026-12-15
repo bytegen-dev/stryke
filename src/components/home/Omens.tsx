@@ -15,7 +15,7 @@ import { useWatchData } from "@/components/useWatchData";
 import type { ChainId } from "@/lib/chain/chains.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { shortMint } from "@/lib/format.ts";
-import { DOCK_DROP, DOCK_MOTION, dockSlot, rightDock, useInDock, useRightDock } from "@/lib/rightDock.ts";
+import { DOCK_DROP, DOCK_MOTION, dockSlot, rightDock, swallowClick, useInDock, useRightDock } from "@/lib/rightDock.ts";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { tokenHref } from "@/lib/tokens/href.ts";
 import { nearRules } from "@/lib/watch/overview.ts";
@@ -163,7 +163,7 @@ function useWidgetPlace() {
       if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
       moved = true;
       if (docked) {
-        if (ev.clientX > window.innerWidth - dock.width) return;
+        if (ev.clientX > window.innerWidth - dock.width) return rightDock.reorder(ID, ev.clientY);
         // Out of the sidebar: it floats again with its header under the pointer (its own corner is 24px in from the top right, and it is 320px wide).
         docked = false;
         from = { x: window.innerWidth - 184, y: 46 };
@@ -184,6 +184,7 @@ function useWidgetPlace() {
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("pointercancel", drop);
       setDocking(false);
+      if (moved) swallowClick();
       if (!moved || docked) return;
       if (ev.type === "pointerup" && ev.clientX > window.innerWidth - DOCK_DROP && rightDock.add(ID)) move({ x: 0, y: 0 });
       try {
@@ -270,6 +271,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
     <div
       ref={box}
       data-docked={docked || undefined}
+      data-dock-id={docked ? ID : undefined}
       onClickCapture={slot && !slot.open ? () => rightDock.expand(ID) : undefined}
       onPointerDownCapture={() => rightDock.setWidgetFront(true)}
       onPointerDown={onPointerDown}
@@ -277,7 +279,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
       className={cn(
         "lg:fixed",
         docked ? cn("right-0 flex flex-col overflow-clip lg:z-[58]", DOCK_MOTION) : "lg:top-6 lg:right-[calc(var(--chat-dock,0px)+1.5rem)] lg:w-80 lg:[translate:var(--x)_var(--y)]",
-        slot && !slot.first && "border-t border-border",
+        slot?.ruled && "border-t border-border",
         // Among the floating chat windows (60 and up), over them when it was touched last.
         !docked && (front ? "lg:z-[75]" : "lg:z-[59]"),
         className,

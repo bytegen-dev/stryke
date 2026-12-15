@@ -74,6 +74,13 @@ function apply(to: Partial<Dock>, keep = true) {
   listeners.forEach((f) => f());
 }
 
+/** A drag ends in a click on what was dragged: it is not one. */
+export function swallowClick() {
+  const stop = (e: Event) => e.stopPropagation();
+  window.addEventListener("click", stop, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener("click", stop, { capture: true }), 0);
+}
+
 export const rightDock = {
   /** The stacked items on the screen now, from the top. */
   shown: () => load().shown,
@@ -100,6 +107,18 @@ export const rightDock = {
   /** Floating windows and the widget take turns on top: the last one touched. */
   setWidgetFront(widgetFront: boolean) {
     if (load().widgetFront !== widgetFront) apply({ widgetFront }, false);
+  },
+  /** An item dragged by its header over another's header takes that place. */
+  reorder(id: string, y: number) {
+    const over = [...document.querySelectorAll<HTMLElement>("[data-dock-id]")].find((el) => {
+      const { top } = el.getBoundingClientRect();
+      return el.dataset.dockId !== id && y >= top && y < top + parseInt(DOCK_HEAD);
+    })?.dataset.dockId;
+    const items = load().items;
+    if (!over || !items.includes(id) || !items.includes(over)) return;
+    const rest = items.filter((x) => x !== id);
+    rest.splice(items.indexOf(over), 0, id);
+    apply({ items: rest });
   },
   expand(id: string) {
     if (load().items.includes(id)) apply({ open: id, folded: false });
@@ -139,10 +158,10 @@ export function useInDock(ids: string[]) {
  * Where an item lies in the panel, or null when it is not in it. One is open and takes the height the others leave; each of those is its header only. With the one
  * that was open gone, the last is.
  */
-export function dockSlot(dock: Dock, id: string): { top: string; height: string; first: boolean; open: boolean } | null {
+export function dockSlot(dock: Dock, id: string): { top: string; height: string; ruled: boolean; open: boolean } | null {
   const i = dock.shown.indexOf(id);
   if (i < 0) return null;
   const k = dock.shown.includes(dock.open) ? dock.shown.indexOf(dock.open) : dock.shown.length - 1;
   const tall = `(100dvh - ${DOCK_BAR} - ${DOCK_HEAD} * ${dock.shown.length - 1})`;
-  return { top: i > k ? `calc(${DOCK_BAR} + ${DOCK_HEAD} * ${i - 1} + ${tall})` : `calc(${DOCK_BAR} + ${DOCK_HEAD} * ${i})`, height: i === k ? `calc${tall}` : DOCK_HEAD, first: i === 0, open: i === k };
+  return { top: i > k ? `calc(${DOCK_BAR} + ${DOCK_HEAD} * ${i - 1} + ${tall})` : `calc(${DOCK_BAR} + ${DOCK_HEAD} * ${i})`, height: i === k ? `calc${tall}` : DOCK_HEAD, ruled: i === k + 1, open: i === k };
 }
