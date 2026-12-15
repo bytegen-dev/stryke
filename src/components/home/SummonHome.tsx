@@ -187,7 +187,7 @@ export function SummonHome() {
                   summon(draft);
                 }}
               >
-                <div className="cut-tl relative min-w-0 flex-1 [--poly-in:polygon(var(--cin)_0,100%_0,100%_calc(100%-var(--cin)),calc(100%-var(--cin))_100%,0_100%,0_var(--cin))] [--poly-out:polygon(var(--c)_0,100%_0,100%_calc(100%-var(--c)),calc(100%-var(--c))_100%,0_100%,0_var(--c))]">
+                <div className="cut-tl cut-corners relative min-w-0 flex-1">
                   <input ref={field} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setDraft("")} placeholder={t("placeholder", { name: chosen.name })} aria-label={t("placeholder", { name: chosen.name })} maxLength={2000} className="h-14 w-full bg-transparent pl-4 text-base [--pr:6rem] pr-(--pr) sm:[--pr:10.5rem] [mask-image:linear-gradient(to_right,transparent,#000_1rem,#000_calc(100%-var(--pr)-1.25rem),transparent_calc(100%-var(--pr)))] outline-none placeholder:text-muted-foreground" />
                   <div className="absolute inset-y-0 right-[3.25rem] w-10 sm:right-[7.5rem]">
                     <FastToggle fast={fast} onToggle={toggleFast} />

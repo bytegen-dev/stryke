@@ -1998,9 +1998,36 @@ html[data-motion="reduce"] .pulse-layer {
     --poly-out: polygon(var(--c) 0, 100% 0, 100% 100%, 0 100%, 0 var(--c));
     --poly-in: polygon(var(--cin) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cin));
   }
+  /* The same box with its bottom-right corner cut as well (the Altar's box, with its button inside). */
+  .cut-tl.cut-corners {
+    --poly-out: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+    --poly-in: polygon(var(--cin) 0, 100% 0, 100% calc(100% - var(--cin)), calc(100% - var(--cin)) 100%, 0 100%, 0 var(--cin));
+  }
   .cut-tl:focus-within {
     --edge: var(--ring);
   }
+  /* The Altar's box: pointed at or focused, its rim turns mint, fades in, then breathes. */
+  .cut-tl.cut-corners:is(:hover, :focus-within) {
+    --edge: var(--primary);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="reduce"]) .cut-tl.cut-corners:is(:hover, :focus-within)::before {
+      animation:
+        rim-in 0.35s ease-out,
+        rim-breathe 2.2s ease-in-out 0.35s infinite;
+    }
+  }
+  @keyframes rim-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rim-breathe {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
   .cut-tl:has([aria-invalid="true"]) {
     --edge: var(--destructive);
   }
