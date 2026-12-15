@@ -3418,6 +3418,20 @@ html[data-motion="reduce"] :is(.roll-in, .roll-out) {
   }
 }
 
+.summon-pulse {
+  opacity: 0.75;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .summon-pulse {
+    animation: summon-pulse 4s ease-in-out infinite;
+  }
+}
+@keyframes summon-pulse {
+  50% {
+    opacity: 1;
+  }
+}
+
 /* The star gives off its own light, in the theme's colour. */
 .summon-glow {
   filter: drop-shadow(0 0 4px var(--primary)) drop-shadow(0 0 14px color-mix(in oklab, var(--primary) 60%, transparent));

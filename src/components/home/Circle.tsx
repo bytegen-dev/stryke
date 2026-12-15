@@ -42,6 +42,10 @@ export function Circle({ agents, chosen, onChoose, charge, summoning, words }: {
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full overflow-visible" aria-hidden>
         <defs>
           <path id="summon-band" d={`M${MID} ${MID - RING - 14}a${RING + 14} ${RING + 14} 0 1 1 -0.01 0Z`} />
+          {/* The light the star gives off: a soft, wide copy of it behind the line. */}
+          <filter id="summon-blur" filterUnits="userSpaceOnUse" x={0} y={0} width={SIZE} height={SIZE}>
+            <feGaussianBlur stdDeviation={7} />
+          </filter>
         </defs>
         <g className="summon-band">
           <text className="fill-primary/70 font-mono text-[10px]" textLength={round(INSCRIBED - 8)} lengthAdjust="spacing">
@@ -52,7 +56,8 @@ export function Circle({ agents, chosen, onChoose, charge, summoning, words }: {
         <g transform={`rotate(${round(turn)} ${MID} ${MID})`}>
         <g className="summon-star">
           <circle cx={MID} cy={MID} r={RING} className="fill-none stroke-border" />
-          <path d={STAR} className="summon-glow fill-none stroke-primary/50" strokeWidth={1.5} />
+          <path d={STAR} filter="url(#summon-blur)" className="summon-pulse fill-none stroke-primary" strokeWidth={9} />
+          <path d={STAR} className="summon-glow fill-none stroke-primary" strokeWidth={1.5} />
           <path d={STAR} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - (summoning ? 1 : charge)} className="summon-charge summon-glow fill-none stroke-primary" strokeWidth={2} />
         </g>
         </g>
