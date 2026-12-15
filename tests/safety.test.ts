@@ -11,10 +11,14 @@ test("a coin that can be frozen or taken is dangerous", () => {
   assert.equal(assessMint("x", mint({ extensions: [{ extension: "defaultAccountState", state: { accountState: "frozen" } }] })).level, "danger");
 });
 
-test("a mint authority or a small fee is a caution, a huge fee is danger", () => {
+test("a mint authority or a high fee is a caution, a huge fee is danger, a small one passes", () => {
   const fee = (bps: number) => mint({ extensions: [{ extension: "transferFeeConfig", state: { newerTransferFee: { transferFeeBasisPoints: bps } } }] });
   assert.equal(assessMint("x", mint({ mintAuthority: "a" })).level, "caution");
-  assert.equal(assessMint("x", fee(100)).level, "caution");
+  assert.equal(assessMint("x", fee(100)).level, "none");
+  assert.equal(assessMint("x", fee(300)).level, "none");
+  assert.equal(assessMint("x", fee(400)).level, "caution");
+  const small = checklist(assessMint("x", fee(100)), "solana").find((r) => r.check === "fee");
+  assert.deepEqual(small, { check: "fee", found: [], percent: 1 });
   assert.equal(assessMint("x", fee(9000)).level, "danger");
 });
 

@@ -75,10 +75,10 @@ export function SafetyShield({ mint, chain }: { mint: string; chain: string }) {
   const { level } = found;
   const flagged = level === "danger" || level === "caution";
   const Icon = flagged ? ShieldAlert : level === "none" ? ShieldCheck : ShieldQuestion;
-  const rows = checklist(found, chain).map(({ check, found: reasons }) => {
+  const rows = checklist(found, chain).map(({ check, found: reasons, percent: fairPercent }) => {
     const passed = reasons.length === 0;
     // A fee or a tax says how much.
-    const percent = reasons.find((r) => r.percent)?.percent;
+    const percent = reasons.find((r) => r.percent)?.percent ?? fairPercent;
     return { check, passed, label: t(`check_${check}`), result: percent ? `${percent}%` : t(`result_${RESULT[check][passed ? 0 : 1]}`) };
   });
   const title = loading ? t("checking") : level === "unknown" ? t("unchecked") : t("checks");

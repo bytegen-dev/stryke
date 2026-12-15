@@ -36,10 +36,13 @@ const KNOWN_ISSUERS: ReadonlySet<string> = new Set([
 
 /** A fee or tax of at least this much on a trade makes a coin a trap rather than a cost. */
 const TRAP_PERCENT = 30;
+/** Up to this much is an ordinary cost: the check passes, still saying how much, and alone it raises no caution. */
+const FAIR_PERCENT = 3;
+const fair = (r: Reason) => (r.code === "fee" || r.code === "sellTax" || r.code === "buyTax") && (r.percent ?? 0) <= FAIR_PERCENT;
 
 function verdict(reasons: Reason[], trusted = false): Safety {
   const bad = reasons.some((r) => DANGER.has(r.code) || ((r.code === "fee" || r.code === "sellTax") && (r.percent ?? 0) >= TRAP_PERCENT));
-  return { level: bad && !trusted ? "danger" : reasons.length ? "caution" : "none", reasons };
+  return { level: bad && !trusted ? "danger" : reasons.some((r) => !fair(r)) ? "caution" : "none", reasons };
 }
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
@@ -96,12 +99,16 @@ export type Check = keyof typeof SOLANA_CHECKS | keyof typeof EVM_CHECKS | "sale
 
 /**
  * Every check made on a coin that was read, each with what it found (nothing when it passed). A coin whose code is not published cannot be checked for the rest, so
- * only what was found is listed for it, with no passes.
+ * only what was found is listed for it, with no passes. A fee or tax small enough to pass is given as `percent`.
  */
-export function checklist(safety: Safety, chain: string): { check: Check; found: Reason[] }[] {
+export function checklist(safety: Safety, chain: string): { check: Check; found: Reason[]; percent?: number }[] {
   if (safety.level === "unknown") return [];
   const checks = Object.entries(chain === "solana" ? SOLANA_CHECKS : EVM_CHECKS) as [Check, Code[]][];
-  const all = checks.map(([check, codes]) => ({ check, found: safety.reasons.filter((r) => codes.includes(r.code)) }));
+  const all: { check: Check; found: Reason[]; percent?: number }[] = checks.map(([check, codes]) => {
+    const here = safety.reasons.filter((r) => codes.includes(r.code));
+    const percent = Math.max(0, ...here.filter(fair).map((r) => r.percent ?? 0));
+    return { check, found: here.filter((r) => !fair(r)), ...(percent ? { percent } : {}) };
+  });
   // The test sale leads: it is the question people have. No line when none could be tried.
   if (safety.sellTest) all.unshift({ check: "sale", found: safety.reasons.filter((r) => r.code === "sellFailed") });
   if (safety.rug) all.push({ check: "rug", found: safety.reasons.filter((r) => r.code === "rugRisk") });
