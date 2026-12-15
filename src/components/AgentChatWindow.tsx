@@ -199,7 +199,7 @@ export function AgentChatWindow({ id }: { id: string }) {
           )}
           <Popover open={menu} onOpenChange={setMenu}>
             <PopoverTrigger asChild>
-              <button type="button" aria-label={ta("optionsFor", { name: agent.name })} className="grid size-9 shrink-0 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
+              <button type="button" aria-label={ta("optionsFor", { name: agent.name })} className="corners-diag corners-diag-sm grid size-9 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none aria-expanded:text-foreground">
                 <Ellipsis className="size-5" aria-hidden />
               </button>
             </PopoverTrigger>

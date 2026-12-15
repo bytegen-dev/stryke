@@ -1881,7 +1881,6 @@
     "solEmpty": "El SOL de prueba que reparte Stryke se ha agotado por ahora.",
     "solLimit": "El SOL de prueba de hoy ya se repartió. Inténtalo mañana.",
     "solOther": "El SOL de prueba solo está disponible para wallets Stryke.",
-    "solHave": "Tienes SOL de prueba",
     "solGet": "Obtener SOL de prueba",
     "solEnough": "Esta billetera ya tiene suficiente SOL de prueba para las comisiones de red.",
     "solOpening": "Abrir tu cuenta demo cuesta unos {needed} SOL de prueba.",
@@ -2498,9 +2497,7 @@
     "closeTitle": "Cerrar {market}",
     "closeText": "Esto cierra todo tu {side} en {market}. Lo que vuelve se paga a tu wallet en {token}.",
     "addTitle": "Añadir dinero",
-    "addText": "Tu dinero se queda en tu propia wallet. Para añadir, envía USDC (dólares digitales 1:1) en Solana a esta dirección. También puedes traerlo desde otra cadena.",
     "copyAddress": "Copiar dirección",
-    "addGas": "Deja también un poco de SOL en la wallet: paga la pequeña comisión de red de cada orden.",
     "exitsOff": "Los stops y take-profits aún no están disponibles en Jupiter.",
     "wholeOnly": "Jupiter cierra toda la posición de una vez.",
     "betaTitle": "{market} aún no se puede operar aquí",
@@ -2508,12 +2505,7 @@
     "tryDemo": "Practicar en la demo",
     "setupMoney": "Añadir dinero",
     "setupMoneyText": "Envía algo de USDC a tu wallet. Será tu saldo para operar.",
-    "setupMoneyDone": "Tu wallet tiene dinero para operar.",
-    "setupFee": "Guarda un poco de SOL",
-    "setupFeeText": "Una pequeña cantidad de SOL paga la comisión de red de cada orden.",
-    "setupFeeDone": "Tu wallet puede pagar comisiones de red.",
-    "solHave": "{amount} SOL para comisiones",
-    "solLow": "{amount} SOL: las operaciones pueden fallar"
+    "setupMoneyDone": "Tu wallet tiene dinero para operar."
   },
   "jupTraders": {
     "title": "Mejores traders de Jupiter",
@@ -3003,7 +2995,7 @@
   "summon": {
     "title": "Invoca a {name}",
     "coming": "{name} ya viene",
-    "intro": "Carteras, posiciones, operaciones. Solo pregunta.",
+    "intro": "<w>Carteras</w>, <p>posiciones</p>, <x>perps</x>. Solo pregunta.",
     "placeholder": "Pregunta a {name} lo que quieras",
     "send": "Invocar",
     "talkTo": "Hablar con {name}",
@@ -3034,8 +3026,11 @@
     "yearly": "al año",
     "nothing": "Nada que contar.",
     "unavailable": "No disponible ahora.",
+    "watch": "Vigilar una wallet",
+    "dashboard": "Panel",
+    "status": "{wallets, plural, one {# wallet vigilada} other {# wallets vigiladas}}, {alerts, plural, =0 {sin alertas} one {# alerta} other {# alertas}}, revisado {when}",
+    "never": "aún no",
     "askNews": "Investiga este titular por mí: «{title}» ({source}). ¿Qué hay detrás y qué podría significar para el mercado?",
-    "openSource": "Abrir el artículo en {source}",
-    "dashboard": "Ir al panel"
+    "openSource": "Abrir el artículo en {source}"
   }
 }

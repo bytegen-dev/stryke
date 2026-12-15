@@ -1881,7 +1881,6 @@
     "solEmpty": "Les SOL de test distribués par Stryke sont épuisés pour le moment.",
     "solLimit": "Les SOL de test du jour sont épuisés. Réessayez demain.",
     "solOther": "Le SOL de test est réservé aux wallets Stryke.",
-    "solHave": "Vous avez des SOL de test",
     "solGet": "Obtenir des SOL de test",
     "solEnough": "Ce portefeuille a maintenant assez de SOL de test pour les frais de réseau.",
     "solOpening": "L’ouverture de votre compte démo coûte environ {needed} SOL de test.",
@@ -2498,9 +2497,7 @@
     "closeTitle": "Fermer {market}",
     "closeText": "Cela ferme tout ton {side} sur {market}. Ce qui revient est versé à ton wallet en {token}.",
     "addTitle": "Ajouter de l’argent",
-    "addText": "Ton argent reste dans ton propre wallet. Pour en ajouter, envoie des USDC (dollars numériques 1:1) sur Solana à cette adresse. Tu peux aussi les faire passer depuis une autre chaîne.",
     "copyAddress": "Copier l’adresse",
-    "addGas": "Garde aussi un peu de SOL dans le wallet : il paie les petits frais de réseau de chaque ordre.",
     "exitsOff": "Les stops et take-profits ne sont pas encore disponibles sur Jupiter.",
     "wholeOnly": "Jupiter ferme toute la position d’un coup.",
     "betaTitle": "{market} n’est pas encore négociable ici",
@@ -2508,12 +2505,7 @@
     "tryDemo": "S’entraîner en démo",
     "setupMoney": "Ajouter de l’argent",
     "setupMoneyText": "Envoie des USDC à ton wallet. Ils deviennent ton solde de trading.",
-    "setupMoneyDone": "Ton wallet a de l’argent pour trader.",
-    "setupFee": "Garde un peu de SOL",
-    "setupFeeText": "Un peu de SOL paie les frais de réseau de chaque ordre.",
-    "setupFeeDone": "Ton wallet peut payer les frais de réseau.",
-    "solHave": "{amount} SOL pour les frais",
-    "solLow": "{amount} SOL : les trades peuvent échouer"
+    "setupMoneyDone": "Ton wallet a de l’argent pour trader."
   },
   "jupTraders": {
     "title": "Meilleurs traders Jupiter",
@@ -3003,7 +2995,7 @@
   "summon": {
     "title": "Invoquez {name}",
     "coming": "{name} arrive",
-    "intro": "Wallets, positions, trades. Demandez.",
+    "intro": "<w>Wallets</w>, <p>positions</p>, <x>perps</x>. Demandez.",
     "placeholder": "Demandez ce que vous voulez à {name}",
     "send": "Invoquer",
     "talkTo": "Parler à {name}",
@@ -3034,8 +3026,11 @@
     "yearly": "par an",
     "nothing": "Rien à signaler.",
     "unavailable": "Indisponible pour le moment.",
+    "watch": "Suivre un wallet",
+    "dashboard": "Tableau de bord",
+    "status": "{wallets, plural, one {# wallet suivi} other {# wallets suivis}}, {alerts, plural, =0 {aucune alerte} one {# alerte} other {# alertes}}, vérifié {when}",
+    "never": "pas encore",
     "askNews": "Renseigne-toi sur ce titre pour moi : « {title} » ({source}). Qu'y a-t-il derrière, et que pourrait-il signifier pour le marché ?",
-    "openSource": "Ouvrir l'article sur {source}",
-    "dashboard": "Aller au tableau de bord"
+    "openSource": "Ouvrir l'article sur {source}"
   }
 }

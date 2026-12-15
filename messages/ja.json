@@ -1881,7 +1881,6 @@
     "solEmpty": "Strykeが配布するテスト用SOLは現在すべて配布済みです。",
     "solLimit": "本日分のテスト用SOLは配布済みです。明日もう一度お試しください。",
     "solOther": "テスト SOL は Stryke ウォレット専用です。",
-    "solHave": "テスト用SOLがあります",
     "solGet": "テスト用SOLを入手",
     "solEnough": "このウォレットには、ネットワーク手数料に十分なテスト用SOLがあります。",
     "solOpening": "デモ口座の開設には約{needed}テスト用SOLが必要です。",
@@ -2498,9 +2497,7 @@
     "closeTitle": "{market}を決済",
     "closeText": "{market}の{side}をすべて決済します。戻る金額は{token}でウォレットに支払われます。",
     "addTitle": "資金を追加",
-    "addText": "資金はご自身のウォレットに残ります。追加するには、Solana上のUSDC（1:1のデジタルドル）をこのアドレスに送ってください。他のチェーンからブリッジすることもできます。",
     "copyAddress": "アドレスをコピー",
-    "addGas": "ウォレットに少額のSOLも残しておいてください。注文ごとの小さなネットワーク手数料に使われます。",
     "exitsOff": "ストップと利確は、Jupiterではまだ利用できません。",
     "wholeOnly": "Jupiterではポジション全体を一度に決済します。",
     "betaTitle": "{market}はまだここで取引できません",
@@ -2508,12 +2505,7 @@
     "tryDemo": "デモで練習",
     "setupMoney": "入金する",
     "setupMoneyText": "ウォレットにUSDCを送ってください。取引用の残高になります。",
-    "setupMoneyDone": "ウォレットに取引用の資金があります。",
-    "setupFee": "SOLを少し残す",
-    "setupFeeText": "少額のSOLが、注文ごとのネットワーク手数料になります。",
-    "setupFeeDone": "ウォレットでネットワーク手数料を払えます。",
-    "solHave": "手数料用 {amount} SOL",
-    "solLow": "{amount} SOL：取引が失敗する可能性があります"
+    "setupMoneyDone": "ウォレットに取引用の資金があります。"
   },
   "jupTraders": {
     "title": "Jupiterのトップトレーダー",
@@ -3003,7 +2995,7 @@
   "summon": {
     "title": "{name}を召喚",
     "coming": "{name}が来ます",
-    "intro": "ウォレットもポジションも取引も。聞くだけ。",
+    "intro": "<w>ウォレット</w>も<p>ポジション</p>も<x>パープ</x>も。聞くだけ。",
     "placeholder": "{name}に何でも聞く",
     "send": "召喚",
     "talkTo": "{name}と話す",
@@ -3034,8 +3026,11 @@
     "yearly": "年率",
     "nothing": "特にありません。",
     "unavailable": "現在ご利用いただけません。",
+    "watch": "ウォレットを監視",
+    "dashboard": "ダッシュボード",
+    "status": "監視中のウォレット {wallets} 件、アラート {alerts} 件、最終確認 {when}",
+    "never": "未確認",
     "askNews": "この見出しを調べてください:「{title}」({source})。背景に何があり、市場にとって何を意味しうるか教えてください。",
-    "openSource": "{source}の記事を開く",
-    "dashboard": "ダッシュボードへ"
+    "openSource": "{source}の記事を開く"
   }
 }

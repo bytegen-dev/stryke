@@ -1881,7 +1881,6 @@
     "solEmpty": "Die Test-SOL, die Stryke vergibt, sind im Moment aufgebraucht.",
     "solLimit": "Die Test-SOL für heute sind vergeben. Versuch es morgen noch einmal.",
     "solOther": "Test-SOL gibt es nur für Stryke-Wallets.",
-    "solHave": "Du hast Test-SOL",
     "solGet": "Test-SOL holen",
     "solEnough": "Diese Wallet hat jetzt genug Test-SOL für Netzwerkgebühren.",
     "solOpening": "Das Eröffnen deines Demo-Kontos kostet etwa {needed} Test-SOL.",
@@ -2498,9 +2497,7 @@
     "closeTitle": "{market} schließen",
     "closeText": "Das schließt dein gesamtes {side} auf {market}. Der Rückfluss geht in {token} an deine Wallet.",
     "addTitle": "Geld hinzufügen",
-    "addText": "Dein Geld bleibt in deiner eigenen Wallet. Um etwas hinzuzufügen, sende USDC (1:1 digitale Dollar) auf Solana an diese Adresse. Du kannst es auch von einer anderen Chain überbrücken.",
     "copyAddress": "Adresse kopieren",
-    "addGas": "Behalte auch etwas SOL in der Wallet: Es bezahlt die kleine Netzwerkgebühr jeder Order.",
     "exitsOff": "Stopps und Take-Profits sind auf Jupiter noch nicht verfügbar.",
     "wholeOnly": "Jupiter schließt die ganze Position auf einmal.",
     "betaTitle": "{market} ist hier noch nicht handelbar",
@@ -2508,12 +2505,7 @@
     "tryDemo": "Im Demo üben",
     "setupMoney": "Geld hinzufügen",
     "setupMoneyText": "Sende etwas USDC an deine Wallet. Es wird dein Handelsguthaben.",
-    "setupMoneyDone": "Deine Wallet hat Geld zum Handeln.",
-    "setupFee": "Etwas SOL behalten",
-    "setupFeeText": "Ein kleiner Betrag SOL bezahlt die Netzwerkgebühr jeder Order.",
-    "setupFeeDone": "Deine Wallet kann Netzwerkgebühren bezahlen.",
-    "solHave": "{amount} SOL für Gebühren",
-    "solLow": "{amount} SOL: Trades können fehlschlagen"
+    "setupMoneyDone": "Deine Wallet hat Geld zum Handeln."
   },
   "jupTraders": {
     "title": "Top-Jupiter-Trader",
@@ -3003,7 +2995,7 @@
   "summon": {
     "title": "Beschwöre {name}",
     "coming": "{name} kommt",
-    "intro": "Wallets, Positionen, Trades. Frag einfach.",
+    "intro": "<w>Wallets</w>, <p>Positionen</p>, <x>Perps</x>. Frag einfach.",
     "placeholder": "Frag {name} etwas",
     "send": "Beschwören",
     "talkTo": "Mit {name} sprechen",
@@ -3034,8 +3026,11 @@
     "yearly": "pro Jahr",
     "nothing": "Nichts zu melden.",
     "unavailable": "Gerade nicht verfügbar.",
+    "watch": "Wallet beobachten",
+    "dashboard": "Dashboard",
+    "status": "{wallets, plural, one {# Wallet} other {# Wallets}} beobachtet, {alerts, plural, =0 {keine Warnungen} one {# Warnung} other {# Warnungen}}, geprüft {when}",
+    "never": "noch nicht",
     "askNews": "Sieh dir diese Schlagzeile für mich an: „{title}“ ({source}). Was steckt dahinter, und was könnte sie für den Markt bedeuten?",
-    "openSource": "Artikel bei {source} öffnen",
-    "dashboard": "Zum Dashboard"
+    "openSource": "Artikel bei {source} öffnen"
   }
 }

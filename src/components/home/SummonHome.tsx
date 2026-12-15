@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft, ArrowUp, History, LayoutDashboard } from "lucide-react";
+import { History, Plus } from "lucide-react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_PROFILE_EVENT, FastToggle, useFastMode, type AgentAsk, type Turn } from "@/components/AgentChat";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import { chatHandoff } from "@/lib/chatHandoff.ts";
 import { AgentLogo } from "@/components/AgentLogo";
 import { CadetBanner } from "@/components/CadetBanner";
 import { Circle } from "@/components/home/Circle";
+import { SendBox } from "@/components/kit/SendBox";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { SpotlightText } from "@/components/SpotlightText";
 import { MorphText } from "@/components/home/MorphText";
@@ -18,10 +19,18 @@ import { OMEN_DRAG, Omens, useOmens } from "@/components/home/Omens";
 import { SignInGate } from "@/components/SignInGate";
 import { HomeSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
-import { Button } from "@/components/ui/button";
 import type { Agent } from "@/lib/agent/profile.ts";
 import { motionReduced } from "@/lib/settings.ts";
 import { cn } from "@/lib/utils";
+
+/** A word in the intro that goes to its screen: underlined when hovered or focused. */
+function IntroLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:underline">
+      {children}
+    </Link>
+  );
+}
 
 /** How long the circle takes to answer before the chat takes its place. */
 const SUMMON_MS = 850;
@@ -56,7 +65,9 @@ export function SummonHome() {
   const router = useRouter();
   const me = useMe();
   const read = useAgents(Boolean(me));
-  const { omens, wallets, activity } = useOmens(Boolean(me));
+  const { omens, wallets, status, activity } = useOmens(Boolean(me));
+  const locale = useLocale();
+  const field = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<{ id: string; base?: string } | null>(null);
   const [phase, setPhase] = useState<"circle" | "summoning" | "go">("circle");
   const [draft, setDraft] = useState("");
@@ -73,6 +84,13 @@ export function SummonHome() {
   const chosen = agents.find((a) => a.id === (picked && picked.base === defaultId ? picked.id : null)) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
   const id = chosen?.id;
   const turns = id ? talk[id] : undefined;
+  const ready = Boolean(chosen && !chosen.asleep);
+  const busy = phase !== "circle";
+
+  // With a keyboard at hand the box is ready to type in; on a phone it is left alone, so the keyboard does not cover the page.
+  useEffect(() => {
+    if (ready && window.matchMedia("(pointer: fine)").matches) field.current?.focus();
+  }, [ready, id]);
 
   useEffect(() => {
     if (!id) return;
@@ -147,7 +165,12 @@ export function SummonHome() {
           <>
             <div className="flex flex-col items-center gap-2 text-center">
               <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">{phase !== "circle" ? t("coming", { name: chosen.name }) : <MorphText words={[t("title", { name: chosen.name }), tc("chatWith", { name: chosen.name })]} name={chosen.name} />}</h1>
-              <SpotlightText text={chosen.asleep ? tc("asleepText") : t("intro")} className="max-w-md text-sm leading-relaxed text-muted-foreground text-pretty" />
+              <SpotlightText text={chosen.asleep ? tc("asleepText") : t.rich("intro", { w: (c) => <IntroLink href="/wallets">{c}</IntroLink>, p: (c) => <IntroLink href="/dashboard">{c}</IntroLink>, x: (c) => <IntroLink href="/perps">{c}</IntroLink> })} copy={chosen.asleep ? undefined : t.rich("intro", { w: (c) => c, p: (c) => c, x: (c) => c })} className="max-w-md text-sm leading-relaxed text-muted-foreground text-pretty" />
+              {wallets !== null && wallets > 0 && (
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {t("status", { wallets, alerts: status.alerts, when: status.checked === null ? t("never") : new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-Math.max(1, Math.round((status.now - status.checked) / 60)), "minute") })}
+                </p>
+              )}
             </div>
 
             {chosen.asleep ? (
@@ -162,14 +185,24 @@ export function SummonHome() {
                   summon(draft);
                 }}
               >
-                <div className="cut-tl relative min-w-0 flex-1">
-                  <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("placeholder", { name: chosen.name })} aria-label={t("placeholder", { name: chosen.name })} maxLength={2000} className="h-14 w-full bg-transparent pr-12 pl-4 text-base outline-none placeholder:text-muted-foreground" />
-                  <FastToggle fast={fast} onToggle={toggleFast} />
-                </div>
-                <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="cut-br cut-primary h-14 rounded-none border-0 px-6 text-sm font-bold text-primary-foreground">
-                  <ArrowUp className="size-5" aria-hidden />
-                </Button>
+                <SendBox
+                  inputRef={field}
+                  value={draft}
+                  onChange={setDraft}
+                  onKeyDown={(e) => e.key === "Escape" && setDraft("")}
+                  placeholder={t("placeholder", { name: chosen.name })}
+                  label={t("send")}
+                  busy={busy}
+                  disabled={!draft.trim()}
+                  toggle={<FastToggle fast={fast} onToggle={toggleFast} />}
+                />
               </form>
+            )}
+
+            {!chosen.asleep && wallets === 0 && (
+              <Link href="/wallets?add=1" className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
+                <Plus className="size-4" aria-hidden /> {t("watch")}
+              </Link>
             )}
 
             {!chosen.asleep && prompts.length > 0 && (
@@ -185,16 +218,11 @@ export function SummonHome() {
               </ScrollRow>
             )}
 
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-              {turns && turns.length > 0 && (
-                <button type="button" onClick={() => setPhase("go")} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-                  <History className="size-4" aria-hidden /> {t("resume")}
-                </button>
-              )}
-              <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-                <LayoutDashboard className="size-4" aria-hidden /> {t("dashboard")}
-              </Link>
-            </div>
+            {turns && turns.length > 0 && (
+              <button type="button" onClick={() => setPhase("go")} className="corners-diag inline-flex items-center gap-2 px-3 py-1.5 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none">
+                <History className="size-4" aria-hidden /> {t("resume")}
+              </button>
+            )}
           </>
         )}
       </div>

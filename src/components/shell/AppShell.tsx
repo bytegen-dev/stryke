@@ -234,6 +234,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   }, [hovered]);
 
   const enterItem = useCallback((e: React.MouseEvent<HTMLElement>, label: string) => {
+    // A finger has no hover: the mouse events a tap makes would leave the tooltip stuck open.
+    if (!window.matchMedia("(hover: hover)").matches) return;
     cancelAlertsLeave();
     cancelAlertsSwitch();
     const r = e.currentTarget.getBoundingClientRect();
@@ -242,6 +244,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   }, [cancelAlertsLeave, cancelAlertsSwitch]);
 
   const enterAlerts = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    if (!window.matchMedia("(hover: hover)").matches) return;
     cancelAlertsLeave();
     cancelAlertsSwitch();
     const r = e.currentTarget.getBoundingClientRect();
@@ -272,7 +275,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   // Micro mode: icons only, one shared tooltip to the right, no "coming soon", logo + expand button at the top.
   if (micro) {
     return (
-      <div className="flex min-h-full flex-col items-center gap-2 px-2 py-4" onMouseLeave={leaveRail}>
+      <div className="flex min-h-full flex-col items-center gap-2 px-2 py-4" onMouseLeave={leaveRail} onClick={() => setHovered(null)}>
         <div className="flex w-full flex-col items-center gap-2">
           <Link href="/home" onClick={onNavigate} aria-label={ts("home")} className="bolt-hover grid size-9 place-items-center">
             <BrandMark size={28} priority className="size-7 object-contain" />
@@ -401,7 +404,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
           </button>
         )}
         {onCollapse && (
-          <button type="button" onClick={onCollapse} aria-label={t("collapse")} className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+          <button type="button" onClick={onCollapse} aria-label={t("collapse")} className="corners-diag corners-diag-sm -mr-1 grid size-10 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none">
             <PanelLeftClose className="size-4" aria-hidden />
           </button>
         )}
@@ -692,7 +695,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       {/* The right sidebar takes its width out of the page (lib/rightDock sets --chat-dock). */}
       <div className="flex min-w-0 flex-1 flex-col md:pr-[var(--chat-dock,0px)] md:transition-[padding-right] md:duration-300 md:[html[data-dock-drag]_&]:transition-none md:ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none">
         <header className="header-bar sticky top-0 z-40 flex items-center gap-3 border-b border-border px-[max(1rem,env(safe-area-inset-left))] pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] md:hidden">
-          <button type="button" onClick={() => setDrawer(true)} aria-label={ts("openMenu")} className="-ml-2 grid size-10 place-items-center">
+          <button type="button" onClick={() => setDrawer(true)} aria-label={ts("openMenu")} className="corners-diag corners-diag-sm -ml-2 grid size-10 place-items-center focus-visible:outline-none">
             <PanelLeft className="size-5" aria-hidden />
           </button>
           <Link href="/home" aria-label={ts("home")} className="bolt-hover flex items-center gap-3">
@@ -701,12 +704,12 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
           </Link>
           <DemoTag className="ml-2" />
           <div className="-mr-2 ml-auto flex items-center">
-            <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label={t("search")} className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+            <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label={t("search")} className="corners-diag corners-diag-sm grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none">
               <Search className="size-5" aria-hidden />
             </button>
             {/* Only the docs on a phone: GitHub and X are in the menu. */}
             {LINKS.filter((l) => l.label === "Docs").map(({ href, label, Icon }) => (
-              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={ts("newTab", { label: ts("docs") })} className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={ts("newTab", { label: ts("docs") })} className="corners-diag corners-diag-sm grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none">
                 <Icon className="size-5" />
               </a>
             ))}

@@ -69,7 +69,7 @@ export function PaperTokenSection({ token, now, chain = "solana" }: { token: { m
   return (
     <Section title={t("yourPosition")} icon={FlaskConical} action={
       <span className="flex items-center gap-3">
-        <Link href="/demo" className="text-sm whitespace-nowrap text-muted-foreground underline underline-offset-4 hover:text-foreground">{t("viewAccount")}</Link>
+        <Link href="/demo" className="corners-diag inline-block text-sm whitespace-nowrap text-muted-foreground underline underline-offset-4 hover:text-foreground">{t("viewAccount")}</Link>
         {positions.length > 0 && <ShareButton onClick={() => setCard(shareCard)} disabled={!shareCard} />}
       </span>
     }>

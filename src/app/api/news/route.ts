@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   if (!limit.ok) return NextResponse.json({ error: "Too many requests. Try again in a moment." }, { status: 429, headers: { ...NO_STORE, "retry-after": String(limit.resetSeconds) } });
   if (kept && Date.now() - kept.at < KEEP_MS) return NextResponse.json(kept, { headers: NO_STORE });
   try {
-    kept = { at: Date.now(), rows: (await fetchNews(null, 20)).filter((h) => h.url).slice(0, 6) };
+    kept = { at: Date.now(), rows: (await fetchNews(null, 40)).filter((h) => h.url) };
     return NextResponse.json(kept, { headers: NO_STORE });
   } catch {
     return NextResponse.json({ error: "The news is unavailable right now. Try again in a moment." }, { status: 502, headers: NO_STORE });

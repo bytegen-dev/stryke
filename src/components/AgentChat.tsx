@@ -25,8 +25,7 @@ import { blocksLength, parseMarkdown, plainDocument, plainText } from "@/lib/age
 import { Modal } from "@/components/kit/Modal";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { MarkLoader } from "@/components/MarkLoader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SendBox } from "@/components/kit/SendBox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { messageAgo, messageFull } from "@/lib/agent/messageTime.ts";
 import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, type Edge, type Rect, type Stored, type Viewport } from "@/lib/agent/windows.ts";
@@ -205,7 +204,7 @@ export function FastToggle({ fast, onToggle }: { fast: boolean; onToggle: () => 
             onClick={onToggle}
             aria-pressed={fast}
             aria-label={fast ? t("fastOn") : t("fastOff")}
-            className={cn("absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", fast ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+            className={cn("corners-diag corners-diag-sm absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center transition-colors focus-visible:outline-none", fast ? "text-primary" : "text-muted-foreground hover:text-foreground")}
           >
             <Zap className={cn("size-4", fast && "fill-current")} aria-hidden />
           </button>
@@ -503,7 +502,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
                   <ScrollRow hoverScroll label={tc("aboutMessage")} className="w-fit max-w-full cursor-default gap-3">
                   {t.looked && t.looked.length > 0 && (
                     <Tip text={tc("lookedAt", { what: lookedAt(t.looked) })}>
-                      <button type="button" aria-label={tc("lookedAt", { what: lookedAt(t.looked) })} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
+                      <button type="button" aria-label={tc("lookedAt", { what: lookedAt(t.looked) })} className="corners-diag inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
                         <Info className="size-3.5" aria-hidden />
                       </button>
                     </Tip>
@@ -513,10 +512,10 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
                       <span tabIndex={0} className="whitespace-nowrap text-xs text-muted-foreground">{msgAgo(t.at, tick)}</span>
                     </Tip>
                   )}
-                    <button type="button" onClick={() => startReply(t)} aria-label={t.role === "assistant" ? tc("replyAnswer") : tc("replyMessage")} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                    <button type="button" onClick={() => startReply(t)} aria-label={t.role === "assistant" ? tc("replyAnswer") : tc("replyMessage")} className="corners-diag inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
                       <Reply className="size-3.5" aria-hidden /> {tc("reply")}
                     </button>
-                    <button type="button" onClick={() => void copy(i, t)} aria-label={t.role === "assistant" ? tc("copyAnswer") : tc("copyMessage")} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                    <button type="button" onClick={() => void copy(i, t)} aria-label={t.role === "assistant" ? tc("copyAnswer") : tc("copyMessage")} className="corners-diag inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
                       {copied === i ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied === i ? cm("copied") : cm("copy")}
                     </button>
                   </ScrollRow>
@@ -570,20 +569,13 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
               <p className="font-bold">{replyTo.from === "assistant" ? tc("replyingToAnswer", { name }) : tc("replyingToYours")}</p>
               <p className="line-clamp-2 text-muted-foreground">{replyTo.text}</p>
             </div>
-            <button type="button" onClick={() => setReplyTo(null)} aria-label={tc("cancelReply")} className="grid size-6 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+            <button type="button" onClick={() => setReplyTo(null)} aria-label={tc("cancelReply")} className="corners-diag corners-diag-sm grid size-6 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <X className="size-4" aria-hidden />
             </button>
           </div>
         )}
-        {/* The box and the button meet with no gap, as in Replay's forms. */}
         <div className="flex">
-          <div className="cut-tl relative h-11 min-w-0 flex-1">
-            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder={tc("placeholder")} aria-label={tc("yourMessage")} maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent pr-11 pl-3 text-sm shadow-none focus-visible:ring-0" />
-            <FastToggle fast={fast} onToggle={toggleFast} />
-          </div>
-          <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-br cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
-            {tc("send")}
-          </Button>
+          <SendBox inputRef={input} value={text} onChange={onText} placeholder={tc("placeholder")} label={tc("send")} busy={busy} disabled={busy || !text.trim() || left === 0} toggle={<FastToggle fast={fast} onToggle={toggleFast} />} autoFocus compact />
         </div>
       </form>
       <PnlCardDialog card={sharing} onClose={() => setSharing(null)} />
@@ -758,7 +750,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
     onRect(g.last, true);
   };
 
-  const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
+  const iconButton = "corners-diag corners-diag-sm grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none";
   // In a narrow window the header has no room for the buttons: they go into a menu (the close button stays).
   const header = useRef<HTMLDivElement>(null);
   const rootEl = useRef<HTMLDivElement | null>(null);
@@ -873,7 +865,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
           ))
         )}
         <Tip text={cm("close")}>
-          <button type="button" onClick={onClose} aria-label={tc("closeChat")} className={cn(iconButton, "text-destructive hover:bg-destructive/10 hover:text-destructive")}>
+          <button type="button" onClick={onClose} aria-label={tc("closeChat")} className={cn(iconButton, "text-destructive hover:text-destructive")}>
             <X className="size-4" aria-hidden />
           </button>
         </Tip>

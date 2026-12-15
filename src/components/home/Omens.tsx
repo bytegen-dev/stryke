@@ -1,14 +1,14 @@
 "use client";
 
 import { OmenIcon } from "@/components/home/OmenIcon";
-import { BellRing, GripVertical, PictureInPicture2 } from "lucide-react";
+import { ArrowRight, BellRing, ChevronRight, GripVertical, PictureInPicture2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { alertAsk } from "@/components/AgentChat";
 import { type Activity, activityOf } from "@/components/home/askPrompts";
-import { OmenFeeds } from "@/components/home/OmenFeeds";
+import { MORE, OmenFeeds, type Tab } from "@/components/home/OmenFeeds";
 import { DockHint } from "@/components/kit/DockTab";
 import { Section } from "@/components/kit/kit";
 import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
@@ -50,9 +50,9 @@ export interface Omen {
 const pct = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}%`;
 
 /** What is stirring in the person's wallets: unread alerts first, then the rules closest to being met, then the biggest movers. Each is a question ready to ask. */
-export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | null; activity: Activity | null } {
+export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | null; activity: Activity | null; status: { alerts: number; checked: number | null; now: number } } {
   const t = useTranslations("summon");
-  const { data } = useWatchData(enabled);
+  const { data, now } = useWatchData(enabled);
   const watches = data?.watches ?? [];
   const all = watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit, chain: (p as { chain?: ChainId }).chain ?? w.chain })));
   const at = (mint: string) => all.find((p) => p.mint === mint);
@@ -87,7 +87,8 @@ export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | n
   ];
   // One line per token: the most pressing thing about it comes first.
   const omens = list.filter((o, i) => !o.token || list.findIndex((x) => x.token?.mint === o.token!.mint) === i).slice(0, 5);
-  return { omens, wallets: data ? watches.length : null, activity: activityOf(data) };
+  const checked = watches.reduce<number | null>((latest, w) => (w.checkedAt !== null && (latest === null || w.checkedAt > latest) ? w.checkedAt : latest), null);
+  return { omens, wallets: data ? watches.length : null, activity: activityOf(data), status: { alerts: (data?.alerts ?? []).filter((a) => !a.read).length, checked, now } };
 }
 
 const PLACE_KEY = "stryke:omens-place";
@@ -272,7 +273,30 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
       )}
     </>
   );
-  const body = <OmenFeeds yours={yours} onAsk={onAsk} />;
+  // Until the person has a wallet of their own, the first thing shown is the market, not an empty list.
+  const [chosen, setTab] = useState<Tab | null>(null);
+  const tab: Tab = chosen ?? (wallets === 0 ? "movers" : "yours");
+  const body = <OmenFeeds yours={yours} onAsk={onAsk} tab={tab} onTab={setTab} />;
+  // "All movers" and "All research" come in from the right of the Dashboard row and push its arrow along; the last one is kept while it slides out.
+  const more = MORE[tab];
+  const [kept, setKept] = useState(more);
+  if (more && more !== kept) setKept(more);
+  const shown = more ?? kept;
+  const foot = (
+    <div className="flex h-11 shrink-0 items-stretch border-t border-border text-sm font-bold text-muted-foreground">
+      <Link href="/dashboard" className="flex min-w-0 flex-1 items-center justify-between gap-2 px-4 transition-colors hover:bg-primary/10 hover:text-foreground">
+        {t("dashboard")} <ArrowRight className="size-4 shrink-0" aria-hidden />
+      </Link>
+      <div className={cn("overflow-hidden transition-[max-width] duration-300 ease-out motion-reduce:transition-none", more ? "max-w-48" : "max-w-0")}>
+        {shown && (
+          <Link href={shown.href} tabIndex={more ? undefined : -1} className={cn("flex h-full items-center gap-1 border-l border-border px-4 text-xs whitespace-nowrap transition-[colors,transform,opacity] duration-300 hover:bg-primary/10 hover:text-primary motion-reduce:transition-none", more ? "translate-x-0 opacity-100" : "translate-x-full opacity-0")}>
+            {t(shown.label)}
+            <ChevronRight className="size-3.5" aria-hidden />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
   const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
   // On a wide screen a widget floating over the page or a sidebar on its right, moved by its header; on a narrow one a box under the circle.
   const widget = (
@@ -303,17 +327,18 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-sm font-bold">{t("omens")}</h2>
-              <p className="truncate text-xs text-muted-foreground">stryke.markets</p>
             </div>
             <button type="button" onClick={() => rightDock.remove(ID)} aria-label={tc("undock")} title={tc("undock")} className={cn(iconButton, "text-primary")}>
               <PictureInPicture2 className="size-4" aria-hidden />
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]">{body}</div>
+          {foot}
         </section>
       ) : (
         <Section title={t("omens")} info={t("omensInfo")} icon={OmenIcon} action={<GripVertical className="hidden size-4 text-muted-foreground lg:block" aria-hidden />} className="border-foreground/10 bg-secondary/45 backdrop-blur-xl backdrop-saturate-150 lg:shadow-hard" headerClassName="lg:cursor-move lg:touch-none lg:select-none">
-          <div className="lg:max-h-[min(28rem,60dvh)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none]">{body}</div>
+          <div className="max-h-[min(28rem,60dvh)] overflow-y-auto overscroll-contain [scrollbar-width:none]">{body}</div>
+          {foot}
         </Section>
       )}
     </div>

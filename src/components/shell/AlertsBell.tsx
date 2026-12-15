@@ -73,7 +73,7 @@ export function AlertsBell({ alerts, now, onSeen, onDismiss, onRead }: { /** The
   return (
     <Popover open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={unseen > 0 ? t("alertsNew", { count: unseen }) : nav("alerts")} className="relative grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground aria-expanded:text-foreground">
+        <button type="button" aria-label={unseen > 0 ? t("alertsNew", { count: unseen }) : nav("alerts")} className="corners-diag corners-diag-sm relative grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none aria-expanded:text-foreground">
           <Bell className="size-5" aria-hidden />
           {unseen > 0 && <span aria-hidden className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center border border-primary bg-primary px-1 text-[10px] font-bold leading-none tabular-nums text-primary-foreground">{badgeText(unseen)}</span>}
         </button>

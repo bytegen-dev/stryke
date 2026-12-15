@@ -770,6 +770,10 @@ html[data-motion="reduce"] .figures-loop {
   .cut-both {
     clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
   }
+  /* A cut button 0.5rem inside a box cut 12px: its diagonals are 8px, so they sit as far from the box's diagonals as its sides do from the box's sides. */
+  .cut-both.cut-nested {
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
   .form-cta.cut-both:not(:disabled):hover {
     box-shadow: none;
     filter: brightness(1.08);
@@ -1998,8 +2002,45 @@ html[data-motion="reduce"] .pulse-layer {
     --poly-out: polygon(var(--c) 0, 100% 0, 100% 100%, 0 100%, 0 var(--c));
     --poly-in: polygon(var(--cin) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cin));
   }
+  /* The same box with its bottom-right corner cut as well (the Altar's box, with its button inside). */
+  .cut-tl.cut-corners {
+    --c: 12px;
+    --poly-out: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+    --poly-in: polygon(var(--cin) 0, 100% 0, 100% calc(100% - var(--cin)), calc(100% - var(--cin)) 100%, 0 100%, 0 var(--cin));
+  }
   .cut-tl:focus-within {
     --edge: var(--ring);
+  }
+  /* The Altar's box wears the app's comet of light (as .pulse-soft on the cards): laid on the rim at zero strength, it fades in and circles the cut outline
+     while the pointer is over the box or it is focused, and fades out when it goes. */
+  .cut-tl.cut-corners {
+    /* A rim a step brighter than the ordinary field's, so the cut corners stay visible on the dark ground. */
+    --edge: color-mix(in srgb, var(--foreground) 32%, var(--input));
+    --pk: 0;
+    transition: --pk 0.5s ease;
+  }
+  .cut-tl.cut-corners:is(:hover, :focus-within) {
+    --pk: 1;
+  }
+  .cut-tl.cut-corners::before {
+    background:
+      conic-gradient(from var(--ang), transparent 0deg 190deg, color-mix(in srgb, var(--primary) calc(30% * var(--pk)), transparent) 250deg, color-mix(in srgb, var(--primary) calc(78% * var(--pk)), transparent) 322deg, color-mix(in srgb, color-mix(in srgb, var(--primary) 55%, white) calc(100% * var(--pk)), transparent) 356deg, transparent 360deg),
+      var(--edge);
+    animation: ring-turn 6s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cut-tl.cut-corners::before {
+      animation: none;
+    }
+    .cut-tl.cut-corners:is(:hover, :focus-within) {
+      --edge: var(--primary);
+    }
+  }
+  html[data-motion="reduce"] .cut-tl.cut-corners::before {
+    animation: none;
+  }
+  html[data-motion="reduce"] .cut-tl.cut-corners:is(:hover, :focus-within) {
+    --edge: var(--primary);
   }
   .cut-tl:has([aria-invalid="true"]) {
     --edge: var(--destructive);
@@ -2210,6 +2251,71 @@ html[data-motion="reduce"] .tex-hover:hover::before {
 @media (prefers-reduced-motion: reduce) {
   .corners::after {
     transition: none;
+  }
+}
+
+/* For a text link or text button: no border, only two L marks, at the top left and the bottom right, that blink in and then breathe, a little way out, while it is pointed at or
+   focused. .corners-diag asks for it; so does every text button with a standing underline, and every such link that stands on its own line (not one inside a sentence,
+   whose box would be broken across lines). */
+.corners-diag,
+button.underline.underline-offset-4:not(.absolute, .fixed, .sticky),
+a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+.corners-diag::after,
+:is(button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky)::after {
+  content: "";
+  position: absolute;
+  inset: var(--l-rest, 0px);
+  pointer-events: none;
+  opacity: 0;
+  transition: inset 0.25s ease-out;
+  --cs: var(--l-size, 1em);
+  background:
+    linear-gradient(var(--primary), var(--primary)) left top / var(--cs) 2px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) left top / 2px var(--cs) no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right bottom / var(--cs) 2px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right bottom / 2px var(--cs) no-repeat;
+}
+.corners-diag:not(:disabled):is(:hover, :focus-visible)::after,
+:is(button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
+  inset: var(--l-hover, -0.3em);
+  opacity: 1;
+}
+/* On an icon button the marks are smaller and sit close round the icon: set on the button. */
+.corners-diag-sm {
+  --l-size: 7px;
+  --l-rest: 6px;
+  --l-hover: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .corners-diag:not(:disabled):is(:hover, :focus-visible)::after,
+  html:not([data-motion="reduce"]) :is(button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
+    animation:
+      l-blink 0.55s steps(1, end),
+      l-breathe 1.8s ease-in-out 0.55s infinite;
+  }
+}
+@keyframes l-blink {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.15;
+  }
+  60% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.3;
+  }
+}
+@keyframes l-breathe {
+  50% {
+    opacity: 0.5;
   }
 }
 
