@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowUp, BellRing, History, LayoutDashboard, Plus, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowUp, BellRing, History, Plus, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -215,10 +215,6 @@ export function SummonHome() {
                 ))}
               </ScrollRow>
             )}
-
-            <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-              <LayoutDashboard className="size-4" aria-hidden /> {t("dashboard")}
-            </Link>
 
             {turns && turns.length > 0 && (
               <button type="button" onClick={() => setPhase("go")} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">

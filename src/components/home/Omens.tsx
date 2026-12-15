@@ -1,7 +1,7 @@
 "use client";
 
 import { OmenIcon } from "@/components/home/OmenIcon";
-import { BellRing, GripVertical, PictureInPicture2 } from "lucide-react";
+import { ArrowRight, BellRing, GripVertical, PictureInPicture2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -269,6 +269,11 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
     </>
   );
   const body = <OmenFeeds yours={yours} onAsk={onAsk} empty={wallets === 0} />;
+  const foot = (
+    <Link href="/dashboard" className="flex h-11 shrink-0 items-center justify-between border-t border-border px-4 text-sm font-bold text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground">
+      {t("dashboard")} <ArrowRight className="size-4" aria-hidden />
+    </Link>
+  );
   const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
   // On a wide screen a widget floating over the page or a sidebar on its right, moved by its header; on a narrow one a box under the circle.
   const widget = (
@@ -306,10 +311,12 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]">{body}</div>
+          {foot}
         </section>
       ) : (
         <Section title={t("omens")} info={t("omensInfo")} icon={OmenIcon} action={<GripVertical className="hidden size-4 text-muted-foreground lg:block" aria-hidden />} className="border-foreground/10 bg-secondary/45 backdrop-blur-xl backdrop-saturate-150 lg:shadow-hard" headerClassName="lg:cursor-move lg:touch-none lg:select-none">
           <div className="lg:max-h-[min(28rem,60dvh)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none]">{body}</div>
+          {foot}
         </Section>
       )}
     </div>
