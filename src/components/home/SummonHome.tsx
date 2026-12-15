@@ -87,6 +87,16 @@ export function SummonHome() {
   if (me === null) return <SignInGate />;
   if (!me || !read) return <HomeSkeleton />;
 
+  /** Whoever is chosen on the pentagram is the CoTrader the person goes to, so it becomes the default. One that is asleep can be looked at but not made it. */
+  function choose(next: string) {
+    setPicked(next);
+    const agent = agents.find((a) => a.id === next);
+    if (!agent || agent.asleep || agent.isDefault) return;
+    void fetch(`/api/agent/${next}/default`, { method: "POST" })
+      .then((r) => r.ok && window.dispatchEvent(new Event(AGENT_PROFILE_EVENT)))
+      .catch(() => {});
+  }
+
   function summon(words: string) {
     const content = words.trim();
     if (!content || !chosen || chosen.asleep || phase === "summoning") return;
@@ -139,7 +149,7 @@ export function SummonHome() {
           summon(e.dataTransfer.getData(OMEN_DRAG));
         }}
       >
-        <Circle agents={agents} chosen={chosen} onChoose={setPicked} charge={Math.min(1, draft.length / 48)} summoning={phase === "summoning"} words={words} />
+        <Circle agents={agents} chosen={chosen} onChoose={choose} charge={Math.min(1, draft.length / 48)} summoning={phase === "summoning"} words={words} />
 
         {!chosen ? (
           <div className="w-full max-w-2xl border border-border bg-secondary">
