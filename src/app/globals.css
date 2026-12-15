@@ -3413,6 +3413,10 @@ html[data-motion="reduce"] .signin-pulse {
   }
 }
 @keyframes roll-out {
+  from {
+    translate: 0 0;
+    opacity: 1;
+  }
   to {
     translate: 0 -100%;
     opacity: 0;
