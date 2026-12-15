@@ -355,15 +355,17 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
       {!agent && (
         <div className="flex min-w-0 flex-col gap-2">
           <span id="template-label" className="text-sm font-bold">{ta("templatesTitle")}</span>
-          <Rail previous={ta("earlier")} next={ta("later")} className="border border-border py-2">
+          <Rail previous={ta("earlier")} next={ta("later")} className="cut-card py-2 [--cut:14px]">
             <div role="radiogroup" aria-labelledby="template-label" className="flex gap-2">
             {TEMPLATES.map((x, i) => {
               const on = draft.logo === templateLogo(x.id);
               const locked = i >= OPEN_TEMPLATES;
               const added = !locked && (agents.some((a) => a.logo === templateLogo(x.id)) || nameTaken(agents, x.name));
               return (
-                <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("group flex w-28 shrink-0 snap-start flex-col border text-left transition-colors disabled:cursor-not-allowed", on ? "border-primary bg-primary/10" : "border-border bg-background/40 enabled:hover:border-primary/50")}>
-                  <span className="relative block aspect-square w-full overflow-hidden">
+                <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("cut-card group flex w-28 shrink-0 snap-start flex-col p-px text-left [--cut:10px] disabled:cursor-not-allowed", on ? "[--edge:var(--primary)] [--fill:color-mix(in_oklab,var(--primary)_10%,var(--card))]" : "enabled:hover:[--edge:color-mix(in_oklab,var(--primary)_50%,var(--border))]")}>
+                  {/* The card's cut corners take the picture with them. */}
+                  <span className="flex flex-col [clip-path:polygon(var(--cut-in)_0,100%_0,100%_calc(100%-var(--cut-in)),calc(100%-var(--cut-in))_100%,0_100%,0_var(--cut-in))]">
+                  <span className={cn("relative block aspect-square w-full overflow-hidden", !locked && !added && "summon-gloss")}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of our own, already cut to size */}
                     <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 blur-[3px] grayscale", added && "opacity-40")} />
                     {locked && (
@@ -375,6 +377,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
                   <span className={cn("flex flex-col gap-0.5 px-2 py-1.5", (locked || added) && "opacity-60")}>
                     <span className={cn("truncate font-heading text-xs font-bold", on && "text-primary")}>{x.name}</span>
                     <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{added ? ta("added") : ta(`templates.${x.id}`)}</span>
+                  </span>
                   </span>
                 </button>
               );
