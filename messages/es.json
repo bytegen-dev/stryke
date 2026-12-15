@@ -23,7 +23,7 @@
     "research": "Investigación",
     "movers": "Movers",
     "autopilot": "Piloto automático",
-    "home": "Inicio"
+    "home": "Altar"
   },
   "settings": {
     "intro": "Cómo se ve la app y cómo se muestran los importes. Se guarda en este navegador.",
@@ -2292,7 +2292,7 @@
       "text": "Deja que tu CoTrader opere solo hacia un objetivo"
     },
     "home": {
-      "title": "Inicio",
+      "title": "Altar",
       "text": "Habla con tu CoTrader"
     }
   },

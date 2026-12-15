@@ -23,7 +23,7 @@
     "research": "리서치",
     "movers": "무버스",
     "autopilot": "오토파일럿",
-    "home": "홈"
+    "home": "제단"
   },
   "settings": {
     "intro": "앱의 모양과 금액 표시 방식입니다. 이 브라우저에 저장됩니다.",
@@ -2292,7 +2292,7 @@
       "text": "CoTrader가 목표를 향해 스스로 거래하게 합니다"
     },
     "home": {
-      "title": "홈",
+      "title": "제단",
       "text": "CoTrader와 대화"
     }
   },

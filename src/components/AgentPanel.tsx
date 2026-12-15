@@ -65,6 +65,13 @@ export function AgentPanel() {
     pushToast(result === "connected" ? { id: `connect:${Date.now()}`, title: t("connected"), body: t("connectedBody"), tone: "good", kind: "info", silent: true } : { id: `connect:${Date.now()}`, title: t("notConnected"), body: t("notConnectedBody"), tone: "bad", kind: "info", silent: true });
   }, [t]);
 
+  // A CoTrader made in the dialog that any screen can open shows up here too.
+  useEffect(() => {
+    const again = () => setVersion((v) => v + 1);
+    window.addEventListener(AGENT_PROFILE_EVENT, again);
+    return () => window.removeEventListener(AGENT_PROFILE_EVENT, again);
+  }, []);
+
   // Asked when the screen opens, and again whenever something is created, changed or deleted.
   useEffect(() => {
     let alive = true;

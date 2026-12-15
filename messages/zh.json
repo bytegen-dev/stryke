@@ -23,7 +23,7 @@
     "research": "研究",
     "movers": "异动币",
     "autopilot": "自动驾驶",
-    "home": "首页"
+    "home": "祭坛"
   },
   "settings": {
     "intro": "应用的外观和金额的显示方式。这些设置保存在此浏览器中。",
@@ -2292,7 +2292,7 @@
       "text": "让你的 CoTrader 朝目标自动交易"
     },
     "home": {
-      "title": "首页",
+      "title": "祭坛",
       "text": "与你的 CoTrader 对话"
     }
   },

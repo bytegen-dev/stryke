@@ -23,7 +23,7 @@
     "research": "Research",
     "movers": "Movers",
     "autopilot": "Autopilot",
-    "home": "Home"
+    "home": "Altar"
   },
   "settings": {
     "intro": "How the app looks and how amounts are shown. These are saved in this browser.",
@@ -2292,7 +2292,7 @@
       "text": "Let your CoTrader trade by itself toward a goal"
     },
     "home": {
-      "title": "Home",
+      "title": "Altar",
       "text": "Talk to your CoTrader"
     }
   },

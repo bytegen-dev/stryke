@@ -23,7 +23,7 @@
     "research": "リサーチ",
     "movers": "ムーバーズ",
     "autopilot": "オートパイロット",
-    "home": "ホーム"
+    "home": "祭壇"
   },
   "settings": {
     "intro": "アプリの見た目と金額の表示方法です。設定はこのブラウザに保存されます。",
@@ -2292,7 +2292,7 @@
       "text": "CoTraderに目標へ向けて自動取引させます"
     },
     "home": {
-      "title": "ホーム",
+      "title": "祭壇",
       "text": "CoTraderと話す"
     }
   },

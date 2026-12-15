@@ -1,7 +1,7 @@
 "use client";
 
+import { openCreateAgent } from "@/components/CreateAgent";
 import { Plus } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { CadetPicture } from "@/components/AgentLogo";
@@ -54,9 +54,9 @@ export function CadetBanner({ onAdded }: { onAdded?: () => void }) {
           <button type="button" onClick={() => void add()} disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold disabled:opacity-60">
             {busy ? <MarkLoader className="size-4" /> : <Plus className="size-4" aria-hidden />} {t("cta")}
           </button>
-          <Link href="/agents?create=1" className="text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+          <button type="button" onClick={openCreateAgent} className="text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
             {t("own")}
-          </Link>
+          </button>
         </div>
         {failed && <p role="alert" className="text-sm text-destructive">{t("failed")}</p>}
       </div>

@@ -23,7 +23,7 @@
     "research": "Recherche",
     "movers": "Movers",
     "autopilot": "Pilote automatique",
-    "home": "Accueil"
+    "home": "Autel"
   },
   "settings": {
     "intro": "L’apparence de l’app et l’affichage des montants. Ces réglages sont enregistrés dans ce navigateur.",
@@ -2292,7 +2292,7 @@
       "text": "Laissez votre CoTrader trader seul vers un objectif"
     },
     "home": {
-      "title": "Accueil",
+      "title": "Autel",
       "text": "Parlez à votre CoTrader"
     }
   },

@@ -26,7 +26,7 @@ export interface Entry {
 const page = (id: string, title: string, text: string, href: string, icon: string, keywords = ""): Entry => ({ id, group: "Go to", title, text, href, icon, keywords });
 
 export const ENTRIES: Entry[] = [
-  page("home", "Home", "Talk to your CoTrader", "/home", "overview", "chat summon ask start"),
+  page("home", "Altar", "Talk to your CoTrader", "/home", "overview", "home chat summon ask start"),
   page("overview", "Dashboard", "Your portfolio, positions, alerts and CoTraders in one place", "/dashboard", "overview", "overview balance today"),
   page("wallets", "Wallets", "Your wallets and the rules you set for each", "/wallets", "wallet", "watch watched wallets tracked rules"),
   page("trades", "Trades", "What your wallets hold now, and the trades they have finished", "/wallets?tab=trades", "swap", "positions history buys sells orders"),

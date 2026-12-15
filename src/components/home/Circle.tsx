@@ -1,7 +1,7 @@
 "use client";
 
+import { openCreateAgent } from "@/components/CreateAgent";
 import { Plus } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
@@ -52,8 +52,8 @@ export function Circle({ agents, chosen, onChoose, charge, summoning, words }: {
         <g transform={`rotate(${round(turn)} ${MID} ${MID})`}>
         <g className="summon-star">
           <circle cx={MID} cy={MID} r={RING} className="fill-none stroke-border" />
-          <path d={STAR} className="fill-none stroke-primary/20" />
-          <path d={STAR} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - (summoning ? 1 : charge)} className="summon-charge fill-none stroke-primary" strokeWidth={2} />
+          <path d={STAR} className="summon-glow fill-none stroke-primary/50" strokeWidth={1.5} />
+          <path d={STAR} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - (summoning ? 1 : charge)} className="summon-charge summon-glow fill-none stroke-primary" strokeWidth={2} />
         </g>
         </g>
       </svg>
@@ -76,9 +76,9 @@ export function Circle({ agents, chosen, onChoose, charge, summoning, words }: {
             <AgentLogo logo={agent.logo} size={36} className={cn(agent.asleep && "opacity-50 grayscale")} />
           </button>
         ) : (
-          <Link key={i} href="/agents?create=1" style={at} aria-label={t("another")} title={t("another")} className={cn(spot, "border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary")}>
+          <button key={i} type="button" onClick={openCreateAgent} style={at} aria-label={t("another")} title={t("another")} className={cn(spot, "border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary")}>
             <Plus className="size-4" aria-hidden />
-          </Link>
+          </button>
         );
       })}
       </div>

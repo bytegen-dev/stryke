@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AgentChat } from "@/components/AgentChat";
+import { CreateAgent } from "@/components/CreateAgent";
 import { BrandMark, Wordmark } from "@/components/BrandMark";
 import { GithubIcon, PolymarketIcon, XIcon } from "@/components/BrandIcons";
 import { PentagramIcon } from "@/components/home/PentagramIcon";
@@ -47,7 +48,7 @@ const GROUP_STARTS = new Set(["/movers", "/journal"]);
 
 /** `motion` is the small movement the icon makes when its link is hovered or focused (the classes are in globals.css). */
 const PAGES: { href: string; id: string; label: string; Icon: IconComponent; motion: string }[] = [
-  { href: "/home", id: "home", label: "Home", Icon: PentagramIcon, motion: "ico-spin" },
+  { href: "/home", id: "home", label: "Altar", Icon: PentagramIcon, motion: "ico-spin" },
   { href: "/dashboard", id: "overview", label: "Dashboard", Icon: LayoutDashboard, motion: "ico-pop" },
   { href: "/agents", id: "agents", label: "Agents", Icon: Bot, motion: "ico-bob" },
   { href: "/wallets", id: "wallets", label: "Wallets", Icon: Wallet, motion: "ico-tilt" },
@@ -736,6 +737,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
       </div>
 
       <AgentChat />
+      <CreateAgent />
       <PaperTradeHost />
       <DemoAlertsHost />
       <PerpAlertsHost />
