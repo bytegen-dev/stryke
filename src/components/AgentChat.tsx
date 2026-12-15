@@ -19,9 +19,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DockHint, DockPanel, DockTab } from "@/components/kit/DockTab";
 import { AGENT_BUSY_EVENT, AgentLogo } from "@/components/AgentLogo";
-import { TypedAnswer } from "@/components/TypedAnswer";
-import { parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
-import { MarkdownBlocks } from "@/components/AgentMarkdown";
+import { TypedAnswer, LiveAnswer } from "@/components/TypedAnswer";
+import { blocksLength, parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
 import { Modal } from "@/components/kit/Modal";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { MarkLoader } from "@/components/MarkLoader";
@@ -250,6 +249,8 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
   const [live, setLive] = useState("");
   const [looking, setLooking] = useState<string[]>([]);
   const liveSeen = useRef(false);
+  const typed = useRef(0); // how much of the arriving answer is on the screen
+  const onShown = useCallback((count: number) => void (typed.current = count), []);
   const { settings: { shareName } } = useSettings();
   // The paper perps the CoTrader reads are those of the EVM wallet they are traded with on this device.
   const { evmWallets, paperSigner } = useSigningWallet();
@@ -366,6 +367,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
           if (!line.trim()) return;
           const e = JSON.parse(line) as { t: string; d?: string; names?: string[] } & Answer;
           if (e.t === "delta") {
+            if (!liveSeen.current) typed.current = 0;
             liveSeen.current = true;
             setLive((x) => x + (e.d ?? ""));
           } else if (e.t === "reset") {
@@ -393,6 +395,12 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
       const streamed = liveSeen.current;
       if (typeof j.left === "number") onLeft(j.left);
       if (res.ok && j.reply) {
+        // The finished answer takes over only once the typing has reached its end (or after a few seconds, if the chat is not being drawn).
+        if (streamed) {
+          setLive(j.reply);
+          const length = blocksLength(parseMarkdown(j.reply));
+          for (const from = Date.now(); typed.current < length && Date.now() - from < 5_000; ) await new Promise((r) => setTimeout(r, 60));
+        }
         onTurns([...next, { role: "assistant", content: j.reply, looked: j.looked, ...(j.proposals?.length ? { proposals: j.proposals } : {}), at: streamed ? clock() - 2_000 : clock() }]);
         onReply?.(j.reply);
       }
@@ -519,7 +527,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
           <div className="flex max-w-[92%] shrink-0 gap-2 self-start">
             <AgentLogo logo={logo} size={28} />
             <div className="min-w-0 break-words border border-l-2 border-border border-l-primary bg-secondary px-3 py-2 text-sm leading-relaxed">
-              <MarkdownBlocks blocks={parseMarkdown(live)} />
+              <LiveAnswer text={live} onShown={onShown} onGrow={follow} />
             </div>
           </div>
         )}
