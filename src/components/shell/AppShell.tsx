@@ -404,7 +404,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
           </button>
         )}
         {onCollapse && (
-          <button type="button" onClick={onCollapse} aria-label={t("collapse")} className="grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+          <button type="button" onClick={onCollapse} aria-label={t("collapse")} className="corners-diag corners-diag-sm grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none">
             <PanelLeftClose className="size-4" aria-hidden />
           </button>
         )}
