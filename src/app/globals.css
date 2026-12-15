@@ -2000,6 +2000,7 @@ html[data-motion="reduce"] .pulse-layer {
   }
   /* The same box with its bottom-right corner cut as well (the Altar's box, with its button inside). */
   .cut-tl.cut-corners {
+    --c: 12px;
     --poly-out: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
     --poly-in: polygon(var(--cin) 0, 100% 0, 100% calc(100% - var(--cin)), calc(100% - var(--cin)) 100%, 0 100%, 0 var(--cin));
   }
