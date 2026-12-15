@@ -133,7 +133,7 @@ function Body({ agent }: { agent: Agent }) {
       {alert}
 
       <div className="border border-border bg-secondary">
-        <div className="flex items-start justify-between gap-3 px-4 py-3.5">
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-xs text-muted-foreground">{t("balance")}</span>
             <span className="font-heading text-3xl font-medium tabular-nums">{money(holdings?.usdc ?? 0, "USD")}</span>
