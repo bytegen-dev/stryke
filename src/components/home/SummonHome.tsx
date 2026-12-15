@@ -4,7 +4,9 @@ import { ArrowLeft, ArrowUp, BellRing, History, TrendingUp, Wallet } from "lucid
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { AGENT_PROFILE_EVENT, ChatThread, FastToggle, useFastMode, type AgentAsk, type Turn } from "@/components/AgentChat";
+import { AGENT_PROFILE_EVENT, FastToggle, useFastMode, type AgentAsk, type Turn } from "@/components/AgentChat";
+import { useRouter } from "next/navigation";
+import { chatHandoff } from "@/lib/chatHandoff.ts";
 import { AgentLogo } from "@/components/AgentLogo";
 import { CadetBanner } from "@/components/CadetBanner";
 import { Circle } from "@/components/home/Circle";
@@ -50,17 +52,16 @@ function useAgents(enabled: boolean) {
 export function SummonHome() {
   const t = useTranslations("summon");
   const tc = useTranslations("chat");
+  const router = useRouter();
   const me = useMe();
   const read = useAgents(Boolean(me));
   const { omens, wallets } = useOmens(Boolean(me));
   const [picked, setPicked] = useState<string | null>(null);
-  const [phase, setPhase] = useState<"circle" | "summoning" | "chat">("circle");
+  const [phase, setPhase] = useState<"circle" | "summoning" | "go">("circle");
   const [draft, setDraft] = useState("");
-  const [text, setText] = useState("");
-  const [ask, setAsk] = useState<AgentAsk | null>(null);
+  const asked = useRef<AgentAsk | null>(null);
   // Each CoTrader's conversation, absent until its saved one has been read.
   const [talk, setTalk] = useState<Record<string, Turn[]>>({});
-  const [left, setLeft] = useState<number | null | undefined>(undefined);
   const [fast, toggleFast] = useFastMode();
   const [over, setOver] = useState(false); // an omen is being held over the circle
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -83,6 +84,12 @@ export function SummonHome() {
     };
   }, [id]);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // The conversation is the CoTrader's own chat screen: go there once the circle has done its work and what was said before is read.
+  useEffect(() => {
+    if (phase !== "go" || !id || !turns) return;
+    chatHandoff.put({ agentId: id, turns, ask: asked.current });
+    router.push(`/chat/${id}?from=altar`);
+  }, [phase, id, turns, router]);
 
   if (me === null) return <SignInGate />;
   if (!me || !read) return <HomeSkeleton />;
@@ -99,30 +106,12 @@ export function SummonHome() {
 
   function summon(words: string) {
     const content = words.trim();
-    if (!content || !chosen || chosen.asleep || phase === "summoning") return;
+    if (!content || !chosen || chosen.asleep || phase !== "circle") return;
     setDraft("");
-    setAsk({ agentId: chosen.id, text: content, nonce: Date.now() });
-    if (motionReduced()) return setPhase("chat");
+    asked.current = { agentId: chosen.id, text: content, nonce: Date.now() };
+    if (motionReduced()) return setPhase("go");
     setPhase("summoning");
-    timer.current = setTimeout(() => setPhase("chat"), SUMMON_MS);
-  }
-
-  if (phase === "chat" && chosen && turns) {
-    return (
-      <section aria-label={tc("chatWith", { name: chosen.name })} className="summon-arrive mx-auto flex h-[calc(100dvh-9rem)] min-h-[28rem] w-full max-w-3xl flex-col border border-border bg-card">
-        <header className="flex items-center gap-3 border-b border-border px-4 py-3">
-          <AgentLogo logo={chosen.logo} size={32} thinkingFor={chosen.id} />
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-bold">{chosen.name}</h1>
-            {(left ?? read.left) !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: (left ?? read.left)! })}</p>}
-          </div>
-          <button type="button" onClick={() => setPhase("circle")} className="inline-flex h-9 items-center gap-2 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
-            <ArrowLeft className="size-4" aria-hidden /> {t("back")}
-          </button>
-        </header>
-        <ChatThread key={chosen.id} agentId={chosen.id} name={chosen.name} logo={chosen.logo} turns={turns} onTurns={(next) => setTalk((all) => ({ ...all, [chosen.id]: next }))} text={text} onText={setText} left={left ?? read.left} onLeft={setLeft} ask={ask} onAsked={() => setAsk(null)} />
-      </section>
-    );
+    timer.current = setTimeout(() => setPhase("go"), SUMMON_MS);
   }
 
   const prompts = [
@@ -149,7 +138,7 @@ export function SummonHome() {
           summon(e.dataTransfer.getData(OMEN_DRAG));
         }}
       >
-        <Circle agents={agents} chosen={chosen} onChoose={choose} charge={Math.min(1, draft.length / 48)} summoning={phase === "summoning"} words={words} />
+        <Circle agents={agents} chosen={chosen} onChoose={choose} charge={Math.min(1, draft.length / 48)} summoning={phase !== "circle"} words={words} />
 
         {!chosen ? (
           <div className="w-full max-w-2xl border border-border bg-secondary">
@@ -158,7 +147,7 @@ export function SummonHome() {
         ) : (
           <>
             <div className="flex flex-col items-center gap-2 text-center">
-              <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">{phase === "summoning" ? t("coming", { name: chosen.name }) : <MorphText words={[t("title", { name: chosen.name }), tc("chatWith", { name: chosen.name })]} name={chosen.name} />}</h1>
+              <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">{phase !== "circle" ? t("coming", { name: chosen.name }) : <MorphText words={[t("title", { name: chosen.name }), tc("chatWith", { name: chosen.name })]} name={chosen.name} />}</h1>
               <SpotlightText text={chosen.asleep ? tc("asleepText") : t("intro")} className="max-w-md text-sm leading-relaxed text-muted-foreground text-pretty" />
             </div>
 
@@ -198,7 +187,7 @@ export function SummonHome() {
             )}
 
             {turns && turns.length > 0 && (
-              <button type="button" onClick={() => setPhase("chat")} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+              <button type="button" onClick={() => setPhase("go")} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
                 <History className="size-4" aria-hidden /> {t("resume")}
               </button>
             )}

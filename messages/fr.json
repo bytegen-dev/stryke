@@ -1937,6 +1937,7 @@
     "proposalDone": "Fait",
     "predictTrade": "Marché de prédiction",
     "proposalDeclined": "Refusé",
+    "proposalExpired": "Expiré",
     "noWallet": "Aucun wallet Solana dans ce navigateur. Ajoutez-en un, puis rechargez.",
     "cantConnect": "Le portefeuille n’a pas pu se connecter.",
     "signingIn": "Connexion en cours",

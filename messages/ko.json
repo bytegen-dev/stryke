@@ -1937,6 +1937,7 @@
     "proposalDone": "완료",
     "predictTrade": "예측 시장",
     "proposalDeclined": "거절함",
+    "proposalExpired": "만료됨",
     "noWallet": "이 브라우저에 Solana 지갑이 없습니다. 추가한 뒤 새로고침하세요.",
     "cantConnect": "지갑을 연결하지 못했습니다.",
     "signingIn": "로그인 중",
