@@ -188,14 +188,16 @@ export function SummonHome() {
                 }}
               >
                 <div className="cut-tl relative min-w-0 flex-1">
-                  <input ref={field} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setDraft("")} placeholder={t("placeholder", { name: chosen.name })} aria-label={t("placeholder", { name: chosen.name })} maxLength={2000} className="h-14 w-full bg-transparent pr-12 pl-4 text-base outline-none placeholder:text-muted-foreground" />
-                  <FastToggle fast={fast} onToggle={toggleFast} />
+                  <input ref={field} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setDraft("")} placeholder={t("placeholder", { name: chosen.name })} aria-label={t("placeholder", { name: chosen.name })} maxLength={2000} className="h-14 w-full bg-transparent pr-[6rem] pl-4 text-base sm:pr-[10.5rem] outline-none placeholder:text-muted-foreground" />
+                  <div className="absolute inset-y-0 right-[3.25rem] w-10 sm:right-[7.5rem]">
+                    <FastToggle fast={fast} onToggle={toggleFast} />
+                  </div>
+                  <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="group absolute top-2 right-2 h-10 w-10 gap-2 overflow-hidden rounded-none border-0 bg-primary p-0 text-sm font-bold text-primary-foreground [clip-path:polygon(0.5rem_0,100%_0,100%_100%,0_100%,0_0.5rem)] disabled:opacity-50 sm:w-28">
+                    <span aria-hidden className="absolute inset-0 origin-bottom scale-y-0 bg-black/25 transition-transform duration-300 ease-out group-hover:scale-y-100 group-focus-visible:scale-y-100 group-disabled:hidden motion-reduce:transition-none" />
+                    <ArrowUpRight className="relative size-5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-active:scale-90 motion-reduce:transition-none" aria-hidden />
+                    <span className="relative hidden sm:inline">{t("send")}</span>
+                  </Button>
                 </div>
-                <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="group cut-br cut-primary relative h-14 gap-2.5 overflow-hidden rounded-none border-0 px-5 text-sm font-bold text-primary-foreground sm:px-6">
-                  <span aria-hidden className="absolute inset-0 origin-bottom scale-y-0 bg-black/25 transition-transform duration-300 ease-out group-hover:scale-y-100 group-focus-visible:scale-y-100 group-disabled:hidden motion-reduce:transition-none" />
-                  <ArrowUpRight className="relative size-5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-active:scale-90 motion-reduce:transition-none" aria-hidden />
-                  <span className="relative hidden sm:inline">{t("send")}</span>
-                </Button>
               </form>
             )}
 
