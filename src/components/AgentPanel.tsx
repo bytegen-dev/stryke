@@ -237,7 +237,7 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
         open={editing !== null}
         onClose={() => (ask ? setAsk(null) : onEditing(null))}
         title={heading}
-        className="sm:max-w-xl"
+        className="sm:max-w-2xl"
         header={<p aria-hidden className="pr-8 font-heading text-2xl font-medium tracking-tight">{heading}</p>}
         footer={
           <>
@@ -418,7 +418,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
 
       <div className="flex flex-col gap-2">
         <span id="tone-label" className="text-sm font-bold">{ta("howItSpeaks")}</span>
-        <div role="radiogroup" aria-labelledby="tone-label" className="grid gap-2 sm:grid-cols-3">
+        <div role="radiogroup" aria-labelledby="tone-label" className="grid gap-2 min-[500px]:grid-cols-3">
           {TONES.map((t) => {
             const on = draft.tone === t;
             return (
@@ -452,7 +452,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
           value={draft.personality}
           onChange={(e) => setDraft({ ...draft, personality: e.target.value })}
           maxLength={MAX_PERSONALITY}
-          rows={4}
+          rows={3}
           placeholder={ta("notesPlaceholder")}
           className="w-full resize-y rounded-none border border-input bg-background/40 px-3 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring disabled:opacity-50"
         />
