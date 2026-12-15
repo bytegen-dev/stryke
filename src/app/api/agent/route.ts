@@ -27,7 +27,7 @@ export async function GET(request: Request) {
       limit: DAILY_MESSAGES,
       max: MAX_AGENTS,
       wallets: agentWalletsOn(),
-      allFavorites: opensAllFavorites(request, account.wallet),
+      allFavorites: opensAllFavorites(request, account),
       available: own !== null || providerFromEnv(await configEnv()) !== null,
       provider: own ? { kind: own.kind, baseUrl: own.baseUrl, model: own.model } : null,
       canConnect: secretFromEnv() !== null,
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Send the name, tone, notes and picture." }, { status: 400, headers: NO_STORE });
   const asked = cleanProfile(body);
-  const profile = lockedLogo(asked.logo) && !opensAllFavorites(request, account.wallet) ? cleanProfile({ ...body, logo: "" }) : asked;
+  const profile = lockedLogo(asked.logo) && !opensAllFavorites(request, account) ? cleanProfile({ ...body, logo: "" }) : asked;
   if (nameTaken(await getStores().agent.list(account.id), profile.name)) return NextResponse.json({ error: "A CoTrader with that name already exists. Choose another name." }, { status: 409, headers: NO_STORE });
   const created = await getStores().agent.create(account.id, profile);
   if (!created) return NextResponse.json({ error: `You can have up to ${MAX_AGENTS} CoTraders. Delete one to make another.` }, { status: 409, headers: NO_STORE });

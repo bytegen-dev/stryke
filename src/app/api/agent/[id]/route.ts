@@ -23,7 +23,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const logo = mine.find((a) => a.id === id)?.logo;
   const asked = cleanProfile(logo && TEMPLATE_LOGO.test(logo) ? { ...body, logo } : body);
   // A locked favorite it already has stays; taking one on is the admin's alone.
-  const profile = asked.logo !== logo && lockedLogo(asked.logo) && !opensAllFavorites(request, account.wallet) ? cleanProfile({ ...body, logo: "" }) : asked;
+  const profile = asked.logo !== logo && lockedLogo(asked.logo) && !opensAllFavorites(request, account) ? cleanProfile({ ...body, logo: "" }) : asked;
   if (nameTaken(mine, profile.name, id)) return NextResponse.json({ error: "A CoTrader with that name already exists. Choose another name." }, { status: 409, headers: NO_STORE });
   const saved = await store.update(account.id, id, profile);
   if (!saved) return NextResponse.json(NOT_FOUND, { status: 404, headers: NO_STORE });
