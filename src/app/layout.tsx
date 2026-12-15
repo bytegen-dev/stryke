@@ -19,9 +19,9 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "Stryke CoTrader", template: "%s | Stryke CoTrader" },
+  title: { default: "Stryke Markets", template: "%s | Stryke Markets" },
   description: "An AI CoTrader that watches your trades with you, learns from your past, and tells you when your own rules say to act.",
-  applicationName: "Stryke CoTrader",
+  applicationName: "Stryke Markets",
   manifest: "/manifest.webmanifest",
   icons: { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
   appleWebApp: { capable: true, title: "Stryke", statusBarStyle: "black-translucent" },
@@ -30,15 +30,15 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
-    siteName: "Stryke CoTrader",
-    title: "Stryke CoTrader",
+    siteName: "Stryke Markets",
+    title: "Stryke Markets",
     description: "An AI CoTrader that watches your trades with you, learns from your past, and tells you when your own rules say to act.",
     url: "/",
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Stryke CoTrader",
+    title: "Stryke Markets",
     description: "An AI CoTrader that watches your trades with you, learns from your past, and tells you when your own rules say to act.",
   },
 };

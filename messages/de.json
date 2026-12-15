@@ -512,7 +512,7 @@
     "withdraw": "Auszahlen"
   },
   "shell": {
-    "home": "Stryke CoTrader Startseite",
+    "home": "Stryke Markets Startseite",
     "app": "App",
     "newTab": "{label} (öffnet in neuem Tab)",
     "docs": "Doku",
@@ -539,7 +539,8 @@
     "skip": "Überspringen",
     "back": "Zurück",
     "next": "Weiter",
-    "welcomeLabel": "Willkommen bei Stryke CoTrader",
+    "welcomeLabel": "Willkommen bei Stryke Markets",
+    "welcomeTitle": "Willkommen bei Stryke",
     "welcomeFinish": "Loslegen",
     "startTrading": "Jetzt handeln",
     "w0Text": "KI-CoTrader™, die deine Wallets im Blick behalten, deine Regeln hüten und Spot, Perps und Prognosen handeln. Setz ein Ziel, und Autopilot arbeitet darauf hin.",

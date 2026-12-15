@@ -1,4 +1,4 @@
-# Stryke CoTrader
+# Stryke Markets
 
 AI agents that trade alongside you on spot, perps and prediction markets. A CoTrader reads your wallets and the market, says what it sees, suggests trades for you to confirm, and, if you give it a wallet of its own, swaps from it when you ask.
 
