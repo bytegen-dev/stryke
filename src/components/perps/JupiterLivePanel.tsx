@@ -283,7 +283,7 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
         markets={tradable}
         byName={byName}
         act={act}
-        linkMarkets={false}
+        linkMarkets={demo}
         provider="jupiter"
         empty={{ text: t("emptyReady"), action: <button type="button" onClick={() => setSearching(true)} className={link}>{t("openPosition")}</button> }}
       />
