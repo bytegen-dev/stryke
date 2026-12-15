@@ -512,7 +512,7 @@
     "withdraw": "出金"
   },
   "shell": {
-    "home": "Stryke CoTraderのホーム",
+    "home": "Stryke Marketsのホーム",
     "app": "アプリ",
     "newTab": "{label}（新しいタブで開きます）",
     "docs": "ドキュメント",
@@ -539,7 +539,8 @@
     "skip": "スキップ",
     "back": "戻る",
     "next": "次へ",
-    "welcomeLabel": "Stryke CoTraderへようこそ",
+    "welcomeLabel": "Stryke Marketsへようこそ",
+    "welcomeTitle": "Strykeへようこそ",
     "welcomeFinish": "はじめる",
     "startTrading": "取引を始める",
     "w0Text": "AI の CoTrader™ がウォレットを見守り、ルールを守り、現物・Perps・予測市場を取引します。目標を決めれば、Autopilot がそこへ向かいます。",

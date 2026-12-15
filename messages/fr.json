@@ -512,7 +512,7 @@
     "withdraw": "Retirer"
   },
   "shell": {
-    "home": "Accueil de Stryke CoTrader",
+    "home": "Accueil de Stryke Markets",
     "app": "Application",
     "newTab": "{label} (s’ouvre dans un nouvel onglet)",
     "docs": "Docs",
@@ -539,7 +539,8 @@
     "skip": "Passer",
     "back": "Retour",
     "next": "Suivant",
-    "welcomeLabel": "Bienvenue sur Stryke CoTrader",
+    "welcomeLabel": "Bienvenue sur Stryke Markets",
+    "welcomeTitle": "Bienvenue sur Stryke",
     "welcomeFinish": "Commencer",
     "startTrading": "Commencer à trader",
     "w0Text": "Des CoTraders™ IA qui surveillent vos portefeuilles, font respecter vos règles et tradent spot, perps et prédictions. Fixez un objectif, Autopilot y travaille.",

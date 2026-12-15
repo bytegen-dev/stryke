@@ -512,7 +512,7 @@
     "withdraw": "출금"
   },
   "shell": {
-    "home": "Stryke CoTrader 홈",
+    "home": "Stryke Markets 홈",
     "app": "앱",
     "newTab": "{label} (새 탭에서 열림)",
     "docs": "문서",
@@ -539,7 +539,8 @@
     "skip": "건너뛰기",
     "back": "뒤로",
     "next": "다음",
-    "welcomeLabel": "Stryke CoTrader에 오신 것을 환영합니다",
+    "welcomeLabel": "Stryke Markets에 오신 것을 환영합니다",
+    "welcomeTitle": "Stryke에 오신 것을 환영합니다",
     "welcomeFinish": "시작하기",
     "startTrading": "거래 시작",
     "w0Text": "AI CoTrader™가 지갑을 지켜보고, 규칙을 지키며, 현물·Perps·예측 시장을 거래합니다. 목표를 정하면 Autopilot이 그 목표를 향해 움직입니다.",

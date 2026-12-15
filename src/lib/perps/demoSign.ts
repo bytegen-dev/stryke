@@ -21,5 +21,5 @@ export function describeAction(a: PerpAction): string {
 
 /** The text the wallet signs for a demo order. It names the order exactly, so a signature can't be used for another one; it sends no transaction and costs nothing. */
 export function demoOrderMessage(a: PerpAction, nonce: string, ts: number): string {
-  return ["Confirm a Stryke CoTrader demo order (Jupiter)", "", describeAction(a), "", `Order: ${JSON.stringify(a)}`, `Nonce: ${nonce}`, `At: ${ts}`, "", "This is a demo order. It sends no transaction and costs nothing."].join("\n");
+  return ["Confirm a Stryke Markets demo order (Jupiter)", "", describeAction(a), "", `Order: ${JSON.stringify(a)}`, `Nonce: ${nonce}`, `At: ${ts}`, "", "This is a demo order. It sends no transaction and costs nothing."].join("\n");
 }

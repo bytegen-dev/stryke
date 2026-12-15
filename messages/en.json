@@ -512,7 +512,7 @@
     "withdraw": "Withdraw"
   },
   "shell": {
-    "home": "Stryke CoTrader home",
+    "home": "Stryke Markets home",
     "app": "App",
     "newTab": "{label} (opens in a new tab)",
     "docs": "Docs",
@@ -539,7 +539,8 @@
     "skip": "Skip",
     "back": "Back",
     "next": "Next",
-    "welcomeLabel": "Welcome to Stryke CoTrader",
+    "welcomeLabel": "Welcome to Stryke Markets",
+    "welcomeTitle": "Welcome to Stryke",
     "welcomeFinish": "Get started",
     "startTrading": "Start trading",
     "w0Text": "AI CoTraders™ that watch your wallets, guard your rules and trade spot, perps and predictions. Set a goal, and Autopilot works toward it.",
