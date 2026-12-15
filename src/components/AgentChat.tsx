@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
 import { usePerpsWallet } from "@/lib/perps/wallet.ts";
+import { UserAvatar } from "@/components/UserAvatar";
 import { useMe } from "@/components/useMe";
 import { shortMint } from "@/lib/format.ts";
 import { useScrollLock } from "@/components/useScrollLock";
@@ -225,6 +226,7 @@ const LOOKED = new Set(["list_wallets", "get_positions", "get_trades", "get_aler
  * same. The turns live with whoever holds this, so the panel can keep one conversation for each CoTrader.
  */
 export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, left, onLeft, onReply, onSetup, ask, onAsked }: { agentId: string; name: string; /** The CoTrader's picture, shown at the start of the chat and beside what it says. */ logo?: string; turns: Turn[]; onTurns: (turns: Turn[]) => void; /** What is typed in the box and not sent yet, held by the caller so it survives closing the chat. */ text: string; onText: (text: string) => void; left: number | null; onLeft: (left: number) => void; /** Told when an answer has arrived, so the caller can say so if the chat is no longer on screen. */ onReply?: (reply: string) => void; /** Takes the person to where an account is connected, from the link under an answer that failed for want of one. */ onSetup?: () => void; /** A question to send as soon as the chat is ready (from outside the chat). */ ask?: AgentAsk | null; /** Told when `ask` has been taken, so it is not sent twice. */ onAsked?: () => void }) {
+  const me = useMe();
   const t = useTranslations("chat");
   // The same texts under a second name: inside the list of messages `t` is the message being drawn.
   const tc = t;
@@ -509,6 +511,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
                 </div>
               )}
             </div>
+            {t.role === "user" && me && <UserAvatar wallet={me.account.wallet} avatar={me.account.avatar} size={28} />}
             </div>
           ))
         )}

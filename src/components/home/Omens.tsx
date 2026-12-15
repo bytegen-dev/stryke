@@ -1,6 +1,7 @@
 "use client";
 
-import { BellRing, GripVertical, PictureInPicture2, Radar } from "lucide-react";
+import { OmenIcon } from "@/components/home/OmenIcon";
+import { BellRing, GripVertical, PictureInPicture2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -293,7 +294,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
         <section aria-label={t("omens")} inert={folded || undefined} className="flex min-h-0 flex-1 flex-col">
           <div data-handle className="flex h-[64px] shrink-0 cursor-move touch-none items-center gap-2 border-b border-border px-4 select-none">
             <span className="grid size-10 shrink-0 place-items-center border border-border">
-              <Radar className="size-5 text-primary" aria-hidden />
+              <OmenIcon className="size-5 text-primary" />
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-sm font-bold">{t("omens")}</h2>
@@ -306,7 +307,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]">{body}</div>
         </section>
       ) : (
-        <Section title={t("omens")} info={t("omensInfo")} icon={Radar} action={<GripVertical className="hidden size-4 text-muted-foreground lg:block" aria-hidden />} className="border-foreground/10 bg-secondary/45 backdrop-blur-xl backdrop-saturate-150 lg:shadow-hard" headerClassName="lg:cursor-move lg:touch-none lg:select-none">
+        <Section title={t("omens")} info={t("omensInfo")} icon={OmenIcon} action={<GripVertical className="hidden size-4 text-muted-foreground lg:block" aria-hidden />} className="border-foreground/10 bg-secondary/45 backdrop-blur-xl backdrop-saturate-150 lg:shadow-hard" headerClassName="lg:cursor-move lg:touch-none lg:select-none">
           <div className="lg:max-h-[min(28rem,60dvh)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none]">{body}</div>
         </Section>
       )}
