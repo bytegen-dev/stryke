@@ -1,5 +1,5 @@
 import { cleanModel } from "./models.ts";
-import { TEMPLATE_LOGO } from "./templates.ts";
+import { TEMPLATE_LOGO, templateOf } from "./templates.ts";
 
 /**
  * The CoTrader as the person has set it up: what it is called, how it speaks, and a note about how they like to be spoken to, and its picture. This is the only thing the person
@@ -81,7 +81,11 @@ export function cleanProfile(input: unknown): AgentProfile {
   const tone = TONES.find((t) => t === r.tone) ?? DEFAULT_PROFILE.tone;
   const personality = typeof r.personality === "string" ? clean(r.personality).slice(0, MAX_PERSONALITY).trim() : "";
   const logo = typeof r.logo === "string" && r.logo.length <= MAX_LOGO && (LOGO.test(r.logo) || SEED.test(r.logo) || CADET_LOGO.test(r.logo) || TEMPLATE_LOGO.test(r.logo)) ? r.logo : "";
-  return { name: name || DEFAULT_PROFILE.name, tone, personality, logo, asleep: r.asleep === true, model: cleanModel(r.model) };
+  const profile = { name: name || DEFAULT_PROFILE.name, tone, personality, logo, asleep: r.asleep === true, model: cleanModel(r.model) };
+  if (!TEMPLATE_LOGO.test(logo)) return profile;
+  // A fan favorite is who it is: its name, tone and manner are not the caller's to set, and a locked one is not to be had.
+  const favorite = templateOf(logo);
+  return favorite ? { ...profile, name: favorite.name, tone: favorite.tone, personality: favorite.personality } : { ...profile, logo: "" };
 }
 
 const TONE_LINE: Record<Tone, string> = {
