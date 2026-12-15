@@ -3008,7 +3008,7 @@
     "resume": "Reprendre où vous en étiez",
     "back": "Autel",
     "omens": "Présages",
-    "omensInfo": "Ce qui bouge dans vos wallets. Touchez une ligne pour poser la question, ou une image pour ouvrir le token. Ou faites-en glisser une sur le cercle.",
+    "omensInfo": "Ce qui bouge dans vos wallets. Touchez une ligne pour poser la question, ou un nom ou une image pour ouvrir le token. Ou faites-en glisser une sur le cercle.",
     "addWallet": "Ajoutez un wallet pour voir ce qui remue",
     "quiet": "Tout est calme. Rien dans vos wallets ne vous attend.",
     "askStop": "{token} approche de mon stop. Que feriez-vous ?",
@@ -3030,6 +3030,8 @@
     "fundingSides": "Long sur {long}, short sur {short}",
     "yearly": "par an",
     "nothing": "Rien à signaler.",
-    "unavailable": "Indisponible pour le moment."
+    "unavailable": "Indisponible pour le moment.",
+    "askNews": "Renseigne-toi sur ce titre pour moi : « {title} » ({source}). Qu'y a-t-il derrière, et que pourrait-il signifier pour le marché ?",
+    "openSource": "Ouvrir l'article sur {source}"
   }
 }

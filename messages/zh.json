@@ -3008,7 +3008,7 @@
     "resume": "接着上次聊",
     "back": "祭坛",
     "omens": "预兆",
-    "omensInfo": "你钱包里的动静。点击一行即可提问，点击图片打开代币。也可以把一行拖到圆环上。",
+    "omensInfo": "你钱包里的动静。点击一行即可提问，点击名称或图片打开代币。也可以把一行拖到圆环上。",
     "addWallet": "添加钱包，查看动静",
     "quiet": "一切平静，钱包里暂时没有要处理的事。",
     "askStop": "{token} 快到我的止损位了，你会怎么做？",
@@ -3030,6 +3030,8 @@
     "fundingSides": "在 {long} 做多，在 {short} 做空",
     "yearly": "年化",
     "nothing": "暂无内容。",
-    "unavailable": "暂时无法使用。"
+    "unavailable": "暂时无法使用。",
+    "askNews": "请帮我看看这条新闻:“{title}”({source})。背后是什么,可能对市场意味着什么?",
+    "openSource": "在 {source} 打开文章"
   }
 }
