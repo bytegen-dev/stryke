@@ -2988,7 +2988,11 @@
     "enter": "Zur Demo wechseln",
     "walletNote": "In der Demo schlägt {name} im Chat Trades vor, und du bestätigst jeden aus deinem Demokonto.",
     "settingsText": "Die Demo handelt dein Demokonto. Nichts nutzt echtes Geld.",
-    "account": "Demokonto"
+    "account": "Demokonto",
+    "confirmLiveTitle": "Zu Live wechseln?",
+    "confirmLiveText": "Live zeigt deine echten Wallets, und was du dort bestätigst, nutzt echtes Geld.",
+    "confirmDemoTitle": "Zur Demo wechseln?",
+    "confirmDemoText": "Die Demo nutzt dein Demokonto. Nichts davon nutzt echtes Geld."
   },
   "summon": {
     "title": "Beschwöre {name}",

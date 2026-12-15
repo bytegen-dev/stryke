@@ -2988,7 +2988,11 @@
     "enter": "切换到演示",
     "walletNote": "演示模式下，{name} 在聊天中建议交易，由你从演示账户逐笔确认。",
     "settingsText": "演示模式使用你的演示账户，不动用任何真实资金。",
-    "account": "演示账户"
+    "account": "演示账户",
+    "confirmLiveTitle": "切换到实盘？",
+    "confirmLiveText": "实盘会显示你的真实钱包，你在那里批准的操作会使用真钱。",
+    "confirmDemoTitle": "切换到模拟？",
+    "confirmDemoText": "模拟模式使用你的模拟账户，不会动用任何真钱。"
   },
   "summon": {
     "title": "召唤 {name}",

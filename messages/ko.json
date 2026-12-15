@@ -2988,7 +2988,11 @@
     "enter": "데모로 전환",
     "walletNote": "데모에서는 {name}이(가) 채팅에서 거래를 제안하고, 데모 계좌에서 직접 확인합니다.",
     "settingsText": "데모는 데모 계좌로 거래합니다. 실제 자금은 쓰지 않습니다.",
-    "account": "데모 계좌"
+    "account": "데모 계좌",
+    "confirmLiveTitle": "라이브로 전환할까요?",
+    "confirmLiveText": "라이브에서는 실제 지갑이 표시되며, 승인한 작업에는 실제 돈이 사용됩니다.",
+    "confirmDemoTitle": "데모로 전환할까요?",
+    "confirmDemoText": "데모는 데모 계정을 사용합니다. 실제 돈은 쓰이지 않습니다."
   },
   "summon": {
     "title": "{name} 소환",

@@ -2988,7 +2988,11 @@
     "enter": "Cambiar a demo",
     "walletNote": "En modo demo, {name} propone operaciones en el chat y tú confirmas cada una desde tu cuenta demo.",
     "settingsText": "El modo demo opera tu cuenta demo. Nada usa dinero real.",
-    "account": "Cuenta demo"
+    "account": "Cuenta demo",
+    "confirmLiveTitle": "¿Cambiar a real?",
+    "confirmLiveText": "El modo real muestra tus carteras reales, y lo que apruebes allí usa dinero real.",
+    "confirmDemoTitle": "¿Cambiar a demo?",
+    "confirmDemoText": "La demo usa tu cuenta demo. Nada allí usa dinero real."
   },
   "summon": {
     "title": "Invoca a {name}",

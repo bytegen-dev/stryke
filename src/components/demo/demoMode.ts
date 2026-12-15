@@ -29,6 +29,10 @@ export function setDemo(on: boolean) {
   window.dispatchEvent(new Event(CHANGED));
 }
 
+export const ASK_DEMO = "stryke:demo-ask";
+/** Turns demo mode on or off once the person has said yes (DemoConfirm asks). */
+export const askDemo = (on: boolean) => window.dispatchEvent(new CustomEvent(ASK_DEMO, { detail: on }));
+
 const subscribe = (changed: () => void) => {
   window.addEventListener(CHANGED, changed);
   window.addEventListener("storage", changed);
