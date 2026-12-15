@@ -215,7 +215,9 @@
     "wake": "恢复",
     "asleepText": "恢复后即可聊天。",
     "unread": "{count} 条新消息",
-    "hello": "你好，我是 {name}"
+    "hello": "你好，我是 {name}",
+    "dockFull": "侧边栏已满",
+    "dockFullBody": "最多放 {max} 个。请先关闭一个。"
   },
   "model": {
     "label": "模型",

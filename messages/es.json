@@ -215,7 +215,9 @@
     "wake": "Reanudar",
     "asleepText": "Reanúdalo para chatear.",
     "unread": "{count, plural, one {# mensaje nuevo} other {# mensajes nuevos}}",
-    "hello": "Hola, soy {name}"
+    "hello": "Hola, soy {name}",
+    "dockFull": "La barra lateral está llena",
+    "dockFullBody": "Caben {max}. Cierra uno para hacer sitio."
   },
   "model": {
     "label": "Modelo",

@@ -215,7 +215,9 @@
     "wake": "Reprendre",
     "asleepText": "Reprenez-le pour discuter.",
     "unread": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
-    "hello": "Salut, moi c’est {name}"
+    "hello": "Salut, moi c’est {name}",
+    "dockFull": "La barre latérale est pleine",
+    "dockFullBody": "Elle en contient {max}. Fermez-en un pour faire de la place."
   },
   "model": {
     "label": "Modèle",

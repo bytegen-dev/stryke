@@ -215,7 +215,9 @@
     "wake": "Fortsetzen",
     "asleepText": "Setze es fort, um zu chatten.",
     "unread": "{count, plural, one {# neue Nachricht} other {# neue Nachrichten}}",
-    "hello": "Hi, ich bin {name}"
+    "hello": "Hi, ich bin {name}",
+    "dockFull": "Die Seitenleiste ist voll",
+    "dockFullBody": "Sie fasst {max}. Schließe eines, um Platz zu schaffen."
   },
   "model": {
     "label": "Modell",

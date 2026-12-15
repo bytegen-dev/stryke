@@ -215,7 +215,9 @@
     "wake": "再開",
     "asleepText": "チャットするには再開してください。",
     "unread": "新着メッセージ {count} 件",
-    "hello": "こんにちは、{name}です"
+    "hello": "こんにちは、{name}です",
+    "dockFull": "サイドバーがいっぱいです",
+    "dockFullBody": "入るのは{max}個までです。1つ閉じてください。"
   },
   "model": {
     "label": "モデル",

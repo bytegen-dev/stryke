@@ -215,7 +215,9 @@
     "wake": "Resume",
     "asleepText": "Resume it to chat.",
     "unread": "{count, plural, one {# new message} other {# new messages}}",
-    "hello": "Hi, I’m {name}"
+    "hello": "Hi, I’m {name}",
+    "dockFull": "The sidebar is full",
+    "dockFullBody": "It holds {max}. Close one to make room."
   },
   "model": {
     "label": "Model",

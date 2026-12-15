@@ -1,11 +1,12 @@
 "use client";
 
-import { BellRing, ChevronLeft, ChevronsRight, GripVertical, PictureInPicture2, Radar } from "lucide-react";
+import { BellRing, ChevronsRight, GripVertical, PictureInPicture2, Radar } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { alertAsk } from "@/components/AgentChat";
+import { DockHint, DockTab } from "@/components/kit/DockTab";
 import { Section } from "@/components/kit/kit";
 import { useDemoBriefs } from "@/components/paper/useDemoBriefs";
 import { useMoney } from "@/components/SettingsProvider";
@@ -14,6 +15,7 @@ import { useWatchData } from "@/components/useWatchData";
 import type { ChainId } from "@/lib/chain/chains.ts";
 import type { Unit } from "@/lib/cotrader/rules.ts";
 import { shortMint } from "@/lib/format.ts";
+import { DOCK_DROP, dockSlot, rightDock, useInDock, useRightDock } from "@/lib/rightDock.ts";
 import type { TokenBrief } from "@/lib/tokens/batch.ts";
 import { tokenHref } from "@/lib/tokens/href.ts";
 import { nearRules } from "@/lib/watch/overview.ts";
@@ -86,13 +88,10 @@ export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | n
 }
 
 const PLACE_KEY = "stryke:omens-place";
+/** Its name in the right sidebar's stack. */
+const ID = "omens";
 /** How far inside the window the widget is kept. */
 const EDGE = 8;
-/** How close to the window's right side the pointer lets go for the widget to become a sidebar there. */
-const DOCK_AT = 48;
-/** The sidebar's width, the same range as a docked chat's. */
-const WIDTH = { start: 320, min: 280, max: 560 };
-const clampWidth = (w: number) => Math.round(Math.max(WIDTH.min, Math.min(WIDTH.max, w, window.innerWidth * 0.5)));
 const WIDE = "(min-width: 1024px)";
 const onWide = (changed: () => void) => {
   const q = window.matchMedia(WIDE);
@@ -103,47 +102,40 @@ const onWide = (changed: () => void) => {
 interface Place {
   x: number;
   y: number;
-  docked: boolean;
-  width?: number;
-  folded?: boolean;
-}
-
-function save(place: Place) {
-  try {
-    localStorage.setItem(PLACE_KEY, JSON.stringify(place));
-  } catch {
-    /* storage blocked: it stays put for this visit */
-  }
 }
 
 /**
- * Where the widget is on a wide screen: floating (a step from its own corner, kept inside the window) or a sidebar on the right. Dragged by its header: let go at the
- * window's right side it becomes the sidebar, and dragged out of the sidebar it floats again. Remembered.
+ * Where the widget is on a wide screen: floating (a step from its own corner, kept inside the window) or in the right sidebar. Dragged by its header: let go at the
+ * window's right side it joins the sidebar, and dragged out of the sidebar it floats again. Remembered.
  */
 function useWidgetPlace() {
   const box = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Place>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(PLACE_KEY) ?? "") as Place;
-      if (Number.isFinite(saved.x) && Number.isFinite(saved.y)) return { x: saved.x, y: saved.y, docked: saved.docked === true, width: typeof saved.width === "number" ? saved.width : undefined, folded: saved.folded === true };
+      if (Number.isFinite(saved.x) && Number.isFinite(saved.y)) return { x: saved.x, y: saved.y };
     } catch {
       /* never moved, or storage blocked */
     }
-    return { x: 0, y: 0, docked: false };
+    return { x: 0, y: 0 };
   });
   const at = useRef(place);
   /** The pointer is where letting go would dock it. */
   const [docking, setDocking] = useState(false);
+  const wide = useSyncExternalStore(onWide, () => window.matchMedia(WIDE).matches, () => false);
+  const dock = useRightDock();
+  useInDock(wide ? [ID] : []);
+  const slot = wide ? dockSlot(dock, ID) : null;
 
   /** `to`, held back where it would put any of a floating widget off the window. */
   function clamped(to: Place): Place {
     const el = box.current;
-    if (!el || to.docked || at.current.docked || getComputedStyle(el).position !== "fixed") return to;
+    if (!el || el.dataset.docked || getComputedStyle(el).position !== "fixed") return to;
     const r = el.getBoundingClientRect();
     const left = r.left - at.current.x;
     const top = r.top - at.current.y;
     const hold = (v: number, from: number, size: number, room: number) => Math.min(Math.max(v, EDGE - from), Math.max(EDGE - from, room - EDGE - size - from));
-    return { ...to, x: hold(to.x, left, r.width, window.innerWidth), y: hold(to.y, top, r.height, window.innerHeight) };
+    return { x: hold(to.x, left, r.width, window.innerWidth), y: hold(to.y, top, r.height, window.innerHeight) };
   }
   function move(to: Place) {
     at.current = clamped(to);
@@ -165,77 +157,73 @@ function useWidgetPlace() {
     e.preventDefault();
     const start = { x: e.clientX, y: e.clientY };
     let from = { x: e.clientX - at.current.x, y: e.clientY - at.current.y };
+    let docked = slot !== null;
     let moved = false;
     const drag = (ev: PointerEvent) => {
       if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
       moved = true;
-      if (at.current.docked) {
+      if (docked) {
+        if (ev.clientX > window.innerWidth - dock.width) return;
         // Out of the sidebar: it floats again with its header under the pointer (its own corner is 24px in from the top right, and it is 320px wide).
+        docked = false;
         from = { x: window.innerWidth - 184, y: 46 };
-        at.current = { ...at.current, x: ev.clientX - from.x, y: ev.clientY - from.y, docked: false, folded: false };
-        flushSync(() => setPlace(at.current));
+        at.current = { x: ev.clientX - from.x, y: ev.clientY - from.y };
+        flushSync(() => {
+          rightDock.remove(ID);
+          setPlace(at.current);
+        });
       }
-      move({ ...at.current, x: ev.clientX - from.x, y: ev.clientY - from.y, docked: false });
-      setDocking(ev.clientX > window.innerWidth - DOCK_AT);
+      move({ x: ev.clientX - from.x, y: ev.clientY - from.y });
+      setDocking(ev.clientX > window.innerWidth - DOCK_DROP);
     };
     const drop = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", drag);
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("pointercancel", drop);
       setDocking(false);
-      if (!moved) return;
-      if (ev.type === "pointerup" && ev.clientX > window.innerWidth - DOCK_AT) move({ ...at.current, x: 0, y: 0, docked: true });
-      save(at.current);
+      if (!moved || docked) return;
+      if (ev.type === "pointerup" && ev.clientX > window.innerWidth - DOCK_DROP && rightDock.add(ID)) move({ x: 0, y: 0 });
+      try {
+        localStorage.setItem(PLACE_KEY, JSON.stringify(at.current));
+      } catch {
+        /* storage blocked: it stays put for this visit */
+      }
     };
     window.addEventListener("pointermove", drag);
     window.addEventListener("pointerup", drop);
     window.addEventListener("pointercancel", drop);
   }
 
-  const wide = useSyncExternalStore(onWide, () => window.matchMedia(WIDE).matches, () => false);
-  const docked = wide && place.docked;
-  const width = place.width ?? WIDTH.start;
-  const push = docked && !place.folded ? width : 0;
-  // The page makes room for the sidebar, as it does for a docked chat (AppShell reads --omens-dock).
-  useEffect(() => {
-    document.documentElement.style.setProperty("--omens-dock", `${push}px`);
-    return () => void document.documentElement.style.setProperty("--omens-dock", "0px");
-  }, [push]);
-
-  /** Changes the sidebar and remembers it. */
-  function change(to: Partial<Place>, keep = true) {
-    at.current = { ...at.current, ...to };
-    setPlace(at.current);
-    if (keep) save(at.current);
-  }
   /** The strip on the sidebar's left edge, dragged to set its width. */
   function onResize(e: ReactPointerEvent) {
     if (e.button !== 0) return;
     e.preventDefault();
-    const start = { x: e.clientX, w: width };
+    const start = { x: e.clientX, w: dock.width };
     const root = document.documentElement;
     root.dataset.dockDrag = "";
-    const drag = (ev: PointerEvent) => change({ width: clampWidth(start.w + start.x - ev.clientX) }, false);
+    let width = start.w;
+    const drag = (ev: PointerEvent) => rightDock.setWidth((width = start.w + start.x - ev.clientX), false);
     const drop = () => {
       window.removeEventListener("pointermove", drag);
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("pointercancel", drop);
       delete root.dataset.dockDrag;
-      save(at.current);
+      rightDock.setWidth(width);
     };
     window.addEventListener("pointermove", drag);
     window.addEventListener("pointerup", drop);
     window.addEventListener("pointercancel", drop);
   }
 
-  return { box, wide, onPointerDown, docked, folded: place.folded === true, width, docking, change, onResize, style: docked ? ({ width } as CSSProperties) : ({ "--x": `${place.x}px`, "--y": `${place.y}px` } as CSSProperties) };
+  return { box, wide, onPointerDown, onResize, docking, slot, folded: dock.folded, style: slot ? ({ width: dock.width, top: slot.top, height: slot.height } as CSSProperties) : ({ "--x": `${place.x}px`, "--y": `${place.y}px` } as CSSProperties) };
 }
 
 export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wallets: number | null; onAsk: (text: string) => void; className?: string }) {
   const t = useTranslations("summon");
   const money = useMoney();
   const tc = useTranslations("chat");
-  const { box, wide, onPointerDown, docked, folded, docking, change, onResize, style } = useWidgetPlace();
+  const { box, wide, onPointerDown, onResize, docking, slot, folded, style } = useWidgetPlace();
+  const docked = slot !== null;
   const body = (
     <>
       {omens.length > 0 ? (
@@ -299,17 +287,19 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
   const widget = (
     <div
       ref={box}
+      data-docked={docked || undefined}
       onPointerDown={onPointerDown}
       style={style}
       className={cn(
-        "lg:fixed lg:z-20",
-        docked ? "top-0 right-[var(--chat-dock,0px)] flex h-dvh flex-col border-l border-foreground/10 bg-card/45 backdrop-blur-xl backdrop-saturate-150 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" : "lg:top-6 lg:right-6 lg:w-80 lg:[translate:var(--x)_var(--y)]",
-        docked && folded && "translate-x-[calc(100%+var(--chat-dock,0px))]",
+        "lg:fixed",
+        docked ? "right-0 flex flex-col overflow-hidden border-l border-foreground/10 bg-card/45 backdrop-blur-xl backdrop-saturate-150 transition-[transform,top,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:z-20" : "lg:top-6 lg:right-[calc(var(--chat-dock,0px)+1.5rem)] lg:z-[59] lg:w-80 lg:[translate:var(--x)_var(--y)]",
+        docked && folded && "translate-x-full",
+        slot && !slot.first && "border-t",
         className,
         docked && "m-0 w-auto max-w-none",
       )}
     >
-      {docking && <div aria-hidden className="pointer-events-none fixed inset-y-0 right-0 -z-10 w-80 border-l border-dashed border-primary bg-primary/10" />}
+      {docking && <DockHint />}
       {docked ? (
         <section aria-label={t("omens")} inert={folded || undefined} className="flex min-h-0 flex-1 flex-col">
           <div data-handle className="flex cursor-move touch-none items-center gap-2 border-b border-border px-4 py-3 select-none">
@@ -320,10 +310,10 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
               <h2 className="truncate text-sm font-bold">{t("omens")}</h2>
               <p className="truncate text-xs text-muted-foreground">stryke.markets</p>
             </div>
-            <button type="button" onClick={() => change({ docked: false })} aria-label={tc("undock")} title={tc("undock")} className={cn(iconButton, "text-primary")}>
+            <button type="button" onClick={() => rightDock.remove(ID)} aria-label={tc("undock")} title={tc("undock")} className={cn(iconButton, "text-primary")}>
               <PictureInPicture2 className="size-4" aria-hidden />
             </button>
-            <button type="button" onClick={() => change({ folded: true })} aria-label={tc("fold")} title={tc("fold")} className={iconButton}>
+            <button type="button" onClick={() => rightDock.setFolded(true)} aria-label={tc("fold")} title={tc("fold")} className={iconButton}>
               <ChevronsRight className="size-4" aria-hidden />
             </button>
           </div>
@@ -335,14 +325,9 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
           {body}
         </Section>
       )}
-      {docked && folded && createPortal(
-        <button type="button" onClick={() => change({ folded: false })} aria-label={tc("openSidebar")} title={tc("openSidebar")} className="fixed top-1/3 right-[var(--chat-dock,0px)] z-[58] grid h-14 w-6 place-items-center border border-r-0 border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-          <ChevronLeft className="size-4" aria-hidden />
-        </button>,
-        document.body,
-      )}
+      {slot?.first && folded && <DockTab />}
     </div>
   );
   // Over the page it is drawn on the page itself: inside the animated page it would be neither fixed to the window nor able to blur what is behind it.
-  return wide ? createPortal(widget, document.body) : widget;
+  return wide ? createPortal(widget, document.getElementById("app-layer") ?? document.body) : widget;
 }

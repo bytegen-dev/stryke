@@ -2004,6 +2004,17 @@ html[data-motion="reduce"] .pulse-layer {
   .cut-tl:has([aria-invalid="true"]) {
     --edge: var(--destructive);
   }
+  /* Where the two meet there is one line, the input's, drawn inside its own box so its outline is closed on all sides; neither reaches into the other, or two lines side
+     by side read as one thick one. */
+  .cut-tl:has(+ .cut-br)::before {
+    right: 0;
+  }
+  .cut-tl:has(+ .cut-br)::after {
+    right: 1px;
+  }
+  .cut-tl + .cut-br::before {
+    left: 0;
+  }
   /* A filled, primary-coloured piece (the button). */
   .cut-br.cut-primary {
     --edge: var(--primary);
