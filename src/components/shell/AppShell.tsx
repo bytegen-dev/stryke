@@ -234,6 +234,8 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   }, [hovered]);
 
   const enterItem = useCallback((e: React.MouseEvent<HTMLElement>, label: string) => {
+    // A finger has no hover: the mouse events a tap makes would leave the tooltip stuck open.
+    if (!window.matchMedia("(hover: hover)").matches) return;
     cancelAlertsLeave();
     cancelAlertsSwitch();
     const r = e.currentTarget.getBoundingClientRect();
@@ -242,6 +244,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   }, [cancelAlertsLeave, cancelAlertsSwitch]);
 
   const enterAlerts = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    if (!window.matchMedia("(hover: hover)").matches) return;
     cancelAlertsLeave();
     cancelAlertsSwitch();
     const r = e.currentTarget.getBoundingClientRect();
@@ -272,7 +275,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
   // Micro mode: icons only, one shared tooltip to the right, no "coming soon", logo + expand button at the top.
   if (micro) {
     return (
-      <div className="flex min-h-full flex-col items-center gap-2 px-2 py-4" onMouseLeave={leaveRail}>
+      <div className="flex min-h-full flex-col items-center gap-2 px-2 py-4" onMouseLeave={leaveRail} onClick={() => setHovered(null)}>
         <div className="flex w-full flex-col items-center gap-2">
           <Link href="/home" onClick={onNavigate} aria-label={ts("home")} className="bolt-hover grid size-9 place-items-center">
             <BrandMark size={28} priority className="size-7 object-contain" />
