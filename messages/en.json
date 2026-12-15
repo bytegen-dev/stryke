@@ -3000,7 +3000,7 @@
   "summon": {
     "title": "Summon {name}",
     "coming": "{name} is coming",
-    "intro": "Wallets, positions, trades. Just ask.",
+    "intro": "Wallets, positions, perps. Just ask.",
     "placeholder": "Ask {name} anything",
     "send": "Summon",
     "talkTo": "Talk to {name}",

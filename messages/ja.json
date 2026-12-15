@@ -3000,7 +3000,7 @@
   "summon": {
     "title": "{name}を召喚",
     "coming": "{name}が来ます",
-    "intro": "ウォレットもポジションも取引も。聞くだけ。",
+    "intro": "ウォレットもポジションもパープも。聞くだけ。",
     "placeholder": "{name}に何でも聞く",
     "send": "召喚",
     "talkTo": "{name}と話す",

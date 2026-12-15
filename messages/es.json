@@ -3000,7 +3000,7 @@
   "summon": {
     "title": "Invoca a {name}",
     "coming": "{name} ya viene",
-    "intro": "Carteras, posiciones, operaciones. Solo pregunta.",
+    "intro": "Carteras, posiciones, perps. Solo pregunta.",
     "placeholder": "Pregunta a {name} lo que quieras",
     "send": "Invocar",
     "talkTo": "Hablar con {name}",
