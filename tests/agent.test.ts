@@ -269,6 +269,9 @@ test("a CoTrader's own model is used on the person's own account, and on the sha
   assert.equal(modelFor("a/b", "conn/model", false), "conn/model");
   assert.equal(modelFor("a/b:free", "conn/model", false), "a/b:free");
   assert.equal(modelFor("bad id", "conn/model", true), "conn/model");
+  // Claude's larger models only on the person's own OpenRouter account.
+  assert.equal(modelFor("anthropic/claude-opus-5.5", "conn/model", true, true), "anthropic/claude-opus-5.5");
+  assert.equal(modelFor("anthropic/claude-sonnet-5.5", "conn/model", true, false), "conn/model");
 });
 
 /** The store's rules, as tests that both versions have to pass. */

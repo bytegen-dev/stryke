@@ -55,7 +55,8 @@ export function parseFeed(xml: string, source: string): Headline[] {
   for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)) {
     const title = decode(tag(m[0], "title")).slice(0, MAX_TITLE);
     const at = Date.parse(decode(tag(m[0], "pubDate")));
-    if (title && Number.isFinite(at)) out.push({ title, source, at: Math.floor(at / 1000), important: 0, positive: 0, negative: 0 });
+    const link = decode(tag(m[0], "link"));
+    if (title && Number.isFinite(at)) out.push({ title, source, at: Math.floor(at / 1000), important: 0, positive: 0, negative: 0, ...(/^https:\/\/[^\s"<>]+$/.test(link) ? { url: link } : {}) });
   }
   return out.sort((a, b) => b.at - a.at);
 }

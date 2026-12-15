@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "Overview",
+    "overview": "Dashboard",
     "agents": "Agents",
     "wallets": "Wallets",
     "trades": "Trades",
@@ -22,7 +22,8 @@
     "search": "Search",
     "research": "Research",
     "movers": "Movers",
-    "autopilot": "Autopilot"
+    "autopilot": "Autopilot",
+    "home": "Altar"
   },
   "settings": {
     "intro": "How the app looks and how amounts are shown. These are saved in this browser.",
@@ -214,7 +215,10 @@
     "wake": "Resume",
     "asleepText": "Resume it to chat.",
     "unread": "{count, plural, one {# new message} other {# new messages}}",
-    "hello": "Hi, I’m {name}"
+    "hello": "Hi, I’m {name}",
+    "dockFull": "The sidebar is full",
+    "dockFullBody": "It holds {max}. Close one to make room.",
+    "panel": "Panel"
   },
   "model": {
     "label": "Model",
@@ -233,7 +237,8 @@
     "opus": "The most capable of these, and the most expensive.",
     "gemini": "Fast and low cost.",
     "deepseek": "Very low cost.",
-    "nemotron": "Free and shared, so it is sometimes slow or busy."
+    "nemotron": "Free and shared, so it is sometimes slow or busy.",
+    "needsOpenRouter": "Needs your own OpenRouter account."
   },
   "pages": {
     "overviewIntro": "Your money, positions and CoTraders.",
@@ -454,7 +459,7 @@
     "noServer": "Couldn’t reach the server",
     "checkConnection": "Check your connection and try again.",
     "gate": "Sign in to see your wallets, positions and alerts.",
-    "loadFailed": "Couldn’t load your overview. Check your connection and reopen this screen.",
+    "loadFailed": "Couldn’t load your dashboard. Check your connection and reopen this screen.",
     "pnl24h": "24-hour P&L",
     "pnl7d": "7-day P&L",
     "pnl30d": "30-day P&L",
@@ -505,7 +510,7 @@
     "coinPrice": "{coin} price"
   },
   "shell": {
-    "home": "Stryke CoTrader overview",
+    "home": "Stryke CoTrader home",
     "app": "App",
     "newTab": "{label} (opens in a new tab)",
     "docs": "Docs",
@@ -1319,7 +1324,40 @@
     "chatOpen": "Your chat with {name} is already open",
     "newDefault": "{name} is now your default CoTrader",
     "nowAsleep": "{name} is paused.",
-    "toneLine": "{label}. {text}"
+    "toneLine": "{label}. {text}",
+    "templatesTitle": "Fan favorites",
+    "templates": {
+      "vassago": "Finds what you missed",
+      "raziel": "Digs up the details",
+      "aquilo": "Cold on risk",
+      "enyo": "Reads momentum",
+      "moros": "Plans for the worst",
+      "momus": "Picks holes in ideas",
+      "kairos": "Watches the timing",
+      "astraea": "Weighs both sides",
+      "mnemosyne": "Remembers your calls",
+      "zadkiel": "Steadies you after losses",
+      "ananke": "Sizes it by the numbers",
+      "orobas": "Blunt and honest",
+      "aletheia": "Data over hype",
+      "sandalphon": "Explains in plain words"
+    },
+    "earlier": "Scroll back",
+    "later": "Scroll on",
+    "locked": "Locked",
+    "added": "Added",
+    "fixed": "A fan favorite keeps its own name, manner and picture.",
+    "walletTitle": "A wallet for {name}?",
+    "walletText": "{name} can have a Solana wallet of its own and trade from it when you ask in chat. It starts empty, and only what you send to it can be traded.",
+    "walletCreate": "Create with wallet",
+    "walletSkip": "Create without wallet",
+    "walletFailed": "{name} was created without its wallet",
+    "favorite": "Fan favorite",
+    "details": "Details",
+    "notesTitle": "Notes",
+    "noNotes": "None",
+    "status": "Status",
+    "awake": "Active"
   },
   "perps": {
     "title": "Perps",
@@ -2081,7 +2119,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "Overview",
+      "title": "Dashboard",
       "text": "Your portfolio, positions, alerts and CoTraders in one place"
     },
     "wallets": {
@@ -2263,6 +2301,10 @@
     "autopilot": {
       "title": "Autopilot",
       "text": "Let your CoTrader trade by itself toward a goal"
+    },
+    "home": {
+      "title": "Altar",
+      "text": "Talk to your CoTrader"
     }
   },
   "search": {
@@ -2946,5 +2988,40 @@
     "walletNote": "In demo mode {name} suggests trades in chat, and you confirm each one from your demo account.",
     "settingsText": "Demo mode trades your demo account. Nothing uses real money.",
     "account": "Demo account"
+  },
+  "summon": {
+    "title": "Summon {name}",
+    "coming": "{name} is coming",
+    "intro": "Wallets, positions, trades. Just ask.",
+    "placeholder": "Ask {name} anything",
+    "send": "Summon",
+    "talkTo": "Talk to {name}",
+    "another": "Summon another CoTrader",
+    "resume": "Pick up where you left off",
+    "back": "Altar",
+    "omens": "Omens",
+    "omensInfo": "What is stirring in your wallets. Tap a line to ask about it, or a picture to open the token. Or drag one onto the circle.",
+    "addWallet": "Add a wallet to see what is stirring",
+    "quiet": "All quiet. Nothing in your wallets needs you.",
+    "askStop": "{token} is getting close to my stop. What would you do?",
+    "askTrim": "{token} is getting close to my trim level. What would you do?",
+    "askMove": "How is my {token} position doing, and what is worth watching?",
+    "toStop": "{share}% of the way to your stop",
+    "toTrim": "{share}% of the way to your trim",
+    "best": "Your biggest gain",
+    "worst": "Your biggest drop",
+    "unnamed": "Unnamed token",
+    "open": "Open {token}",
+    "tab_yours": "Wallets",
+    "tab_movers": "Movers",
+    "tab_research": "Research",
+    "tab_news": "News",
+    "traded": "{amount} traded this hour",
+    "allMovers": "All movers",
+    "allResearch": "All research",
+    "fundingSides": "Long on {long}, short on {short}",
+    "yearly": "a year",
+    "nothing": "Nothing to report.",
+    "unavailable": "Not available right now."
   }
 }

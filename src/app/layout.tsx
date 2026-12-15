@@ -62,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SettingsProvider>
             <SigningWalletProvider>
               <Providers>
-                <div className="relative z-10 flex min-h-dvh w-full flex-1 flex-col">{children}</div>
+                <div id="app-layer" className="relative z-10 flex min-h-dvh w-full flex-1 flex-col">{children}</div>
               </Providers>
             </SigningWalletProvider>
           </SettingsProvider>

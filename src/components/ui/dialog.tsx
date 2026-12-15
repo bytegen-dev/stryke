@@ -94,7 +94,7 @@ function DialogContent({ className, children, footer, header, ...props }: React.
           <div className="relative z-10 -mb-4 pb-5 pr-8 sm:pb-6">
             <div aria-hidden className="pointer-events-none absolute -inset-x-5 bottom-0 h-px bg-border sm:-inset-x-6" />
             {header}
-            {closeButton("absolute top-0 right-0 flex h-[calc(100%-1rem)] items-center p-1")}
+            {closeButton("absolute top-0 right-0 bottom-5 flex items-center p-1 sm:bottom-6")}
             <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-full h-5 bg-gradient-to-b from-card to-transparent transition-opacity duration-200", more.up ? "opacity-100" : "opacity-0")} />
           </div>
         )}

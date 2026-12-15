@@ -2004,10 +2004,27 @@ html[data-motion="reduce"] .pulse-layer {
   .cut-tl:has([aria-invalid="true"]) {
     --edge: var(--destructive);
   }
+  /* Where the two meet there is one line, the input's, drawn inside its own box so its outline is closed on all sides; neither reaches into the other, or two lines side
+     by side read as one thick one. */
+  .cut-tl:has(+ .cut-br)::before {
+    right: 0;
+  }
+  .cut-tl:has(+ .cut-br)::after {
+    right: 1px;
+  }
+  .cut-tl + .cut-br::before {
+    left: 0;
+  }
   /* A filled, primary-coloured piece (the button). */
   .cut-br.cut-primary {
     --edge: var(--primary);
     --fill: var(--primary);
+  }
+  /* Dimmed by mixing its colour, not by opacity: a see-through rim lets the edge of the field beside it show as an odd line. */
+  .cut-br.cut-primary:disabled {
+    --edge: color-mix(in srgb, var(--primary) 50%, var(--background));
+    --fill: color-mix(in srgb, var(--primary) 50%, var(--background));
+    opacity: 1 !important;
   }
   .cut-br.cut-primary:not(:disabled):hover {
     --fill: color-mix(in srgb, var(--primary) 80%, var(--card));
@@ -3370,5 +3387,131 @@ html[data-motion="reduce"] .signin-pulse {
     .h-dvh {
       height: var(--screen-h, 100vh);
     }
+  }
+}
+
+/* The home screen's summoning circle. The band turns slowly; typing fills the star; sending spins it up and draws it in before the chat takes its place. */
+.summon-band,
+.summon-star {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+.summon-spot {
+  transition: scale 0.2s ease, border-color 0.2s ease;
+}
+/* Words in a heading that change: the old roll up and away as the new come up from below. */
+.roll-in {
+  animation: roll-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.roll-out {
+  animation: roll-out 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes roll-in {
+  from {
+    translate: 0 100%;
+    opacity: 0;
+  }
+}
+@keyframes roll-out {
+  to {
+    translate: 0 -100%;
+    opacity: 0;
+  }
+}
+html[data-motion="reduce"] :is(.roll-in, .roll-out) {
+  animation-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roll-in,
+  .roll-out {
+    animation-duration: 0s;
+  }
+}
+
+.summon-pulse {
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .summon-pulse {
+    animation: summon-pulse 4s ease-in-out infinite;
+  }
+}
+@keyframes summon-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* A band of light that crosses a picture once each time it is pointed at. */
+.summon-gloss::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.2) 50%, transparent 62%);
+  translate: -110% 0;
+}
+.summon-gloss:hover::after {
+  translate: 110% 0;
+  transition: translate 0.75s ease-out;
+}
+html[data-motion="reduce"] .summon-gloss::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .summon-gloss::after {
+    display: none;
+  }
+}
+
+/* The star gives off its own light, in the theme's colour. */
+.summon-glow {
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--primary) 60%, transparent));
+}
+.summon-charge {
+  filter: drop-shadow(0 0 5px var(--primary));
+  transition: stroke-dashoffset 0.35s ease-out;
+}
+.summon-heart {
+  transition: scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.summoning .summon-heart {
+  scale: 1.25;
+}
+@keyframes summon-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes summon-spin {
+  60% {
+    scale: 1.06;
+  }
+  to {
+    rotate: 432deg;
+    scale: 0.82;
+    opacity: 0.4;
+  }
+}
+@keyframes summon-arrive {
+  from {
+    clip-path: circle(0% at 50% 40%);
+  }
+  to {
+    clip-path: circle(120% at 50% 40%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .summon-band {
+    animation: summon-turn 60s linear infinite;
+  }
+  html:not([data-motion="reduce"]) .summoning .summon-band {
+    animation-duration: 1.6s;
+  }
+  html:not([data-motion="reduce"]) .summoning .summon-star {
+    animation: summon-spin 0.85s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+  }
+  html:not([data-motion="reduce"]) .summon-arrive {
+    animation: summon-arrive 0.55s cubic-bezier(0.3, 0, 0.2, 1) both;
   }
 }

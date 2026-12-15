@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "Resumen",
+    "overview": "Panel",
     "agents": "Agentes",
     "wallets": "Billeteras",
     "trades": "Operaciones",
@@ -22,7 +22,8 @@
     "search": "Buscar",
     "research": "Investigación",
     "movers": "Movers",
-    "autopilot": "Piloto automático"
+    "autopilot": "Piloto automático",
+    "home": "Altar"
   },
   "settings": {
     "intro": "Cómo se ve la app y cómo se muestran los importes. Se guarda en este navegador.",
@@ -214,7 +215,10 @@
     "wake": "Reanudar",
     "asleepText": "Reanúdalo para chatear.",
     "unread": "{count, plural, one {# mensaje nuevo} other {# mensajes nuevos}}",
-    "hello": "Hola, soy {name}"
+    "hello": "Hola, soy {name}",
+    "dockFull": "La barra lateral está llena",
+    "dockFullBody": "Caben {max}. Cierra uno para hacer sitio.",
+    "panel": "Panel"
   },
   "model": {
     "label": "Modelo",
@@ -233,7 +237,8 @@
     "opus": "El más capaz de estos, y el más caro.",
     "gemini": "Rápido y de bajo costo.",
     "deepseek": "Muy bajo costo.",
-    "nemotron": "Gratuito y compartido, así que a veces es lento o está ocupado."
+    "nemotron": "Gratuito y compartido, así que a veces es lento o está ocupado.",
+    "needsOpenRouter": "Requiere tu propia cuenta de OpenRouter."
   },
   "pages": {
     "overviewIntro": "Tu dinero, posiciones y CoTraders.",
@@ -454,7 +459,7 @@
     "noServer": "No se pudo conectar con el servidor",
     "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
     "gate": "Inicia sesión para ver tus wallets, posiciones y alertas.",
-    "loadFailed": "No se pudo cargar tu resumen. Revisa tu conexión y vuelve a abrir esta pantalla.",
+    "loadFailed": "No se pudo cargar tu panel. Revisa tu conexión y vuelve a abrir esta pantalla.",
     "pnl24h": "P&L de 24 horas",
     "pnl7d": "P&L de 7 días",
     "pnl30d": "P&L de 30 días",
@@ -505,7 +510,7 @@
     "coinPrice": "Precio de {coin}"
   },
   "shell": {
-    "home": "Resumen de Stryke CoTrader",
+    "home": "Inicio de Stryke CoTrader",
     "app": "Aplicación",
     "newTab": "{label} (se abre en una pestaña nueva)",
     "docs": "Docs",
@@ -1319,7 +1324,40 @@
     "chatOpen": "Tu chat con {name} ya está abierto",
     "newDefault": "{name} es ahora tu CoTrader predeterminado",
     "nowAsleep": "{name} está en pausa.",
-    "toneLine": "{label}. {text}"
+    "toneLine": "{label}. {text}",
+    "templatesTitle": "Favoritos de la gente",
+    "templates": {
+      "vassago": "Encuentra lo que se te escapó",
+      "raziel": "Desentierra los detalles",
+      "aquilo": "Frío con el riesgo",
+      "enyo": "Lee el impulso",
+      "moros": "Prevé lo peor",
+      "momus": "Busca fallos en las ideas",
+      "kairos": "Vigila el momento",
+      "astraea": "Sopesa ambos lados",
+      "mnemosyne": "Recuerda tus decisiones",
+      "zadkiel": "Te calma tras las pérdidas",
+      "ananke": "Calcula el tamaño",
+      "orobas": "Directo y honesto",
+      "aletheia": "Datos antes que euforia",
+      "sandalphon": "Explica con palabras sencillas"
+    },
+    "earlier": "Anteriores",
+    "later": "Siguientes",
+    "locked": "Bloqueado",
+    "added": "Añadido",
+    "fixed": "Un favorito conserva su nombre, su carácter y su imagen.",
+    "walletTitle": "¿Una wallet para {name}?",
+    "walletText": "{name} puede tener su propia wallet de Solana y operar con ella cuando se lo pidas en el chat. Empieza vacía y solo se puede operar con lo que le envíes.",
+    "walletCreate": "Crear con wallet",
+    "walletSkip": "Crear sin wallet",
+    "walletFailed": "{name} se creó sin su wallet",
+    "favorite": "Favorito",
+    "details": "Detalles",
+    "notesTitle": "Notas",
+    "noNotes": "Ninguna",
+    "status": "Estado",
+    "awake": "Activo"
   },
   "perps": {
     "title": "Perps",
@@ -2081,7 +2119,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "Resumen",
+      "title": "Panel",
       "text": "Tu cartera, posiciones, alertas y CoTraders en un solo lugar"
     },
     "wallets": {
@@ -2263,6 +2301,10 @@
     "autopilot": {
       "title": "Piloto automático",
       "text": "Deja que tu CoTrader opere solo hacia un objetivo"
+    },
+    "home": {
+      "title": "Altar",
+      "text": "Habla con tu CoTrader"
     }
   },
   "search": {
@@ -2946,5 +2988,40 @@
     "walletNote": "En modo demo, {name} propone operaciones en el chat y tú confirmas cada una desde tu cuenta demo.",
     "settingsText": "El modo demo opera tu cuenta demo. Nada usa dinero real.",
     "account": "Cuenta demo"
+  },
+  "summon": {
+    "title": "Invoca a {name}",
+    "coming": "{name} ya viene",
+    "intro": "Carteras, posiciones, operaciones. Solo pregunta.",
+    "placeholder": "Pregunta a {name} lo que quieras",
+    "send": "Invocar",
+    "talkTo": "Hablar con {name}",
+    "another": "Invocar otro CoTrader",
+    "resume": "Seguir donde lo dejaste",
+    "back": "Altar",
+    "omens": "Presagios",
+    "omensInfo": "Lo que se mueve en tus wallets. Toca una línea para preguntar, o una imagen para abrir el token. O arrastra una al círculo.",
+    "addWallet": "Añade una cartera para ver qué se mueve",
+    "quiet": "Todo en calma. Nada en tus carteras te necesita.",
+    "askStop": "{token} se acerca a mi stop. ¿Qué harías?",
+    "askTrim": "{token} se acerca a mi nivel de venta parcial. ¿Qué harías?",
+    "askMove": "¿Cómo va mi posición en {token} y qué conviene vigilar?",
+    "toStop": "{share} % del camino a tu stop",
+    "toTrim": "{share} % del camino a tu venta parcial",
+    "best": "Tu mayor ganancia",
+    "worst": "Tu mayor caída",
+    "unnamed": "Token sin nombre",
+    "open": "Abrir {token}",
+    "tab_yours": "Carteras",
+    "tab_movers": "Movimientos",
+    "tab_research": "Análisis",
+    "tab_news": "Noticias",
+    "traded": "{amount} negociados esta hora",
+    "allMovers": "Todos los movimientos",
+    "allResearch": "Todo el análisis",
+    "fundingSides": "Largo en {long}, corto en {short}",
+    "yearly": "al año",
+    "nothing": "Nada que contar.",
+    "unavailable": "No disponible ahora."
   }
 }

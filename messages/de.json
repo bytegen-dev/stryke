@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "Übersicht",
+    "overview": "Dashboard",
     "agents": "Agenten",
     "wallets": "Wallets",
     "trades": "Trades",
@@ -22,7 +22,8 @@
     "search": "Suchen",
     "research": "Recherche",
     "movers": "Movers",
-    "autopilot": "Autopilot"
+    "autopilot": "Autopilot",
+    "home": "Altar"
   },
   "settings": {
     "intro": "Wie die App aussieht und wie Beträge angezeigt werden. Das wird in diesem Browser gespeichert.",
@@ -214,7 +215,10 @@
     "wake": "Fortsetzen",
     "asleepText": "Setze es fort, um zu chatten.",
     "unread": "{count, plural, one {# neue Nachricht} other {# neue Nachrichten}}",
-    "hello": "Hi, ich bin {name}"
+    "hello": "Hi, ich bin {name}",
+    "dockFull": "Die Seitenleiste ist voll",
+    "dockFullBody": "Sie fasst {max}. Schließe eines, um Platz zu schaffen.",
+    "panel": "Panel"
   },
   "model": {
     "label": "Modell",
@@ -233,7 +237,8 @@
     "opus": "Das leistungsstärkste davon und das teuerste.",
     "gemini": "Schnell und günstig.",
     "deepseek": "Sehr günstig.",
-    "nemotron": "Kostenlos und geteilt, daher manchmal langsam oder ausgelastet."
+    "nemotron": "Kostenlos und geteilt, daher manchmal langsam oder ausgelastet.",
+    "needsOpenRouter": "Braucht dein eigenes OpenRouter-Konto."
   },
   "pages": {
     "overviewIntro": "Dein Geld, deine Positionen, deine CoTrader.",
@@ -454,7 +459,7 @@
     "noServer": "Der Server war nicht erreichbar",
     "checkConnection": "Prüfe deine Verbindung und versuch es noch einmal.",
     "gate": "Melde dich an, um Wallets, Positionen und Alarme zu sehen.",
-    "loadFailed": "Deine Übersicht konnte nicht geladen werden. Prüfe deine Verbindung und öffne diesen Bildschirm erneut.",
+    "loadFailed": "Dein Dashboard konnte nicht geladen werden. Prüfe deine Verbindung und öffne diesen Bildschirm erneut.",
     "pnl24h": "24-Stunden-P&L",
     "pnl7d": "7-Tage-P&L",
     "pnl30d": "30-Tage-P&L",
@@ -505,7 +510,7 @@
     "coinPrice": "{coin}-Preis"
   },
   "shell": {
-    "home": "Stryke CoTrader Übersicht",
+    "home": "Stryke CoTrader Startseite",
     "app": "App",
     "newTab": "{label} (öffnet in neuem Tab)",
     "docs": "Doku",
@@ -1319,7 +1324,40 @@
     "chatOpen": "Dein Chat mit {name} ist schon offen",
     "newDefault": "{name} ist jetzt dein Standard-CoTrader",
     "nowAsleep": "{name} ist pausiert.",
-    "toneLine": "{label}. {text}"
+    "toneLine": "{label}. {text}",
+    "templatesTitle": "Publikumslieblinge",
+    "templates": {
+      "vassago": "Findet, was du übersehen hast",
+      "raziel": "Gräbt Details aus",
+      "aquilo": "Kühl beim Risiko",
+      "enyo": "Liest das Momentum",
+      "moros": "Plant den schlimmsten Fall",
+      "momus": "Zerpflückt Ideen",
+      "kairos": "Achtet aufs Timing",
+      "astraea": "Wägt beide Seiten ab",
+      "mnemosyne": "Merkt sich deine Entscheidungen",
+      "zadkiel": "Fängt dich nach Verlusten auf",
+      "ananke": "Rechnet die Größe aus",
+      "orobas": "Direkt und ehrlich",
+      "aletheia": "Daten statt Hype",
+      "sandalphon": "Erklärt in einfachen Worten"
+    },
+    "earlier": "Zurück",
+    "later": "Weiter",
+    "locked": "Gesperrt",
+    "added": "Hinzugefügt",
+    "fixed": "Ein Publikumsliebling behält Namen, Art und Bild.",
+    "walletTitle": "Eine Wallet für {name}?",
+    "walletText": "{name} kann eine eigene Solana-Wallet haben und damit handeln, wenn du im Chat darum bittest. Sie ist anfangs leer, und nur was du dorthin sendest, kann gehandelt werden.",
+    "walletCreate": "Mit Wallet erstellen",
+    "walletSkip": "Ohne Wallet erstellen",
+    "walletFailed": "{name} wurde ohne Wallet erstellt",
+    "favorite": "Publikumsliebling",
+    "details": "Details",
+    "notesTitle": "Notizen",
+    "noNotes": "Keine",
+    "status": "Status",
+    "awake": "Aktiv"
   },
   "perps": {
     "title": "Perps",
@@ -2081,7 +2119,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "Übersicht",
+      "title": "Dashboard",
       "text": "Dein Portfolio, deine Positionen, Warnungen und CoTrader an einem Ort"
     },
     "wallets": {
@@ -2263,6 +2301,10 @@
     "autopilot": {
       "title": "Autopilot",
       "text": "Lass deinen CoTrader selbst auf ein Ziel hin handeln"
+    },
+    "home": {
+      "title": "Altar",
+      "text": "Sprich mit deinem CoTrader"
     }
   },
   "search": {
@@ -2946,5 +2988,40 @@
     "walletNote": "In der Demo schlägt {name} im Chat Trades vor, und du bestätigst jeden aus deinem Demokonto.",
     "settingsText": "Die Demo handelt dein Demokonto. Nichts nutzt echtes Geld.",
     "account": "Demokonto"
+  },
+  "summon": {
+    "title": "Beschwöre {name}",
+    "coming": "{name} kommt",
+    "intro": "Wallets, Positionen, Trades. Frag einfach.",
+    "placeholder": "Frag {name} etwas",
+    "send": "Beschwören",
+    "talkTo": "Mit {name} sprechen",
+    "another": "Weiteren CoTrader beschwören",
+    "resume": "Da weitermachen, wo du warst",
+    "back": "Altar",
+    "omens": "Omen",
+    "omensInfo": "Was sich in deinen Wallets regt. Tippe auf eine Zeile, um danach zu fragen, oder auf ein Bild, um den Token zu öffnen. Oder zieh eine auf den Kreis.",
+    "addWallet": "Wallet hinzufügen, um zu sehen, was sich regt",
+    "quiet": "Alles ruhig. Nichts in deinen Wallets braucht dich.",
+    "askStop": "{token} nähert sich meinem Stop. Was würdest du tun?",
+    "askTrim": "{token} nähert sich meiner Teilverkaufsmarke. Was würdest du tun?",
+    "askMove": "Wie steht meine {token}-Position, und worauf sollte ich achten?",
+    "toStop": "{share} % des Wegs zu deinem Stop",
+    "toTrim": "{share} % des Wegs zu deinem Teilverkauf",
+    "best": "Dein größter Gewinn",
+    "worst": "Dein größter Rückgang",
+    "unnamed": "Unbenannter Token",
+    "open": "{token} öffnen",
+    "tab_yours": "Wallets",
+    "tab_movers": "Movers",
+    "tab_research": "Research",
+    "tab_news": "News",
+    "traded": "{amount} in dieser Stunde gehandelt",
+    "allMovers": "Alle Movers",
+    "allResearch": "Alle Analysen",
+    "fundingSides": "Long bei {long}, Short bei {short}",
+    "yearly": "pro Jahr",
+    "nothing": "Nichts zu melden.",
+    "unavailable": "Gerade nicht verfügbar."
   }
 }

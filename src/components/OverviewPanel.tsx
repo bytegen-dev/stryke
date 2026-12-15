@@ -1,5 +1,6 @@
 "use client";
 
+import { openCreateAgent } from "@/components/CreateAgent";
 import { addPerps, jupiterFigures, type PerpsFigures } from "@/lib/perps/overviewSummary.ts";
 import { demoWindows } from "@/lib/paper/windows.ts";
 import { paperTokenHref } from "@/lib/paper/link.ts";
@@ -83,8 +84,8 @@ const DASHES = "\u2013\u2013\u2013";
 function GetStarted({ hasAgent, hasWallet }: { hasAgent: boolean; hasWallet: boolean }) {
   const t = useTranslations("overview");
   const steps = [
-    { key: "agent", done: hasAgent, icon: Bot, title: t("stepAgentTitle"), text: t("stepAgentText"), href: "/agents?create=1", cta: t("createAgent") },
-    { key: "wallet", done: hasWallet, icon: Wallet, title: t("stepWalletTitle"), text: t("stepWalletText"), href: "/wallets?add=1", cta: t("addWallet") },
+    { key: "agent", done: hasAgent, icon: Bot, title: t("stepAgentTitle"), text: t("stepAgentText"), href: "/agents?create=1", open: openCreateAgent, cta: t("createAgent") },
+    { key: "wallet", done: hasWallet, icon: Wallet, title: t("stepWalletTitle"), text: t("stepWalletText"), href: "/wallets?add=1", open: undefined, cta: t("addWallet") },
   ];
   const next = steps.find((x) => !x.done);
   return (
@@ -99,15 +100,24 @@ function GetStarted({ hasAgent, hasWallet }: { hasAgent: boolean; hasWallet: boo
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">{st.text}</p>
             {!st.done &&
-              (st === next ? (
-                <Link href={st.href} className="cut-btn cut-btn-solid inline-flex h-11 w-fit items-center gap-2 px-5 text-sm font-bold">
-                  <Plus className="size-4" aria-hidden /> {st.cta}
-                </Link>
-              ) : (
-                <Link href={st.href} className="w-fit text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-                  {st.cta}
-                </Link>
-              ))}
+              (() => {
+                const look = st === next ? "cut-btn cut-btn-solid inline-flex h-11 w-fit items-center gap-2 px-5 text-sm font-bold" : "w-fit text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground";
+                const words = (
+                  <>
+                    {st === next && <Plus className="size-4" aria-hidden />} {st.cta}
+                  </>
+                );
+                // A CoTrader is made here, in a dialog; a wallet is added on its own screen.
+                return st.open ? (
+                  <button type="button" onClick={st.open} className={look}>
+                    {words}
+                  </button>
+                ) : (
+                  <Link href={st.href} className={look}>
+                    {words}
+                  </Link>
+                );
+              })()}
           </li>
         ))}
       </ol>

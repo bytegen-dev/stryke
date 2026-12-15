@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "Aperçu",
+    "overview": "Tableau de bord",
     "agents": "Agents",
     "wallets": "Portefeuilles",
     "trades": "Transactions",
@@ -22,7 +22,8 @@
     "search": "Rechercher",
     "research": "Recherche",
     "movers": "Movers",
-    "autopilot": "Pilote automatique"
+    "autopilot": "Pilote automatique",
+    "home": "Autel"
   },
   "settings": {
     "intro": "L’apparence de l’app et l’affichage des montants. Ces réglages sont enregistrés dans ce navigateur.",
@@ -214,7 +215,10 @@
     "wake": "Reprendre",
     "asleepText": "Reprenez-le pour discuter.",
     "unread": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
-    "hello": "Salut, moi c’est {name}"
+    "hello": "Salut, moi c’est {name}",
+    "dockFull": "La barre latérale est pleine",
+    "dockFullBody": "Elle en contient {max}. Fermez-en un pour faire de la place.",
+    "panel": "Panneau"
   },
   "model": {
     "label": "Modèle",
@@ -233,7 +237,8 @@
     "opus": "Le plus performant de ces modèles, et le plus cher.",
     "gemini": "Rapide et peu coûteux.",
     "deepseek": "Très peu coûteux.",
-    "nemotron": "Gratuit et partagé, donc parfois lent ou occupé."
+    "nemotron": "Gratuit et partagé, donc parfois lent ou occupé.",
+    "needsOpenRouter": "Nécessite votre propre compte OpenRouter."
   },
   "pages": {
     "overviewIntro": "Votre argent, vos positions, vos CoTraders.",
@@ -454,7 +459,7 @@
     "noServer": "Impossible de joindre le serveur",
     "checkConnection": "Vérifiez votre connexion et réessayez.",
     "gate": "Connectez-vous pour voir vos wallets, positions et alertes.",
-    "loadFailed": "Impossible de charger votre aperçu. Vérifiez votre connexion et rouvrez cet écran.",
+    "loadFailed": "Impossible de charger votre tableau de bord. Vérifiez votre connexion et rouvrez cet écran.",
     "pnl24h": "P&L sur 24 heures",
     "pnl7d": "P&L sur 7 jours",
     "pnl30d": "P&L sur 30 jours",
@@ -505,7 +510,7 @@
     "coinPrice": "Prix {coin}"
   },
   "shell": {
-    "home": "Aperçu de Stryke CoTrader",
+    "home": "Accueil de Stryke CoTrader",
     "app": "Application",
     "newTab": "{label} (s’ouvre dans un nouvel onglet)",
     "docs": "Docs",
@@ -1319,7 +1324,40 @@
     "chatOpen": "Votre discussion avec {name} est déjà ouverte",
     "newDefault": "{name} est désormais votre CoTrader par défaut",
     "nowAsleep": "{name} est en pause.",
-    "toneLine": "{label}. {text}"
+    "toneLine": "{label}. {text}",
+    "templatesTitle": "Les préférés",
+    "templates": {
+      "vassago": "Trouve ce qui vous a échappé",
+      "raziel": "Fouille les détails",
+      "aquilo": "Froid face au risque",
+      "enyo": "Lit l’élan du marché",
+      "moros": "Prévoit le pire",
+      "momus": "Cherche la faille",
+      "kairos": "Surveille le bon moment",
+      "astraea": "Pèse le pour et le contre",
+      "mnemosyne": "Se souvient de vos choix",
+      "zadkiel": "Vous apaise après une perte",
+      "ananke": "Calcule la taille",
+      "orobas": "Franc et honnête",
+      "aletheia": "Les données avant l’emballement",
+      "sandalphon": "Explique simplement"
+    },
+    "earlier": "Précédents",
+    "later": "Suivants",
+    "locked": "Verrouillé",
+    "added": "Ajouté",
+    "fixed": "Un préféré garde son nom, son caractère et son image.",
+    "walletTitle": "Un portefeuille pour {name} ?",
+    "walletText": "{name} peut avoir son propre portefeuille Solana et trader avec quand vous le demandez dans le chat. Il est vide au départ, et seul ce que vous y envoyez peut être tradé.",
+    "walletCreate": "Créer avec portefeuille",
+    "walletSkip": "Créer sans portefeuille",
+    "walletFailed": "{name} a été créé sans portefeuille",
+    "favorite": "Préféré du public",
+    "details": "Détails",
+    "notesTitle": "Notes",
+    "noNotes": "Aucune",
+    "status": "Statut",
+    "awake": "Actif"
   },
   "perps": {
     "title": "Perps",
@@ -2081,7 +2119,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "Aperçu",
+      "title": "Tableau de bord",
       "text": "Votre portefeuille, vos positions, alertes et CoTraders au même endroit"
     },
     "wallets": {
@@ -2263,6 +2301,10 @@
     "autopilot": {
       "title": "Pilote automatique",
       "text": "Laissez votre CoTrader trader seul vers un objectif"
+    },
+    "home": {
+      "title": "Autel",
+      "text": "Parlez à votre CoTrader"
     }
   },
   "search": {
@@ -2946,5 +2988,40 @@
     "walletNote": "En mode démo, {name} propose des trades dans le chat, et vous confirmez chacun depuis votre compte démo.",
     "settingsText": "Le mode démo trade votre compte démo. Rien n’utilise d’argent réel.",
     "account": "Compte démo"
+  },
+  "summon": {
+    "title": "Invoquez {name}",
+    "coming": "{name} arrive",
+    "intro": "Wallets, positions, trades. Demandez.",
+    "placeholder": "Demandez ce que vous voulez à {name}",
+    "send": "Invoquer",
+    "talkTo": "Parler à {name}",
+    "another": "Invoquer un autre CoTrader",
+    "resume": "Reprendre où vous en étiez",
+    "back": "Autel",
+    "omens": "Présages",
+    "omensInfo": "Ce qui bouge dans vos wallets. Touchez une ligne pour poser la question, ou une image pour ouvrir le token. Ou faites-en glisser une sur le cercle.",
+    "addWallet": "Ajoutez un wallet pour voir ce qui remue",
+    "quiet": "Tout est calme. Rien dans vos wallets ne vous attend.",
+    "askStop": "{token} approche de mon stop. Que feriez-vous ?",
+    "askTrim": "{token} approche de mon niveau de prise partielle. Que feriez-vous ?",
+    "askMove": "Comment va ma position {token}, et que faut-il surveiller ?",
+    "toStop": "{share} % du chemin vers votre stop",
+    "toTrim": "{share} % du chemin vers votre prise partielle",
+    "best": "Votre plus forte hausse",
+    "worst": "Votre plus forte baisse",
+    "unnamed": "Token sans nom",
+    "open": "Ouvrir {token}",
+    "tab_yours": "Wallets",
+    "tab_movers": "Mouvements",
+    "tab_research": "Recherche",
+    "tab_news": "Actus",
+    "traded": "{amount} échangés cette heure",
+    "allMovers": "Tous les mouvements",
+    "allResearch": "Toute la recherche",
+    "fundingSides": "Long sur {long}, short sur {short}",
+    "yearly": "par an",
+    "nothing": "Rien à signaler.",
+    "unavailable": "Indisponible pour le moment."
   }
 }

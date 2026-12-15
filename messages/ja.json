@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "概要",
+    "overview": "ダッシュボード",
     "agents": "エージェント",
     "wallets": "ウォレット",
     "trades": "取引",
@@ -22,7 +22,8 @@
     "search": "検索",
     "research": "リサーチ",
     "movers": "ムーバーズ",
-    "autopilot": "オートパイロット"
+    "autopilot": "オートパイロット",
+    "home": "祭壇"
   },
   "settings": {
     "intro": "アプリの見た目と金額の表示方法です。設定はこのブラウザに保存されます。",
@@ -214,7 +215,10 @@
     "wake": "再開",
     "asleepText": "チャットするには再開してください。",
     "unread": "新着メッセージ {count} 件",
-    "hello": "こんにちは、{name}です"
+    "hello": "こんにちは、{name}です",
+    "dockFull": "サイドバーがいっぱいです",
+    "dockFullBody": "入るのは{max}個までです。1つ閉じてください。",
+    "panel": "パネル"
   },
   "model": {
     "label": "モデル",
@@ -233,7 +237,8 @@
     "opus": "この中で最も高性能で、最も高価です。",
     "gemini": "高速で低コスト。",
     "deepseek": "非常に低コスト。",
-    "nemotron": "無料の共有モデルのため、遅かったり混み合ったりすることがあります。"
+    "nemotron": "無料の共有モデルのため、遅かったり混み合ったりすることがあります。",
+    "needsOpenRouter": "ご自身のOpenRouterアカウントが必要です。"
   },
   "pages": {
     "overviewIntro": "資産、ポジション、CoTrader。",
@@ -454,7 +459,7 @@
     "noServer": "サーバーに接続できませんでした",
     "checkConnection": "接続を確認して、もう一度お試しください。",
     "gate": "ウォレット、ポジション、アラートを見るにはサインインしてください。",
-    "loadFailed": "概要を読み込めませんでした。接続を確認して、この画面を開き直してください。",
+    "loadFailed": "ダッシュボードを読み込めませんでした。接続を確認して、この画面を開き直してください。",
     "pnl24h": "24時間の損益",
     "pnl7d": "7日間の損益",
     "pnl30d": "30日間の損益",
@@ -505,7 +510,7 @@
     "coinPrice": "{coin} 価格"
   },
   "shell": {
-    "home": "Stryke CoTraderの概要",
+    "home": "Stryke CoTraderのホーム",
     "app": "アプリ",
     "newTab": "{label}（新しいタブで開きます）",
     "docs": "ドキュメント",
@@ -1319,7 +1324,40 @@
     "chatOpen": "{name}とのチャットはすでに開いています",
     "newDefault": "{name}がデフォルトのCoTraderになりました",
     "nowAsleep": "{name} を一時停止しました。",
-    "toneLine": "{label}。{text}"
+    "toneLine": "{label}。{text}",
+    "templatesTitle": "人気のキャラクター",
+    "templates": {
+      "vassago": "見落としを見つける",
+      "raziel": "細部を掘り下げる",
+      "aquilo": "リスクに冷静",
+      "enyo": "勢いを読む",
+      "moros": "最悪に備える",
+      "momus": "考えの穴を突く",
+      "kairos": "タイミングを見る",
+      "astraea": "両面を比べる",
+      "mnemosyne": "判断を記憶する",
+      "zadkiel": "損失のあとに寄り添う",
+      "ananke": "数字で量を決める",
+      "orobas": "率直で正直",
+      "aletheia": "熱狂よりデータ",
+      "sandalphon": "やさしい言葉で説明"
+    },
+    "earlier": "前へ",
+    "later": "次へ",
+    "locked": "ロック中",
+    "added": "追加済み",
+    "fixed": "人気キャラクターの名前・性格・画像は変えられません。",
+    "walletTitle": "{name}のウォレットを作りますか？",
+    "walletText": "{name}は専用のSolanaウォレットを持ち、チャットで頼むと取引できます。最初は空で、取引できるのは送金した分だけです。",
+    "walletCreate": "ウォレット付きで作成",
+    "walletSkip": "ウォレットなしで作成",
+    "walletFailed": "{name}はウォレットなしで作成されました",
+    "favorite": "人気キャラクター",
+    "details": "詳細",
+    "notesTitle": "メモ",
+    "noNotes": "なし",
+    "status": "状態",
+    "awake": "稼働中"
   },
   "perps": {
     "title": "パーペチュアル",
@@ -2081,7 +2119,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "概要",
+      "title": "ダッシュボード",
       "text": "ポートフォリオ、ポジション、アラート、CoTraderをひとつの画面で"
     },
     "wallets": {
@@ -2263,6 +2301,10 @@
     "autopilot": {
       "title": "オートパイロット",
       "text": "CoTraderに目標へ向けて自動取引させます"
+    },
+    "home": {
+      "title": "祭壇",
+      "text": "CoTraderと話す"
     }
   },
   "search": {
@@ -2946,5 +2988,40 @@
     "walletNote": "デモでは {name} がチャットで取引を提案し、あなたがデモ口座から確認します。",
     "settingsText": "デモはデモ口座で取引します。実際の資金は使いません。",
     "account": "デモ口座"
+  },
+  "summon": {
+    "title": "{name}を召喚",
+    "coming": "{name}が来ます",
+    "intro": "ウォレットもポジションも取引も。聞くだけ。",
+    "placeholder": "{name}に何でも聞く",
+    "send": "召喚",
+    "talkTo": "{name}と話す",
+    "another": "別のCoTraderを召喚",
+    "resume": "続きから",
+    "back": "祭壇",
+    "omens": "予兆",
+    "omensInfo": "ウォレットで動いていること。行を押すと質問でき、画像を押すとトークンが開きます。 行を円にドラッグしても質問できます。",
+    "addWallet": "ウォレットを追加して動きを見る",
+    "quiet": "静かです。対応が必要なものはありません。",
+    "askStop": "{token}が損切りに近づいています。どうしますか？",
+    "askTrim": "{token}が利確の水準に近づいています。どうしますか？",
+    "askMove": "{token}のポジションはどうですか。何に注意すべきですか？",
+    "toStop": "ストップまで{share}%",
+    "toTrim": "一部利確まで{share}%",
+    "best": "いちばんの値上がり",
+    "worst": "いちばんの値下がり",
+    "unnamed": "名称不明のトークン",
+    "open": "{token}を開く",
+    "tab_yours": "ウォレット",
+    "tab_movers": "値動き",
+    "tab_research": "リサーチ",
+    "tab_news": "ニュース",
+    "traded": "この1時間の出来高 {amount}",
+    "allMovers": "値動きをすべて見る",
+    "allResearch": "リサーチをすべて見る",
+    "fundingSides": "{long}でロング、{short}でショート",
+    "yearly": "年率",
+    "nothing": "特にありません。",
+    "unavailable": "現在ご利用いただけません。"
   }
 }

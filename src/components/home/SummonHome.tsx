@@ -1,0 +1,213 @@
+"use client";
+
+import { ArrowLeft, ArrowUp, BellRing, History, TrendingUp, Wallet } from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { AGENT_PROFILE_EVENT, ChatThread, FastToggle, useFastMode, type AgentAsk, type Turn } from "@/components/AgentChat";
+import { AgentLogo } from "@/components/AgentLogo";
+import { CadetBanner } from "@/components/CadetBanner";
+import { Circle } from "@/components/home/Circle";
+import { ScrollRow } from "@/components/kit/ScrollRow";
+import { SpotlightText } from "@/components/SpotlightText";
+import { MorphText } from "@/components/home/MorphText";
+import { OMEN_DRAG, Omens, useOmens } from "@/components/home/Omens";
+import { SignInGate } from "@/components/SignInGate";
+import { HomeSkeleton } from "@/components/skeletons";
+import { useMe } from "@/components/useMe";
+import { Button } from "@/components/ui/button";
+import type { Agent } from "@/lib/agent/profile.ts";
+import { motionReduced } from "@/lib/settings.ts";
+import { cn } from "@/lib/utils";
+
+/** How long the circle takes to answer before the chat takes its place. */
+const SUMMON_MS = 850;
+
+function useAgents(enabled: boolean) {
+  const [read, setRead] = useState<{ agents: Agent[]; left: number | null } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const load = () =>
+      void fetch("/api/agent", { cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<{ agents: Agent[]; left: number; provider: unknown }>) : null))
+        .then((j) => alive && j && setRead({ agents: j.agents, left: j.provider ? null : j.left }))
+        .catch(() => {});
+    load();
+    window.addEventListener(AGENT_PROFILE_EVENT, load);
+    return () => {
+      alive = false;
+      window.removeEventListener(AGENT_PROFILE_EVENT, load);
+    };
+  }, [enabled]);
+  return read;
+}
+
+/**
+ * The first screen: a CoTrader waiting in its circle, a box to speak to it, and what is stirring in the wallets beside it. Saying something sets the circle off, and the
+ * conversation opens where it stood.
+ */
+export function SummonHome() {
+  const t = useTranslations("summon");
+  const tc = useTranslations("chat");
+  const me = useMe();
+  const read = useAgents(Boolean(me));
+  const { omens, wallets } = useOmens(Boolean(me));
+  const [picked, setPicked] = useState<string | null>(null);
+  const [phase, setPhase] = useState<"circle" | "summoning" | "chat">("circle");
+  const [draft, setDraft] = useState("");
+  const [text, setText] = useState("");
+  const [ask, setAsk] = useState<AgentAsk | null>(null);
+  // Each CoTrader's conversation, absent until its saved one has been read.
+  const [talk, setTalk] = useState<Record<string, Turn[]>>({});
+  const [left, setLeft] = useState<number | null | undefined>(undefined);
+  const [fast, toggleFast] = useFastMode();
+  const [over, setOver] = useState(false); // an omen is being held over the circle
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const agents = read?.agents ?? [];
+  const chosen = agents.find((a) => a.id === picked) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
+  const id = chosen?.id;
+  const turns = id ? talk[id] : undefined;
+
+  useEffect(() => {
+    if (!id) return;
+    let alive = true;
+    const keep = (messages: Turn[]) => alive && setTalk((all) => (all[id] ? all : { ...all, [id]: messages }));
+    fetch(`/api/agent/${id}/messages`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m: { messages?: Turn[] } | null) => keep(m?.messages ?? []))
+      .catch(() => keep([]));
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  if (me === null) return <SignInGate />;
+  if (!me || !read) return <HomeSkeleton />;
+
+  /** Whoever is chosen on the pentagram is the CoTrader the person goes to, so it becomes the default. One that is asleep can be looked at but not made it. */
+  function choose(next: string) {
+    setPicked(next);
+    const agent = agents.find((a) => a.id === next);
+    if (!agent || agent.asleep || agent.isDefault) return;
+    void fetch(`/api/agent/${next}/default`, { method: "POST" })
+      .then((r) => r.ok && window.dispatchEvent(new Event(AGENT_PROFILE_EVENT)))
+      .catch(() => {});
+  }
+
+  function summon(words: string) {
+    const content = words.trim();
+    if (!content || !chosen || chosen.asleep || phase === "summoning") return;
+    setDraft("");
+    setAsk({ agentId: chosen.id, text: content, nonce: Date.now() });
+    if (motionReduced()) return setPhase("chat");
+    setPhase("summoning");
+    timer.current = setTimeout(() => setPhase("chat"), SUMMON_MS);
+  }
+
+  if (phase === "chat" && chosen && turns) {
+    return (
+      <section aria-label={tc("chatWith", { name: chosen.name })} className="summon-arrive mx-auto flex h-[calc(100dvh-9rem)] min-h-[28rem] w-full max-w-3xl flex-col border border-border bg-card">
+        <header className="flex items-center gap-3 border-b border-border px-4 py-3">
+          <AgentLogo logo={chosen.logo} size={32} thinkingFor={chosen.id} />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-sm font-bold">{chosen.name}</h1>
+            {(left ?? read.left) !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: (left ?? read.left)! })}</p>}
+          </div>
+          <button type="button" onClick={() => setPhase("circle")} className="inline-flex h-9 items-center gap-2 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
+            <ArrowLeft className="size-4" aria-hidden /> {t("back")}
+          </button>
+        </header>
+        <ChatThread key={chosen.id} agentId={chosen.id} name={chosen.name} logo={chosen.logo} turns={turns} onTurns={(next) => setTalk((all) => ({ ...all, [chosen.id]: next }))} text={text} onText={setText} left={left ?? read.left} onLeft={setLeft} ask={ask} onAsked={() => setAsk(null)} />
+      </section>
+    );
+  }
+
+  const prompts = [
+    { text: tc("ask1"), Icon: Wallet },
+    { text: tc("ask2"), Icon: TrendingUp },
+    { text: tc("ask3"), Icon: BellRing },
+  ];
+  const words = [...omens.map((o) => o.mark), ...(chosen ? [chosen.name] : []), "stryke.markets"];
+  return (
+    // Centred when the screen is taller than it needs; on a short one it starts below the space at the top and scrolls.
+    <div className="flex min-h-[calc(100dvh-11rem)] flex-col justify-center pt-6 md:min-h-[calc(100dvh-8.5rem)] md:pt-8">
+    <div className="grid items-start gap-8">
+      <div
+        className={cn("flex min-w-0 flex-col items-center gap-6 outline-1 outline-offset-8 outline-transparent outline-dashed transition-colors", over && "outline-primary")}
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes(OMEN_DRAG)) return;
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          summon(e.dataTransfer.getData(OMEN_DRAG));
+        }}
+      >
+        <Circle agents={agents} chosen={chosen} onChoose={choose} charge={Math.min(1, draft.length / 48)} summoning={phase === "summoning"} words={words} />
+
+        {!chosen ? (
+          <div className="w-full max-w-2xl border border-border bg-secondary">
+            <CadetBanner />
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">{phase === "summoning" ? t("coming", { name: chosen.name }) : <MorphText words={[t("title", { name: chosen.name }), tc("chatWith", { name: chosen.name })]} name={chosen.name} />}</h1>
+              <SpotlightText text={chosen.asleep ? tc("asleepText") : t("intro")} className="max-w-md text-sm leading-relaxed text-muted-foreground text-pretty" />
+            </div>
+
+            {chosen.asleep ? (
+              <Link href="/agents" className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">
+                {tc("wake")}
+              </Link>
+            ) : (
+              <form
+                className="flex w-full max-w-2xl"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  summon(draft);
+                }}
+              >
+                <div className="cut-tl relative min-w-0 flex-1">
+                  <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("placeholder", { name: chosen.name })} aria-label={t("placeholder", { name: chosen.name })} maxLength={2000} className="h-14 w-full bg-transparent pr-12 pl-4 text-base outline-none placeholder:text-muted-foreground" />
+                  <FastToggle fast={fast} onToggle={toggleFast} />
+                </div>
+                <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="cut-br cut-primary h-14 rounded-none border-0 px-6 text-sm font-bold text-primary-foreground">
+                  <ArrowUp className="size-5" aria-hidden />
+                </Button>
+              </form>
+            )}
+
+            {!chosen.asleep && (
+              <ScrollRow className="w-full max-w-2xl sm:flex-wrap sm:justify-center">
+                {prompts.map(({ text: prompt, Icon }, n) => (
+                  <div key={prompt} style={{ animationDelay: `${n * 80}ms` }} className="animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-backwards duration-500 motion-reduce:animate-none">
+                    <button type="button" onClick={() => summon(prompt)} className="tex-hover flex items-center gap-2 border border-border bg-secondary px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:border-primary/50">
+                      <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+                      {prompt}
+                    </button>
+                  </div>
+                ))}
+              </ScrollRow>
+            )}
+
+            {turns && turns.length > 0 && (
+              <button type="button" onClick={() => setPhase("chat")} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                <History className="size-4" aria-hidden /> {t("resume")}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      <Omens omens={omens} wallets={wallets} onAsk={summon} className="mx-auto w-full max-w-2xl" />
+    </div>
+    </div>
+  );
+}

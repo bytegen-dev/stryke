@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
+import { agentWalletsOn } from "@/lib/server/agentWallet.ts";
 import { configEnv } from "@/lib/server/appSettings.ts";
 import { providerFromEnv } from "@/lib/agent/provider.ts";
 import { secretFromEnv } from "@/lib/agent/secret.ts";
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
       left: await agent.left(account.id, today(), DAILY_MESSAGES),
       limit: DAILY_MESSAGES,
       max: MAX_AGENTS,
+      wallets: agentWalletsOn(),
       available: own !== null || providerFromEnv(await configEnv()) !== null,
       provider: own ? { kind: own.kind, baseUrl: own.baseUrl, model: own.model } : null,
       canConnect: secretFromEnv() !== null,

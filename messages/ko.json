@@ -1,6 +1,6 @@
 {
   "nav": {
-    "overview": "개요",
+    "overview": "대시보드",
     "agents": "에이전트",
     "wallets": "지갑",
     "trades": "거래",
@@ -22,7 +22,8 @@
     "search": "검색",
     "research": "리서치",
     "movers": "무버스",
-    "autopilot": "오토파일럿"
+    "autopilot": "오토파일럿",
+    "home": "제단"
   },
   "settings": {
     "intro": "앱의 모양과 금액 표시 방식입니다. 이 브라우저에 저장됩니다.",
@@ -214,7 +215,10 @@
     "wake": "다시 시작",
     "asleepText": "채팅하려면 다시 시작하세요.",
     "unread": "새 메시지 {count}개",
-    "hello": "안녕하세요, {name}예요"
+    "hello": "안녕하세요, {name}예요",
+    "dockFull": "사이드바가 가득 찼습니다",
+    "dockFullBody": "{max}개까지 들어갑니다. 하나를 닫아 주세요.",
+    "panel": "패널"
   },
   "model": {
     "label": "모델",
@@ -233,7 +237,8 @@
     "opus": "이 중 가장 성능이 뛰어나고 가장 비쌉니다.",
     "gemini": "빠르고 저렴합니다.",
     "deepseek": "매우 저렴합니다.",
-    "nemotron": "무료 공유 모델이라 가끔 느리거나 붐빌 수 있습니다."
+    "nemotron": "무료 공유 모델이라 가끔 느리거나 붐빌 수 있습니다.",
+    "needsOpenRouter": "본인의 OpenRouter 계정이 필요합니다."
   },
   "pages": {
     "overviewIntro": "자산, 포지션, CoTrader.",
@@ -454,7 +459,7 @@
     "noServer": "서버에 연결하지 못했습니다",
     "checkConnection": "연결을 확인하고 다시 시도하세요.",
     "gate": "지갑, 포지션, 알림을 보려면 로그인하세요.",
-    "loadFailed": "개요를 불러오지 못했습니다. 연결을 확인하고 이 화면을 다시 여세요.",
+    "loadFailed": "대시보드를 불러오지 못했습니다. 연결을 확인하고 이 화면을 다시 여세요.",
     "pnl24h": "24시간 손익",
     "pnl7d": "7일 손익",
     "pnl30d": "30일 손익",
@@ -505,7 +510,7 @@
     "coinPrice": "{coin} 가격"
   },
   "shell": {
-    "home": "Stryke CoTrader 개요",
+    "home": "Stryke CoTrader 홈",
     "app": "앱",
     "newTab": "{label} (새 탭에서 열림)",
     "docs": "문서",
@@ -1319,7 +1324,40 @@
     "chatOpen": "{name}와(과)의 채팅이 이미 열려 있습니다",
     "newDefault": "이제 {name}이(가) 기본 CoTrader입니다",
     "nowAsleep": "{name}이(가) 일시 중지되었습니다.",
-    "toneLine": "{label}. {text}"
+    "toneLine": "{label}. {text}",
+    "templatesTitle": "인기 CoTrader",
+    "templates": {
+      "vassago": "놓친 것을 찾아냅니다",
+      "raziel": "세부를 파고듭니다",
+      "aquilo": "위험에 냉정합니다",
+      "enyo": "흐름을 읽습니다",
+      "moros": "최악에 대비합니다",
+      "momus": "허점을 짚습니다",
+      "kairos": "타이밍을 봅니다",
+      "astraea": "양쪽을 따져 봅니다",
+      "mnemosyne": "내 판단을 기억합니다",
+      "zadkiel": "손실 뒤에 다잡아 줍니다",
+      "ananke": "숫자로 규모를 정합니다",
+      "orobas": "솔직하고 직설적입니다",
+      "aletheia": "과열보다 데이터",
+      "sandalphon": "쉬운 말로 설명합니다"
+    },
+    "earlier": "이전",
+    "later": "다음",
+    "locked": "잠김",
+    "added": "추가됨",
+    "fixed": "인기 CoTrader는 이름, 성격, 사진이 고정됩니다.",
+    "walletTitle": "{name}의 지갑을 만들까요?",
+    "walletText": "{name}은(는) 전용 Solana 지갑을 갖고, 채팅에서 요청하면 거래할 수 있습니다. 처음에는 비어 있으며 보낸 금액만 거래할 수 있습니다.",
+    "walletCreate": "지갑과 함께 만들기",
+    "walletSkip": "지갑 없이 만들기",
+    "walletFailed": "{name}이(가) 지갑 없이 만들어졌습니다",
+    "favorite": "인기 CoTrader",
+    "details": "세부 정보",
+    "notesTitle": "메모",
+    "noNotes": "없음",
+    "status": "상태",
+    "awake": "활성"
   },
   "perps": {
     "title": "무기한 선물",
@@ -2081,7 +2119,7 @@
   },
   "searchIndex": {
     "overview": {
-      "title": "개요",
+      "title": "대시보드",
       "text": "포트폴리오, 포지션, 알림, CoTrader를 한곳에서"
     },
     "wallets": {
@@ -2263,6 +2301,10 @@
     "autopilot": {
       "title": "오토파일럿",
       "text": "CoTrader가 목표를 향해 스스로 거래하게 합니다"
+    },
+    "home": {
+      "title": "제단",
+      "text": "CoTrader와 대화"
     }
   },
   "search": {
@@ -2946,5 +2988,40 @@
     "walletNote": "데모에서는 {name}이(가) 채팅에서 거래를 제안하고, 데모 계좌에서 직접 확인합니다.",
     "settingsText": "데모는 데모 계좌로 거래합니다. 실제 자금은 쓰지 않습니다.",
     "account": "데모 계좌"
+  },
+  "summon": {
+    "title": "{name} 소환",
+    "coming": "{name}이(가) 오고 있어요",
+    "intro": "지갑, 포지션, 거래. 그냥 물어보세요.",
+    "placeholder": "{name}에게 무엇이든 물어보기",
+    "send": "소환",
+    "talkTo": "{name}와 대화",
+    "another": "다른 CoTrader 소환",
+    "resume": "이어서 대화하기",
+    "back": "제단",
+    "omens": "징조",
+    "omensInfo": "지갑에서 일어나는 일입니다. 줄을 누르면 질문하고, 그림을 누르면 토큰이 열립니다. 줄을 원으로 끌어다 놓아도 됩니다.",
+    "addWallet": "지갑을 추가해 움직임 보기",
+    "quiet": "조용합니다. 지금 살필 것은 없어요.",
+    "askStop": "{token}이(가) 손절선에 가까워지고 있어요. 어떻게 할까요?",
+    "askTrim": "{token}이(가) 분할 매도선에 가까워지고 있어요. 어떻게 할까요?",
+    "askMove": "내 {token} 포지션은 어떤가요? 무엇을 지켜봐야 하나요?",
+    "toStop": "손절선까지 {share}%",
+    "toTrim": "분할 익절까지 {share}%",
+    "best": "가장 큰 수익",
+    "worst": "가장 큰 하락",
+    "unnamed": "이름 없는 토큰",
+    "open": "{token} 열기",
+    "tab_yours": "지갑",
+    "tab_movers": "급등락",
+    "tab_research": "리서치",
+    "tab_news": "뉴스",
+    "traded": "지난 1시간 거래액 {amount}",
+    "allMovers": "급등락 전체 보기",
+    "allResearch": "리서치 전체 보기",
+    "fundingSides": "{long} 롱, {short} 숏",
+    "yearly": "연간",
+    "nothing": "알릴 내용이 없습니다.",
+    "unavailable": "지금은 이용할 수 없습니다."
   }
 }

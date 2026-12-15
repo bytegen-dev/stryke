@@ -6,7 +6,7 @@ const titles = (q: string) => searchEntries(q, ENTRIES).map((e) => e.title);
 
 test("with nothing typed every entry is returned, in its own order", () => {
   assert.equal(searchEntries("", ENTRIES).length, ENTRIES.length);
-  assert.equal(searchEntries("   ", ENTRIES)[0].title, "Overview");
+  assert.equal(searchEntries("   ", ENTRIES)[0].title, "Altar");
 });
 
 test("a screen is found by its name, the start of a word in it, or a word someone might use", () => {

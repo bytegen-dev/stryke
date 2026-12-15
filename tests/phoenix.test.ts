@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { parsePhoenix } from "../src/lib/perps/phoenix.ts";
 
 const stats = { markets: [
-  { symbol: "SOL", mark_price: 80, oracle_price: 80.1, prev_day_mark_price: 78, open_interest: 1000, day_volume_usd: 5000, current_funding_rate: 0.0001 },
+  { symbol: "SOL", mark_price: 80, oracle_price: 80.1, prev_day_mark_price: 78, open_interest: 1000, day_volume_usd: 5000, current_funding_rate: 0.01 },
   { symbol: "OLD", mark_price: 1, open_interest: 1 },
   { symbol: "NOPX", mark_price: 0 },
 ] };
