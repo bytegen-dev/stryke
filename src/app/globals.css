@@ -2265,11 +2265,11 @@ a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .f
 :is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky)::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: var(--l-rest, 0px);
   pointer-events: none;
   opacity: 0;
   transition: inset 0.25s ease-out;
-  --cs: 9px;
+  --cs: var(--l-size, 9px);
   background:
     linear-gradient(var(--primary), var(--primary)) left top / var(--cs) 2px no-repeat,
     linear-gradient(var(--primary), var(--primary)) left top / 2px var(--cs) no-repeat,
@@ -2277,8 +2277,14 @@ a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .f
     linear-gradient(var(--primary), var(--primary)) right bottom / 2px var(--cs) no-repeat;
 }
 :is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
-  inset: -4px;
+  inset: var(--l-hover, -4px);
   opacity: 1;
+}
+/* On an icon button the marks are smaller and sit close round the icon: set on the button. */
+.corners-diag-sm {
+  --l-size: 4px;
+  --l-rest: 10px;
+  --l-hover: 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion="reduce"]) :is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
