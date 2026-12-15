@@ -8,13 +8,14 @@ import { AGENT_PROFILE_EVENT, ChatThread, FastToggle, useFastMode, type AgentAsk
 import { AgentLogo } from "@/components/AgentLogo";
 import { CadetBanner } from "@/components/CadetBanner";
 import { Circle } from "@/components/home/Circle";
-import { Omens, useOmens } from "@/components/home/Omens";
+import { OMEN_DRAG, Omens, useOmens } from "@/components/home/Omens";
 import { SignInGate } from "@/components/SignInGate";
 import { HomeSkeleton } from "@/components/skeletons";
 import { useMe } from "@/components/useMe";
 import { Button } from "@/components/ui/button";
 import type { Agent } from "@/lib/agent/profile.ts";
 import { motionReduced } from "@/lib/settings.ts";
+import { cn } from "@/lib/utils";
 
 /** How long the circle takes to answer before the chat takes its place. */
 const SUMMON_MS = 850;
@@ -58,6 +59,7 @@ export function SummonHome() {
   const [talk, setTalk] = useState<Record<string, Turn[]>>({});
   const [left, setLeft] = useState<number | null | undefined>(undefined);
   const [fast, toggleFast] = useFastMode();
+  const [over, setOver] = useState(false); // an omen is being held over the circle
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const agents = read?.agents ?? [];
@@ -119,8 +121,21 @@ export function SummonHome() {
   return (
     // Centred when the screen is taller than it needs; on a short one it starts below the space at the top and scrolls.
     <div className="flex min-h-[calc(100dvh-11rem)] flex-col justify-center pt-6 md:min-h-[calc(100dvh-8.5rem)] md:pt-8">
-    <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="flex min-w-0 flex-col items-center gap-6">
+    <div className="grid items-start gap-8">
+      <div
+        className={cn("flex min-w-0 flex-col items-center gap-6 outline-1 outline-offset-8 outline-transparent outline-dashed transition-colors", over && "outline-primary")}
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes(OMEN_DRAG)) return;
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          summon(e.dataTransfer.getData(OMEN_DRAG));
+        }}
+      >
         <Circle agents={agents} chosen={chosen} onChoose={setPicked} charge={Math.min(1, draft.length / 48)} summoning={phase === "summoning"} words={words} />
 
         {!chosen ? (
@@ -178,7 +193,7 @@ export function SummonHome() {
         )}
       </div>
 
-      <Omens omens={omens} wallets={wallets} onAsk={summon} className="mx-auto w-full max-w-2xl xl:sticky xl:top-6" />
+      <Omens omens={omens} wallets={wallets} onAsk={summon} className="mx-auto w-full max-w-2xl" />
     </div>
     </div>
   );

@@ -2963,15 +2963,17 @@
     "resume": "Da weitermachen, wo du warst",
     "back": "Zum Kreis",
     "omens": "Omen",
-    "omensInfo": "Was sich in deinen Wallets regt. Tippe eines an, um danach zu fragen.",
+    "omensInfo": "Was sich in deinen Wallets regt. Tippe auf eine Zeile, um danach zu fragen, oder auf ein Bild, um den Token zu öffnen. Oder zieh eine auf den Kreis.",
     "addWallet": "Wallet hinzufügen, um zu sehen, was sich regt",
     "quiet": "Alles ruhig. Nichts in deinen Wallets braucht dich.",
-    "nearStop": "{token} ist zu {share}% bei deinem Stop",
-    "nearTrim": "{token} ist zu {share}% bei deinem Teilverkauf",
-    "up": "{token} liegt {change} im Plus",
-    "down": "{token} liegt {change} im Minus",
     "askStop": "{token} nähert sich meinem Stop. Was würdest du tun?",
     "askTrim": "{token} nähert sich meiner Teilverkaufsmarke. Was würdest du tun?",
-    "askMove": "Wie steht meine {token}-Position, und worauf sollte ich achten?"
+    "askMove": "Wie steht meine {token}-Position, und worauf sollte ich achten?",
+    "toStop": "{share} % des Wegs zu deinem Stop",
+    "toTrim": "{share} % des Wegs zu deinem Teilverkauf",
+    "best": "Dein größter Gewinn",
+    "worst": "Dein größter Rückgang",
+    "unnamed": "Unbenannter Token",
+    "open": "{token} öffnen"
   }
 }

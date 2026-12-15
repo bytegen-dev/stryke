@@ -2009,6 +2009,12 @@ html[data-motion="reduce"] .pulse-layer {
     --edge: var(--primary);
     --fill: var(--primary);
   }
+  /* Dimmed by mixing its colour, not by opacity: a see-through rim lets the edge of the field beside it show as an odd line. */
+  .cut-br.cut-primary:disabled {
+    --edge: color-mix(in srgb, var(--primary) 50%, var(--background));
+    --fill: color-mix(in srgb, var(--primary) 50%, var(--background));
+    opacity: 1 !important;
+  }
   .cut-br.cut-primary:not(:disabled):hover {
     --fill: color-mix(in srgb, var(--primary) 80%, var(--card));
   }
@@ -3369,14 +3375,8 @@ html[data-motion="reduce"] .signin-pulse {
   transform-box: view-box;
   transform-origin: 50% 50%;
 }
-/* Choosing a CoTrader turns the circle with a little give; the faces turn back by as much, so they stay upright. */
-.summon-turn {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  transition: rotate 0.8s cubic-bezier(0.34, 1.35, 0.5, 1);
-}
 .summon-spot {
-  transition: rotate 0.8s cubic-bezier(0.34, 1.35, 0.5, 1), scale 0.2s ease, border-color 0.2s ease;
+  transition: scale 0.2s ease, border-color 0.2s ease;
 }
 .summon-charge {
   filter: drop-shadow(0 0 5px var(--primary));

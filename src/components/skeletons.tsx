@@ -319,7 +319,7 @@ export function TokenSkeleton() {
 }
 
 /** The whole app frame before we know who is signed in: the sidebar's shape on a wide screen, the top bar on a narrow one, and the page area. */
-export function ShellSkeleton({ wide = false }: { /** Match the page area's width to the wide screens (Overview, Trades and the like). */ wide?: boolean }) {
+export function ShellSkeleton({ wide = false, home = false }: { /** Match the page area's width to the wide screens (Overview, Trades and the like). */ wide?: boolean; /** The page area is the home screen's: the circle and the question box. */ home?: boolean }) {
   return (
     <Status className="flex min-h-dvh w-full flex-1 md:flex-row">
       <aside className="hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r border-border bg-card p-4 md:flex">
@@ -341,12 +341,18 @@ export function ShellSkeleton({ wide = false }: { /** Match the page area's widt
           <Skeleton className="h-6 w-20" />
         </header>
         <main className={cn("mx-auto flex w-full flex-1 flex-col gap-8 px-4 py-6 sm:px-8 sm:py-10", wide ? "max-w-screen-2xl" : "max-w-5xl")}>
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-9 w-48" />
-            <Skeleton className="h-4 w-80 max-w-full" />
-          </div>
-          <TilesSkeleton />
-          <SectionSkeleton rows={3} />
+          {home ? (
+            <HomeSkeleton />
+          ) : (
+            <>
+              <div className="flex flex-col gap-3">
+                <Skeleton className="h-9 w-48" />
+                <Skeleton className="h-4 w-80 max-w-full" />
+              </div>
+              <TilesSkeleton />
+              <SectionSkeleton rows={3} />
+            </>
+          )}
         </main>
       </div>
     </Status>
@@ -447,13 +453,13 @@ export function ResearchSkeleton() {
 /** The home screen while it waits: the circle, the box to speak in, and the column beside it. */
 export function HomeSkeleton() {
   return (
-    <div role="status" aria-busy="true" className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div role="status" aria-busy="true" className="grid items-start gap-8">
       <div className="flex flex-col items-center gap-6">
         <Skeleton className="aspect-square w-[min(100%,26rem,52dvh)] rounded-full" />
         <Skeleton className="h-10 w-72 max-w-full" />
         <Skeleton className="h-14 w-full max-w-2xl" />
       </div>
-      <Skeleton className="mx-auto h-56 w-full max-w-2xl" />
+      <Skeleton className="mx-auto h-56 w-full max-w-2xl lg:fixed lg:top-6 lg:right-6 lg:w-80" />
     </div>
   );
 }

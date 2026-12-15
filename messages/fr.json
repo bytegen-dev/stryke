@@ -2963,15 +2963,17 @@
     "resume": "Reprendre où vous en étiez",
     "back": "Retour au cercle",
     "omens": "Présages",
-    "omensInfo": "Ce qui remue dans vos wallets. Touchez-en un pour poser la question.",
+    "omensInfo": "Ce qui bouge dans vos wallets. Touchez une ligne pour poser la question, ou une image pour ouvrir le token. Ou faites-en glisser une sur le cercle.",
     "addWallet": "Ajoutez un wallet pour voir ce qui remue",
     "quiet": "Tout est calme. Rien dans vos wallets ne vous attend.",
-    "nearStop": "{token} est à {share}% de votre stop",
-    "nearTrim": "{token} est à {share}% de votre prise partielle",
-    "up": "{token} est en hausse de {change}",
-    "down": "{token} est en baisse de {change}",
     "askStop": "{token} approche de mon stop. Que feriez-vous ?",
     "askTrim": "{token} approche de mon niveau de prise partielle. Que feriez-vous ?",
-    "askMove": "Comment va ma position {token}, et que faut-il surveiller ?"
+    "askMove": "Comment va ma position {token}, et que faut-il surveiller ?",
+    "toStop": "{share} % du chemin vers votre stop",
+    "toTrim": "{share} % du chemin vers votre prise partielle",
+    "best": "Votre plus forte hausse",
+    "worst": "Votre plus forte baisse",
+    "unnamed": "Token sans nom",
+    "open": "Ouvrir {token}"
   }
 }

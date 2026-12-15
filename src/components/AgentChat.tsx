@@ -802,7 +802,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
       onFocus={cancelAway}
       onBlur={away}
       style={docked ? { zIndex: z, width: dockWidth, transform: collapsed ? "translateX(100%)" : undefined } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
-      className={cn("fixed flex flex-col bg-card", docked ? "right-0 top-0 h-dvh border-l border-border transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" : "border border-primary/50", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] top-[calc(5rem+env(safe-area-inset-top))] z-[81]")}
+      className={cn("fixed flex flex-col bg-card/45 backdrop-blur-xl backdrop-saturate-150", docked ? "right-0 top-0 h-dvh border-l border-border transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" : "border border-primary/50", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] top-[calc(5rem+env(safe-area-inset-top))] z-[81]")}
     >
       {/* The corner marks, on a layer of their own: the window is already placed, and .corners would place it again. */}
       {!docked && (

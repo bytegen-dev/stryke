@@ -2963,15 +2963,17 @@
     "resume": "Seguir donde lo dejaste",
     "back": "Volver al círculo",
     "omens": "Presagios",
-    "omensInfo": "Lo que se mueve en tus carteras. Toca uno para preguntar.",
+    "omensInfo": "Lo que se mueve en tus wallets. Toca una línea para preguntar, o una imagen para abrir el token. O arrastra una al círculo.",
     "addWallet": "Añade una cartera para ver qué se mueve",
     "quiet": "Todo en calma. Nada en tus carteras te necesita.",
-    "nearStop": "{token} está al {share}% de tu stop",
-    "nearTrim": "{token} está al {share}% de tu venta parcial",
-    "up": "{token} sube {change}",
-    "down": "{token} baja {change}",
     "askStop": "{token} se acerca a mi stop. ¿Qué harías?",
     "askTrim": "{token} se acerca a mi nivel de venta parcial. ¿Qué harías?",
-    "askMove": "¿Cómo va mi posición en {token} y qué conviene vigilar?"
+    "askMove": "¿Cómo va mi posición en {token} y qué conviene vigilar?",
+    "toStop": "{share} % del camino a tu stop",
+    "toTrim": "{share} % del camino a tu venta parcial",
+    "best": "Tu mayor ganancia",
+    "worst": "Tu mayor caída",
+    "unnamed": "Token sin nombre",
+    "open": "Abrir {token}"
   }
 }

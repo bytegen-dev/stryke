@@ -17,5 +17,5 @@ export function HomeGate({ hasSession = false }: { hasSession?: boolean }) {
     if (me) router.replace("/home");
   }, [me, router]);
   if (me === null || (me === undefined && !hasSession)) return <SignInScreen />;
-  return <ShellSkeleton wide />;
+  return <ShellSkeleton wide home />;
 }

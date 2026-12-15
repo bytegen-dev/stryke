@@ -2963,15 +2963,17 @@
     "resume": "接着上次聊",
     "back": "返回法阵",
     "omens": "预兆",
-    "omensInfo": "钱包里的新动静。点一条即可提问。",
+    "omensInfo": "你钱包里的动静。点击一行即可提问，点击图片打开代币。也可以把一行拖到圆环上。",
     "addWallet": "添加钱包，查看动静",
     "quiet": "一切平静，钱包里暂时没有要处理的事。",
-    "nearStop": "{token} 距止损已走到 {share}%",
-    "nearTrim": "{token} 距分批卖出已走到 {share}%",
-    "up": "{token} 上涨 {change}",
-    "down": "{token} 下跌 {change}",
     "askStop": "{token} 快到我的止损位了，你会怎么做？",
     "askTrim": "{token} 快到我的分批卖出位了，你会怎么做？",
-    "askMove": "我的 {token} 持仓现在怎么样？要留意什么？"
+    "askMove": "我的 {token} 持仓现在怎么样？要留意什么？",
+    "toStop": "距止损位已走 {share}%",
+    "toTrim": "距分批止盈已走 {share}%",
+    "best": "涨幅最大",
+    "worst": "跌幅最大",
+    "unnamed": "未命名代币",
+    "open": "打开 {token}"
   }
 }

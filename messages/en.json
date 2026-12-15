@@ -2963,15 +2963,17 @@
     "resume": "Pick up where you left off",
     "back": "Circle",
     "omens": "Omens",
-    "omensInfo": "What is stirring in your wallets. Tap one to ask about it.",
+    "omensInfo": "What is stirring in your wallets. Tap a line to ask about it, or a picture to open the token. Or drag one onto the circle.",
     "addWallet": "Add a wallet to see what is stirring",
     "quiet": "All quiet. Nothing in your wallets needs you.",
-    "nearStop": "{token} is {share}% of the way to your stop",
-    "nearTrim": "{token} is {share}% of the way to your trim",
-    "up": "{token} is up {change}",
-    "down": "{token} is down {change}",
     "askStop": "{token} is getting close to my stop. What would you do?",
     "askTrim": "{token} is getting close to my trim level. What would you do?",
-    "askMove": "How is my {token} position doing, and what is worth watching?"
+    "askMove": "How is my {token} position doing, and what is worth watching?",
+    "toStop": "{share}% of the way to your stop",
+    "toTrim": "{share}% of the way to your trim",
+    "best": "Your biggest gain",
+    "worst": "Your biggest drop",
+    "unnamed": "Unnamed token",
+    "open": "Open {token}"
   }
 }

@@ -2963,15 +2963,17 @@
     "resume": "이어서 대화하기",
     "back": "소환진으로",
     "omens": "징조",
-    "omensInfo": "지갑에서 일어나는 움직임입니다. 눌러서 물어보세요.",
+    "omensInfo": "지갑에서 일어나는 일입니다. 줄을 누르면 질문하고, 그림을 누르면 토큰이 열립니다. 줄을 원으로 끌어다 놓아도 됩니다.",
     "addWallet": "지갑을 추가해 움직임 보기",
     "quiet": "조용합니다. 지금 살필 것은 없어요.",
-    "nearStop": "{token}: 손절선까지 {share}% 도달",
-    "nearTrim": "{token}: 분할 매도선까지 {share}% 도달",
-    "up": "{token} {change} 상승",
-    "down": "{token} {change} 하락",
     "askStop": "{token}이(가) 손절선에 가까워지고 있어요. 어떻게 할까요?",
     "askTrim": "{token}이(가) 분할 매도선에 가까워지고 있어요. 어떻게 할까요?",
-    "askMove": "내 {token} 포지션은 어떤가요? 무엇을 지켜봐야 하나요?"
+    "askMove": "내 {token} 포지션은 어떤가요? 무엇을 지켜봐야 하나요?",
+    "toStop": "손절선까지 {share}%",
+    "toTrim": "분할 익절까지 {share}%",
+    "best": "가장 큰 수익",
+    "worst": "가장 큰 하락",
+    "unnamed": "이름 없는 토큰",
+    "open": "{token} 열기"
   }
 }
