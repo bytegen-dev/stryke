@@ -41,7 +41,7 @@ const topLeverage = (tiers: unknown): number => {
 };
 
 /**
- * Phoenix's two answers as markets. Only active markets with a mark price are kept. Funding is hourly (Phoenix's `current_funding_rate`), open interest is in coins so it is
+ * Phoenix's two answers as markets. Only active markets with a mark price are kept. Funding is hourly: Phoenix's `current_funding_rate`, which it gives as a percent (its `annualized_funding_rate` is that times 8,760), open interest is in coins so it is
  * priced at the mark. A market's name is its symbol, which is how the demo and the chain know it ("phx:SOL" on the chain, so it can't be mistaken for another provider's).
  */
 export function parsePhoenix(stats: unknown, configs: unknown): PerpMarket[] {
@@ -69,7 +69,7 @@ export function parsePhoenix(stats: unknown, configs: unknown): PerpMarket[] {
       midPx: mark,
       buyPx: mark,
       sellPx: mark,
-      fundingHourly: n(s.current_funding_rate) ?? 0,
+      fundingHourly: (n(s.current_funding_rate) ?? 0) / 100,
       prevDayPx: n(s.prev_day_mark_price),
       dayVolumeUsd: n(s.day_volume_usd) ?? 0,
       openInterestUsd: (n(s.open_interest) ?? 0) * mark,
