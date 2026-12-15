@@ -69,7 +69,7 @@ export function SummonHome() {
   const agents = read?.agents ?? [];
   // The default is who the person last made or chose, so a pick made before it changed (a new CoTrader was made) gives way to it.
   const defaultId = agents.find((a) => a.isDefault)?.id;
-  const chosen = agents.find((a) => a.id === (picked?.base === defaultId ? picked.id : null)) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
+  const chosen = agents.find((a) => a.id === (picked && picked.base === defaultId ? picked.id : null)) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
   const id = chosen?.id;
   const turns = id ? talk[id] : undefined;
 
