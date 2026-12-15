@@ -943,7 +943,7 @@ export function AgentChat() {
   const folded = scrolled || phone;
   // The floating button can be dragged: it then goes to the nearer edge and stays there (kept in this browser).
   const [place, setPlace] = useState<FabPlace>(DEFAULT_PLACE);
-  const [drag, setDrag] = useState<{ dx: number; dy: number; settling: boolean; snapped?: boolean; dropped?: boolean } | null>(null);
+  const [drag, setDrag] = useState<{ dx: number; dy: number; settling: boolean; snapped?: boolean; dropped?: boolean; landed?: boolean } | null>(null);
   const fabBox = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; x: number; y: number; rect: DOMRect; moved: boolean } | null>(null);
   const justDragged = useRef(false);
@@ -1572,7 +1572,10 @@ export function AgentChat() {
     setTimeout(() => {
       const next: FabPlace = { side, y: top };
       setPlace(next);
-      setDrag(null);
+      // The place and the end of the movement swap in the same frame, with no transition on the movement: letting it go while the base class still eased it made the button
+      // jump out and glide back. It is cleared two frames later, once the new place has been painted.
+      setDrag({ dx: 0, dy: 0, settling: false, landed: true });
+      requestAnimationFrame(() => requestAnimationFrame(() => setDrag(null)));
       try {
         window.localStorage.setItem(FAB_KEY, JSON.stringify(next));
       } catch {
@@ -1583,7 +1586,7 @@ export function AgentChat() {
 
   const showButton = !open && settings.chatButton && !pathname.startsWith("/chat/") && pathname !== "/home" && !(wide && isPinned(fab.id)) && !isDocked(fab.id);
   // The cross is up while the button is being dragged, and while it shrinks into it.
-  const binUp = showButton && !!drag && (!drag.settling || !!drag.dropped);
+  const binUp = showButton && !!drag && !drag.landed && (!drag.settling || !!drag.dropped);
 
   const windowFor = (id: string, order: number) => {
     const agent = agents.find((a) => a.id === id);
@@ -1673,7 +1676,7 @@ export function AgentChat() {
           ref={fabBox}
           inert={away}
           aria-hidden={away || undefined}
-          style={{ ...(place.y !== null ? { top: place.y, bottom: "auto" } : {}), ...(drag ? { translate: `${drag.dx}px ${drag.dy}px`, transition: drag.settling ? "translate 200ms cubic-bezier(0.16, 1, 0.3, 1), scale 200ms ease-in, opacity 200ms ease-in" : drag.snapped ? "translate 150ms ease-out, scale 150ms ease-out" : "scale 150ms ease-out" } : {}) }}
+          style={{ ...(place.y !== null ? { top: place.y, bottom: "auto" } : {}), ...(drag ? { translate: `${drag.dx}px ${drag.dy}px`, transition: drag.landed ? "none" : drag.settling ? "translate 200ms cubic-bezier(0.16, 1, 0.3, 1), scale 200ms ease-in, opacity 200ms ease-in" : drag.snapped ? "translate 150ms ease-out, scale 150ms ease-out" : "scale 150ms ease-out" } : {}) }}
           className={cn(
             "group/chat animate-in fade-in zoom-in-90 fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 transition-[opacity,translate,scale] duration-300 ease-out motion-reduce:transition-none md:bottom-6",
             place.side === "left" ? "left-4 md:left-6" : "right-4 md:right-6",
