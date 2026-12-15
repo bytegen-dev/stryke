@@ -2,9 +2,10 @@
 
 import { ArrowLeft, Ellipsis, MessagesSquare } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { chatHandoff } from "@/lib/chatHandoff.ts";
 import { AGENT_PROFILE_EVENT, ChatThread, type Turn } from "@/components/AgentChat";
 import { AgentDialogs } from "@/components/AgentPanel";
 import type { Connection } from "@/components/ModelPicker";
@@ -21,9 +22,11 @@ import { cn } from "@/lib/utils";
 /** The way back to where the chat was started from. */
 function Back() {
   const nav = useTranslations("nav");
+  const summon = useTranslations("summon");
+  const altar = useSearchParams().get("from") === "altar";
   return (
-    <Link href="/agents" className="-mb-4 inline-flex h-9 w-fit items-center gap-2 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
-      <ArrowLeft className="size-4" aria-hidden /> {nav("agents")}
+    <Link href={altar ? "/home" : "/agents"} className="-mb-4 inline-flex h-9 w-fit items-center gap-2 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
+      <ArrowLeft className="size-4" aria-hidden /> {altar ? summon("back") : nav("agents")}
     </Link>
   );
 }
@@ -45,7 +48,8 @@ export function AgentChatWindow({ id }: { id: string }) {
   const [deleting, setDeleting] = useState<Agent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [waking, setWaking] = useState(false);
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<Turn[]>(() => chatHandoff.peek(id)?.turns ?? []);
+  const [ask, setAsk] = useState(() => chatHandoff.peek(id)?.ask ?? null);
   const [left, setLeft] = useState<number | null>(null);
   const [text, setText] = useState("");
 
@@ -174,7 +178,7 @@ export function AgentChatWindow({ id }: { id: string }) {
                 <>
                   <p className="px-3 pb-1 pt-2 text-xs text-muted-foreground">{tc("switch")}</p>
                   {others.map((a) => (
-                    <button key={a.id} type="button" onClick={() => { setMenu(false); router.push(`/chat/${a.id}`); }} className="flex h-11 w-full items-center gap-3 px-3 text-left text-sm transition-colors hover:bg-secondary">
+                    <button key={a.id} type="button" onClick={() => { setMenu(false); router.push(`/chat/${a.id}${window.location.search}`); }} className="flex h-11 w-full items-center gap-3 px-3 text-left text-sm transition-colors hover:bg-secondary">
                       <AgentLogo logo={a.logo} size={28} />
                       <span className="min-w-0 flex-1 truncate font-bold">{a.name}</span>
                     </button>
@@ -198,7 +202,7 @@ export function AgentChatWindow({ id }: { id: string }) {
             </EmptyState>
           </div>
         ) : (
-          <ChatThread agentId={agent.id} name={agent.name} logo={agent.logo} turns={turns} onTurns={setTurns} text={text} onText={setText} left={left} onLeft={setLeft} onSetup={() => router.push("/agents?setup=chat")} />
+          <ChatThread agentId={agent.id} name={agent.name} logo={agent.logo} turns={turns} onTurns={setTurns} text={text} onText={setText} left={left} onLeft={setLeft} ask={ask} onAsked={() => { chatHandoff.clear(); setAsk(null); }} onSetup={() => router.push("/agents?setup=chat")} />
         )}
       </section>
       <AgentDialogs agents={state.agents} connection={state.connection} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={() => { setEditing(null); refresh(); }} onDeleted={() => { window.dispatchEvent(new Event(AGENT_PROFILE_EVENT)); router.push("/agents"); }} onError={setError} />

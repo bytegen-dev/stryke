@@ -220,6 +220,9 @@ export function FastToggle({ fast, onToggle }: { fast: boolean; onToggle: () => 
 /** What a CoTrader can look at to answer; each has its name in the messages under `chat.looked`. */
 const LOOKED = new Set(["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "get_paper_perps", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "get_perp_market", "analyze_market", "get_news", "get_predict_markets", "recall_journal", "get_wallet", "trade_with_wallet", "get_autopilot"]);
 
+/** How long a suggested order can still be reviewed: after this the price it was made at is stale. */
+const ORDER_LASTS = 60 * 60_000;
+
 /**
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
  * same. The turns live with whoever holds this, so the panel can keep one conversation for each CoTrader.
@@ -481,7 +484,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
                   </button>
                 </div>
               )}
-              {t.proposals?.map((p, n) => <ProposalCard key={JSON.stringify(p)} proposal={p} agentId={agentId} result={t.results?.[n] ?? null} />)}
+              {t.proposals?.map((p, n) => <ProposalCard key={JSON.stringify(p)} proposal={p} agentId={agentId} result={t.results?.[n] ?? null} expired={!!t.at && tick - t.at > ORDER_LASTS} />)}
               {t.card && (
                 <button type="button" onClick={() => setSharing(t.card ?? null)} className="inline-flex h-8 w-fit items-center gap-1.5 border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
                   <Upload className="size-3.5" aria-hidden /> {tc("shareCard")}

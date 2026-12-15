@@ -1937,6 +1937,7 @@
     "proposalDone": "完了",
     "predictTrade": "予測市場",
     "proposalDeclined": "見送り",
+    "proposalExpired": "期限切れ",
     "noWallet": "このブラウザに Solana ウォレットがありません。追加して再読み込みしてください。",
     "cantConnect": "ウォレットを接続できませんでした。",
     "signingIn": "サインイン中",

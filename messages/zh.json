@@ -1937,6 +1937,7 @@
     "proposalDone": "已完成",
     "predictTrade": "预测市场",
     "proposalDeclined": "已拒绝",
+    "proposalExpired": "已过期",
     "noWallet": "此浏览器中没有 Solana 钱包。添加后请刷新页面。",
     "cantConnect": "钱包无法连接。",
     "signingIn": "正在登录",
