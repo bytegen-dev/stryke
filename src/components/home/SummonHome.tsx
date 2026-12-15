@@ -8,6 +8,7 @@ import { AGENT_PROFILE_EVENT, ChatThread, FastToggle, useFastMode, type AgentAsk
 import { AgentLogo } from "@/components/AgentLogo";
 import { CadetBanner } from "@/components/CadetBanner";
 import { Circle } from "@/components/home/Circle";
+import { ScrollRow } from "@/components/kit/ScrollRow";
 import { SpotlightText } from "@/components/SpotlightText";
 import { MorphText } from "@/components/home/MorphText";
 import { OMEN_DRAG, Omens, useOmens } from "@/components/home/Omens";
@@ -174,16 +175,16 @@ export function SummonHome() {
             )}
 
             {!chosen.asleep && (
-              <ul className="flex max-w-2xl flex-wrap justify-center gap-2">
+              <ScrollRow className="w-full max-w-2xl sm:flex-wrap sm:justify-center">
                 {prompts.map(({ text: prompt, Icon }, n) => (
-                  <li key={prompt} style={{ animationDelay: `${n * 80}ms` }} className="animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-backwards duration-500 motion-reduce:animate-none">
-                    <button type="button" onClick={() => summon(prompt)} className="tex-hover flex items-center gap-2 border border-border bg-secondary px-3 py-2 text-left text-sm transition-colors hover:border-primary/50">
+                  <div key={prompt} style={{ animationDelay: `${n * 80}ms` }} className="animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-backwards duration-500 motion-reduce:animate-none">
+                    <button type="button" onClick={() => summon(prompt)} className="tex-hover flex items-center gap-2 border border-border bg-secondary px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:border-primary/50">
                       <Icon className="size-4 shrink-0 text-primary" aria-hidden />
                       {prompt}
                     </button>
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </ScrollRow>
             )}
 
             {turns && turns.length > 0 && (
