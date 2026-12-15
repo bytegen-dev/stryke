@@ -204,7 +204,7 @@ export function FastToggle({ fast, onToggle }: { fast: boolean; onToggle: () => 
             onClick={onToggle}
             aria-pressed={fast}
             aria-label={fast ? t("fastOn") : t("fastOff")}
-            className={cn("absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", fast ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+            className={cn("corners-diag corners-diag-sm absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center transition-colors focus-visible:outline-none", fast ? "text-primary" : "text-muted-foreground hover:text-foreground")}
           >
             <Zap className={cn("size-4", fast && "fill-current")} aria-hidden />
           </button>
@@ -502,7 +502,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
                   <ScrollRow hoverScroll label={tc("aboutMessage")} className="w-fit max-w-full cursor-default gap-3">
                   {t.looked && t.looked.length > 0 && (
                     <Tip text={tc("lookedAt", { what: lookedAt(t.looked) })}>
-                      <button type="button" aria-label={tc("lookedAt", { what: lookedAt(t.looked) })} className="inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
+                      <button type="button" aria-label={tc("lookedAt", { what: lookedAt(t.looked) })} className="corners-diag inline-flex items-center text-muted-foreground transition-colors hover:text-foreground">
                         <Info className="size-3.5" aria-hidden />
                       </button>
                     </Tip>
@@ -512,10 +512,10 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
                       <span tabIndex={0} className="whitespace-nowrap text-xs text-muted-foreground">{msgAgo(t.at, tick)}</span>
                     </Tip>
                   )}
-                    <button type="button" onClick={() => startReply(t)} aria-label={t.role === "assistant" ? tc("replyAnswer") : tc("replyMessage")} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                    <button type="button" onClick={() => startReply(t)} aria-label={t.role === "assistant" ? tc("replyAnswer") : tc("replyMessage")} className="corners-diag inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
                       <Reply className="size-3.5" aria-hidden /> {tc("reply")}
                     </button>
-                    <button type="button" onClick={() => void copy(i, t)} aria-label={t.role === "assistant" ? tc("copyAnswer") : tc("copyMessage")} className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                    <button type="button" onClick={() => void copy(i, t)} aria-label={t.role === "assistant" ? tc("copyAnswer") : tc("copyMessage")} className="corners-diag inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
                       {copied === i ? <Check className="size-3.5 text-primary" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} {copied === i ? cm("copied") : cm("copy")}
                     </button>
                   </ScrollRow>

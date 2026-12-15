@@ -2262,7 +2262,8 @@ button.underline.underline-offset-4:not(.absolute, .fixed, .sticky),
 a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .fixed, .sticky) {
   position: relative;
 }
-:is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky)::after {
+.corners-diag::after,
+:is(button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky)::after {
   content: "";
   position: absolute;
   inset: var(--l-rest, 0px);
@@ -2276,7 +2277,8 @@ a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .f
     linear-gradient(var(--primary), var(--primary)) right bottom / var(--cs) 2px no-repeat,
     linear-gradient(var(--primary), var(--primary)) right bottom / 2px var(--cs) no-repeat;
 }
-:is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
+.corners-diag:not(:disabled):is(:hover, :focus-visible)::after,
+:is(button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
   inset: var(--l-hover, -0.3em);
   opacity: 1;
 }
@@ -2287,7 +2289,8 @@ a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .f
   --l-hover: 4px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="reduce"]) :is(.corners-diag, button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
+  html:not([data-motion="reduce"]) .corners-diag:not(:disabled):is(:hover, :focus-visible)::after,
+  html:not([data-motion="reduce"]) :is(button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
     animation:
       l-blink 0.55s steps(1, end),
       l-breathe 1.8s ease-in-out 0.55s infinite;
