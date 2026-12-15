@@ -3030,6 +3030,10 @@
     "fundingSides": "{long} 롱, {short} 숏",
     "yearly": "연간",
     "nothing": "알릴 내용이 없습니다.",
-    "unavailable": "지금은 이용할 수 없습니다."
+    "unavailable": "지금은 이용할 수 없습니다.",
+    "watch": "지갑 보기",
+    "dashboard": "대시보드",
+    "status": "지갑 {wallets}개 감시 중, 알림 {alerts}개, 마지막 확인 {when}",
+    "never": "아직 없음"
   }
 }

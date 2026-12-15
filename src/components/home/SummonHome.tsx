@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft, ArrowUp, BellRing, History, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowUp, BellRing, History, LayoutDashboard, Plus, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_PROFILE_EVENT, FastToggle, useFastMode, type AgentAsk, type Turn } from "@/components/AgentChat";
 import { useRouter } from "next/navigation";
@@ -55,7 +55,9 @@ export function SummonHome() {
   const router = useRouter();
   const me = useMe();
   const read = useAgents(Boolean(me));
-  const { omens, wallets } = useOmens(Boolean(me));
+  const { omens, wallets, status } = useOmens(Boolean(me));
+  const locale = useLocale();
+  const field = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<{ id: string; base?: string } | null>(null);
   const [phase, setPhase] = useState<"circle" | "summoning" | "go">("circle");
   const [draft, setDraft] = useState("");
@@ -72,6 +74,12 @@ export function SummonHome() {
   const chosen = agents.find((a) => a.id === (picked && picked.base === defaultId ? picked.id : null)) ?? agents.find((a) => a.isDefault) ?? agents[0] ?? null;
   const id = chosen?.id;
   const turns = id ? talk[id] : undefined;
+  const ready = Boolean(chosen && !chosen.asleep);
+
+  // With a keyboard at hand the box is ready to type in; on a phone it is left alone, so the keyboard does not cover the page.
+  useEffect(() => {
+    if (ready && window.matchMedia("(pointer: fine)").matches) field.current?.focus();
+  }, [ready, id]);
 
   useEffect(() => {
     if (!id) return;
@@ -140,6 +148,9 @@ export function SummonHome() {
           summon(e.dataTransfer.getData(OMEN_DRAG));
         }}
       >
+        <Link href="/dashboard" className="-mb-2 inline-flex items-center gap-2 self-end text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
+          <LayoutDashboard className="size-4" aria-hidden /> {t("dashboard")}
+        </Link>
         <Circle agents={agents} chosen={chosen} onChoose={choose} charge={Math.min(1, draft.length / 48)} summoning={phase !== "circle"} words={words} />
 
         {!chosen ? (
@@ -151,6 +162,11 @@ export function SummonHome() {
             <div className="flex flex-col items-center gap-2 text-center">
               <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">{phase !== "circle" ? t("coming", { name: chosen.name }) : <MorphText words={[t("title", { name: chosen.name }), tc("chatWith", { name: chosen.name })]} name={chosen.name} />}</h1>
               <SpotlightText text={chosen.asleep ? tc("asleepText") : t("intro")} className="max-w-md text-sm leading-relaxed text-muted-foreground text-pretty" />
+              {wallets !== null && wallets > 0 && (
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {t("status", { wallets, alerts: status.alerts, when: status.checked === null ? t("never") : new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-Math.max(1, Math.round((status.now - status.checked) / 60)), "minute") })}
+                </p>
+              )}
             </div>
 
             {chosen.asleep ? (
@@ -166,13 +182,19 @@ export function SummonHome() {
                 }}
               >
                 <div className="cut-tl relative min-w-0 flex-1">
-                  <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("placeholder", { name: chosen.name })} aria-label={t("placeholder", { name: chosen.name })} maxLength={2000} className="h-14 w-full bg-transparent pr-12 pl-4 text-base outline-none placeholder:text-muted-foreground" />
+                  <input ref={field} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setDraft("")} placeholder={t("placeholder", { name: chosen.name })} aria-label={t("placeholder", { name: chosen.name })} maxLength={2000} className="h-14 w-full bg-transparent pr-12 pl-4 text-base outline-none placeholder:text-muted-foreground" />
                   <FastToggle fast={fast} onToggle={toggleFast} />
                 </div>
                 <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="cut-br cut-primary h-14 rounded-none border-0 px-6 text-sm font-bold text-primary-foreground">
                   <ArrowUp className="size-5" aria-hidden />
                 </Button>
               </form>
+            )}
+
+            {!chosen.asleep && wallets === 0 && (
+              <Link href="/wallets?add=1" className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-6 text-sm font-bold">
+                <Plus className="size-4" aria-hidden /> {t("watch")}
+              </Link>
             )}
 
             {!chosen.asleep && (

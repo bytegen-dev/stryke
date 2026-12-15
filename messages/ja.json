@@ -3030,6 +3030,10 @@
     "fundingSides": "{long}でロング、{short}でショート",
     "yearly": "年率",
     "nothing": "特にありません。",
-    "unavailable": "現在ご利用いただけません。"
+    "unavailable": "現在ご利用いただけません。",
+    "watch": "ウォレットを監視",
+    "dashboard": "ダッシュボード",
+    "status": "監視中のウォレット {wallets} 件、アラート {alerts} 件、最終確認 {when}",
+    "never": "未確認"
   }
 }

@@ -49,9 +49,9 @@ export interface Omen {
 const pct = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}%`;
 
 /** What is stirring in the person's wallets: unread alerts first, then the rules closest to being met, then the biggest movers. Each is a question ready to ask. */
-export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | null } {
+export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | null; status: { alerts: number; checked: number | null; now: number } } {
   const t = useTranslations("summon");
-  const { data } = useWatchData(enabled);
+  const { data, now } = useWatchData(enabled);
   const watches = data?.watches ?? [];
   const all = watches.flatMap((w) => w.view.map((p) => ({ ...p, unit: w.unit, chain: (p as { chain?: ChainId }).chain ?? w.chain })));
   const at = (mint: string) => all.find((p) => p.mint === mint);
@@ -86,7 +86,8 @@ export function useOmens(enabled: boolean): { omens: Omen[]; wallets: number | n
   ];
   // One line per token: the most pressing thing about it comes first.
   const omens = list.filter((o, i) => !o.token || list.findIndex((x) => x.token?.mint === o.token!.mint) === i).slice(0, 5);
-  return { omens, wallets: data ? watches.length : null };
+  const checked = watches.reduce<number | null>((latest, w) => (w.checkedAt !== null && (latest === null || w.checkedAt > latest) ? w.checkedAt : latest), null);
+  return { omens, wallets: data ? watches.length : null, status: { alerts: (data?.alerts ?? []).filter((a) => !a.read).length, checked, now } };
 }
 
 const PLACE_KEY = "stryke:omens-place";
@@ -267,7 +268,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
       )}
     </>
   );
-  const body = <OmenFeeds yours={yours} onAsk={onAsk} />;
+  const body = <OmenFeeds yours={yours} onAsk={onAsk} empty={wallets === 0} />;
   const iconButton = "grid size-8 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground";
   // On a wide screen a widget floating over the page or a sidebar on its right, moved by its header; on a narrow one a box under the circle.
   const widget = (

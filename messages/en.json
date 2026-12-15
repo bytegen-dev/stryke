@@ -3030,6 +3030,10 @@
     "fundingSides": "Long on {long}, short on {short}",
     "yearly": "a year",
     "nothing": "Nothing to report.",
-    "unavailable": "Not available right now."
+    "unavailable": "Not available right now.",
+    "watch": "Watch a wallet",
+    "dashboard": "Dashboard",
+    "status": "{wallets, plural, one {# wallet} other {# wallets}} watched, {alerts, plural, =0 {no alerts} one {# alert} other {# alerts}}, checked {when}",
+    "never": "not yet"
   }
 }

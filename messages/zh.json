@@ -3030,6 +3030,10 @@
     "fundingSides": "在 {long} 做多，在 {short} 做空",
     "yearly": "年化",
     "nothing": "暂无内容。",
-    "unavailable": "暂时无法使用。"
+    "unavailable": "暂时无法使用。",
+    "watch": "监控钱包",
+    "dashboard": "仪表盘",
+    "status": "已监控 {wallets} 个钱包，{alerts} 条提醒，上次检查 {when}",
+    "never": "尚未"
   }
 }

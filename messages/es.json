@@ -3030,6 +3030,10 @@
     "fundingSides": "Largo en {long}, corto en {short}",
     "yearly": "al año",
     "nothing": "Nada que contar.",
-    "unavailable": "No disponible ahora."
+    "unavailable": "No disponible ahora.",
+    "watch": "Vigilar una wallet",
+    "dashboard": "Panel",
+    "status": "{wallets, plural, one {# wallet vigilada} other {# wallets vigiladas}}, {alerts, plural, =0 {sin alertas} one {# alerta} other {# alertas}}, revisado {when}",
+    "never": "aún no"
   }
 }

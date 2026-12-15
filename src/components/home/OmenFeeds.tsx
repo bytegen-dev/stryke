@@ -120,9 +120,11 @@ function News() {
 }
 
 /** Omens in four parts: what is stirring in the person's own wallets, and then the market, summed up. A part is read when it is first opened. */
-export function OmenFeeds({ yours, onAsk }: { yours: ReactNode; onAsk: (text: string) => void }) {
+export function OmenFeeds({ yours, onAsk, empty }: { yours: ReactNode; onAsk: (text: string) => void; empty?: boolean }) {
   const t = useTranslations("summon");
-  const [tab, setTab] = useState<Tab>("yours");
+  // Until the person has a wallet of their own, the first thing shown is the market, not an empty list.
+  const [chosen, setTab] = useState<Tab | null>(null);
+  const tab: Tab = chosen ?? (empty ? "movers" : "yours");
   return (
     <>
       {/* The same segmented control as the theme choice (ThemeSelector): a filled block that slides to the chosen name. */}
