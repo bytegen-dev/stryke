@@ -1038,7 +1038,9 @@ export function AgentChat() {
   const isPinned = (id: string) => livePinned.includes(id);
 
   const dockable = wide && canDock;
-  useInDock(dockable ? agents.map((a) => a.id) : []);
+  // On a CoTrader's own chat screen its conversation is the page: no window of it floats over it, and none sits in the side panel. Both are back on leaving.
+  const here = pathname.startsWith("/chat/") ? pathname.split("/")[2] : null;
+  useInDock(dockable ? agents.map((a) => a.id).filter((id) => id !== here) : []);
   const docks = dockable ? dock.shown.filter((id) => agents.some((a) => a.id === id)) : [];
   const docksKey = docks.join(",");
   const isDocked = (id: string) => docks.includes(id);
@@ -1210,7 +1212,7 @@ export function AgentChat() {
 
   // The windows on the screen: the pinned ones (on a wide screen) in their order, and the dialog if one is open and not pinned.
   const dialogId = open && active && !isDocked(active.id) ? active.id : null;
-  const shown = [...(wide ? livePinned.filter((id) => !isDocked(id)) : []), ...(dialogId && !(wide && isPinned(dialogId)) ? [dialogId] : []), ...agents.map((a) => a.id).filter((id) => docks.includes(id))];
+  const shown = [...(wide ? livePinned.filter((id) => !isDocked(id)) : []), ...(dialogId && !(wide && isPinned(dialogId)) ? [dialogId] : []), ...agents.map((a) => a.id).filter((id) => docks.includes(id))].filter((id) => id !== here);
   useEffect(() => {
     // A docked chat that is folded away is not on the screen.
     visible.current = new Set(shown.filter((id) => !(isDocked(id) && (dock.folded || !dockSlot(dock, id)?.open))));
