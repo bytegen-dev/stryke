@@ -169,6 +169,11 @@ export const SCHEMA: string[] = [
   `UPDATE agents a SET is_default = true
      WHERE NOT EXISTS (SELECT 1 FROM agents d WHERE d.account_id = a.account_id AND d.is_default)
        AND a.id = (SELECT x.id FROM agents x WHERE x.account_id = a.account_id ORDER BY x.created_at, x.id LIMIT 1)`,
+  // One name per account, held by the database itself, so two requests arriving together cannot both make it. Any pair that already exists is told apart first (the
+  // newer one gets the end of its id), or the rule could not be made.
+  `UPDATE agents a SET name = rtrim(left(a.name, 19)) || ' ' || right(a.id, 4)
+     WHERE EXISTS (SELECT 1 FROM agents b WHERE b.account_id = a.account_id AND lower(b.name) = lower(a.name) AND (b.created_at, b.id) < (a.created_at, a.id))`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS agents_account_name_key ON agents (account_id, lower(name))`,
   // A person's own model account for the chat (their key is kept sealed): where the chat goes instead of the shared free model.
   `CREATE TABLE IF NOT EXISTS agent_providers (
     account_id  text PRIMARY KEY REFERENCES accounts (id),

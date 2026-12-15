@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
+import { isDuplicate } from "@/lib/db/query.ts";
 import { agentWalletsOn } from "@/lib/server/agentWallet.ts";
 import { configEnv } from "@/lib/server/appSettings.ts";
 import { lockedLogo } from "@/lib/agent/templates.ts";
@@ -44,8 +45,14 @@ export async function POST(request: Request) {
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Send the name, tone, notes and picture." }, { status: 400, headers: NO_STORE });
   const asked = cleanProfile(body);
   const profile = lockedLogo(asked.logo) && !opensAllFavorites(request, account) ? cleanProfile({ ...body, logo: "" }) : asked;
-  if (nameTaken(await getStores().agent.list(account.id), profile.name)) return NextResponse.json({ error: "A CoTrader with that name already exists. Choose another name." }, { status: 409, headers: NO_STORE });
-  const created = await getStores().agent.create(account.id, profile);
+  const taken = () => NextResponse.json({ error: "A CoTrader with that name already exists. Choose another name." }, { status: 409, headers: NO_STORE });
+  if (nameTaken(await getStores().agent.list(account.id), profile.name)) return taken();
+  // Two requests at once both pass the look above; the database lets only one of them in.
+  const created = await getStores().agent.create(account.id, profile).catch((e: unknown) => {
+    if (isDuplicate(e)) return "taken" as const;
+    throw e;
+  });
+  if (created === "taken") return taken();
   if (!created) return NextResponse.json({ error: `You can have up to ${MAX_AGENTS} CoTraders. Delete one to make another.` }, { status: 409, headers: NO_STORE });
   return NextResponse.json({ agent: created }, { status: 201, headers: NO_STORE });
 }

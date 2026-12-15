@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cleanProfile, nameTaken } from "@/lib/agent/profile.ts";
 import { lockedLogo, TEMPLATE_LOGO } from "@/lib/agent/templates.ts";
 import { opensAllFavorites } from "@/lib/server/adminAuth.ts";
+import { isDuplicate } from "@/lib/db/query.ts";
 import { handOverDefault } from "@/lib/agent/sleep.ts";
 import { holdsMoney } from "@/lib/server/agentWallet.ts";
 import { accountFor } from "@/lib/server/auth.ts";
@@ -24,8 +25,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const asked = cleanProfile(logo && TEMPLATE_LOGO.test(logo) ? { ...body, logo } : body);
   // A locked favorite it already has stays; taking one on is the admin's alone.
   const profile = asked.logo !== logo && lockedLogo(asked.logo) && !opensAllFavorites(request, account) ? cleanProfile({ ...body, logo: "" }) : asked;
-  if (nameTaken(mine, profile.name, id)) return NextResponse.json({ error: "A CoTrader with that name already exists. Choose another name." }, { status: 409, headers: NO_STORE });
-  const saved = await store.update(account.id, id, profile);
+  const taken = () => NextResponse.json({ error: "A CoTrader with that name already exists. Choose another name." }, { status: 409, headers: NO_STORE });
+  if (nameTaken(mine, profile.name, id)) return taken();
+  const saved = await store.update(account.id, id, profile).catch((e: unknown) => {
+    if (isDuplicate(e)) return "taken" as const;
+    throw e;
+  });
+  if (saved === "taken") return taken();
   if (!saved) return NextResponse.json(NOT_FOUND, { status: 404, headers: NO_STORE });
   // Putting the default to sleep passes the default on, and the answer says to whom so the page can tell the person.
   const newDefault = await handOverDefault(store, account.id, saved);
