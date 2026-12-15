@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -16,7 +16,13 @@ import { compareFunding } from "@/lib/research/funding.ts";
 import { cn } from "@/lib/utils";
 
 const TABS = ["yours", "movers", "research", "news"] as const;
-type Tab = (typeof TABS)[number];
+export type Tab = (typeof TABS)[number];
+
+/** Where "all of them" goes for a part, if there is a screen for it. The panel shows it beside its Dashboard link. */
+export const MORE: Partial<Record<Tab, { href: string; label: "allMovers" | "allResearch" }>> = {
+  movers: { href: "/movers", label: "allMovers" },
+  research: { href: "/research", label: "allResearch" },
+};
 /** A funding gap on a market this small or smaller is too thin to act on (the Research screen's own floor). */
 const MIN_OI_USD = 500_000;
 
@@ -30,20 +36,12 @@ const Item = ({ i, children }: { i: number; children: ReactNode }) => (
 );
 
 /** Waiting, refused or empty; else the rows, and where to see all of them. */
-function Feed<T>({ load, rows, more, children }: { load: Loaded<T>; rows: number; more?: { href: string; label: string }; children: ReactNode }) {
+function Feed<T>({ load, rows, children }: { load: Loaded<T>; rows: number; children: ReactNode }) {
   const t = useTranslations("summon");
   if (load.state === "loading") return <RowsSkeleton rows={4} className="px-4" />;
   if (load.state === "error" || rows === 0) return <p className="px-4 py-4 text-sm leading-relaxed text-muted-foreground text-pretty">{t(load.state === "error" ? "unavailable" : "nothing")}</p>;
   return (
-    <>
-      <ul className="divide-y divide-border/60">{children}</ul>
-      {more && (
-        <Link href={more.href} className="flex items-center justify-end gap-1 border-t border-border/60 px-4 py-2.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary">
-          {more.label}
-          <ChevronRight className="size-3.5" aria-hidden />
-        </Link>
-      )}
-    </>
+    <ul className="divide-y divide-border/60">{children}</ul>
   );
 }
 
@@ -53,7 +51,7 @@ function Movers({ onAsk }: { onAsk: (text: string) => void }) {
   const [load] = useJson<{ rows: Mover[] }>("/api/movers?tier=mid&sort=hot");
   const rows = load.state === "ready" ? load.data.rows.slice(0, 5) : [];
   return (
-    <Feed load={load} rows={rows.length} more={{ href: "/movers", label: t("allMovers") }}>
+    <Feed load={load} rows={rows.length}>
       {rows.map((m, i) => (
         <Item key={m.mint} i={i}>
           <button type="button" onClick={() => onAsk(moverAsk(m))} className={row}>
@@ -79,7 +77,7 @@ function Research() {
   const rows = load.state === "ready" ? compareFunding(load.data.venues, MIN_OI_USD).filter((r) => r.spreadPts !== null).slice(0, 5) : [];
   const venue = (name: string | null) => (name?.startsWith("jup:") ? "Jupiter" : name?.startsWith("phx:") ? "Phoenix" : "Hyperliquid");
   return (
-    <Feed load={load} rows={rows.length} more={{ href: "/research", label: t("allResearch") }}>
+    <Feed load={load} rows={rows.length}>
       {rows.map((r, i) => (
         <Item key={r.symbol} i={i}>
           <Link href="/research" className={row}>
@@ -138,11 +136,8 @@ function Grow({ children }: { children: ReactNode }) {
 }
 
 /** Omens in four parts: what is stirring in the person's own wallets, and then the market, summed up. A part is read when it is first opened. */
-export function OmenFeeds({ yours, onAsk, empty }: { yours: ReactNode; onAsk: (text: string) => void; empty?: boolean }) {
+export function OmenFeeds({ yours, onAsk, tab, onTab }: { yours: ReactNode; onAsk: (text: string) => void; tab: Tab; onTab: (tab: Tab) => void }) {
   const t = useTranslations("summon");
-  // Until the person has a wallet of their own, the first thing shown is the market, not an empty list.
-  const [chosen, setTab] = useState<Tab | null>(null);
-  const tab: Tab = chosen ?? (empty ? "movers" : "yours");
   return (
     <>
       {/* The same segmented control as the theme choice (ThemeSelector): a filled block that slides to the chosen name. */}
@@ -151,7 +146,7 @@ export function OmenFeeds({ yours, onAsk, empty }: { yours: ReactNode; onAsk: (t
         <div role="tablist" className="relative grid grid-cols-4 border border-border">
           <span aria-hidden className="absolute inset-y-0 left-0 w-1/4 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.5,1)] motion-reduce:transition-none" style={{ transform: `translateX(${TABS.indexOf(tab) * 100}%)` }} />
           {TABS.map((id) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("relative z-10 h-8 truncate px-1 text-xs transition-colors duration-300", tab === id ? "font-bold text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => onTab(id)} className={cn("relative z-10 h-8 truncate px-1 text-xs transition-colors duration-300", tab === id ? "font-bold text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
               {t(`tab_${id}`)}
             </button>
           ))}

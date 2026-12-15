@@ -2014,6 +2014,8 @@ html[data-motion="reduce"] .pulse-layer {
   /* The Altar's box wears the app's comet of light (as .pulse-soft on the cards): laid on the rim at zero strength, it fades in and circles the cut outline
      while the pointer is over the box or it is focused, and fades out when it goes. */
   .cut-tl.cut-corners {
+    /* A rim a step brighter than the ordinary field's, so the cut corners stay visible on the dark ground. */
+    --edge: color-mix(in srgb, var(--foreground) 32%, var(--input));
     --pk: 0;
     transition: --pk 0.5s ease;
   }
