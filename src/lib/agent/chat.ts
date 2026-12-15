@@ -1,6 +1,6 @@
 import { MAX_PROPOSALS, type Proposal } from "./paperTrade.ts";
 import { systemPrompt, type AgentProfile } from "./profile.ts";
-import { runTool, TOOLS, WALLET_TOOLS, type ToolContext, type ToolDefinition } from "./tools.ts";
+import { LIVE_ONLY_TOOLS, runTool, TOOLS, WALLET_TOOLS, type ToolContext, type ToolDefinition } from "./tools.ts";
 
 /**
  * One turn of talking to the CoTrader: the person's conversation goes to the model together with the read-only tools, and the loop runs the tools it asks for until it
@@ -82,6 +82,10 @@ YOUR OWN WALLET (this replaces "you never trade with real money" for this wallet
 - You cannot withdraw, change the limits or restart stopped trading: they do that on the Agents screen.
 - After a trade, say what was bought or sold, the dollars, the fee and the transaction signature.`;
 
+const DEMO_PROMPT = `
+
+DEMO MODE: the person is using their demo account. Suggest trades only with the demo tools (propose_paper_trade, propose_paper_perp, propose_predict_trade); they confirm each one. Never suggest a real-money trade.`;
+
 /** `userName` is how the person asked to be called ("" when they have not chosen one). */
 export async function chat(complete: Complete, profile: AgentProfile, history: ChatMessage[], ctx: ToolContext, userName = "", hooks: ChatHooks = {}, language = ""): Promise<ChatResult> {
   const messages: Message[] = history.map((m) => ({ role: m.role, content: m.content }));
@@ -98,8 +102,9 @@ export async function chat(complete: Complete, profile: AgentProfile, history: C
     },
   };
   // Said after everything else, so it is what holds where the two differ.
-  const system = systemPrompt(profile, userName, language) + (ctx.wallet ? WALLET_PROMPT : "");
-  const offered = ctx.wallet ? [...TOOLS, ...WALLET_TOOLS] : TOOLS;
+  const system = systemPrompt(profile, userName, language) + (ctx.wallet ? WALLET_PROMPT : "") + (ctx.demo ? DEMO_PROMPT : "");
+  const base = TOOLS.filter((t) => (t.name !== "get_autopilot" || ctx.autopilot) && !(ctx.demo && LIVE_ONLY_TOOLS.has(t.name)));
+  const offered = ctx.wallet && !ctx.demo ? [...base, ...WALLET_TOOLS] : base;
   for (let step = 0; step < MAX_STEPS; step++) {
     const turn = await complete({ system, messages, tools: offered }, hooks.onText);
     if (turn.refused) return { reply: "I can't help with that one. Ask me about your wallets, positions, trades or alerts.", looked, proposals };

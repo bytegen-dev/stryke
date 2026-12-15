@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, BellRing, Bot, Check, Coins, Palette, Pencil, Pipette, RotateCcw, Signature } from "lucide-react";
+import { setDemo, useDemoMode } from "@/components/demo/demoMode";
+import { Bell, BellRing, Bot, Check, Coins, FlaskConical, Palette, Pencil, Pipette, RotateCcw, Signature } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
@@ -35,6 +36,8 @@ const inkOn = (hex: string | undefined) => {
 /** The Settings screen. Everything here is saved in this browser and applies at once. */
 export function SettingsPanel() {
   const t = useTranslations("settings");
+  const tg = useTranslations("guest");
+  const demoMode = useDemoMode();
   const { settings, set, reset, rates } = useSettings();
   const demo = useDemoAlerts();
   const demoPerps = usePerpAlerts("demo");
@@ -147,6 +150,12 @@ export function SettingsPanel() {
       <Section title={t("signing")} icon={Signature}>
         <SettingRow title={t("confirmSigning")} text={t("confirmSigningText")}>
           <Toggle on={settings.confirmSigning} onChange={(confirmSigning) => set({ confirmSigning })} label={t("confirmSigning")} />
+        </SettingRow>
+      </Section>
+
+      <Section title={tg("tag")} icon={FlaskConical}>
+        <SettingRow title={tg("enter")} text={tg("settingsText")}>
+          <Toggle label={tg("enter")} on={demoMode === true} onChange={setDemo} />
         </SettingRow>
       </Section>
 

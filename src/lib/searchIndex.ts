@@ -36,6 +36,7 @@ export const ENTRIES: Entry[] = [
   page("movers", "Movers", "Small Solana coins being traded right now, in three sizes", "/movers", "scan", "new coins trending solana low cap memecoin pools liquidity buys sells"),
   page("research", "Research", "See what your swaps cost, where funding differs and how stock tokens are priced.", "/research", "scan", "execution slippage funding rates basis liquidity lp impermanent loss pool tokenized stocks premium rwa backtest"),
   page("journal", "Journal", "Every trade your CoTrader suggested, and how it turned out", "/journal", "journal", "history log record suggestions results win loss notes"),
+  page("autopilot", "Autopilot", "Let your CoTrader trade by itself on practice money toward a goal", "/autopilot", "gauge", "auto automatic bot budget target goal agent trades itself practice demo"),
   page("alerts", "Alerts", "Everything your rules have told you", "/alerts", "alerts", "notifications history"),
   page("agents", "Agents", "Create your CoTrader, name it and choose how it speaks", "/agents", "bot", "cotrader personality chat assistant ask character tone"),
   page("calls", "Call scorecard", "How the tokens called in a Telegram chat turned out", "/calls", "scan", "telegram chat calls callers score export"),

@@ -298,6 +298,19 @@ export const SCHEMA: string[] = [
   `ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS looked text NOT NULL DEFAULT '[]'`,
   `CREATE INDEX IF NOT EXISTS journal_entries_account_idx ON journal_entries (account_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS journal_entries_open_idx ON journal_entries (created_at) WHERE settled = false`,
+  // Autopilot: one run for each account (the practice account that trades toward a goal), kept as text. `status` is also a column so the scheduler can find the live ones.
+  `CREATE TABLE IF NOT EXISTS autopilots (
+    account_id  text PRIMARY KEY REFERENCES accounts (id),
+    status      text NOT NULL,
+    state       text NOT NULL,
+    updated_at  timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS autopilots_live_idx ON autopilots (updated_at) WHERE status IN ('running', 'paused')`,
+  // Who is working on an account's run now: a lease, so two servers, or a run and a Stop, never act on it at once.
+  `CREATE TABLE IF NOT EXISTS autopilot_locks (
+    account_id  text PRIMARY KEY,
+    until       bigint NOT NULL
+  )`,
   // Sign-in messages carry a nonce that works once: it is recorded here when used, until it would have expired anyway.
   `CREATE TABLE IF NOT EXISTS auth_nonces (
     nonce       text PRIMARY KEY,

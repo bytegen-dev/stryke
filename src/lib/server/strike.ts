@@ -57,5 +57,5 @@ export async function readStrikeState(accountId: string, net: StrikeNet): Promis
   }
   const positions = pos && pos.ok ? (pos.data.positions ?? []).map((p) => ({ symbol: p.symbol, size: Number(p.size) || 0, leverage: p.leverage, entry: Number(p.entry_price) || undefined, pnl: Number(p.upnl) || 0, liquidation: Number(p.liquidation_price) || undefined })) : [];
   const account = acc && acc.ok ? { available: Number(acc.data.available_balance) || 0, equity: Number(acc.data.margin_balance) || 0, margin: Number(acc.data.total_margin) || 0, unrealized: Number(acc.data.unrealized_pnl) || 0 } : undefined;
-  return { ready, markets, positions, ...(account ? { account } : {}), cap: maxStrikeOrderUsd() };
+  return { ready, markets, positions, ...(pos && !pos.ok ? { positionsUnread: true } : {}), ...(account ? { account } : {}), cap: maxStrikeOrderUsd() };
 }

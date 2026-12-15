@@ -1,7 +1,10 @@
 import type { DexSearchPair } from "../tokens/search.ts";
 import { cachedJson } from "../tokens/fetch.ts";
 import { agentWalletsOn, holdingsOf, liveDeps, tradeSpot, WalletError, type AgentWalletDeps, type TradeDone } from "../server/agentWallet.ts";
-import { notAsked } from "./intent.ts";
+import { payForResource } from "../server/x402.ts";
+import { agentPositions, perpTrade, type PerpAsk } from "../server/agentPerps.ts";
+import { predict, predictTrade, type PredictAsk } from "../server/agentPredict.ts";
+import { notAsked, perpNotAsked, predictNotAsked } from "./intent.ts";
 import type { AgentWallet } from "./store.ts";
 
 /** A pool has to be at least this deep for a ticker to mean that coin. A thinner one is bought only by its address. */
@@ -27,6 +30,12 @@ const searchDex = async (q: string) => (await cachedJson<{ pairs?: DexSearchPair
 export interface WalletChat {
   status: () => Promise<unknown>;
   trade: (args: { side: "buy" | "sell"; token: string; usd?: number; percent?: number }) => Promise<unknown>;
+  /** Opens or closes a perps position with real money, or lists them when nothing is asked. */
+  perp: (args: PerpAsk) => Promise<unknown>;
+  /** Buys, sells or claims a prediction position with real money, or lists them. */
+  predict: (args: PredictAsk) => Promise<unknown>;
+  /** Pays for a paid web resource over x402 and returns what it sent back. */
+  pay: (args: { url: string }) => Promise<unknown>;
   /** The trades made while answering, so they are told even if the answer itself fails. */
   done: TradeDone[];
 }
@@ -41,6 +50,51 @@ export function walletChat(wallet: AgentWallet, said: string[], deps: AgentWalle
   };
   return {
     done,
+    async perp(a) {
+      if (a.action === "list") return agentPositions(wallet.address);
+      if (tried) return { error: "Only one payment or trade can be made per message." };
+      const missing = perpNotAsked(said, { action: a.action, market: a.market, side: a.side, usd: a.usd, leverage: a.leverage });
+      if (missing) return { error: missing };
+      tried = true;
+      try {
+        return await perpTrade({ accountId: wallet.accountId, agentId: wallet.agentId, action: a.action, market: a.market, side: a.side, usd: a.usd, leverage: a.leverage, asked: said.at(-1) ?? "" }, deps);
+      } catch (e) {
+        if (e instanceof WalletError) return { error: e.message };
+        console.error("agent wallet perps:", e instanceof Error ? e.message : e);
+        return { error: "The order couldn't be made." };
+      }
+    },
+    async predict(a) {
+      try {
+        const base = { accountId: wallet.accountId, agentId: wallet.agentId };
+        if (a.action === "list") return await predictTrade({ ...base, action: "list" }, deps);
+        if (tried) return { error: "Only one payment or trade can be made per message." };
+        const title = a.action === "buy" ? await predict.title(a.marketId ?? "") : (await predict.positions(wallet.address))?.find((p) => p.id === a.positionId)?.title;
+        if (!title) return { error: "That market or position wasn't found. Look it up first." };
+        const missing = predictNotAsked(said, { action: a.action, title, side: a.side, usd: a.usd });
+        if (missing) return { error: missing };
+        tried = true;
+        return await predictTrade({ ...base, ...a }, deps);
+      } catch (e) {
+        if (e instanceof WalletError) return { error: e.message };
+        console.error("agent wallet predictions:", e instanceof Error ? e.message : e);
+        return { error: "The order couldn't be made." };
+      }
+    },
+    async pay({ url }) {
+      if (tried) return { error: "Only one payment or trade can be made per message." };
+      // The address has to be in the person's own latest message: never one read in news, a token's name or another tool.
+      const written = ((said.at(-1) ?? "").match(/https:\/\/[^\s<>"']+/g) ?? []).map((u) => u.replace(/[.,;:!?)\]]+$/, ""));
+      if (!url || !written.includes(url)) return { error: "Not done: ask them to send the address they want paid for, in their own message." };
+      tried = true;
+      try {
+        return await payForResource(wallet.accountId, wallet.agentId, url, deps);
+      } catch (e) {
+        if (e instanceof WalletError) return { error: e.message };
+        console.error("agent wallet x402:", e instanceof Error ? e.message : e);
+        return { error: "The payment couldn't be made." };
+      }
+    },
     async status() {
       const { holdings, coins } = await coinsHeld();
       const [now, trades] = await Promise.all([deps.stores.agentWallets.get(wallet.accountId, wallet.agentId), deps.stores.agentWallets.list(wallet.accountId, wallet.agentId, 10)]);
@@ -62,6 +116,8 @@ export function walletChat(wallet: AgentWallet, said: string[], deps: AgentWalle
       if (tried) return { error: "Only one real trade can be made per message. Tell them to ask for the next one." };
       try {
         const held = side === "sell" ? (await coinsHeld()).coins.find((c) => c.mint === token.trim() || c.symbol?.toLowerCase() === token.trim().replace(/^\$/, "").toLowerCase()) : null;
+        const address = token.trim();
+        if (side === "buy" && ADDRESS.test(address) && !said.some((t) => t.includes(address))) return { error: "Not done: an address is only bought when they wrote it themselves." };
         const coin = side === "sell" ? (held ? { mint: held.mint, symbol: held.symbol ?? held.mint.slice(0, 4), name: held.name ?? "" } : null) : await findCoin(token, search);
         if (!coin) return { error: side === "sell" ? "The wallet doesn't hold that coin." : "No Solana coin by that ticker has a deep enough pool. Ask them for the coin's address." };
         const missing = notAsked(said, { side, ...coin, usd, percent });

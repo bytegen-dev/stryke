@@ -1,8 +1,9 @@
 "use client";
 
+import { DemoMenuItem, DemoTag } from "@/components/demo/DemoSwitch";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { LogOut, Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, FlaskConical, Gauge, NotebookPen, Rocket } from "lucide-react";
+import { LogOut, Wallet, BookOpen, Bot, DoorOpen, ChevronDown, CircleHelp, ExternalLink, Plug, Settings, LayoutDashboard, type LucideIcon, PanelLeft, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Send, UserRound, BellRing, X, Gauge, NotebookPen, Rocket, Cpu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -53,8 +54,8 @@ const PAGES: { href: string; id: string; label: string; Icon: IconComponent; mot
   { href: "/movers", id: "movers", label: "Movers", Icon: Rocket, motion: "ico-bob" },
   { href: "/perps", id: "perps", label: "Perps", Icon: PerpsNavLogo, motion: "ico-bob" },
   { href: "/predict", id: "predict", label: "Predict", Icon: PolymarketIcon, motion: "ico-pop" },
-  { href: "/demo", id: "demo", label: "Demo", Icon: FlaskConical, motion: "ico-tilt" },
   { href: "/journal", id: "journal", label: "Journal", Icon: NotebookPen, motion: "ico-tilt" },
+  { href: "/autopilot", id: "autopilot", label: "Autopilot", Icon: Cpu, motion: "ico-tilt" },
   { href: "/alerts", id: "alerts", label: "Alerts", Icon: BellRing, motion: "ico-ring" },
   { href: "/research", id: "research", label: "Research", Icon: Gauge, motion: "ico-scan" },
   { href: "/calls", id: "calls", label: "Call scorecard", Icon: ScanSearch, motion: "ico-scan" },
@@ -76,7 +77,6 @@ const LINKS: { href: string; label: string; motion: string; Icon: (p: { classNam
 
 const SOON: { id: string; label: string; Icon: (props: { className?: string }) => React.ReactNode }[] = [
   { id: "telegram", label: "Telegram", Icon: Send },
-  { id: "autoMode", label: "Auto mode", Icon: Bot },
   { id: "rooms", label: "Rooms", Icon: DoorOpen },
 ];
 
@@ -91,7 +91,6 @@ const AUTO_COLLAPSE_BELOW = 1024;
 
 /** The sidebar's foot: who is signed in, opening the account menu (Account, Connections, Settings). In micro mode it is just the avatar. */
 function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void; micro: boolean; /** Called in micro mode when the avatar is hovered, so the shared tooltip can show the name and plan. */ onEnter?: (e: React.MouseEvent<HTMLElement>, label: string) => void }) {
-  const ts = useTranslations("shell");
   const t = useTranslations("nav");
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -105,7 +104,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
     <button
       type="button"
       title={me.account.wallet}
-      onMouseEnter={micro && onEnter ? (e) => onEnter(e, `${display} · ${ts("planLabel", { plan: me.account.plan })}`) : undefined}
+      onMouseEnter={micro && onEnter ? (e) => onEnter(e, display) : undefined}
       className={cn("bg-background/40 transition-colors hover:border-primary/50", micro ? "grid size-9 place-items-center" : "pulse-once flex w-full items-center gap-3 border border-border px-3 py-2.5 text-left", current && "border-primary/50")}
     >
       {!micro && <span aria-hidden className="pulse-layer" />}
@@ -114,7 +113,6 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
       {!micro && (
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-medium">{display}</span>
-          <span className="text-xs capitalize text-muted-foreground">{ts("planLabel", { plan: me.account.plan })}</span>
         </span>
       )}
       {!micro && <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "rotate-180")} aria-hidden />}
@@ -131,6 +129,7 @@ function SidebarAccount({ onNavigate, micro, onEnter }: { onNavigate: () => void
             <Icon className={cn("ico size-4 shrink-0", motion)} /> <span className="truncate">{t(id)}</span>
           </Link>
         ))}
+        <DemoMenuItem onDone={() => { setOpen(false); onNavigate(); }} />
         <button type="button" onClick={() => { setOpen(false); setLeaving(true); }} className="nav-link flex h-10 items-center gap-3 border-l-2 border-t border-l-transparent border-t-border px-3 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive">
           <LogOut className="size-4 shrink-0" aria-hidden /> <span className="truncate">{ta("signOut")}</span>
         </button>
@@ -393,6 +392,7 @@ function SidebarBody({ onNavigate, onHelp, onSearch, unseen = 0, hoverAlerts, mi
           <BrandMark size={36} priority className="size-8 shrink-0" />
           <Wordmark className="h-6" />
         </Link>
+        <DemoTag className="mr-auto ml-2" />
         {onClose && (
           <button type="button" onClick={onClose} aria-label={ts("closeMenu")} className="grid size-9 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
             <X className="size-5" aria-hidden />
@@ -697,6 +697,7 @@ export function AppShell({ children, hasSession = true }: { children: React.Reac
             <BrandMark size={28} className="size-7 object-contain" />
             <Wordmark className="h-5" />
           </Link>
+          <DemoTag className="ml-2" />
           <div className="-mr-2 ml-auto flex items-center">
             <button type="button" onClick={() => { setSearchQuery(""); setSearchOpen(true); }} aria-label={t("search")} className="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">
               <Search className="size-5" aria-hidden />

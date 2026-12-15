@@ -1,7 +1,9 @@
 "use client";
 
+import { DOC_PAGES } from "@/lib/links.ts";
 import { Check, Copy, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useDemoMode } from "@/components/demo/demoMode";
 import { useCallback, useEffect, useState } from "react";
 import { AgentLogo } from "@/components/AgentLogo";
 import { Toggle } from "@/components/kit/kit";
@@ -52,6 +54,8 @@ export function AgentWalletDialog({ agent, onClose }: { agent: Agent | null; onC
 
 function Body({ agent }: { agent: Agent }) {
   const t = useTranslations("agentWallet");
+  const tg = useTranslations("guest");
+  const demoMode = useDemoMode();
   const cm = useTranslations("common");
   const money = useMoney();
   const [tab, setTab] = useState<"deposit" | "withdraw" | "limits" | "activity">("deposit");
@@ -95,7 +99,15 @@ function Body({ agent }: { agent: Agent }) {
   const alert = error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>;
   const intro = <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />{t("intro", { name: agent.name })}</p>;
   if (!data) return alert || <div className="grid h-32 place-items-center"><MarkLoader className="size-6" /></div>;
-  if (!data.available) return <p className="text-sm text-muted-foreground">{t("unavailable")}</p>;
+  if (demoMode) return <p className="text-sm leading-relaxed text-muted-foreground">{tg("walletNote", { name: agent.name })}</p>;
+  if (!data.available) return (
+    <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+      {t("unavailable")}{" "}
+      <a href={DOC_PAGES.cotraderWallet} target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline underline-offset-4">
+        {t("unavailableHelp")}
+      </a>
+    </p>
+  );
 
   if (!data.wallet) {
     return (
@@ -112,7 +124,8 @@ function Body({ agent }: { agent: Agent }) {
   const { wallet, holdings, trades = [], own = [], minSol = 0 } = data;
   const symbol = (mint: string) => trades.find((x) => x.mint === mint)?.symbol ?? shortMint(mint);
   const destination = own.includes(to) ? to : (own[0] ?? "");
-  const lowSol = !holdings || holdings.sol < minSol;
+  // With $10 of USDC it gets its own SOL, so only a wallet that can't is short.
+  const lowSol = !holdings || (holdings.sol < minSol && holdings.usdc < 10);
   const changed = limits !== null && (Number(limits.order) !== wallet.maxOrderUsd || Number(limits.day) !== wallet.maxDayUsd);
   const qr = qrCells(wallet.address);
 
@@ -158,7 +171,7 @@ function Body({ agent }: { agent: Agent }) {
               <Copy className="size-4" aria-hidden />
             </button>
           </div>
-          <p className="text-center text-xs text-muted-foreground">{t("depositHint", { min: minSol })}</p>
+          <p className="text-center text-xs text-muted-foreground">{t("depositHint")}</p>
         </div>
       )}
 

@@ -1,12 +1,12 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useSettings } from "@/components/SettingsProvider";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { applySettings, resolveTheme, type ThemePref } from "@/lib/settings.ts";
+import { ACCENTS, applySettings, resolveTheme, type ThemePref } from "@/lib/settings.ts";
 import { wipeTheme } from "@/lib/themeWipe.ts";
 import { cn } from "@/lib/utils";
 
@@ -36,9 +36,11 @@ function useThemeChoice() {
   return { settings, pick };
 }
 
-/** The same three choices behind one icon button, for where there is no room for the whole control. */
+/** The same three choices behind one icon button, with the accent colors under them: for the sign-in screen, where there is no Settings to go to. */
 export function ThemeMenu({ className }: { className?: string }) {
   const t = useTranslations("settings.themes");
+  const ts = useTranslations("settings");
+  const { set } = useSettings();
   const { settings, pick } = useThemeChoice();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -51,7 +53,7 @@ export function ThemeMenu({ className }: { className?: string }) {
           <current.Icon className="size-4" aria-hidden />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" side="top" className="w-40 p-1">
+      <PopoverContent align="start" side="top" className="w-60 p-1">
         {OPTIONS.map(({ value, label, Icon }) => (
           <button
             key={value}
@@ -67,6 +69,18 @@ export function ThemeMenu({ className }: { className?: string }) {
             {t(label)}
           </button>
         ))}
+        <div role="radiogroup" aria-label={ts("accent")} className="grid grid-cols-7 gap-1 border-t border-border p-1 pt-2">
+          {ACCENTS.map((a) => {
+            const on = settings.accent === a.id;
+            return (
+              <button key={a.id} type="button" role="radio" aria-checked={on} aria-label={ts(`accents.${a.id}`)} title={ts(`accents.${a.id}`)} onClick={() => set({ accent: a.id })} className={cn("grid aspect-square place-items-center border transition-colors", on ? "border-foreground" : "border-transparent hover:border-primary/50")}>
+                {/* Both of the accent's colors are drawn, and the theme decides which one shows. */}
+                <span className="grid size-5 place-items-center text-black [[data-theme=light]_&]:hidden" style={{ backgroundColor: a.swatch }}>{on && <Check className="size-3.5" aria-hidden />}</span>
+                <span className="hidden size-5 place-items-center text-white [[data-theme=light]_&]:grid" style={{ backgroundColor: a.light }}>{on && <Check className="size-3.5" aria-hidden />}</span>
+              </button>
+            );
+          })}
+        </div>
       </PopoverContent>
     </Popover>
   );

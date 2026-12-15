@@ -18,6 +18,7 @@ import { getStores, type Stores } from "./stores.ts";
 
 export const USDC = String(USDC_MINT);
 const SOL_MINT = "So11111111111111111111111111111111111111112";
+const SYSTEM = "11111111111111111111111111111111";
 const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 /** SOL the wallet needs for fees and for opening a token account. */
 export const MIN_SOL = 0.005;
@@ -81,7 +82,10 @@ export const liveDeps = (): AgentWalletDeps => ({
 });
 
 /** What went wrong, in words a person can act on. */
-export class WalletError extends Error {}
+export class WalletError extends Error {
+  /** The transaction left, and whether it went through is not known. */
+  unsure?: boolean;
+}
 
 export async function createAgentWallet(accountId: string, agentId: string, deps = liveDeps()): Promise<AgentWallet> {
   const had = await deps.stores.agentWallets.get(accountId, agentId);
@@ -124,10 +128,10 @@ export async function holdsMoney(accountId: string, agentId?: string, deps = liv
   return false;
 }
 
-const signatureOf = (signed: string) => getBase58Decoder().decode(Buffer.from(signed, "base64").subarray(1, 65));
+export const signatureOf = (signed: string) => getBase58Decoder().decode(Buffer.from(signed, "base64").subarray(1, 65));
 
 /** Signs, sends and waits. The signature is known before it is sent, so nothing that left is ever lost track of. */
-async function signAndSend(walletId: string, transaction: string, deps: AgentWalletDeps, sent: (signature: string) => Promise<void>): Promise<{ signature: string; confirmed: boolean }> {
+export async function signAndSend(walletId: string, transaction: string, deps: AgentWalletDeps, sent: (signature: string) => Promise<void>): Promise<{ signature: string; confirmed: boolean }> {
   const signed = await deps.sign(walletId, transaction);
   const signature = signatureOf(signed);
   // Kept before it is sent: a connection lost during the send does not say whether it arrived.
@@ -135,7 +139,8 @@ async function signAndSend(walletId: string, transaction: string, deps: AgentWal
   try {
     await deps.rpc<string>("sendTransaction", [signed, { encoding: "base64", maxRetries: 5, preflightCommitment: "confirmed" }]);
   } catch (e) {
-    if (e instanceof Refused) throw new WalletError("Solana refused the transaction, so nothing was swapped.");
+    // A second node may say the first one already took it: that is a send that worked.
+    if (e instanceof Refused && !/already (been )?processed/i.test(e.message)) throw new WalletError("Solana refused the transaction, so nothing was swapped.");
   }
   const until = deps.now() + CONFIRM_MS;
   while (deps.now() < until) {
@@ -154,6 +159,81 @@ async function outcomeOf(signature: string, owner: string, deps: AgentWalletDeps
   if (!tx?.meta) return null;
   const sum = (rows: Balance[] | undefined, mint: string) => (rows ?? []).filter((b) => b.owner === owner && b.mint === mint).reduce((s, b) => s + (b.uiTokenAmount.uiAmount ?? 0), 0);
   return { feeSol: tx.meta.fee / 1e9, change: (mint) => sum(tx.meta!.postTokenBalances, mint) - sum(tx.meta!.preTokenBalances, mint) };
+}
+
+/** The most an outside-built transaction may take from the wallet: dollars of USDC, and for a sell that much of the token being sold. */
+export interface MayTake {
+  usd: number;
+  token?: { mint: string; raw: bigint };
+}
+
+/** Fees and the rent of a few new accounts. */
+const MAX_LAMPORTS_SPENT = 50_000_000;
+
+/**
+ * Jupiter builds some of what the wallet signs, so those are run against the network first and refused unless they take no more than was asked: no other token leaves, little
+ * SOL is spent, and the wallet and its token accounts keep their owner, delegate and close authority.
+ */
+export async function spendsAtMost(tx: string, owner: string, may: MayTake, deps: AgentWalletDeps): Promise<void> {
+  type Listed = { value: { pubkey: string; account: { data: [string, string] } }[] };
+  const [balance, ...lists] = await Promise.all([
+    deps.rpc<{ value: number }>("getBalance", [owner, { commitment: "confirmed" }]),
+    ...[String(TOKEN_PROGRAM_ADDRESS), TOKEN_2022].map((programId) => deps.rpc<Listed>("getTokenAccountsByOwner", [owner, { programId }, { encoding: "base64", commitment: "confirmed" }])),
+  ]);
+  const held = (lists as Listed[]).flatMap((l) => l.value);
+  const sim = await deps.rpc<{ value: { err: unknown; accounts?: ({ lamports: number; owner: string; data: [string, string] } | null)[] } }>("simulateTransaction", [
+    tx,
+    { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed", accounts: { encoding: "base64", addresses: [owner, ...held.map((h) => h.pubkey)] } },
+  ]);
+  if (sim.value.err) throw new WalletError("It would not go through, so it was not signed.");
+  const refuse = (why: string) => new WalletError(`It was not signed: it would ${why}.`);
+  const [self, ...after] = sim.value.accounts ?? [];
+  if (!self || self.owner !== SYSTEM) throw refuse("hand over control of the wallet");
+  if ((balance as { value: number }).value - self.lamports > MAX_LAMPORTS_SPENT) throw refuse("spend too much SOL");
+  const lost = new Map<string, bigint>();
+  held.forEach((h, i) => {
+    const was = Buffer.from(h.account.data[0], "base64");
+    const now = after[i]?.data[0] ? Buffer.from(after[i]!.data[0], "base64") : null;
+    // A token account: mint, owner, amount at 64, delegate at 72, close authority at 129.
+    if (now && now.length >= 165 && [[32, 64], [72, 108], [129, 165]].some(([a, b]) => !was.subarray(a, b).equals(now.subarray(a, b)))) throw refuse("hand over control of a token account");
+    const mint = getBase58Decoder().decode(was.subarray(0, 32));
+    const gone = was.readBigUInt64LE(64) - (now && now.length >= 165 ? now.readBigUInt64LE(64) : 0n);
+    lost.set(mint, (lost.get(mint) ?? 0n) + gone);
+  });
+  for (const [mint, gone] of lost) {
+    const allowed = mint === USDC ? BigInt(Math.round((may.usd + 0.01) * 1e6)) : mint === may.token?.mint ? may.token.raw : 0n;
+    if (gone > allowed) throw refuse("take more than was asked");
+  }
+}
+
+/** What a fee top-up turns into SOL, which is about the least Jupiter will pay the network fee for itself. */
+export const TOP_UP_USD = 10;
+const ORDER = "https://api.jup.ag/swap/v2";
+
+/**
+ * Lets a wallet be funded with USDC alone: when it has too little SOL for fees and accounts, $10 of its USDC is swapped into SOL through Jupiter, which pays that swap's own fee
+ * when the wallet can't. The transaction is not signed if it takes more than the $10. A top-up that fails changes nothing: the trade then says what it needs.
+ */
+export async function keepSolForFees(wallet: AgentWallet, min: number, deps: AgentWalletDeps): Promise<void> {
+  const have = await holdingsOf(wallet.address, deps);
+  if (have.sol >= min || have.usdc < TOP_UP_USD || TOP_UP_USD > wallet.maxOrderUsd) return;
+  const slot = await deps.stores.agentWallets.reserve({ accountId: wallet.accountId, agentId: wallet.agentId, at: deps.now(), kind: "buy", mint: SOL_MINT, symbol: "SOL (fees)", usd: TOP_UP_USD }, wallet.maxDayUsd);
+  if (!slot.ok) return;
+  try {
+    const key = process.env.JUPITER_API_KEY;
+    const headers: Record<string, string> = key ? { "x-api-key": key } : {};
+    const res = await deps.fetch(`${ORDER}/order?inputMint=${USDC}&outputMint=${SOL_MINT}&amount=${TOP_UP_USD * 1e6}&taker=${wallet.address}`, { headers, signal: AbortSignal.timeout(10_000) });
+    const order = res.ok ? ((await res.json()) as { transaction?: string; requestId?: string }) : null;
+    if (!order?.transaction || !order.requestId) throw new Error("Jupiter gave no order");
+    await spendsAtMost(order.transaction, wallet.address, { usd: TOP_UP_USD }, deps);
+    const signedTransaction = await deps.sign(wallet.walletId, order.transaction);
+    const done = await deps.fetch(`${ORDER}/execute`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ signedTransaction, requestId: order.requestId }), signal: AbortSignal.timeout(30_000) });
+    const out = done.ok ? ((await done.json()) as { status?: string; signature?: string }) : null;
+    if (out?.status !== "Success") throw new Error("Jupiter did not complete the swap");
+    await deps.stores.agentWallets.finish(slot.id, { status: "done", ...(out.signature ? { signature: out.signature } : {}) });
+  } catch (e) {
+    await deps.stores.agentWallets.finish(slot.id, { status: "failed", error: e instanceof Error ? e.message.slice(0, 300) : "unknown error" });
+  }
 }
 
 export interface TradeRequest {
@@ -188,6 +268,7 @@ export async function tradeSpot(req: TradeRequest, deps = liveDeps()): Promise<T
   if (!wallet) throw new WalletError("This CoTrader has no wallet yet. Create one on the Agents screen.");
   if (wallet.stopped) throw new WalletError("Trading is stopped for this wallet. Turn it back on on the Agents screen.");
   if (req.mint === USDC || req.mint === SOL_MINT) throw new WalletError("SOL and USDC are what the wallet trades with. Choose another token.");
+  await keepSolForFees(wallet, MIN_SOL, deps);
   const have = await holdingsOf(wallet.address, deps);
   if (have.sol < MIN_SOL) throw new WalletError(`The wallet needs at least ${MIN_SOL} SOL for network fees.`);
 
@@ -224,6 +305,7 @@ export async function tradeSpot(req: TradeRequest, deps = liveDeps()): Promise<T
     const swap = built.ok ? ((await built.json()) as { swapTransaction?: string; simulationError?: unknown }) : null;
     if (!swap?.swapTransaction || swap.simulationError) throw new WalletError("The swap couldn't be prepared. Try again.");
 
+    await spendsAtMost(swap.swapTransaction, wallet.address, req.side === "buy" ? { usd } : { usd: 0, token: { mint: req.mint, raw: BigInt(amount) } }, deps);
     const sent = await signAndSend(wallet.walletId, swap.swapTransaction, deps, async (signature) => {
       left = signature;
       await stores.agentWallets.finish(slot.id, { signature, impactPct });

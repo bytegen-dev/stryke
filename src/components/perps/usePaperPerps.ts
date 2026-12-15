@@ -31,9 +31,9 @@ const stamp = (v: PaperAccountView | null) => (v ? JSON.stringify(v, (_, x) => (
  * seconds while it is in view. `act` sends an order as a transaction the wallet signs, and answers with what went wrong, or null when it went through (the account is then
  * the new one). The perps result counts only perps: what was closed since the last reset, and what is open now.
  */
-export function usePaperPerps(provider: "hyperliquid" | "jupiter" | "phoenix" = "hyperliquid") {
+export function usePaperPerps(provider: "hyperliquid" | "jupiter" | "phoenix" = "hyperliquid", enabled = true) {
   const { paperSigner: signer, replayChecked } = useSigningWallet();
-  const owner = signer?.address ?? null;
+  const owner = enabled ? signer?.address ?? null : null;
   const [chain, setChain] = useState<{ owner: string; view: PaperAccountView | null } | null>(null);
   const [closes, setCloses] = useState<{ owner: string; closes: PerpClose[]; resetAt: number } | null>(null);
   const [venues, setVenues] = useState<Record<"hyperliquid" | "jupiter" | "phoenix", PerpMarket[]> | null>(null);
@@ -87,6 +87,7 @@ export function usePaperPerps(provider: "hyperliquid" | "jupiter" | "phoenix" = 
   }, [owner, readHistory]);
 
   useEffect(() => {
+    if (!enabled) return;
     let id: ReturnType<typeof setInterval> | null = null;
     const first = setTimeout(() => void load(), 0);
     id = setInterval(() => document.visibilityState === "visible" && void load(), EVERY_MS);
@@ -99,7 +100,7 @@ export function usePaperPerps(provider: "hyperliquid" | "jupiter" | "phoenix" = 
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener(PAPER_CHANGED_EVENT, onShow);
     };
-  }, [load]);
+  }, [load, enabled]);
 
   // One account holds every provider's positions, told apart by the market's name ("jup:SOL", "phx:SOL"), so a position is priced from whichever list it belongs to; the screen lists the chosen provider's markets.
   const markets = venues ? venues[provider] : null;

@@ -18,7 +18,6 @@ const START = `$${STARTING_USD.toLocaleString("en-US")}`;
  */
 export function WalletChoice({ hasSigner, onDone }: { hasSigner: boolean; onDone: () => void }) {
   const t = useTranslations("demo");
-  const pp = useTranslations("perps");
   const { isReplayWallet } = useSigningWallet();
   const me = useMe();
   // Signed in with email or Google, so there should be a Stryke wallet; when there is none, the person is offered the sign-in that brings it back.
@@ -27,7 +26,7 @@ export function WalletChoice({ hasSigner, onDone }: { hasSigner: boolean; onDone
     <Section title={t("account")} icon={FlaskConical}>
       <EmptyState
         icon={Wallet}
-        title={hasSigner ? t("chooseWallet") : viaPrivy ? t("useStrykeToPractice") : pp("connectToPractice")}
+        title={hasSigner ? t("chooseWallet") : viaPrivy ? t("useStrykeToPractice") : t("tradeTitle", { start: START })}
         action={
           <div className="flex w-full flex-col items-center gap-3">
             {!hasSigner && viaPrivy && <ReplayWalletPrompt />}

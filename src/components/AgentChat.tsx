@@ -1,5 +1,6 @@
 "use client";
 
+import { demoOn } from "@/components/demo/demoMode";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -215,7 +216,7 @@ export function FastToggle({ fast, onToggle }: { fast: boolean; onToggle: () => 
 }
 
 /** What a CoTrader can look at to answer; each has its name in the messages under `chat.looked`. */
-const LOOKED = new Set(["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "get_paper_perps", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "get_perp_market", "analyze_market", "get_news", "get_predict_markets", "recall_journal", "get_wallet", "trade_with_wallet"]);
+const LOOKED = new Set(["list_wallets", "get_positions", "get_trades", "get_alerts", "get_token", "get_paper_account", "get_paper_perps", "get_perps", "get_copy_trading", "get_top_traders", "get_trader", "get_perp_market", "analyze_market", "get_news", "get_predict_markets", "recall_journal", "get_wallet", "trade_with_wallet", "get_autopilot"]);
 
 /**
  * The conversation itself: the answers so far, what it is doing, and the box to ask in. The panel and the window of its own both use it, so they read and behave the
@@ -348,7 +349,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
     setReplyTo(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(fast ? { fast: true } : {}), ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), ...(liveWallet ? { liveWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
+      const res = await fetch("/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agentId, shareName, stream: true, ...(fast ? { fast: true } : {}), ...(perpsWallet ? { perpsWallet } : {}), ...(demoWallet ? { demoWallet } : {}), ...(demoOn() ? { demo: true } : {}), ...(liveWallet ? { liveWallet } : {}), messages: next.filter((t) => !t.failed).map(({ role, content: c, replyTo: q }) => (q ? { role, content: c, replyTo: q } : { role, content: c })) }) });
       type Answer = { reply?: string; looked?: string[]; proposals?: Proposal[]; left?: number; error?: string; setup?: string };
       let j: Answer;
       if (res.ok && res.body && (res.headers.get("content-type") ?? "").includes("ndjson")) {
@@ -803,6 +804,12 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
       style={docked ? { zIndex: z, width: dockWidth, transform: collapsed ? "translateX(100%)" : undefined } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
       className={cn("fixed flex flex-col bg-card", docked ? "right-0 top-0 h-dvh border-l border-border transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" : "border border-primary/50", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] top-[calc(5rem+env(safe-area-inset-top))] z-[81]")}
     >
+      {/* The corner marks, on a layer of their own: the window is already placed, and .corners would place it again. */}
+      {!docked && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 z-10">
+          <span className="corners corners-on block size-full" />
+        </span>
+      )}
       {wide && !docked && (
         <div className="flex h-5 shrink-0 items-center justify-center">
           <div role="presentation" aria-label={tc("dragToMove")} onPointerDown={(e) => begin("move", e)} onPointerMove={track} onPointerUp={finish} onPointerCancel={finish} className="grid h-5 w-12 cursor-grab touch-none place-items-center text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing">
@@ -1199,6 +1206,34 @@ export function AgentChat() {
     window.addEventListener(AGENT_PROFILE_EVENT, load);
     return () => window.removeEventListener(AGENT_PROFILE_EVENT, load);
   }, []);
+
+  // Autopilot writes into its CoTrader's chat by itself, so a chat that was opened reads again for what it added.
+  const watching = open || dockNow !== null;
+  useEffect(() => {
+    if (!watching) return;
+    const ids = agents.map((a) => a.id);
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      for (const id of ids) {
+        void fetch(`/api/agent/${id}/messages`, { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((m: { messages?: Turn[] } | null) => {
+            const reports = (m?.messages ?? []).filter((t) => t.role === "assistant" && t.looked?.length === 1 && t.looked[0] === "get_autopilot" && t.content.startsWith("Autopilot"));
+            if (reports.length === 0) return;
+            setTalks((all) => {
+              const have = new Set((all[id] ?? []).map((t) => t.content + t.at));
+              const added = reports.filter((t) => !have.has(t.content + t.at));
+              // A chat not brought back yet gets all of it: adding only the reports would keep the rest from being restored.
+              return added.length ? { ...all, [id]: all[id]?.length ? [...all[id], ...added] : m!.messages! } : all;
+            });
+          })
+          .catch(() => {});
+      }
+    };
+    load();
+    const timer = window.setInterval(load, 30_000);
+    return () => window.clearInterval(timer);
+  }, [watching, agents]);
 
   // The windows on the screen: the pinned ones (on a wide screen) in their order, and the dialog if one is open and not pinned.
   const dialogId = open && active && active.id !== dockNow ? active.id : null;

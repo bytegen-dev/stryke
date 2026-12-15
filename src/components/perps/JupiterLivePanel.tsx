@@ -1,6 +1,12 @@
 "use client";
 
-import { ArrowDownToLine, Fuel, KeyRound, Landmark, Layers, Search, Settings, Target, Trophy, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { paperPerpHref } from "@/lib/paper/link.ts";
+import { useDemoMode } from "@/components/demo/demoMode";
+import { usePaperPerps } from "@/components/perps/usePaperPerps";
+import { TestSolNotice } from "@/components/perps/TestSolNotice";
+import { WalletChoice } from "@/components/paper/WalletChoice";
+import { ArrowDownToLine, Fuel, KeyRound, Landmark, Layers, Search, Settings, Target, Trophy, Wallet, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -90,8 +96,13 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
   const { replayChecked } = useSigningWallet();
   const { signer: liveSigner, address: owner } = useJupiterWallet();
   const alerts = usePerpAlerts("jupLive");
-  const [data, setData] = useState<Wallet | null>(null);
-  const [failed, setFailed] = useState(false);
+  // In demo mode this same screen is fed by the demo account: its balance, positions and orders, at Jupiter's prices.
+  const demo = useDemoMode() === true;
+  const router = useRouter();
+  const paper = usePaperPerps("jupiter", demo);
+  const [resetting, setResetting] = useState(false);
+  const [liveData, setData] = useState<Wallet | null>(null);
+  const [liveFailed, setFailed] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [orderFor, setOrderFor] = useState<PerpMarket | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -99,7 +110,7 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
   const [beta, setBeta] = useState<PerpMarket | null>(null);
 
   const load = useCallback(async () => {
-    if (!owner) return;
+    if (!owner || demo) return;
     try {
       const res = await fetch(`/api/perps/jupiter/live?wallet=${encodeURIComponent(owner)}`, { cache: "no-store" });
       const body = (await res.json()) as Wallet & { error?: string };
@@ -109,7 +120,7 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
     } catch {
       setFailed(true);
     }
-  }, [owner]);
+  }, [owner, demo]);
 
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
@@ -120,17 +131,24 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
     };
   }, [load]);
 
-  const byName = useMemo(() => new Map((data?.markets ?? []).map((m) => [m.name, m])), [data]);
+  const data = useMemo<Wallet | null>(
+    () => (!demo ? liveData : paper.account && paper.markets ? { enabled: true, markets: paper.markets, tradable: paper.markets.map((m) => m.name), positions: [], pending: 0, usdc: paper.account.balance, sol: 1, maxOrderUsd: 0 } : null),
+    [demo, liveData, paper.account, paper.markets],
+  );
+  const failed = demo ? paper.failed : liveFailed;
+  const liveByName = useMemo(() => new Map((data?.markets ?? []).map((m) => [m.name, m])), [data]);
+  const byName = demo ? paper.byName : liveByName;
   const tradable = useMemo(() => (data?.markets ?? []).filter((m) => data?.tradable.includes(m.name)), [data]);
-  const account: AccountView | null = useMemo(() => {
+  const liveAccount: AccountView | null = useMemo(() => {
     if (!data) return null;
     const view = viewAccount(toAccount(data), byName);
     const unrealized = view.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0);
     return { ...view, totalPnl: unrealized, address: owner ?? undefined };
   }, [data, byName, owner]);
+  const account = demo ? paper.account : liveAccount;
 
   /** Checks the order against the network, then has the wallet confirm it. Answers with what went wrong, or null once it was sent. */
-  const act = useCallback(
+  const liveAct = useCallback(
     async (a: PerpAction): Promise<string | null> => {
       if (!owner || !liveSigner) return j("noWalletText");
       let body: Record<string, unknown>;
@@ -165,7 +183,10 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
     [owner, liveSigner, load, j],
   );
 
-  if (replayChecked && !owner) {
+  const act = demo ? paper.act : liveAct;
+
+  if (demo && paper.needsWallet) return <WalletChoice hasSigner={false} onDone={paper.retry} />;
+  if (!demo && replayChecked && !owner) {
     return (
       <Section title={t("title")} icon={JupiterIcon}>
         <EmptyState icon={Wallet} title={j("noWallet")} action={<Link href="/wallets" className={link}>{j("connect")}</Link>}>
@@ -178,7 +199,7 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
     if (!failed) return <PerpsSkeleton />;
     return (
       <Section title={t("title")} icon={JupiterIcon}>
-        <EmptyState icon={JupiterIcon} title={j("unread")} action={<button type="button" onClick={() => void load()} className={link}>{c("tryAgain")}</button>}>
+        <EmptyState icon={JupiterIcon} title={j("unread")} action={<button type="button" onClick={() => (demo ? paper.retry() : void load())} className={link}>{c("tryAgain")}</button>}>
           {j("unreadText")}
         </EmptyState>
       </Section>
@@ -190,7 +211,12 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
   const funded = data.usdc >= 1;
   const hasFee = data.sol >= 0.01;
   const ready = funded && hasFee;
-  const shown = account.totalPnl;
+  const realized = account.history.reduce((s, h) => s + h.pnl, 0);
+  const open = account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0);
+  const shown = pnlView === "unrealized" ? open : account.totalPnl;
+  // A line under a figure says only what the figure doesn't: nothing when it would repeat it.
+  const free = inPositions > 0.005 ? t("available", { amount: figure(data.usdc, "USD").main }) : null;
+  const sol = demo ? null : j(hasFee ? "solHave" : "solLow", { amount: data.sol.toFixed(data.sol < 1 ? 3 : 2) });
   const tone = shown > 0.005 ? "good" : shown < -0.005 ? "bad" : undefined;
 
   return (
@@ -210,8 +236,8 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
       </div>
 
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label={t("portfolio")} value={figure(data.usdc + inPositions, "USD").main} hint={`${t("available", { amount: figure(data.usdc, "USD").main })} · ${j(hasFee ? "solHave" : "solLow", { amount: data.sol.toFixed(data.sol < 1 ? 3 : 2) })}`} hintBad={!hasFee} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={t("realizedHint", { amount: figure(0, "USD").main })} />
+        <StatTile icon={Wallet} label={t("portfolio")} value={figure(data.usdc + inPositions, "USD").main} hint={[free, sol].filter(Boolean).join(" · ") || undefined} hintBad={!hasFee} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={Math.abs(realized) > 0.005 && Math.abs(realized - shown) > 0.005 ? t("realizedHint", { amount: figure(realized, "USD").main }) : undefined} />
         <StatTile icon={Layers} label={t("positions")} value={figure(inPositions, "USD").main} hint={data.pending > 0 ? j("pending", { count: data.pending }) : t("openCount", { count: account.positions.length })} />
         <StatTile
           icon={Trophy}
@@ -223,12 +249,19 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => setAdding(true)} className={cn(quiet, "h-11 px-4")}>
-          <ArrowDownToLine className="size-4" aria-hidden /> {c("deposit")}
-        </button>
+        {demo ? (
+          <button type="button" onClick={() => setResetting(true)} className={cn(quiet, "h-11 px-4")}>
+            <RotateCcw className="size-4" aria-hidden /> {t("resetAccount")}
+          </button>
+        ) : (
+          <button type="button" onClick={() => setAdding(true)} className={cn(quiet, "h-11 px-4")}>
+            <ArrowDownToLine className="size-4" aria-hidden /> {c("deposit")}
+          </button>
+        )}
       </div>
 
-      {!ready && (
+      {demo && <TestSolNotice />}
+      {!demo && !ready && (
         <Section id="perps-setup" title={t("setUp")} icon={KeyRound}>
           <ol className="flex flex-col">
             <Step n={1} done={funded} icon={Landmark} title={j("setupMoney")} action={!funded && <button type="button" onClick={() => setAdding(true)} className={link}>{c("deposit")}</button>}>
@@ -253,14 +286,14 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
         markets={tradable}
         byName={byName}
         act={act}
-        linkMarkets={false}
+        linkMarkets={demo}
         provider="jupiter"
         empty={{ text: t("emptyReady"), action: <button type="button" onClick={() => setSearching(true)} className={link}>{t("openPosition")}</button> }}
       />
 
-      <JupiterTraders />
+      <JupiterTraders copy={demo} />
 
-      <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">{j("note")}</p>
+      {!demo && <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">{j("note")}</p>}
 
       <Modal open={searching} onClose={() => setSearching(false)} title={t("searchMarket")} className="gap-4 sm:max-w-lg">
         <div className="border border-border">
@@ -269,7 +302,9 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
             value={null}
             onPick={(m) => {
               setSearching(false);
-              if (!data.tradable.includes(m.name)) setBeta(m);
+              // In Demo a market found in search opens its page, to look at before trading. Real money has no market page, so the order opens here.
+              if (demo) router.push(paperPerpHref(m.name));
+              else if (!data.tradable.includes(m.name)) setBeta(m);
               else if (data.enabled) setOrderFor(m);
             }}
           />
@@ -287,8 +322,17 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
           </div>
         </Modal>
       )}
-      <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} mode="live" />
-      {alerts.on && <PerpAlertsCheck scope="jupLive" account={account} />}
+      <PerpsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} mode={demo ? "demo" : "live"} />
+      {!demo && alerts.on && <PerpAlertsCheck scope="jupLive" account={account} />}
+      <Modal open={resetting} onClose={() => setResetting(false)} title={t("resetTitle")} className="sm:max-w-md">
+        <div className="flex flex-col gap-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">{t("resetText", { amount: figure(10_000, "USD").main })}</p>
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={() => setResetting(false)} className={cn(quiet, "px-5")}>{c("cancel")}</button>
+            <button type="button" onClick={() => { setResetting(false); void paper.act({ action: "reset" }).then((e) => e && setNote(e)); }} className="cut-btn cut-btn-solid inline-flex h-11 items-center px-6 text-sm font-bold">{t("resetAccount")}</button>
+          </div>
+        </div>
+      </Modal>
       {adding && owner && <AddMoney address={owner} onClose={() => setAdding(false)} />}
     </div>
   );

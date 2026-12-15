@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { MARK } from "@/lib/brand";
 
 /** How far it turns toward the pointer, in degrees: enough to feel alive, never far enough to be seen edge on. */
@@ -9,12 +9,17 @@ const PITCH = 16;
 
 /** How many slices the logo is built from, a pixel and a half apart: its thickness. */
 const SLICES = 20;
+/** The solid finish packs them closer, so no layer can be told from the next when it is seen from the side. */
+const SOLID_SLICES = 56;
 
 /**
  * The Stryke mark given depth by stacking slices of it, turning to follow the pointer. It is drawn in the current text colour mixed into the theme's, its sides
  * lighter than its faces, so it sits quietly on the theme-colour panel. Give it a size.
  */
-export function Mark3d({ className = "" }: { className?: string }) {
+export function Mark3d({ className = "", spin = false, solid = false }: { className?: string; spin?: boolean; solid?: boolean }) {
+  const metal = useId();
+  const slices = solid ? SOLID_SLICES : SLICES;
+  const gap = solid ? 0.55 : 1.5;
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
 
@@ -70,11 +75,28 @@ export function Mark3d({ className = "" }: { className?: string }) {
   return (
     <div ref={box} aria-hidden="true" className={`[perspective:900px] ${className}`}>
       <div ref={body} className="relative size-full [transform-style:preserve-3d]">
-        {Array.from({ length: SLICES }, (_, i) => (
-          <svg key={i} viewBox={MARK.viewBox} overflow="visible" className="absolute inset-0 size-full" style={{ transform: `translateZ(${(i - SLICES / 2) * 1.5}px)` }}>
-            <path d={MARK.d} fillRule="evenodd" style={{ fill: `color-mix(in srgb, currentColor ${i === SLICES - 1 || i === 0 ? 72 : 46}%, var(--primary))` }} />
-          </svg>
-        ))}
+        {/* Its own turn all the way round, on top of the lean toward the pointer (see .mark-spin in globals.css). */}
+        <div className={`absolute inset-0 [transform-style:preserve-3d] ${spin ? "mark-spin" : ""}`}>
+        {Array.from({ length: slices }, (_, i) => {
+          const face = i === 0 || i === slices - 1;
+          // Solid: the faces are brushed metal in the accent; the sides go from shadow in the middle to a lit edge at each face.
+          const fill = solid ? (face ? `url(#${metal})` : `color-mix(in srgb, var(--primary) ${Math.round(28 + 52 * Math.abs((2 * i) / (slices - 1) - 1) ** 3)}%, #02060a)`) : `color-mix(in srgb, currentColor ${face ? 72 : 46}%, var(--primary))`;
+          return (
+            <svg key={i} viewBox={MARK.viewBox} overflow="visible" className="absolute inset-0 size-full" style={{ transform: `translateZ(${(i - slices / 2) * gap}px)` }}>
+              {solid && face && (
+                <linearGradient id={metal} x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#fff" />
+                  <stop offset="0.32" style={{ stopColor: "color-mix(in srgb, var(--primary) 55%, #fff)" }} />
+                  <stop offset="0.55" style={{ stopColor: "color-mix(in srgb, var(--primary) 80%, #000)" }} />
+                  <stop offset="0.72" style={{ stopColor: "color-mix(in srgb, var(--primary) 40%, #fff)" }} />
+                  <stop offset="1" style={{ stopColor: "var(--primary)" }} />
+                </linearGradient>
+              )}
+              <path d={MARK.d} fillRule="evenodd" style={{ fill }} />
+            </svg>
+          );
+        })}
+        </div>
       </div>
     </div>
   );
