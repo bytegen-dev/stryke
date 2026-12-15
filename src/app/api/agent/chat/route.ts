@@ -76,7 +76,7 @@ export async function POST(request: Request) {
   if (!provider) return NextResponse.json({ error: "Your CoTrader can't chat right now.", ...(secretFromEnv() ? { setup: "connect" } : {}) }, { status: 503, headers: NO_STORE });
 
   // The model this CoTrader was set to, when it was set to one: on their own account any model, on the shared one only a free one.
-  provider = { ...provider, model: modelFor(me.model, provider.model, own !== null), fast: body?.fast === true };
+  provider = { ...provider, model: modelFor(me.model, provider.model, own !== null, own?.kind === "openrouter"), fast: body?.fast === true };
 
   const day = dayOf(Math.floor(Date.now() / 1000));
   const taken = own ? null : await agent.take(account.id, day, DAILY_MESSAGES);

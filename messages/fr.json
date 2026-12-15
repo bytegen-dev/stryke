@@ -237,7 +237,8 @@
     "opus": "Le plus performant de ces modèles, et le plus cher.",
     "gemini": "Rapide et peu coûteux.",
     "deepseek": "Très peu coûteux.",
-    "nemotron": "Gratuit et partagé, donc parfois lent ou occupé."
+    "nemotron": "Gratuit et partagé, donc parfois lent ou occupé.",
+    "needsOpenRouter": "Nécessite votre propre compte OpenRouter."
   },
   "pages": {
     "overviewIntro": "Votre argent, vos positions, vos CoTraders.",
@@ -1342,7 +1343,10 @@
       "sandalphon": "Explique simplement"
     },
     "earlier": "Précédents",
-    "later": "Suivants"
+    "later": "Suivants",
+    "locked": "Verrouillé",
+    "added": "Ajouté",
+    "fixed": "Un préféré garde son nom, son caractère et son image."
   },
   "perps": {
     "title": "Perps",

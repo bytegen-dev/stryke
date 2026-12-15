@@ -237,7 +237,8 @@
     "opus": "Das leistungsstärkste davon und das teuerste.",
     "gemini": "Schnell und günstig.",
     "deepseek": "Sehr günstig.",
-    "nemotron": "Kostenlos und geteilt, daher manchmal langsam oder ausgelastet."
+    "nemotron": "Kostenlos und geteilt, daher manchmal langsam oder ausgelastet.",
+    "needsOpenRouter": "Braucht dein eigenes OpenRouter-Konto."
   },
   "pages": {
     "overviewIntro": "Dein Geld, deine Positionen, deine CoTrader.",
@@ -1342,7 +1343,10 @@
       "sandalphon": "Erklärt in einfachen Worten"
     },
     "earlier": "Zurück",
-    "later": "Weiter"
+    "later": "Weiter",
+    "locked": "Gesperrt",
+    "added": "Hinzugefügt",
+    "fixed": "Ein Publikumsliebling behält Namen, Art und Bild."
   },
   "perps": {
     "title": "Perps",

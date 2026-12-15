@@ -38,12 +38,12 @@ export function Rail({ children, previous, next, className }: { children: ReactN
         {children}
       </div>
       {more.left && (
-        <button type="button" onClick={() => go(-1)} aria-label={previous} className={cn(button, "left-0")}>
+        <button type="button" onClick={() => go(-1)} aria-label={previous} className={cn(button, "-left-2")}>
           <ChevronLeft className="size-4" aria-hidden />
         </button>
       )}
       {more.right && (
-        <button type="button" onClick={() => go(1)} aria-label={next} className={cn(button, "right-0")}>
+        <button type="button" onClick={() => go(1)} aria-label={next} className={cn(button, "-right-2")}>
           <ChevronRight className="size-4" aria-hidden />
         </button>
       )}

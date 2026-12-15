@@ -37,12 +37,16 @@ export const suggestedModel = (id: string): SuggestedModel | undefined => SUGGES
 /** Models that cost nothing on OpenRouter end in ":free". */
 export const isFreeModel = (id: string): boolean => id.toLowerCase().endsWith(":free");
 
+/** Claude's larger models are for a person's own OpenRouter account only. */
+export const needsOpenRouter = (id: string): boolean => /claude[-._]?(sonnet|opus)/i.test(id);
+
 /**
  * The model a chat is sent to. On the person's own account it is the CoTrader's own choice, or else what the connection uses. On the shared connection (paid for by whoever runs
  * this server) only a free model may be chosen: any other choice falls back to the connection's own, so nobody can run an expensive model on someone else's key.
  */
-export function modelFor(chosen: string, connection: string, own: boolean): string {
+export function modelFor(chosen: string, connection: string, own: boolean, openrouter = own): string {
   const m = cleanModel(chosen);
   if (!m) return connection;
+  if (needsOpenRouter(m) && !openrouter) return connection;
   return own || isFreeModel(m) ? m : connection;
 }

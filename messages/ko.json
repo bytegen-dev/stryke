@@ -237,7 +237,8 @@
     "opus": "이 중 가장 성능이 뛰어나고 가장 비쌉니다.",
     "gemini": "빠르고 저렴합니다.",
     "deepseek": "매우 저렴합니다.",
-    "nemotron": "무료 공유 모델이라 가끔 느리거나 붐빌 수 있습니다."
+    "nemotron": "무료 공유 모델이라 가끔 느리거나 붐빌 수 있습니다.",
+    "needsOpenRouter": "본인의 OpenRouter 계정이 필요합니다."
   },
   "pages": {
     "overviewIntro": "자산, 포지션, CoTrader.",
@@ -1342,7 +1343,10 @@
       "sandalphon": "쉬운 말로 설명합니다"
     },
     "earlier": "이전",
-    "later": "다음"
+    "later": "다음",
+    "locked": "잠김",
+    "added": "추가됨",
+    "fixed": "인기 CoTrader는 이름, 성격, 사진이 고정됩니다."
   },
   "perps": {
     "title": "무기한 선물",

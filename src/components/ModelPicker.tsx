@@ -4,12 +4,14 @@ import { Check, ChevronDown, Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cleanModel, isFreeModel, SUGGESTED_MODELS, suggestedModel } from "@/lib/agent/models.ts";
+import { cleanModel, isFreeModel, needsOpenRouter, SUGGESTED_MODELS, suggestedModel } from "@/lib/agent/models.ts";
 import { cn } from "@/lib/utils";
 
 /** How chats are answered for this account: on its own connected account (any model) or on the shared connection (free models only), and the model the connection uses. */
 export interface Connection {
   own: boolean;
+  /** That account is at OpenRouter, which Claude's larger models ask for. */
+  openrouter: boolean;
   model: string;
 }
 
@@ -27,7 +29,7 @@ type T = ReturnType<typeof useTranslations<"model">>;
 
 function options(query: string, connection: Connection, t: T): Option[] {
   const q = query.trim().toLowerCase();
-  const locked = (id: string) => (!connection.own && !isFreeModel(id) ? t("needsOwn") : undefined);
+  const locked = (id: string) => (needsOpenRouter(id) && !connection.openrouter ? t("needsOpenRouter") : !connection.own && !isFreeModel(id) ? t("needsOwn") : undefined);
   const fallback: Option = { id: "", title: t("accountDefault"), note: connection.own ? t("usesModel", { model: connection.model }) : t("usesShared") };
   const out: Option[] = [];
   if (!q || fallback.title.toLowerCase().includes(q)) out.push(fallback);

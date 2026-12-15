@@ -237,7 +237,8 @@
     "opus": "The most capable of these, and the most expensive.",
     "gemini": "Fast and low cost.",
     "deepseek": "Very low cost.",
-    "nemotron": "Free and shared, so it is sometimes slow or busy."
+    "nemotron": "Free and shared, so it is sometimes slow or busy.",
+    "needsOpenRouter": "Needs your own OpenRouter account."
   },
   "pages": {
     "overviewIntro": "Your money, positions and CoTraders.",
@@ -1342,7 +1343,10 @@
       "sandalphon": "Explains in plain words"
     },
     "earlier": "Scroll back",
-    "later": "Scroll on"
+    "later": "Scroll on",
+    "locked": "Locked",
+    "added": "Added",
+    "fixed": "A fan favorite keeps its own name, manner and picture."
   },
   "perps": {
     "title": "Perps",

@@ -237,7 +237,8 @@
     "opus": "其中能力最强，也最贵。",
     "gemini": "快速且低成本。",
     "deepseek": "成本很低。",
-    "nemotron": "免费共享，因此有时会较慢或繁忙。"
+    "nemotron": "免费共享，因此有时会较慢或繁忙。",
+    "needsOpenRouter": "需要使用你自己的 OpenRouter 账户。"
   },
   "pages": {
     "overviewIntro": "资金、持仓与 CoTrader。",
@@ -1342,7 +1343,10 @@
       "sandalphon": "用大白话讲解"
     },
     "earlier": "向前",
-    "later": "向后"
+    "later": "向后",
+    "locked": "未解锁",
+    "added": "已添加",
+    "fixed": "人气角色的名称、性格和头像固定不变。"
   },
   "perps": {
     "title": "永续合约",

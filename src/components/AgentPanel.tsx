@@ -1,7 +1,8 @@
 "use client";
 
-import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle } from "lucide-react";
+import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { AGENT_EVENT, AGENT_PROFILE_EVENT, CONNECTION_EVENT, useOpenChats } from "@/components/AgentChat";
 import Link from "next/link";
@@ -19,7 +20,7 @@ import { AgentSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { TEMPLATES, templateLogo } from "@/lib/agent/templates.ts";
+import { OPEN_TEMPLATES, TEMPLATE_LOGO, TEMPLATES, templateLogo } from "@/lib/agent/templates.ts";
 import { DEFAULT_MODEL, OPENROUTER_URL, RECOMMENDED_MODEL } from "@/lib/agent/provider.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { pushToast } from "@/lib/toasts.ts";
@@ -189,7 +190,7 @@ export function AgentPanel() {
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
       <AgentWalletDialog agent={wallet} onClose={() => setWallet(null)} />
-      <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
+      <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, openrouter: loaded.provider?.kind === "openrouter", model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
     </div>
   );
 }
@@ -198,6 +199,7 @@ export function AgentPanel() {
 export function AgentDialogs({ agents, connection, editing, deleting, onEditing, onDeleting, onSaved, onDeleted, onError }: { agents: Agent[]; /** How chats are answered for this account, so the model choice can say what it will do. */ connection: Connection; editing: { agent: Agent | null } | null; deleting: Agent | null; onEditing: (e: { agent: Agent | null } | null) => void; onDeleting: (a: Agent | null) => void; onSaved: () => void; onDeleted: (a: Agent) => void; onError: (message: string) => void }) {
   const t = useTranslations("agents");
   const [removing, setRemoving] = useState(false);
+  const [foot, setFoot] = useState<HTMLDivElement | null>(null);
 
   async function remove(a: Agent) {
     setRemoving(true);
@@ -218,8 +220,15 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
 
   return (
     <>
-      <Modal open={editing !== null} onClose={() => onEditing(null)} title={editing?.agent ? t("editTitle") : t("createTitle")} className="sm:max-w-xl">
-        {editing && <AgentForm key={editing.agent?.id ?? "new"} agents={agents} connection={connection} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
+      <Modal
+        open={editing !== null}
+        onClose={() => onEditing(null)}
+        title={editing?.agent ? t("editTitle") : t("createTitle")}
+        className="sm:max-w-xl"
+        header={<p aria-hidden className="font-heading text-2xl font-medium tracking-tight">{editing?.agent ? t("editTitle") : t("createTitle")}</p>}
+        footer={<div ref={setFoot} className="w-full" />}
+      >
+        {editing && <AgentForm foot={foot} key={editing.agent?.id ?? "new"} agents={agents} connection={connection} agent={editing.agent} onDelete={(x) => { onEditing(null); onDeleting(x); }} onDone={onSaved} onCancel={() => onEditing(null)} />}
       </Modal>
 
       <Modal open={deleting !== null} onClose={() => !removing && onDeleting(null)} title={t("deleteTitle")}>
@@ -244,16 +253,17 @@ export function AgentDialogs({ agents, connection, editing, deleting, onEditing,
 }
 
 /** The fields of one CoTrader, for making it or changing it. Changing one also offers to delete it, after asking. */
-function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { agents: Agent[]; connection: Connection; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
+function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete }: { /** The dialog's pinned foot, where the buttons are drawn. */ foot: HTMLElement | null; agents: Agent[]; connection: Connection; agent: Agent | null; onDone: () => void; onCancel: () => void; onDelete: (agent: Agent) => void }) {
   const t = useTranslations("model");
   const ta = useTranslations("agents");
   const c = useTranslations("common");
   const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep, model: agent.model } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
-  // Mixed afresh each time the dialog opens, so no one is always first and pictures of a colour don't bunch.
-  const [favorites] = useState(() => TEMPLATES.map((x) => ({ x, at: Math.random() })).sort((a, b) => a.at - b.at).map((e) => e.x));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  /** A fan favorite's details are its own. */
+  const fixed = TEMPLATE_LOGO.test(draft.logo);
+  const blank = (): AgentProfile => ({ ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() });
 
   async function pick(f: File | undefined) {
     if (!f) return;
@@ -290,6 +300,7 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
 
   return (
     <form
+      id="agent-form"
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
@@ -301,17 +312,24 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
           <span id="template-label" className="text-sm font-bold">{ta("templatesTitle")}</span>
           <Rail previous={ta("earlier")} next={ta("later")} className="border-y border-border py-2">
             <div role="radiogroup" aria-labelledby="template-label" className="flex gap-2">
-            {favorites.map((x) => {
+            {TEMPLATES.map((x, i) => {
               const on = draft.logo === templateLogo(x.id);
+              const locked = i >= OPEN_TEMPLATES;
+              const added = !locked && (agents.some((a) => a.logo === templateLogo(x.id)) || nameTaken(agents, x.name));
               return (
-                <button key={x.id} type="button" role="radio" aria-checked={on} onClick={() => setDraft({ ...draft, name: nameTaken(agents, x.name) ? `${x.name} 2` : x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("group flex w-28 shrink-0 snap-start flex-col border text-left transition-colors", on ? "border-primary bg-primary/10" : "border-border bg-background/40 hover:border-primary/50")}>
-                  <span className="block aspect-square w-full overflow-hidden">
+                <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("group flex w-28 shrink-0 snap-start flex-col border text-left transition-colors disabled:cursor-not-allowed", on ? "border-primary bg-primary/10" : "border-border bg-background/40 enabled:hover:border-primary/50")}>
+                  <span className="relative block aspect-square w-full overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of our own, already cut to size */}
-                    <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className="size-full object-cover transition-[scale] duration-300 group-hover:scale-105 motion-reduce:transition-none" />
+                    <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 blur-[3px] grayscale", added && "opacity-40")} />
+                    {locked && (
+                      <span className="absolute inset-0 grid place-items-center bg-background/40">
+                        <Lock className="size-5 text-foreground" aria-label={ta("locked")} />
+                      </span>
+                    )}
                   </span>
-                  <span className="flex flex-col gap-0.5 px-2 py-1.5">
+                  <span className={cn("flex flex-col gap-0.5 px-2 py-1.5", (locked || added) && "opacity-60")}>
                     <span className={cn("truncate font-heading text-xs font-bold", on && "text-primary")}>{x.name}</span>
-                    <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{ta(`templates.${x.id}`)}</span>
+                    <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{added ? ta("added") : ta(`templates.${x.id}`)}</span>
                   </span>
                 </button>
               );
@@ -325,8 +343,9 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
         <AgentLogo logo={draft.logo} size={72} />
         <div className="flex flex-col items-start gap-1.5">
           <span className="text-sm font-bold">{ta("picture")}</span>
+          {fixed && <span className="text-xs leading-relaxed text-muted-foreground text-pretty">{ta("fixed")}</span>}
           {/* The same two choices, worded and drawn the same, as the profile's picture. */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+          <div className={cn("flex-wrap items-center gap-x-5 gap-y-1 text-sm", fixed ? "hidden" : "flex")}>
             <button type="button" onClick={() => setDraft({ ...draft, logo: newSeed() })} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
               <Shuffle className="size-3.5" aria-hidden /> {ta("newPicture")}
             </button>
@@ -340,7 +359,7 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
 
       <label className="flex flex-col gap-2">
         <span className="text-sm font-bold">{ta("name")}</span>
-        <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={MAX_NAME} placeholder={DEFAULT_PROFILE.name} className="h-11 rounded-none px-3 text-sm sm:max-w-xs" />
+        <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} disabled={fixed} maxLength={MAX_NAME} placeholder={DEFAULT_PROFILE.name} className="h-11 rounded-none px-3 text-sm sm:max-w-xs" />
       </label>
 
       <div className="flex flex-col gap-2">
@@ -349,7 +368,7 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
           {TONES.map((t) => {
             const on = draft.tone === t;
             return (
-              <button key={t} type="button" role="radio" aria-checked={on} onClick={() => setDraft({ ...draft, tone: t })} className={cn("flex flex-col gap-1 border px-3 py-3 text-left transition-colors", on ? "border-primary bg-primary/10" : "border-border bg-background/40 hover:border-primary/50")}>
+              <button key={t} type="button" role="radio" aria-checked={on} disabled={fixed} onClick={() => setDraft({ ...draft, tone: t })} className={cn("flex flex-col gap-1 border px-3 py-3 text-left transition-colors disabled:opacity-50", on ? "border-primary bg-primary/10" : "border-border bg-background/40 enabled:hover:border-primary/50")}>
                 <span className={cn("text-sm font-bold", on && "text-primary")}>{ta(`tone.${t}`)}</span>
                 <span className="text-xs leading-relaxed text-muted-foreground">{ta(`toneText.${t}`)}</span>
               </button>
@@ -375,12 +394,13 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
         </div>
         <textarea
           id="agent-notes"
+          disabled={fixed}
           value={draft.personality}
           onChange={(e) => setDraft({ ...draft, personality: e.target.value })}
           maxLength={MAX_PERSONALITY}
           rows={4}
           placeholder={ta("notesPlaceholder")}
-          className="w-full resize-y rounded-none border border-input bg-background/40 px-3 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring"
+          className="w-full resize-y rounded-none border border-input bg-background/40 px-3 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring disabled:opacity-50"
         />
         <span className="self-end text-xs tabular-nums text-muted-foreground">{draft.personality.length} / {MAX_PERSONALITY}</span>
       </div>
@@ -395,27 +415,33 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
         </div>
       )}
 
-      {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
+      {foot &&
+        createPortal(
+          <div className="flex w-full flex-col gap-3">
+            {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <button type="submit" disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
-          {busy && <MarkLoader className="size-4" />}
-          {agent ? c("save") : ta("createShort")}
-        </button>
-        <button type="button" onClick={onCancel} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-          {c("cancel")}
-        </button>
-        {agent && !agent.isDefault && !agent.asleep && !draft.asleep && (
-          <button type="button" onClick={() => void send("PUT", true)} disabled={busy} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-60">
-            {ta("makeDefault")}
-          </button>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <button type="submit" form="agent-form" disabled={busy} className="cut-btn cut-btn-solid inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-bold disabled:opacity-60">
+                {busy && <MarkLoader className="size-4" />}
+                {agent ? c("save") : ta("createShort")}
+              </button>
+              <button type="button" onClick={onCancel} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                {c("cancel")}
+              </button>
+              {agent && !agent.isDefault && !agent.asleep && !draft.asleep && (
+                <button type="button" onClick={() => void send("PUT", true)} disabled={busy} className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-60">
+                  {ta("makeDefault")}
+                </button>
+              )}
+              {agent && (
+                <button type="button" onClick={() => onDelete(agent)} className="ml-auto text-sm text-destructive underline underline-offset-4">
+                  {ta("deleteThis")}
+                </button>
+              )}
+            </div>
+          </div>,
+          foot,
         )}
-        {agent && (
-          <button type="button" onClick={() => onDelete(agent)} className="ml-auto text-sm text-destructive underline underline-offset-4">
-            {ta("deleteThis")}
-          </button>
-        )}
-      </div>
     </form>
   );
 }
