@@ -1668,7 +1668,7 @@ export function AgentChat() {
           <div className={cn("absolute inset-x-0 bottom-0 transition-opacity duration-300 motion-reduce:transition-none [mask-image:linear-gradient(to_top,black_50%,transparent)]", "h-2/5 backdrop-blur-[14px]", binUp ? "opacity-100" : "opacity-0")} />
           <div className={cn("absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent transition-opacity duration-300 motion-reduce:transition-none", binUp ? "opacity-100" : "opacity-0")} />
       </div>
-      <div ref={bin} aria-hidden className={cn("pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 grid size-14 -translate-x-1/2 place-items-center border transition-[opacity,translate,scale,color,background-color,border-color] duration-300 ease-out motion-reduce:transition-none", binUp ? "opacity-100" : "translate-y-8 scale-75 opacity-0", overBin ? "border-destructive text-destructive" : "border-border text-foreground", "bg-card")}>
+      <div ref={bin} aria-hidden className={cn("pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 grid size-14 -translate-x-1/2 place-items-center rounded-full border transition-[opacity,translate,scale,color,background-color,border-color] duration-300 ease-out motion-reduce:transition-none", binUp ? "opacity-100" : "translate-y-8 scale-75 opacity-0", overBin ? "border-destructive text-destructive" : "border-border text-foreground", "bg-card")}>
         <X className="size-6" />
       </div>
       {showButton && (
