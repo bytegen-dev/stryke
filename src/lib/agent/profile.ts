@@ -1,4 +1,5 @@
 import { cleanModel } from "./models.ts";
+import { TEMPLATE_LOGO } from "./templates.ts";
 
 /**
  * The CoTrader as the person has set it up: what it is called, how it speaks, and a note about how they like to be spoken to, and its picture. This is the only thing the person
@@ -65,7 +66,7 @@ export const newSeed = (): string => `seed:${Math.random().toString(36).slice(2,
 
 /** A picture as the app keeps it: a generated avatar's seed or a small uploaded image, else empty. */
 export function cleanLogo(v: unknown): string {
-  return typeof v === "string" && v.length <= MAX_LOGO && (LOGO.test(v) || SEED.test(v) || CADET_LOGO.test(v)) ? v : "";
+  return typeof v === "string" && v.length <= MAX_LOGO && (LOGO.test(v) || SEED.test(v) || CADET_LOGO.test(v) || TEMPLATE_LOGO.test(v)) ? v : "";
 }
 
 /** A CoTrader: the profile the person set, with the id it is kept under. */
@@ -79,7 +80,7 @@ export function cleanProfile(input: unknown): AgentProfile {
   const name = typeof r.name === "string" ? clean(r.name).replace(/\s+/g, " ").slice(0, MAX_NAME).trim() : "";
   const tone = TONES.find((t) => t === r.tone) ?? DEFAULT_PROFILE.tone;
   const personality = typeof r.personality === "string" ? clean(r.personality).slice(0, MAX_PERSONALITY).trim() : "";
-  const logo = typeof r.logo === "string" && r.logo.length <= MAX_LOGO && (LOGO.test(r.logo) || SEED.test(r.logo) || CADET_LOGO.test(r.logo)) ? r.logo : "";
+  const logo = typeof r.logo === "string" && r.logo.length <= MAX_LOGO && (LOGO.test(r.logo) || SEED.test(r.logo) || CADET_LOGO.test(r.logo) || TEMPLATE_LOGO.test(r.logo)) ? r.logo : "";
   return { name: name || DEFAULT_PROFILE.name, tone, personality, logo, asleep: r.asleep === true, model: cleanModel(r.model) };
 }
 

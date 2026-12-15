@@ -1323,7 +1323,24 @@
     "chatOpen": "{name}とのチャットはすでに開いています",
     "newDefault": "{name}がデフォルトのCoTraderになりました",
     "nowAsleep": "{name} を一時停止しました。",
-    "toneLine": "{label}。{text}"
+    "toneLine": "{label}。{text}",
+    "templatesTitle": "テンプレートから始める",
+    "templates": {
+      "vassago": "見落としを見つける",
+      "raziel": "細部を掘り下げる",
+      "aquilo": "リスクに冷静",
+      "enyo": "勢いを読む",
+      "moros": "最悪に備える",
+      "momus": "考えの穴を突く",
+      "kairos": "タイミングを見る",
+      "astraea": "両面を比べる",
+      "mnemosyne": "判断を記憶する",
+      "zadkiel": "損失のあとに寄り添う",
+      "ananke": "数字で量を決める",
+      "orobas": "率直で正直",
+      "aletheia": "熱狂よりデータ",
+      "sandalphon": "やさしい言葉で説明"
+    }
   },
   "perps": {
     "title": "パーペチュアル",

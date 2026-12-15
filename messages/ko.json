@@ -1323,7 +1323,24 @@
     "chatOpen": "{name}와(과)의 채팅이 이미 열려 있습니다",
     "newDefault": "이제 {name}이(가) 기본 CoTrader입니다",
     "nowAsleep": "{name}이(가) 일시 중지되었습니다.",
-    "toneLine": "{label}. {text}"
+    "toneLine": "{label}. {text}",
+    "templatesTitle": "템플릿으로 시작",
+    "templates": {
+      "vassago": "놓친 것을 찾아냅니다",
+      "raziel": "세부를 파고듭니다",
+      "aquilo": "위험에 냉정합니다",
+      "enyo": "흐름을 읽습니다",
+      "moros": "최악에 대비합니다",
+      "momus": "허점을 짚습니다",
+      "kairos": "타이밍을 봅니다",
+      "astraea": "양쪽을 따져 봅니다",
+      "mnemosyne": "내 판단을 기억합니다",
+      "zadkiel": "손실 뒤에 다잡아 줍니다",
+      "ananke": "숫자로 규모를 정합니다",
+      "orobas": "솔직하고 직설적입니다",
+      "aletheia": "과열보다 데이터",
+      "sandalphon": "쉬운 말로 설명합니다"
+    }
   },
   "perps": {
     "title": "무기한 선물",

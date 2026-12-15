@@ -1323,7 +1323,24 @@
     "chatOpen": "Dein Chat mit {name} ist schon offen",
     "newDefault": "{name} ist jetzt dein Standard-CoTrader",
     "nowAsleep": "{name} ist pausiert.",
-    "toneLine": "{label}. {text}"
+    "toneLine": "{label}. {text}",
+    "templatesTitle": "Mit einer Vorlage beginnen",
+    "templates": {
+      "vassago": "Findet, was du übersehen hast",
+      "raziel": "Gräbt Details aus",
+      "aquilo": "Kühl beim Risiko",
+      "enyo": "Liest das Momentum",
+      "moros": "Plant den schlimmsten Fall",
+      "momus": "Zerpflückt Ideen",
+      "kairos": "Achtet aufs Timing",
+      "astraea": "Wägt beide Seiten ab",
+      "mnemosyne": "Merkt sich deine Entscheidungen",
+      "zadkiel": "Fängt dich nach Verlusten auf",
+      "ananke": "Rechnet die Größe aus",
+      "orobas": "Direkt und ehrlich",
+      "aletheia": "Daten statt Hype",
+      "sandalphon": "Erklärt in einfachen Worten"
+    }
   },
   "perps": {
     "title": "Perps",

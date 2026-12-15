@@ -18,6 +18,7 @@ import { AgentSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { TEMPLATES, templateLogo } from "@/lib/agent/templates.ts";
 import { DEFAULT_MODEL, OPENROUTER_URL, RECOMMENDED_MODEL } from "@/lib/agent/provider.ts";
 import { shrink } from "@/lib/shrinkImage.ts";
 import { pushToast } from "@/lib/toasts.ts";
@@ -292,6 +293,29 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
         void send(agent ? "PUT" : "POST");
       }}
     >
+      {!agent && (
+        <div className="flex flex-col gap-2">
+          <span id="template-label" className="text-sm font-bold">{ta("templatesTitle")}</span>
+          <div role="radiogroup" aria-labelledby="template-label" className="grid max-h-60 grid-cols-3 gap-2 overflow-y-auto overscroll-contain [scrollbar-width:none] sm:grid-cols-5">
+            {TEMPLATES.map((x) => {
+              const on = draft.logo === templateLogo(x.id);
+              return (
+                <button key={x.id} type="button" role="radio" aria-checked={on} onClick={() => setDraft({ ...draft, name: nameTaken(agents, x.name) ? `${x.name} 2` : x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("group flex flex-col border text-left transition-colors", on ? "border-primary bg-primary/10" : "border-border bg-background/40 hover:border-primary/50")}>
+                  <span className="block aspect-square w-full overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of our own, already cut to size */}
+                    <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className="size-full object-cover transition-[scale] duration-300 group-hover:scale-105 motion-reduce:transition-none" />
+                  </span>
+                  <span className="flex flex-col gap-0.5 px-2 py-1.5">
+                    <span className={cn("truncate font-heading text-xs font-bold", on && "text-primary")}>{x.name}</span>
+                    <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{ta(`templates.${x.id}`)}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center gap-4">
         <AgentLogo logo={draft.logo} size={72} />
         <div className="flex flex-col items-start gap-1.5">

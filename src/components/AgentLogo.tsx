@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { WalletAvatar } from "@/components/kit/WalletAvatar";
 import { CADET_LOGO } from "@/lib/agent/profile.ts";
+import { TEMPLATE_LOGO } from "@/lib/agent/templates.ts";
 import { cn } from "@/lib/utils";
 
 /** The CoTrader's picture: a generated avatar drawn from its seed (the same blocky style as a wallet's), or the image the person uploaded. */
@@ -55,10 +56,12 @@ export function AgentLogo({ logo, size = 32, fill = false, thinkingFor, always =
   // The uploaded image is wrapped in a square box that clips it, so a portrait or landscape upload
   // always renders as a square avatar. Tailwind's `img { height: auto }` preflight would otherwise
   // let a non-square image escape its frame.
-  if (logo?.startsWith("data:image/"))
+  // A template's picture is a file of ours.
+  const src = logo && TEMPLATE_LOGO.test(logo) ? `/cotraders/${logo.slice(4)}.jpg` : logo?.startsWith("data:image/") ? logo : null;
+  if (src)
     return (
       <span style={fill ? undefined : { width: size, height: size }} className={cn("block shrink-0 overflow-hidden border border-border bg-background", fill && "size-full", className)}>
-        <img src={logo} alt="" aria-hidden draggable={false} className="h-full w-full object-cover object-[58%_center]" />
+        <img src={src} alt="" aria-hidden draggable={false} className={cn("h-full w-full object-cover", src === logo && "object-[58%_center]")} />
       </span>
     );
   return <WalletAvatar address={logo?.startsWith("seed:") ? logo.slice(5) : "cotrader"} size={size} className={cn(fill && "size-full", className)} />;

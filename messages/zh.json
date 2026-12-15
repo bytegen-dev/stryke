@@ -1323,7 +1323,24 @@
     "chatOpen": "你与 {name} 的聊天已打开",
     "newDefault": "{name} 现在是你的默认 CoTrader",
     "nowAsleep": "{name} 已暂停。",
-    "toneLine": "{label}。{text}"
+    "toneLine": "{label}。{text}",
+    "templatesTitle": "从模板开始",
+    "templates": {
+      "vassago": "找出你忽略的东西",
+      "raziel": "深挖细节",
+      "aquilo": "冷静看待风险",
+      "enyo": "解读动能",
+      "moros": "预想最坏情况",
+      "momus": "挑出想法的漏洞",
+      "kairos": "关注时机",
+      "astraea": "权衡正反两面",
+      "mnemosyne": "记得你的判断",
+      "zadkiel": "亏损后帮你稳住",
+      "ananke": "用数字决定仓位",
+      "orobas": "直率诚实",
+      "aletheia": "数据胜过炒作",
+      "sandalphon": "用大白话讲解"
+    }
   },
   "perps": {
     "title": "永续合约",
