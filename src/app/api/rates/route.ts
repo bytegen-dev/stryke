@@ -26,24 +26,32 @@ const ONE_PER_COIN: Chain[] = [CHAINS.solana, CHAINS.ethereum, CHAINS.bnb];
 async function refreshNative(c: Cache): Promise<void> {
   const t = Math.floor(Date.now() / 1000);
   const found: Partial<Record<NativeSymbol, number>> = { ...c.native.value };
+  const priced = new Set<NativeSymbol>();
   await Promise.all(
     ONE_PER_COIN.map(async (chain) => {
       try {
         const series = await getPriceLookup()(chain, chain.native.price.address, t - 3 * 3600, t);
         const last = series?.candles.length ? [...series.candles].sort((a, b) => a.t - b.t).at(-1) : null;
-        if (last && last.c > 0) found[chain.native.symbol] = last.c;
+        if (last && last.c > 0) {
+          found[chain.native.symbol] = last.c;
+          priced.add(chain.native.symbol);
+        }
       } catch {
         /* keep the last known price for this coin */
       }
     }),
   );
-  // HYPE, Elysium's coin, is priced by Hyperliquid's own markets: its perpetual's mid price.
+  // HYPE, Elysium's coin, is priced by Hyperliquid's own markets: its perpetual's mid price. The same answer stands in for any coin the price lookup could not get
+  // (its providers run out of room), since without SOL's price every SOL amount is stuck in SOL whatever currency was chosen.
   try {
     const res = await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "allMids" }), signal: AbortSignal.timeout(8_000) });
-    const mid = res.ok ? Number(((await res.json()) as Record<string, unknown>).HYPE) : NaN;
-    if (Number.isFinite(mid) && mid > 0) found.HYPE = mid;
+    const mids = res.ok ? ((await res.json()) as Record<string, unknown>) : {};
+    for (const symbol of ["HYPE", ...ONE_PER_COIN.map((chain) => chain.native.symbol)] as NativeSymbol[]) {
+      const mid = Number(mids[symbol]);
+      if (!priced.has(symbol) && Number.isFinite(mid) && mid > 0) found[symbol] = mid;
+    }
   } catch {
-    /* keep the last known price for this coin */
+    /* keep the last known prices */
   }
   if (Object.keys(found).length > 0) c.native = { at: Date.now(), value: found };
 }
