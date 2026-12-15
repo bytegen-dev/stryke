@@ -3,7 +3,7 @@
 import { DOCK_DROP, DOCK_MAX_ITEMS, PUSH_PAGE_FROM, clampDock, dockSlot, rightDock, useInDock, useRightDock } from "@/lib/rightDock.ts";
 import { demoOn } from "@/components/demo/demoMode";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PictureInPicture2, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, ChevronLeft, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PictureInPicture2, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
@@ -16,7 +16,7 @@ import { clampY, DEFAULT_PLACE, DRAG_SLOP, FAB_KEY, nearestSide, readPlace, type
 import { pushToast } from "@/lib/toasts.ts";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { DockHint, DockTab } from "@/components/kit/DockTab";
+import { DockBar, DockHint, DockTab } from "@/components/kit/DockTab";
 import { AGENT_BUSY_EVENT, AgentLogo } from "@/components/AgentLogo";
 import { TypedAnswer } from "@/components/TypedAnswer";
 import { parseMarkdown, plainDocument, plainText } from "@/lib/agent/markdown.ts";
@@ -776,7 +776,6 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
     ...(wide && !docked ? [{ key: "pin", label: pinned ? tc("unpin") : tc("pin"), tip: pinned ? tc("unpinTip") : canPin ? tc("pinTip") : tc("pinFull", { max: MAX_PINNED }), Icon: Pin, run: onPin, disabled: !pinned && !canPin, on: pinned, fill: pinned }] : []),
     ...(turns.length > 0 ? [{ key: "clear", label: tc("clear"), tip: tc("clear"), Icon: Eraser, run: () => setClearing(true) }] : []),
     ...(canDock ? [{ key: "dock", label: docked ? tc("undock") : tc("dock"), tip: docked ? tc("undockTip") : tc("dockTip"), Icon: docked ? PictureInPicture2 : PanelRight, run: onDock, on: docked }] : []),
-    ...(docked ? [{ key: "collapse", label: tc("fold"), tip: tc("foldTip"), Icon: ChevronsRight, run: onCollapse }] : []),
     { key: "expand", label: tc("newWindow"), tip: tc("newWindow"), Icon: SquareArrowOutUpRight, run: onExpand },
   ];
   return (
@@ -1380,6 +1379,9 @@ export function AgentChat() {
     origin.current = null;
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- it runs when the dialog opens, not each time the rest changes
 
+  // A chat that is pinned or brought up is the one in front.
+  useEffect(() => rightDock.setWidgetFront(false), [pinned]);
+
   // A chat that opens straight into a pinned window grows out of the button too.
   useLayoutEffect(() => {
     const el = growing.current ? panels.current[growing.current] : null;
@@ -1616,7 +1618,11 @@ export function AgentChat() {
           panels.current[id] = el;
         }}
         onRect={(r, commit) => setRect(id, r, commit)}
-        onRaise={() => pinnedNow && raise(id)}
+        onRaise={() => {
+          if (!pinnedNow) return;
+          rightDock.setWidgetFront(false);
+          raise(id);
+        }}
         onPin={() => togglePin(id)}
         onClose={() => requestClose(id)}
         onChoose={(next) => (docked ? (rightDock.replace(id, next), setActiveId(next)) : wide && isPinned(next) ? (raise(next), setOpen(false)) : setActiveId(next))}
@@ -1709,6 +1715,7 @@ export function AgentChat() {
       {shown.map((id, order) => windowFor(id, order))}
 
       {/* Folded away: a small tab at the right edge brings the sidebar back. */}
+      {dock.shown.length > 0 && <DockBar />}
       {dock.folded && dock.shown.length > 0 && <DockTab />}
 
       <Modal open={asking !== null} onClose={() => setAsking(null)} title={tc("closeTitle")}>

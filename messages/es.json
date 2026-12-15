@@ -217,7 +217,8 @@
     "unread": "{count, plural, one {# mensaje nuevo} other {# mensajes nuevos}}",
     "hello": "Hola, soy {name}",
     "dockFull": "La barra lateral está llena",
-    "dockFullBody": "Caben {max}. Cierra uno para hacer sitio."
+    "dockFullBody": "Caben {max}. Cierra uno para hacer sitio.",
+    "sidebar": "Barra lateral"
   },
   "model": {
     "label": "Modelo",

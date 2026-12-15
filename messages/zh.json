@@ -217,7 +217,8 @@
     "unread": "{count} 条新消息",
     "hello": "你好，我是 {name}",
     "dockFull": "侧边栏已满",
-    "dockFullBody": "最多放 {max} 个。请先关闭一个。"
+    "dockFullBody": "最多放 {max} 个。请先关闭一个。",
+    "sidebar": "侧边栏"
   },
   "model": {
     "label": "模型",

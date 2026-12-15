@@ -217,7 +217,8 @@
     "unread": "새 메시지 {count}개",
     "hello": "안녕하세요, {name}예요",
     "dockFull": "사이드바가 가득 찼습니다",
-    "dockFullBody": "{max}개까지 들어갑니다. 하나를 닫아 주세요."
+    "dockFullBody": "{max}개까지 들어갑니다. 하나를 닫아 주세요.",
+    "sidebar": "사이드바"
   },
   "model": {
     "label": "모델",

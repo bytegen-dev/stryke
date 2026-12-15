@@ -217,7 +217,8 @@
     "unread": "{count, plural, one {# new message} other {# new messages}}",
     "hello": "Hi, I’m {name}",
     "dockFull": "The sidebar is full",
-    "dockFullBody": "It holds {max}. Close one to make room."
+    "dockFullBody": "It holds {max}. Close one to make room.",
+    "sidebar": "Sidebar"
   },
   "model": {
     "label": "Model",
