@@ -2011,28 +2011,35 @@ html[data-motion="reduce"] .pulse-layer {
   .cut-tl:focus-within {
     --edge: var(--ring);
   }
-  /* The Altar's box: pointed at or focused, its rim turns mint, fades in, then breathes. */
+  /* The Altar's box wears the app's comet of light (as .pulse-soft on the cards): laid on the rim at zero strength, it fades in and circles the cut outline
+     while the pointer is over the box or it is focused, and fades out when it goes. */
+  .cut-tl.cut-corners {
+    --pk: 0;
+    transition: --pk 0.5s ease;
+  }
   .cut-tl.cut-corners:is(:hover, :focus-within) {
+    --pk: 1;
+  }
+  .cut-tl.cut-corners::before {
+    background:
+      conic-gradient(from var(--ang), transparent 0deg 190deg, color-mix(in srgb, var(--primary) calc(30% * var(--pk)), transparent) 250deg, color-mix(in srgb, var(--primary) calc(78% * var(--pk)), transparent) 322deg, color-mix(in srgb, color-mix(in srgb, var(--primary) 55%, white) calc(100% * var(--pk)), transparent) 356deg, transparent 360deg),
+      var(--edge);
+    animation: ring-turn 6s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cut-tl.cut-corners::before {
+      animation: none;
+    }
+    .cut-tl.cut-corners:is(:hover, :focus-within) {
+      --edge: var(--primary);
+    }
+  }
+  html[data-motion="reduce"] .cut-tl.cut-corners::before {
+    animation: none;
+  }
+  html[data-motion="reduce"] .cut-tl.cut-corners:is(:hover, :focus-within) {
     --edge: var(--primary);
   }
-  @media (prefers-reduced-motion: no-preference) {
-    html:not([data-motion="reduce"]) .cut-tl.cut-corners:is(:hover, :focus-within)::before {
-      animation:
-        rim-in 0.35s ease-out,
-        rim-breathe 2.2s ease-in-out 0.35s infinite;
-    }
-  }
-  @keyframes rim-in {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes rim-breathe {
-    50% {
-      opacity: 0.45;
-    }
-  }
-
   .cut-tl:has([aria-invalid="true"]) {
     --edge: var(--destructive);
   }
