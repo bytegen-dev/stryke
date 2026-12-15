@@ -340,7 +340,12 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
       )}
 
       <div className="flex items-center gap-4">
-        <AgentLogo logo={draft.logo} size={72} />
+        <span className="relative shrink-0">
+          <AgentLogo logo={draft.logo} size={72} />
+          <span aria-hidden className="pointer-events-none absolute inset-0">
+            <span className="corners corners-on block size-full" />
+          </span>
+        </span>
         <div className="flex flex-col items-start gap-1.5">
           <span className="text-sm font-bold">{ta("picture")}</span>
           {fixed && <span className="text-xs leading-relaxed text-muted-foreground text-pretty">{ta("fixed")}</span>}

@@ -30,23 +30,20 @@ export function Rail({ children, previous, next, className }: { children: ReactN
   }, []);
   const go = (way: 1 | -1) => row.current?.scrollBy({ left: way * row.current.clientWidth * 0.8, behavior: motionReduced() ? "auto" : "smooth" });
   const mask = `linear-gradient(to right, transparent, black ${more.left ? FADE : "0px"}, black calc(100% - ${more.right ? FADE : "0px"}), transparent)`;
-  const button = "absolute top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center border border-border bg-card text-muted-foreground transition-colors animate-in fade-in-0 zoom-in-75 duration-200 motion-reduce:animate-none hover:border-primary/50 hover:text-foreground";
+  const button = "absolute top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center border border-border bg-card text-muted-foreground transition-[opacity,scale,translate,color,border-color] duration-200 motion-reduce:transition-none hover:border-primary/50 hover:text-foreground";
 
   return (
     <div className={cn("relative min-w-0", className)}>
       <div ref={row} onScroll={look} style={{ maskImage: mask }} className="flex snap-x scroll-px-2 gap-2 overflow-x-auto px-2 overscroll-x-contain [scrollbar-width:none]">
         {children}
       </div>
-      {more.left && (
-        <button type="button" onClick={() => go(-1)} aria-label={previous} className={cn(button, "left-0 -translate-x-1/2 slide-in-from-right-2")}>
-          <ChevronLeft className="size-4" aria-hidden />
-        </button>
-      )}
-      {more.right && (
-        <button type="button" onClick={() => go(1)} aria-label={next} className={cn(button, "right-0 translate-x-1/2 slide-in-from-left-2")}>
-          <ChevronRight className="size-4" aria-hidden />
-        </button>
-      )}
+      {/* Always there, so that they can leave as smoothly as they come; one that is not wanted can't be reached. */}
+      <button type="button" onClick={() => go(-1)} inert={!more.left} aria-label={previous} className={cn(button, "left-0 -translate-x-1/2", !more.left && "pointer-events-none -translate-x-0 scale-75 opacity-0")}>
+        <ChevronLeft className="size-4" aria-hidden />
+      </button>
+      <button type="button" onClick={() => go(1)} inert={!more.right} aria-label={next} className={cn(button, "right-0 translate-x-1/2", !more.right && "pointer-events-none translate-x-0 scale-75 opacity-0")}>
+        <ChevronRight className="size-4" aria-hidden />
+      </button>
     </div>
   );
 }
