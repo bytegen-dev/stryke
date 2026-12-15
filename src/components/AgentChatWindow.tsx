@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Ellipsis, MessagesSquare } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Ellipsis, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -44,6 +44,7 @@ export function AgentChatWindow({ id }: { id: string }) {
   const [state, setState] = useState<{ agents: Agent[]; connection: Connection } | "loading" | "failed">("loading");
   const [version, setVersion] = useState(0);
   const [menu, setMenu] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [editing, setEditing] = useState<{ agent: Agent | null } | null>(null);
   const [deleting, setDeleting] = useState<Agent | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -162,11 +163,40 @@ export function AgentChatWindow({ id }: { id: string }) {
       <PageHeader title={t("chatWith", { name: agent.name })}>{t("chatWithIntro")}</PageHeader>
       <section aria-label={tc("chatWith", { name: agent.name })} className={BOX}>
         <header className="flex items-center gap-3 border-b border-border px-4 py-3">
-          <AgentLogo logo={agent.logo} size={32} />
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-sm font-bold">{agent.name}</h2>
-            {left !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</p>}
-          </div>
+          {others.length > 0 ? (
+            // With several CoTraders the name is the way to change which one is talking, as in the chat windows.
+            <Popover open={switching} onOpenChange={setSwitching}>
+              <PopoverTrigger asChild>
+                <button type="button" aria-label={tc("talkingTo", { name: agent.name })} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                  <AgentLogo logo={agent.logo} size={32} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1 text-sm font-bold">
+                      <span className="truncate">{agent.name}</span>
+                      <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", switching && "rotate-180")} aria-hidden />
+                    </span>
+                    {left !== null && <span className="block truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</span>}
+                  </span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-64 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
+                {state.agents.map((a) => (
+                  <button key={a.id} type="button" onClick={() => { setSwitching(false); if (a.id !== agent.id) router.push(`/chat/${a.id}${window.location.search}`); }} className={cn("flex h-12 w-full items-center gap-3 px-2 text-left text-sm transition-colors hover:bg-secondary", a.id === agent.id && "bg-secondary")}>
+                    <AgentLogo logo={a.logo} size={32} />
+                    <span className="min-w-0 flex-1 truncate font-bold">{a.name}</span>
+                    {a.id === agent.id && <Check className="size-4 shrink-0 text-primary" aria-hidden />}
+                  </button>
+                ))}
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <>
+              <AgentLogo logo={agent.logo} size={32} />
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-sm font-bold">{agent.name}</h2>
+                {left !== null && <p className="truncate text-xs text-muted-foreground">{tc("msgsLeft", { count: left })}</p>}
+              </div>
+            </>
+          )}
           <Popover open={menu} onOpenChange={setMenu}>
             <PopoverTrigger asChild>
               <button type="button" aria-label={ta("optionsFor", { name: agent.name })} className="grid size-9 shrink-0 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
@@ -174,18 +204,6 @@ export function AgentChatWindow({ id }: { id: string }) {
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-60 gap-0 rounded-none border border-border bg-card p-1 shadow-none ring-0">
-              {others.length > 0 && (
-                <>
-                  <p className="px-3 pb-1 pt-2 text-xs text-muted-foreground">{tc("switch")}</p>
-                  {others.map((a) => (
-                    <button key={a.id} type="button" onClick={() => { setMenu(false); router.push(`/chat/${a.id}${window.location.search}`); }} className="flex h-11 w-full items-center gap-3 px-3 text-left text-sm transition-colors hover:bg-secondary">
-                      <AgentLogo logo={a.logo} size={28} />
-                      <span className="min-w-0 flex-1 truncate font-bold">{a.name}</span>
-                    </button>
-                  ))}
-                  <div className="my-1 border-t border-border" />
-                </>
-              )}
               {items.filter((o) => o.show).map((o) => (
                 <button key={o.label} type="button" onClick={() => { setMenu(false); o.run(); }} className={cn("flex h-10 w-full items-center px-3 text-left text-sm transition-colors hover:bg-secondary", o.danger && "text-destructive")}>
                   {o.label}
