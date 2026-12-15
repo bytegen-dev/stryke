@@ -192,8 +192,8 @@ export function SummonHome() {
                   <div className="absolute inset-y-0 right-[3.25rem] w-10 sm:right-[7.5rem]">
                     <FastToggle fast={fast} onToggle={toggleFast} />
                   </div>
-                  <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="group cut-both absolute top-2 right-2 h-10 w-10 gap-2 rounded-none border-0 bg-primary p-0 text-sm font-bold text-primary-foreground hover:bg-primary disabled:opacity-40 sm:w-28">
-                    <span aria-hidden className="absolute inset-px bg-card [clip-path:polygon(calc(12px_-_0.41px)_0,100%_0,100%_calc(100%_-_12px_+_0.41px),calc(100%_-_12px_+_0.41px)_100%,0_100%,0_calc(12px_-_0.41px))]" />
+                  <Button type="submit" disabled={!draft.trim()} aria-label={t("send")} className="group cut-both cut-nested absolute top-2 right-2 h-10 w-10 gap-2 rounded-none border-0 bg-primary p-0 text-sm font-bold text-primary-foreground hover:bg-primary disabled:opacity-40 sm:w-28">
+                    <span aria-hidden className="absolute inset-px bg-card [clip-path:polygon(calc(16px_-_0.41px)_0,100%_0,100%_calc(100%_-_16px_+_0.41px),calc(100%_-_16px_+_0.41px)_100%,0_100%,0_calc(16px_-_0.41px))]" />
                     <span aria-hidden className="absolute inset-0 bg-[linear-gradient(135deg,var(--primary)_0_50%,transparent_50%)] bg-[length:250%_250%] bg-[position:100%_100%] bg-no-repeat transition-[background-position] duration-400 ease-out group-hover:bg-[position:0_0] group-focus-visible:bg-[position:0_0] group-disabled:hidden motion-reduce:transition-none" />
                     <ArrowUpRight className="relative size-5 text-primary transition-colors duration-300 group-hover:text-primary-foreground group-focus-visible:text-primary-foreground motion-reduce:transition-none" aria-hidden />
                     <span className="relative hidden text-primary transition-colors duration-300 group-hover:text-primary-foreground group-focus-visible:text-primary-foreground sm:inline">{t("send")}</span>

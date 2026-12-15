@@ -770,6 +770,10 @@ html[data-motion="reduce"] .figures-loop {
   .cut-both {
     clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
   }
+  /* A cut button inside a box that is cut too: its diagonals run parallel to the box's, 8px apart. */
+  .cut-both.cut-nested {
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  }
   .form-cta.cut-both:not(:disabled):hover {
     box-shadow: none;
     filter: brightness(1.08);
