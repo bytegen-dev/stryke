@@ -441,7 +441,7 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
       )}
 
       <Modal open={asking} onClose={() => setAsking(false)} title={ta("walletTitle", { name: draft.name.trim() || DEFAULT_PROFILE.name })} className="sm:max-w-md">
-        <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{ta("walletText")}</p>
+        <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{ta("walletText", { name: draft.name.trim() || DEFAULT_PROFILE.name })}</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <button type="button" onClick={() => { setAsking(false); void send("POST", false, true); }} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold">
             <Wallet className="size-4" aria-hidden /> {ta("walletCreate")}
