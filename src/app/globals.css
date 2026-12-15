@@ -3361,4 +3361,14 @@ html[data-motion="reduce"] .signin-pulse {
       height: 100vh;
     }
   }
+  /* On a phone held upright, the screen's height as the page's first script read it: `vh` itself is short for the first frames there. */
+  @media (display-mode: standalone) and (orientation: portrait) and (max-width: 500px) {
+    body,
+    .min-h-dvh {
+      min-height: var(--screen-h, 100vh);
+    }
+    .h-dvh {
+      height: var(--screen-h, 100vh);
+    }
+  }
 }
