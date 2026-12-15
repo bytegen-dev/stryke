@@ -80,7 +80,7 @@ function ProfileForm({ wallet, displayName, avatar, onDone, onCancel }: { wallet
         </label>
       </div>
       <div className="-mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-        <button type="button" onClick={() => setPicture(newSeed())} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
+        <button type="button" onClick={() => setPicture(newSeed())} className="corners-diag inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
           <Shuffle className="size-3.5" aria-hidden /> {ta("newPicture")}
         </button>
         <button type="button" onClick={() => file.current?.click()} className="text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
@@ -183,11 +183,11 @@ export function AccountPanel() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span>{t("yourAccount")}</span>
               <span className="inline-flex items-center gap-4 whitespace-nowrap">
-              <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
+              <button type="button" onClick={() => setEditing(true)} className="corners-diag inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
                 <Pencil className="size-3.5" aria-hidden /> {t("editProfile")}
               </button>
               {login && (
-                <button type="button" onClick={() => setDepositing(true)} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
+                <button type="button" onClick={() => setDepositing(true)} className="corners-diag inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
                   <QrCode className="size-3.5" aria-hidden /> {c("deposit")}
                 </button>
               )}

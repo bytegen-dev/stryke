@@ -126,13 +126,13 @@ export function AgentPanel() {
             <span className="underline decoration-muted-foreground/50 decoration-dotted underline-offset-4">{t("chatOff")}</span>
           </Hint>
           {loaded.canConnect && (
-            <button type="button" onClick={() => window.dispatchEvent(new Event(CONNECTION_EVENT))} className="font-bold text-primary underline-offset-4 hover:underline">
+            <button type="button" onClick={() => window.dispatchEvent(new Event(CONNECTION_EVENT))} className="corners-diag font-bold text-primary underline-offset-4 hover:underline">
               {t("setUpChat")}
             </button>
           )}
         </div>
       )}
-      <Section title={t("yours")} icon={Bot} action={loaded.agents.length > 0 && !full ? <button type="button" onClick={() => setEditing({ agent: null })} className="inline-flex h-8 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"><Plus className="size-4" aria-hidden /> {t("createAnother")}</button> : undefined}>
+      <Section title={t("yours")} icon={Bot} action={loaded.agents.length > 0 && !full ? <button type="button" onClick={() => setEditing({ agent: null })} className="corners-diag inline-flex h-8 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"><Plus className="size-4" aria-hidden /> {t("createAnother")}</button> : undefined}>
         {loaded.agents.length === 0 ? (
           <CadetBanner onAdded={changed} />
         ) : (
@@ -400,7 +400,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
           {fixed && <span className="text-xs leading-relaxed text-muted-foreground text-pretty">{ta("fixed")}</span>}
           {/* The same two choices, worded and drawn the same, as the profile's picture. */}
           <div className={cn("flex-wrap items-center gap-x-5 gap-y-1 text-sm", fixed ? "hidden" : "flex")}>
-            <button type="button" onClick={() => setDraft({ ...draft, logo: newSeed() })} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
+            <button type="button" onClick={() => setDraft({ ...draft, logo: newSeed() })} className="corners-diag inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline">
               <Shuffle className="size-3.5" aria-hidden /> {ta("newPicture")}
             </button>
             <button type="button" onClick={() => file.current?.click()} className="text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">

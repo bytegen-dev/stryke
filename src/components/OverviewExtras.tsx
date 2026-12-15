@@ -33,7 +33,7 @@ import { enrich, type ClosedRow, type TradeRow } from "@/lib/watch/tradesView.ts
 import { cn } from "@/lib/utils";
 
 /** "See all" and the like in a section's heading. */
-const HEAD_LINK = "text-sm font-bold text-primary underline-offset-4 hover:underline";
+const HEAD_LINK = "corners-diag text-sm font-bold text-primary underline-offset-4 hover:underline";
 
 type TradesWallet = PublicWatch & { history: HistoryRow[]; closed: ClosedTrade[] };
 

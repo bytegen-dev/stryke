@@ -89,7 +89,7 @@ function AlertRow({ a, now, symbol, lit, onNavigate, onDismiss, onOpen, onRead }
         <p className="text-sm leading-relaxed text-muted-foreground">{a.body}</p>
         {/* Any alert can be put to the default CoTrader: it opens the chat and asks. A new position gets the full token analysis; the rest ask what the alert means and what to do. */}
         {agent && (
-          <button type="button" onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: agent.id, ask: a.kind === "opened" && a.mint ? analysisAsk(symbol || shortMint(a.mint), a.mint) : alertAsk(title, a.body) } })); }} className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline">
+          <button type="button" onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: agent.id, ask: a.kind === "opened" && a.mint ? analysisAsk(symbol || shortMint(a.mint), a.mint) : alertAsk(title, a.body) } })); }} className="corners-diag inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline">
             <Bot className="size-4" aria-hidden /> {t("ask")}
           </button>
         )}

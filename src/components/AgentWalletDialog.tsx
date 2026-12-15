@@ -29,7 +29,7 @@ interface Loaded {
   minSol?: number;
 }
 
-const link = "text-sm font-bold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:no-underline";
+const link = "corners-diag text-sm font-bold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:no-underline";
 
 /** A CoTrader's own wallet: making it, funding it, limiting it, stopping it, taking the money back, and what has been done with it. */
 export function AgentWalletDialog({ agent, onClose }: { agent: Agent | null; onClose: () => void }) {

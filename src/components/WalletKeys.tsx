@@ -299,11 +299,11 @@ export function WalletKeys() {
               </div>
             </div>
             {w.unsaved ? (
-              <button type="button" onClick={() => openBackup(w.address, w.evm)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
+              <button type="button" onClick={() => openBackup(w.address, w.evm)} className="corners-diag inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
                 <ShieldCheck className="size-4" aria-hidden /> {t("saveKey")}
               </button>
             ) : (
-              <button type="button" onClick={() => void exportKey(w.address, w.evm)} className="inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
+              <button type="button" onClick={() => void exportKey(w.address, w.evm)} className="corners-diag inline-flex h-9 shrink-0 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
                 <Upload className="size-4" aria-hidden /> {t("exportKey")}
               </button>
             )}
