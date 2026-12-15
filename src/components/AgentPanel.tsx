@@ -378,7 +378,7 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
                     )}
                     <span className={cn("absolute inset-x-0 bottom-0 flex flex-col gap-0.5 px-2 pt-1 pb-2.5", (locked || added) && "opacity-70")}>
                       <span className={cn("truncate font-heading text-xs font-bold", on && "text-primary")}>{x.name}</span>
-                      <span className="line-clamp-2 text-[11px] leading-snug text-white/75">{added ? ta("added") : ta(`templates.${x.id}`)}</span>
+                      <Marquee className="text-[11px] leading-snug text-white/75">{added ? ta("added") : ta(`templates.${x.id}`)}</Marquee>
                     </span>
                   </span>
                 </button>
