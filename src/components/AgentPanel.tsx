@@ -248,6 +248,8 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
   const ta = useTranslations("agents");
   const c = useTranslations("common");
   const [draft, setDraft] = useState<AgentProfile>(() => (agent ? { name: agent.name, tone: agent.tone, personality: agent.personality, logo: agent.logo, asleep: agent.asleep, model: agent.model } : { ...DEFAULT_PROFILE, name: nextName(agents), logo: newSeed() }));
+  // Mixed afresh each time the dialog opens, so no one is always first and pictures of a colour don't bunch.
+  const [favorites] = useState(() => TEMPLATES.map((x) => ({ x, at: Math.random() })).sort((a, b) => a.at - b.at).map((e) => e.x));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -296,8 +298,8 @@ function AgentForm({ agents, connection, agent, onDone, onCancel, onDelete }: { 
       {!agent && (
         <div className="flex flex-col gap-2">
           <span id="template-label" className="text-sm font-bold">{ta("templatesTitle")}</span>
-          <div role="radiogroup" aria-labelledby="template-label" className="grid max-h-60 grid-cols-3 gap-2 overflow-y-auto overscroll-contain [scrollbar-width:none] sm:grid-cols-5">
-            {TEMPLATES.map((x) => {
+          <div role="radiogroup" aria-labelledby="template-label" className="grid max-h-60 grid-cols-3 gap-2 overflow-y-auto overscroll-contain border-y border-border py-2 [scrollbar-width:none] sm:grid-cols-5">
+            {favorites.map((x) => {
               const on = draft.logo === templateLogo(x.id);
               return (
                 <button key={x.id} type="button" role="radio" aria-checked={on} onClick={() => setDraft({ ...draft, name: nameTaken(agents, x.name) ? `${x.name} 2` : x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("group flex flex-col border text-left transition-colors", on ? "border-primary bg-primary/10" : "border-border bg-background/40 hover:border-primary/50")}>
