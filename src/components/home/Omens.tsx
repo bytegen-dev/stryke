@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, ChevronLeft, ChevronsRight, GripVertical, PanelRightClose, Radar } from "lucide-react";
+import { BellRing, ChevronLeft, ChevronsRight, GripVertical, PictureInPicture2, Radar } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -321,7 +321,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
               <p className="truncate text-xs text-muted-foreground">stryke.markets</p>
             </div>
             <button type="button" onClick={() => change({ docked: false })} aria-label={tc("undock")} title={tc("undock")} className={cn(iconButton, "text-primary")}>
-              <PanelRightClose className="size-4" aria-hidden />
+              <PictureInPicture2 className="size-4" aria-hidden />
             </button>
             <button type="button" onClick={() => change({ folded: true })} aria-label={tc("fold")} title={tc("fold")} className={iconButton}>
               <ChevronsRight className="size-4" aria-hidden />

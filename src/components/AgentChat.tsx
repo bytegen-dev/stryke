@@ -2,7 +2,7 @@
 
 import { demoOn } from "@/components/demo/demoMode";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PanelRightClose, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, BellRing, Check, ChevronDown, ChevronLeft, ChevronsRight, Copy, Eraser, GripHorizontal, Info, MoreHorizontal, PanelRight, PictureInPicture2, Pin, Reply, SquareArrowOutUpRight, TrendingUp, Upload, Wallet, X, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSettings } from "@/components/SettingsProvider";
 import { useSigningWallet } from "@/components/SigningWalletProvider";
@@ -778,7 +778,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
   const actions: { key: string; label: string; tip: string; Icon: typeof Pin; run: () => void; disabled?: boolean; on?: boolean; fill?: boolean }[] = [
     ...(wide && !docked ? [{ key: "pin", label: pinned ? tc("unpin") : tc("pin"), tip: pinned ? tc("unpinTip") : canPin ? tc("pinTip") : tc("pinFull", { max: MAX_PINNED }), Icon: Pin, run: onPin, disabled: !pinned && !canPin, on: pinned, fill: pinned }] : []),
     ...(turns.length > 0 ? [{ key: "clear", label: tc("clear"), tip: tc("clear"), Icon: Eraser, run: () => setClearing(true) }] : []),
-    ...(canDock ? [{ key: "dock", label: docked ? tc("undock") : tc("dock"), tip: docked ? tc("undockTip") : tc("dockTip"), Icon: docked ? PanelRightClose : PanelRight, run: onDock, on: docked }] : []),
+    ...(canDock ? [{ key: "dock", label: docked ? tc("undock") : tc("dock"), tip: docked ? tc("undockTip") : tc("dockTip"), Icon: docked ? PictureInPicture2 : PanelRight, run: onDock, on: docked }] : []),
     ...(docked ? [{ key: "collapse", label: tc("fold"), tip: tc("foldTip"), Icon: ChevronsRight, run: onCollapse }] : []),
     { key: "expand", label: tc("newWindow"), tip: tc("newWindow"), Icon: SquareArrowOutUpRight, run: onExpand },
   ];
@@ -802,7 +802,7 @@ function ChatWindow({ agent, agents, modal, wide, rect, z, pinned, docked, colla
       onFocus={cancelAway}
       onBlur={away}
       style={docked ? { zIndex: z, width: dockWidth, transform: collapsed ? "translateX(100%)" : undefined } : wide ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z, ...(fade ? ({ "--fade": fadeLevel } as React.CSSProperties) : {}) } : undefined}
-      className={cn("fixed flex flex-col bg-card/45 backdrop-blur-xl backdrop-saturate-150", docked ? "right-0 top-0 h-dvh border-l border-border transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" : "border border-primary/50", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] top-[calc(5rem+env(safe-area-inset-top))] z-[81]")}
+      className={cn("fixed flex flex-col bg-card/45 backdrop-blur-xl backdrop-saturate-150", docked ? "right-0 top-0 h-dvh border-l border-border transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" : "border border-primary/15", fade && "opacity-(--fade) transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none", !wide && "inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] top-[calc(5rem+env(safe-area-inset-top))] z-[81]")}
     >
       {/* The corner marks, on a layer of their own: the window is already placed, and .corners would place it again. */}
       {!docked && (
