@@ -362,14 +362,14 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
               const locked = i >= OPEN_TEMPLATES;
               const added = !locked && (agents.some((a) => a.logo === templateLogo(x.id)) || nameTaken(agents, x.name));
               return (
-                <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("cut-card group flex w-28 shrink-0 snap-start flex-col p-px text-left [--cut:12px] disabled:cursor-not-allowed", on ? "[--edge:var(--primary)] [--fill:color-mix(in_oklab,var(--primary)_10%,var(--card))]" : "enabled:hover:[--edge:color-mix(in_oklab,var(--primary)_50%,var(--border))]")}>
-                  {/* The picture fills the card, cut with it; the words stand on its foot, over a blur that grows towards the edge. */}
-                  <span className="summon-gloss relative block aspect-[3/4] w-full overflow-hidden text-white [clip-path:polygon(var(--cut-in)_0,100%_0,100%_calc(100%-var(--cut-in)),calc(100%-var(--cut-in))_100%,0_100%,0_var(--cut-in))]">
+                <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("group flex w-28 shrink-0 snap-start flex-col p-px text-left transition-colors [--c:14px] [clip-path:polygon(var(--c)_0,100%_0,100%_calc(100%-var(--c)),calc(100%-var(--c))_100%,0_100%,0_var(--c))] disabled:cursor-not-allowed", on ? "bg-primary p-0.5" : "bg-border focus-visible:bg-primary enabled:hover:bg-primary/60")}>
+                  {/* The card's edge is its own colour showing round the picture, both cut alike. The picture fills it; the words stand on its foot, over a blur that grows towards the edge. */}
+                  <span className="summon-gloss relative block aspect-[3/4] w-full overflow-hidden bg-card text-white [--in:calc(var(--c)-0.6px)] [clip-path:polygon(var(--in)_0,100%_0,100%_calc(100%-var(--in)),calc(100%-var(--in))_100%,0_100%,0_var(--in))]">
                     {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of our own, already cut to size */}
                     <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("absolute inset-0 size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 blur-[3px] grayscale", added && "opacity-50")} />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-3/5 backdrop-blur-[1px] [mask-image:linear-gradient(to_bottom,transparent,black_45%)]" />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/5 backdrop-blur-[3px] [mask-image:linear-gradient(to_bottom,transparent,black_55%)]" />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 backdrop-blur-[8px] [mask-image:linear-gradient(to_bottom,transparent,black_65%)]" />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 backdrop-blur-[1px] [mask-image:linear-gradient(to_bottom,transparent,black_45%)]" />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 backdrop-blur-[3px] [mask-image:linear-gradient(to_bottom,transparent,black_55%)]" />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/5 backdrop-blur-[8px] [mask-image:linear-gradient(to_bottom,transparent,black_65%)]" />
                     <span aria-hidden className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-black/85 via-black/50 to-transparent" />
                     {locked && (
                       <span className="absolute inset-x-0 top-0 bottom-1/3 grid place-items-center">
