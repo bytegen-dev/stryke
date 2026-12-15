@@ -314,7 +314,7 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
         </section>
       ) : (
         <Section title={t("omens")} info={t("omensInfo")} icon={OmenIcon} action={<GripVertical className="hidden size-4 text-muted-foreground lg:block" aria-hidden />} className="border-foreground/10 bg-secondary/45 backdrop-blur-xl backdrop-saturate-150 lg:shadow-hard" headerClassName="lg:cursor-move lg:touch-none lg:select-none">
-          <div className="lg:max-h-[min(28rem,60dvh)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none]">{body}</div>
+          <div className="max-h-[min(28rem,60dvh)] overflow-y-auto overscroll-contain [scrollbar-width:none]">{body}</div>
           {foot}
         </Section>
       )}
