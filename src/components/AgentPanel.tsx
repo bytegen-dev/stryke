@@ -372,13 +372,13 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
                     <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 backdrop-blur-[1px] [mask-image:linear-gradient(to_bottom,transparent,black_45%)]" />
                     <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 backdrop-blur-[3px] [mask-image:linear-gradient(to_bottom,transparent,black_55%)]" />
                     <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/5 backdrop-blur-[8px] [mask-image:linear-gradient(to_bottom,transparent,black_65%)]" />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-black/85 via-black/50 to-transparent" />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 z-[1] h-3/5 bg-linear-to-t from-black/85 via-black/50 to-transparent" />
                     {locked && (
                       <span className="absolute inset-x-0 top-0 bottom-1/3 grid place-items-center">
                         <Lock className="size-5 drop-shadow-md" aria-label={ta("locked")} />
                       </span>
                     )}
-                    <span className={cn("absolute inset-x-0 bottom-0 flex flex-col gap-0.5 px-2 pt-1 pb-2.5", (locked || added) && "opacity-70")}>
+                    <span className={cn("absolute inset-x-0 bottom-0 z-10 flex flex-col gap-0.5 px-2 pt-1 pb-2.5", (locked || added) && "opacity-70")}>
                       <span className={cn("truncate font-heading text-xs font-bold", on && "text-primary")}>{x.name}</span>
                       <Marquee onHover className="text-[11px] leading-snug text-white/75">{added ? ta("added") : ta(`templates.${x.id}`)}</Marquee>
                     </span>
