@@ -23,7 +23,7 @@ export const TEMPLATES: { id: string; name: string; tone: Tone; personality: str
 ];
 
 /** The first few can be added; the rest are shown locked, to all but the admin. */
-export const OPEN_TEMPLATES = 4;
+export const OPEN_TEMPLATES = 9;
 
 /** The favorite a picture belongs to. */
 export const templateOf = (logo: string) => TEMPLATES.find((t) => templateLogo(t.id) === logo);
