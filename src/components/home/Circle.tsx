@@ -1,6 +1,7 @@
 "use client";
 
 import { openCreateAgent } from "@/components/CreateAgent";
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -65,11 +66,18 @@ export function Circle({ agents, chosen, onChoose, charge, summoning, words }: {
       </svg>
 
       <div className="absolute inset-0 grid place-items-center">
-        <div className="summon-heart corners corners-on pointer-events-none relative">
-          {/* Pointing at the picture sends a gleam across it. */}
-          <span className="summon-gloss pointer-events-auto relative block overflow-hidden">
-            <AgentLogo logo={chosen?.logo} size={112} always className={cn(!chosen && "opacity-40 grayscale", chosen?.asleep && "opacity-50 grayscale")} />
-          </span>
+        <div className="summon-heart corners corners-on corners-move pointer-events-none relative">
+          {/* Pointing at the picture sends a gleam across it, and clicking it opens the CoTrader's page. A drag still turns the wheel. */}
+          {(() => {
+            const picture = <AgentLogo logo={chosen?.logo} size={112} always className={cn(!chosen && "opacity-40 grayscale", chosen?.asleep && "opacity-50 grayscale")} />;
+            return chosen ? (
+              <Link href={`/agents/${chosen.id}`} draggable={false} aria-label={chosen.name} title={chosen.name} className="summon-gloss pointer-events-auto relative block overflow-hidden">
+                {picture}
+              </Link>
+            ) : (
+              picture
+            );
+          })()}
         </div>
       </div>
 

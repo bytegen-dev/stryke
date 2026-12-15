@@ -3438,7 +3438,7 @@ html[data-motion="reduce"] :is(.roll-in, .roll-out) {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.2) 50%, transparent 62%);
   translate: -110% 0;
 }
 .summon-gloss:hover::after {
