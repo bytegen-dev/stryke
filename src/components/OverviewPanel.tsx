@@ -494,6 +494,11 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const hasRules = data.watches.some((w) => hasMeasurableRules(w.rules));
 
   const ADD = t("addToSee");
+  // A coin held in Demo opens its Demo page, never the live one.
+  const coinHref = (mint: string) => {
+    const chain = positions.find((p) => p.mint === mint)?.chain;
+    return demo ? paperTokenHref(mint, undefined, chain) : tokenHref(mint, chain);
+  };
   return (
     <div className="flex flex-col gap-6">
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
@@ -506,13 +511,13 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       </dl>
 
       {/* Trending tokens as one bar across the page; its heading turns into a search. */}
-      <div className="order-3 lg:order-none">
+      <div className="order-4 lg:order-none">
         <TrendingSection />
       </div>
 
-      {/* Open positions and the CoTraders are one box on a wide screen, side by side with a line between. On a phone they are separate boxes in the page's own order: the CoTraders, then trending tokens, then open positions. */}
+      {/* Open positions and the CoTraders are one box on a wide screen, side by side with a line between. On a phone they are separate boxes in the page's own order: the CoTraders, then open positions, then trending tokens. */}
       <div className="contents lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-0 lg:border lg:border-border lg:bg-secondary">
-        <Section className="order-4 lg:order-none lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/wallets?tab=trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
+        <Section className="order-3 lg:order-none lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/wallets?tab=trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
           <AnimatedHeight center={!hasWallets || positions.length === 0}>
           {!hasWallets ? (
             <EmptyState icon={CyclingIcon} title={t("noWallet")} action={<Link href="/wallets?add=1" className="text-sm font-bold text-primary underline underline-offset-4">{t("addWallet")}</Link>}>
@@ -549,13 +554,14 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
                 briefs={briefs}
                 positions={positions.slice(0, SHOWN)}
                 now={now}
+                hrefFor={coinHref}
                 actions={(p) => {
                   const card = positionCard(p, briefs[p.mint], { paper: false, hide: settings.hideBalances });
                   const whyNot = !demo && p.chain !== "solana" ? t("solanaOnly") : !signerFor(p.wallet) ? t("connectToTrade") : null;
                   return (
                     <PositionMenu
                       name={briefs[p.mint]?.symbol || p.mint.slice(0, 4)}
-                      href={demo ? paperTokenHref(p.mint, undefined, p.chain) : tokenHref(p.mint, p.chain)}
+                      href={coinHref(p.mint)}
                       onShare={card ? () => setCard(card) : null}
                       whyNot={whyNot}
                       onTrade={(side) => setTrade({ chain: p.chain, mint: p.mint, wallet: p.wallet, symbol: briefs[p.mint]?.symbol ?? "", name: briefs[p.mint]?.name ?? "", side })}
@@ -583,7 +589,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
 
         <div className="contents lg:flex lg:flex-col lg:border-l lg:border-border">
           <AgentsAndAlerts className="order-2 lg:order-none lg:border-0" agents={agents} alerts={data.alerts} now={now} />
-          {hasWallets && <NearRulesSection className="order-5 lg:order-none lg:border-0 lg:border-t" items={near} hasRules={hasRules} />}
+          {hasWallets && <NearRulesSection className="order-5 lg:order-none lg:border-0 lg:border-t" items={near} hasRules={hasRules} hrefFor={coinHref} />}
         </div>
       </div>
 

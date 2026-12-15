@@ -120,7 +120,7 @@ export function PnlAndTradesSection({ points, unit, range, loading, rows, now, s
 const pctText = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(0)}%`;
 
 /** The rules something has started moving toward, closest first, each with a bar of how far along it is. */
-export function NearRulesSection({ items, hasRules, className }: { items: NearRule[]; hasRules: boolean; className?: string }) {
+export function NearRulesSection({ items, hasRules, className, hrefFor = (mint) => `/token/${mint}` }: { items: NearRule[]; hasRules: boolean; className?: string; /** Where a coin's name goes. */ hrefFor?: (mint: string) => string }) {
   const fmt = useMoney();
   const t = useTranslations("overview");
   const shown = items.slice(0, 5);
@@ -150,7 +150,7 @@ export function NearRulesSection({ items, hasRules, className }: { items: NearRu
                   {r.mint ? <TokenLogo from={[brief]} mint={r.mint} size={28} /> : <WalletAvatar address={r.wallet} size={28} />}
                   <div className="flex min-w-0 flex-1 flex-col">
                     {r.mint ? (
-                      <Link href={`/token/${r.mint}`} className="w-fit truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{name}</Link>
+                      <Link href={hrefFor(r.mint)} className="w-fit truncate text-sm font-bold underline-offset-4 hover:text-primary hover:underline">{name}</Link>
                     ) : (
                       <span className="truncate text-sm font-bold">{name}</span>
                     )}
