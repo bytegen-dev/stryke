@@ -73,3 +73,39 @@ export function TypedAnswer({ text, at, onGrow }: { text: string; at: number; on
     </GrowBox>
   );
 }
+
+/**
+ * An answer still arriving, typed in as it comes: words land in clumps, and this lets them out a few characters a frame, faster the further behind it is, so it never
+ * trails far. `onShown` is told how many characters are out, so the finished answer can wait for the typing to end. With motion reduced it shows as it arrives.
+ */
+export function LiveAnswer({ text, onShown, onGrow }: { text: string; onShown: (count: number) => void; onGrow?: () => void }) {
+  const blocks = useMemo(() => parseMarkdown(text), [text]);
+  const total = useMemo(() => blocksLength(blocks), [blocks]);
+  const [still] = useState(() => motionReduced());
+  const [count, setCount] = useState(0);
+  const at = useRef(0);
+  useEffect(() => {
+    if (still) {
+      onShown(total);
+      return;
+    }
+    let frame = 0;
+    let before = performance.now();
+    const tick = (time: number) => {
+      const passed = Math.max(0, time - before);
+      before = time;
+      at.current = Math.min(total, at.current + Math.max(passed / MS_PER_CHAR, ((total - at.current) * passed) / 600));
+      const out = Math.floor(at.current);
+      onShown(out);
+      setCount(out);
+      if (at.current < total) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [total, still, onShown]);
+  return (
+    <GrowBox onGrow={onGrow}>
+      <MarkdownBlocks blocks={still ? blocks : truncateBlocks(blocks, count)} />
+    </GrowBox>
+  );
+}

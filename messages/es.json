@@ -507,7 +507,9 @@
     "inPerps": "{amount} en perps",
     "dexVolume": "Volumen 24h",
     "tvl": "Valor bloqueado",
-    "coinPrice": "Precio de {coin}"
+    "coinPrice": "Precio de {coin}",
+    "deposit": "Depositar",
+    "withdraw": "Retirar"
   },
   "shell": {
     "home": "Inicio de Stryke CoTrader",

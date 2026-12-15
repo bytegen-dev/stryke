@@ -126,7 +126,8 @@ export function OmenFeeds({ yours, onAsk }: { yours: ReactNode; onAsk: (text: st
   return (
     <>
       {/* The same segmented control as the theme choice (ThemeSelector): a filled block that slides to the chosen name. */}
-      <div className="sticky top-0 z-10 border-b border-border bg-secondary p-2">
+      {/* Filled so rows scroll under it, but 1px in from the left: the side panel's line lies under the panel there, and a filled row over it would break it. */}
+      <div className="sticky top-0 z-10 ml-px border-b border-border bg-secondary p-2">
         <div role="tablist" className="relative grid grid-cols-4 border border-border">
           <span aria-hidden className="absolute inset-y-0 left-0 w-1/4 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.5,1)] motion-reduce:transition-none" style={{ transform: `translateX(${TABS.indexOf(tab) * 100}%)` }} />
           {TABS.map((id) => (

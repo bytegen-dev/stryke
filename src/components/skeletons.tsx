@@ -453,13 +453,28 @@ export function ResearchSkeleton() {
 /** The home screen while it waits: the circle, the box to speak in, and the column beside it. */
 export function HomeSkeleton() {
   return (
-    <div role="status" aria-busy="true" className="grid items-start gap-8">
-      <div className="flex flex-col items-center gap-6">
-        <Skeleton className="aspect-square w-[min(100%,26rem,52dvh)] rounded-full" />
-        <Skeleton className="h-10 w-72 max-w-full" />
-        <Skeleton className="h-14 w-full max-w-2xl" />
+    <div role="status" aria-busy="true" aria-label="Loading" className="flex min-h-[calc(100dvh-11rem)] flex-col items-center justify-center gap-6 pt-6 md:min-h-[calc(100dvh-8.5rem)] md:pt-8">
+      {/* The circle as it will be: two rings and the star, with no places for CoTraders. */}
+      <div className="relative aspect-square w-[min(100%,26rem,52dvh)] min-w-[17rem]">
+        <div className="absolute inset-0 rounded-full border border-border" />
+        <div className="absolute inset-[8%] animate-pulse rounded-full border-2 border-border motion-reduce:animate-none" />
+        <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 size-full text-border">
+          <polygon points="25,16 50,92 75,16 10,63 90,63" fill="none" stroke="currentColor" strokeWidth="0.4" />
+        </svg>
       </div>
-      <Skeleton className="mx-auto h-56 w-full max-w-2xl lg:fixed lg:top-6 lg:right-6 lg:w-80" />
+      <div className="flex flex-col items-center gap-3">
+        <Skeleton className="h-9 w-64 max-w-full" />
+        <Skeleton className="h-4 w-72 max-w-full" />
+      </div>
+      <div className="flex w-full max-w-2xl">
+        <Skeleton className="h-14 flex-1" />
+        <Skeleton className="h-14 w-16 bg-primary/25" />
+      </div>
+      <div className="flex w-full max-w-2xl gap-2 overflow-hidden sm:justify-center">
+        <Skeleton className="h-9 w-48 shrink-0" />
+        <Skeleton className="h-9 w-56 shrink-0" />
+        <Skeleton className="h-9 w-48 shrink-0" />
+      </div>
     </div>
   );
 }

@@ -26,8 +26,9 @@ function Roll({ text, side }: { text: string; /** Which edge is held, the one ag
   return (
     <span aria-hidden className="relative inline-block overflow-y-clip whitespace-pre align-bottom transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" style={{ width }}>
       {"​"}
+      {/* The old words are unseen but for their animation, and gone when it ends: the two can never be left on top of each other. */}
       {shown.before !== null && (
-        <span key={shown.n - 1} className={cn(at, "roll-out")}>
+        <span key={shown.n - 1} className={cn(at, "roll-out opacity-0")} onAnimationEnd={() => setShown((s) => ({ ...s, before: null }))}>
           {shown.before}
         </span>
       )}

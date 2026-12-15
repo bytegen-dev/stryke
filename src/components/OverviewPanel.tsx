@@ -24,6 +24,7 @@ import { useFigure, useMoney, useNativeUsd, useSettings } from "@/components/Set
 import { PerpsLogo } from "@/components/perps/PerpsLogo";
 import { useJupiterWallet } from "@/components/perps/useJupiterWallet";
 import { PnlSwitch, usePnlLabel, usePnlView } from "@/components/PnlSwitch";
+import { DashboardFunds } from "@/components/DashboardFunds";
 import { PnlToggle, usePnlRange } from "@/components/PnlToggle";
 import { PnlCardDialog } from "@/components/PnlCardDialog";
 import { PositionMenu } from "@/components/PositionMenu";
@@ -497,6 +498,8 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const sum = total3 ?? (settled ? balance + coins + predictValue + perpsValue : null);
   const portfolioFigure = figure(sum ?? 0, unit);
   const stable = data.watches.reduce((sum, w) => sum + (w.stableBalance ?? 0), 0);
+  // Under half a dollar of USDC there is nothing to trade with: the Portfolio tile offers a deposit in place of its small print. Demo's cash is not in these wallets.
+  const lowCash = !demo && hasWallets && settled && stable < 0.5;
   const portfolioSub = (perpsValue === 0 && sameUnit && unit !== "USD" && settings.second === NATIVE && !settings.hideBalances ? nativeAndStable(balance + coins, stable, nativeUsd(unit), unit) : null) ?? portfolioFigure.sub;
 
   // The same positions the list below shows: dead tokens and dust are left out here too.
@@ -516,9 +519,9 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label={t("portfolio")} href={walletsHref} loading={hasWallets && !settled} value={!hasWallets || sum === null ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.filter((w) => !data.free?.includes(w.wallet)).length, max: data.max }), predictValue > 0 ? t("inPredictions", { amount: fmt(predictValue, unit) }) : null, perpsValue > 0 ? t("inPerps", { amount: fmt(perpsValue, unit) }) : null, syncedNote].filter(Boolean).join(" · ")} />
+        <StatTile icon={Wallet} label={t("portfolio")} href={walletsHref} action={lowCash ? undefined : <DashboardFunds demo={demo} />} controls={lowCash ? <DashboardFunds demo={demo} big /> : undefined} controlsBelow={lowCash} loading={hasWallets && !settled} value={!hasWallets || sum === null ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={lowCash ? undefined : !hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.filter((w) => !data.free?.includes(w.wallet)).length, max: data.max }), predictValue > 0 ? t("inPredictions", { amount: fmt(predictValue, unit) }) : null, perpsValue > 0 ? t("inPerps", { amount: fmt(perpsValue, unit) }) : null, syncedNote].filter(Boolean).join(" · ")} />
         <PerpsTile summary={perps} />
-        <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <PnlSwitch /> : undefined} controls={hasWallets ? <div className="h-5">{!open && <PnlToggle />}</div> : undefined} controlsBelow corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && !settled} value={!hasWallets || !settled ? DASHES : pnlAvailable ? pnlFigure.main : t("noPrice")} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit].filter(Boolean).join(" · ")} />
+        <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <PnlSwitch /> : undefined} controls={hasWallets && !open ? <PnlToggle /> : undefined} controlsBelow corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && !settled} value={!hasWallets || !settled ? DASHES : pnlAvailable ? pnlFigure.main : t("noPrice")} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit].filter(Boolean).join(" · ")} />
         <SplitStatTile top={{ icon: Bot, label: t("agents"), value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: t("alerts24h"), value: alertsToday, href: "/alerts" }} />
       </dl>
 

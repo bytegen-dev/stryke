@@ -507,7 +507,9 @@
     "inPerps": "無期限先物に {amount}",
     "dexVolume": "24h 出来高",
     "tvl": "預かり資産",
-    "coinPrice": "{coin} 価格"
+    "coinPrice": "{coin} 価格",
+    "deposit": "入金",
+    "withdraw": "出金"
   },
   "shell": {
     "home": "Stryke CoTraderのホーム",

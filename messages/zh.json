@@ -507,7 +507,9 @@
     "inPerps": "合约中 {amount}",
     "dexVolume": "24h 成交量",
     "tvl": "锁仓量",
-    "coinPrice": "{coin} 价格"
+    "coinPrice": "{coin} 价格",
+    "deposit": "充值",
+    "withdraw": "提现"
   },
   "shell": {
     "home": "Stryke CoTrader 首页",
