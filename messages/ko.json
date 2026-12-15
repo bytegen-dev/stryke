@@ -1346,7 +1346,18 @@
     "later": "다음",
     "locked": "잠김",
     "added": "추가됨",
-    "fixed": "인기 CoTrader는 이름, 성격, 사진이 고정됩니다."
+    "fixed": "인기 CoTrader는 이름, 성격, 사진이 고정됩니다.",
+    "walletTitle": "{name}의 지갑을 만들까요?",
+    "walletText": "{name}은(는) 전용 Solana 지갑을 갖고, 채팅에서 요청하면 거래할 수 있습니다. 처음에는 비어 있으며 보낸 금액만 거래할 수 있습니다.",
+    "walletCreate": "지갑과 함께 만들기",
+    "walletSkip": "지갑 없이 만들기",
+    "walletFailed": "{name}이(가) 지갑 없이 만들어졌습니다",
+    "favorite": "인기 CoTrader",
+    "details": "세부 정보",
+    "notesTitle": "메모",
+    "noNotes": "없음",
+    "status": "상태",
+    "awake": "활성"
   },
   "perps": {
     "title": "무기한 선물",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle, Lock } from "lucide-react";
+import { Bot, ChevronDown, Ellipsis, Info, MessagesSquare, Plug, Plus, Shuffle, Lock, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
@@ -28,6 +28,7 @@ import { DEFAULT_PROFILE, MAX_NAME, MAX_PERSONALITY, nameTaken, newSeed, nextNam
 import { cn } from "@/lib/utils";
 
 interface Loaded {
+  wallets?: boolean;
   agents: Agent[];
   left: number;
   limit: number;
@@ -197,7 +198,7 @@ export function AgentPanel() {
       {error && <p role="alert" className="border border-destructive/50 bg-destructive/10 px-3.5 py-3 text-sm font-bold">{error}</p>}
 
       <AgentWalletDialog agent={wallet} onClose={() => setWallet(null)} />
-      <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, openrouter: loaded.provider?.kind === "openrouter", model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
+      <AgentDialogs agents={loaded.agents} connection={{ own: loaded.provider !== null, openrouter: loaded.provider?.kind === "openrouter", wallets: loaded.wallets === true, model: loaded.provider?.model ?? DEFAULT_MODEL }} editing={editing} deleting={deleting} onEditing={setEditing} onDeleting={setDeleting} onSaved={changed} onDeleted={changed} onError={setError} />
     </div>
   );
 }
@@ -280,7 +281,10 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
     else setError(ta("pictureBad"));
   }
 
-  async function send(method: "POST" | "PUT", andDefault = false) {
+  /** Whether the person is being told about the wallet a new CoTrader can have. */
+  const [asking, setAsking] = useState(false);
+
+  async function send(method: "POST" | "PUT", andDefault = false, withWallet = false) {
     if (nameTaken(agents, draft.name.trim() || DEFAULT_PROFILE.name, agent?.id)) {
       setError(ta("nameTaken"));
       return;
@@ -289,8 +293,16 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
     setError(null);
     try {
       const res = await fetch(agent ? `/api/agent/${agent.id}` : "/api/agent", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
-      const j = (await res.json().catch(() => ({}))) as { error?: string; newDefault?: { name: string } | null };
+      const j = (await res.json().catch(() => ({}))) as { error?: string; agent?: Agent; newDefault?: { name: string } | null };
       if (!res.ok) throw new Error(j.error ?? ta("failed"));
+      // The CoTrader is made first: if its wallet can't be, it is still there, and the wallet can be made from its page.
+      if (withWallet && j.agent) {
+        const made = await fetch(`/api/agent/${j.agent.id}/wallet`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create" }) }).catch(() => null);
+        if (!made?.ok) {
+          const why = ((await made?.json().catch(() => ({}))) as { error?: string } | undefined)?.error;
+          pushToast({ id: `wallet:${Date.now()}`, title: ta("walletFailed", { name: j.agent.name }), body: why ?? ta("failed"), tone: "bad", kind: "info", silent: true });
+        }
+      }
       // The changes are saved first; then, if asked, it becomes the default.
       if (andDefault && agent) {
         const made = await fetch(`/api/agent/${agent.id}/default`, { method: "POST" });
@@ -311,7 +323,8 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        void send(agent ? "PUT" : "POST");
+        if (!agent && connection.wallets && !nameTaken(agents, draft.name.trim() || DEFAULT_PROFILE.name)) setAsking(true);
+        else void send(agent ? "PUT" : "POST");
       }}
     >
       {!agent && (
@@ -427,6 +440,20 @@ function AgentForm({ foot, agents, connection, agent, onDone, onCancel, onDelete
         </div>
       )}
 
+      <Modal open={asking} onClose={() => setAsking(false)} title={ta("walletTitle", { name: draft.name.trim() || DEFAULT_PROFILE.name })} className="sm:max-w-md">
+        <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{ta("walletText")}</p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <button type="button" onClick={() => { setAsking(false); void send("POST", false, true); }} className="cut-btn cut-btn-solid inline-flex h-11 items-center gap-2 px-5 text-sm font-bold">
+            <Wallet className="size-4" aria-hidden /> {ta("walletCreate")}
+          </button>
+          <button type="button" onClick={() => { setAsking(false); void send("POST"); }} className="text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+            {ta("walletSkip")}
+          </button>
+          <button type="button" onClick={() => setAsking(false)} className="ml-auto text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+            {ta("keepIt")}
+          </button>
+        </div>
+      </Modal>
       {foot &&
         createPortal(
           <div className="flex w-full flex-col gap-3">

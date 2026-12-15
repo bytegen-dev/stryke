@@ -66,8 +66,8 @@ export function AgentChatWindow({ id }: { id: string }) {
     fetch("/api/agent", { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw new Error("failed");
-        const j = (await r.json()) as { agents: Agent[]; left: number; provider: { model: string; kind?: string } | null };
-        return { agents: j.agents, left: j.provider ? null : j.left, connection: { own: j.provider !== null, openrouter: j.provider?.kind === "openrouter", model: j.provider?.model ?? DEFAULT_MODEL } };
+        const j = (await r.json()) as { agents: Agent[]; left: number; provider: { model: string; kind?: string } | null; wallets?: boolean };
+        return { agents: j.agents, left: j.provider ? null : j.left, connection: { own: j.provider !== null, openrouter: j.provider?.kind === "openrouter", wallets: j.wallets === true, model: j.provider?.model ?? DEFAULT_MODEL } };
       })
       .then((next) => {
         if (!alive) return;

@@ -12,6 +12,8 @@ export interface Connection {
   own: boolean;
   /** That account is at OpenRouter, which Claude's larger models ask for. */
   openrouter: boolean;
+  /** CoTraders can be given wallets of their own here. */
+  wallets: boolean;
   model: string;
 }
 

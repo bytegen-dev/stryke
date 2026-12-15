@@ -1346,7 +1346,18 @@
     "later": "Scroll on",
     "locked": "Locked",
     "added": "Added",
-    "fixed": "A fan favorite keeps its own name, manner and picture."
+    "fixed": "A fan favorite keeps its own name, manner and picture.",
+    "walletTitle": "A wallet for {name}?",
+    "walletText": "{name} can have a Solana wallet of its own and trade from it when you ask in chat. It starts empty, and only what you send to it can be traded.",
+    "walletCreate": "Create with wallet",
+    "walletSkip": "Create without wallet",
+    "walletFailed": "{name} was created without its wallet",
+    "favorite": "Fan favorite",
+    "details": "Details",
+    "notesTitle": "Notes",
+    "noNotes": "None",
+    "status": "Status",
+    "awake": "Active"
   },
   "perps": {
     "title": "Perps",

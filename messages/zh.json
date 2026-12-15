@@ -1346,7 +1346,18 @@
     "later": "向后",
     "locked": "未解锁",
     "added": "已添加",
-    "fixed": "人气角色的名称、性格和头像固定不变。"
+    "fixed": "人气角色的名称、性格和头像固定不变。",
+    "walletTitle": "为 {name} 创建钱包？",
+    "walletText": "{name} 可以拥有自己的 Solana 钱包，并在你于聊天中提出要求时用它交易。钱包初始为空，只能交易你转入的资金。",
+    "walletCreate": "创建并开通钱包",
+    "walletSkip": "只创建，不开钱包",
+    "walletFailed": "{name} 已创建，但没有钱包",
+    "favorite": "人气角色",
+    "details": "详情",
+    "notesTitle": "备注",
+    "noNotes": "无",
+    "status": "状态",
+    "awake": "启用中"
   },
   "perps": {
     "title": "永续合约",

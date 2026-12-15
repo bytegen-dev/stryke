@@ -1346,7 +1346,18 @@
     "later": "Weiter",
     "locked": "Gesperrt",
     "added": "Hinzugefügt",
-    "fixed": "Ein Publikumsliebling behält Namen, Art und Bild."
+    "fixed": "Ein Publikumsliebling behält Namen, Art und Bild.",
+    "walletTitle": "Eine Wallet für {name}?",
+    "walletText": "{name} kann eine eigene Solana-Wallet haben und damit handeln, wenn du im Chat darum bittest. Sie ist anfangs leer, und nur was du dorthin sendest, kann gehandelt werden.",
+    "walletCreate": "Mit Wallet erstellen",
+    "walletSkip": "Ohne Wallet erstellen",
+    "walletFailed": "{name} wurde ohne Wallet erstellt",
+    "favorite": "Publikumsliebling",
+    "details": "Details",
+    "notesTitle": "Notizen",
+    "noNotes": "Keine",
+    "status": "Status",
+    "awake": "Aktiv"
   },
   "perps": {
     "title": "Perps",

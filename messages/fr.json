@@ -1346,7 +1346,18 @@
     "later": "Suivants",
     "locked": "Verrouillé",
     "added": "Ajouté",
-    "fixed": "Un préféré garde son nom, son caractère et son image."
+    "fixed": "Un préféré garde son nom, son caractère et son image.",
+    "walletTitle": "Un portefeuille pour {name} ?",
+    "walletText": "{name} peut avoir son propre portefeuille Solana et trader avec quand vous le demandez dans le chat. Il est vide au départ, et seul ce que vous y envoyez peut être tradé.",
+    "walletCreate": "Créer avec portefeuille",
+    "walletSkip": "Créer sans portefeuille",
+    "walletFailed": "{name} a été créé sans portefeuille",
+    "favorite": "Préféré du public",
+    "details": "Détails",
+    "notesTitle": "Notes",
+    "noNotes": "Aucune",
+    "status": "Statut",
+    "awake": "Actif"
   },
   "perps": {
     "title": "Perps",

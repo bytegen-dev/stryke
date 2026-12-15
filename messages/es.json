@@ -1346,7 +1346,18 @@
     "later": "Siguientes",
     "locked": "Bloqueado",
     "added": "Añadido",
-    "fixed": "Un favorito conserva su nombre, su carácter y su imagen."
+    "fixed": "Un favorito conserva su nombre, su carácter y su imagen.",
+    "walletTitle": "¿Una wallet para {name}?",
+    "walletText": "{name} puede tener su propia wallet de Solana y operar con ella cuando se lo pidas en el chat. Empieza vacía y solo se puede operar con lo que le envíes.",
+    "walletCreate": "Crear con wallet",
+    "walletSkip": "Crear sin wallet",
+    "walletFailed": "{name} se creó sin su wallet",
+    "favorite": "Favorito",
+    "details": "Detalles",
+    "notesTitle": "Notas",
+    "noNotes": "Ninguna",
+    "status": "Estado",
+    "awake": "Activo"
   },
   "perps": {
     "title": "Perps",

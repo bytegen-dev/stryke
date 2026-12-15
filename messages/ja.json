@@ -1346,7 +1346,18 @@
     "later": "次へ",
     "locked": "ロック中",
     "added": "追加済み",
-    "fixed": "人気キャラクターの名前・性格・画像は変えられません。"
+    "fixed": "人気キャラクターの名前・性格・画像は変えられません。",
+    "walletTitle": "{name}のウォレットを作りますか？",
+    "walletText": "{name}は専用のSolanaウォレットを持ち、チャットで頼むと取引できます。最初は空で、取引できるのは送金した分だけです。",
+    "walletCreate": "ウォレット付きで作成",
+    "walletSkip": "ウォレットなしで作成",
+    "walletFailed": "{name}はウォレットなしで作成されました",
+    "favorite": "人気キャラクター",
+    "details": "詳細",
+    "notesTitle": "メモ",
+    "noNotes": "なし",
+    "status": "状態",
+    "awake": "稼働中"
   },
   "perps": {
     "title": "パーペチュアル",

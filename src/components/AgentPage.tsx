@@ -9,11 +9,15 @@ import { AGENT_EVENT, AGENT_PROFILE_EVENT } from "@/components/AgentChat";
 import { AgentLogo } from "@/components/AgentLogo";
 import { AgentDialogs } from "@/components/AgentPanel";
 import { AgentWalletDialog } from "@/components/AgentWalletDialog";
+import { Hint } from "@/components/Hint";
+import { PentagramIcon } from "@/components/home/PentagramIcon";
 import { EmptyState, Pill, Section } from "@/components/kit/kit";
 import type { Connection } from "@/components/ModelPicker";
 import { useMoney } from "@/components/SettingsProvider";
 import { AgentSkeleton } from "@/components/skeletons";
 import { useAgo } from "@/components/useAgo";
+import { suggestedModel } from "@/lib/agent/models.ts";
+import { templateOf } from "@/lib/agent/templates.ts";
 import { DEFAULT_MODEL } from "@/lib/agent/provider.ts";
 import type { Agent } from "@/lib/agent/profile.ts";
 import { shortMint } from "@/lib/format.ts";
@@ -38,6 +42,7 @@ export function AgentPage({ id }: { id: string }) {
   const tj = useTranslations("journal");
   const nav = useTranslations("nav");
   const tc = useTranslations("chat");
+  const tm = useTranslations("model");
   const cm = useTranslations("common");
   const money = useMoney();
   const ago = useAgo();
@@ -54,8 +59,8 @@ export function AgentPage({ id }: { id: string }) {
   const load = useCallback(async () => {
     const res = await fetch("/api/agent", { cache: "no-store" }).catch(() => null);
     if (!res?.ok) return setLoaded("failed");
-    const j = (await res.json()) as { agents: Agent[]; provider: { model: string; kind?: string } | null };
-    setLoaded({ agents: j.agents, connection: { own: j.provider !== null, openrouter: j.provider?.kind === "openrouter", model: j.provider?.model ?? DEFAULT_MODEL } });
+    const j = (await res.json()) as { agents: Agent[]; provider: { model: string; kind?: string } | null; wallets?: boolean };
+    setLoaded({ agents: j.agents, connection: { own: j.provider !== null, openrouter: j.provider?.kind === "openrouter", wallets: j.wallets === true, model: j.provider?.model ?? DEFAULT_MODEL } });
     // The wallet and the suggestions come after, so the page is not held back by the chain.
     void fetch(`/api/agent/${id}/wallet`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setWallet).catch(() => {});
     void fetch("/api/journal", { cache: "no-store" })
@@ -88,6 +93,15 @@ export function AgentPage({ id }: { id: string }) {
     );
   }
 
+  const favorite = templateOf(agent.logo);
+  const details: [string, string][] = [
+    ...(favorite ? [[t("templatesTitle"), t(`templates.${favorite.id}`)] as [string, string]] : []),
+    [t("howItSpeaks"), t("toneLine", { label: t(`tone.${agent.tone}`), text: t(`toneText.${agent.tone}`) })],
+    [t("model"), agent.model ? (suggestedModel(agent.model)?.name ?? agent.model) : tm("accountDefault")],
+    [t("notesTitle"), agent.personality || t("noNotes")],
+    [t("status"), agent.asleep ? t("sleepMode") : t("awake")],
+  ];
+
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       {back}
@@ -98,10 +112,15 @@ export function AgentPage({ id }: { id: string }) {
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="truncate font-heading text-3xl font-medium tracking-tight">{agent.name}</h1>
+            {favorite && (
+              <Hint text={t("favorite")} className="inline-flex items-center text-primary">
+                <PentagramIcon className="size-6" />
+                <span className="sr-only">{t("favorite")}</span>
+              </Hint>
+            )}
             {agent.isDefault && !agent.asleep && <Pill tone="good">{t("default")}</Pill>}
             {agent.asleep && <Pill>{t("sleepMode")}</Pill>}
           </div>
-          <p className="text-sm text-muted-foreground">{t("toneLine", { label: t(`tone.${agent.tone}`), text: t(`toneText.${agent.tone}`) })}</p>
         </div>
         <div className="flex w-full items-center gap-4 sm:w-auto">
           {!agent.asleep && (
@@ -112,6 +131,17 @@ export function AgentPage({ id }: { id: string }) {
           <button type="button" onClick={() => setEditing({ agent })} className={link}>{cm("edit")}</button>
         </div>
       </header>
+
+      <Section icon={Bot} title={t("details")}>
+        <dl>
+          {details.map(([label, value]) => (
+            <div key={label} className="flex flex-col gap-1 border-b border-border/60 px-4 py-3 last:border-b-0 sm:flex-row sm:gap-4">
+              <dt className="shrink-0 text-xs text-muted-foreground sm:w-36 sm:pt-0.5">{label}</dt>
+              <dd className="min-w-0 whitespace-pre-line text-sm leading-relaxed text-pretty">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
 
       {wallet?.available && (
         <Section icon={Wallet} title={tw("title", { name: agent.name })} info={tw("sectionInfo")} action={<button type="button" onClick={() => setManaging(agent)} className={link}>{wallet.wallet ? tw("manage") : tw("create")}</button>}>
