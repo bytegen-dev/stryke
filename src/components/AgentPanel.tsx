@@ -363,21 +363,15 @@ function AgentForm({ foot, onAsk, agents, connection, agent, onDone, onCancel, o
               const on = draft.logo === templateLogo(x.id);
               const locked = i >= OPEN_TEMPLATES && !connection.allFavorites;
               const added = !locked && (agents.some((a) => a.logo === templateLogo(x.id)) || nameTaken(agents, x.name));
-              const lift = "absolute inset-0 size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none";
               return (
                 <button key={x.id} type="button" role="radio" aria-checked={on} disabled={locked || added} onClick={() => setDraft(on ? blank() : { ...draft, name: x.name, tone: x.tone, personality: x.personality, logo: templateLogo(x.id) })} className={cn("marquee-group group flex w-28 shrink-0 snap-start flex-col p-px text-left transition-colors [--c:14px] [clip-path:polygon(var(--c)_0,100%_0,100%_calc(100%-var(--c)),calc(100%-var(--c))_100%,0_100%,0_var(--c))] disabled:cursor-not-allowed", on ? "bg-primary p-0.5" : "bg-border focus-visible:bg-primary enabled:hover:bg-primary/60")}>
-                  {/* The card's edge is its own colour showing round the picture, both cut alike. The picture fills it; the words stand on its foot, over a blur that grows towards the edge. */}
+                  {/* The card's edge is its own colour showing round the picture, both cut alike. The picture fills it; the words stand on its foot, over a shade that darkens towards the edge. */}
                   <span className={cn(!locked && !added && "summon-gloss", "relative block aspect-[3/4] w-full overflow-hidden bg-card text-white [--in:calc(var(--c)-0.6px)] [clip-path:polygon(var(--in)_0,100%_0,100%_calc(100%-var(--in)),calc(100%-var(--in))_100%,0_100%,0_var(--in))]")}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of our own, already cut to size */}
-                    <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("absolute inset-0 size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 blur-[3px] grayscale", added && "opacity-50")} />
-                    {/* The blur is a blurred copy of the picture, faded in towards the foot, not a backdrop filter: iOS paints those over the words however they are layered. */}
-                    {([["blur-[1px]", "[mask-image:linear-gradient(to_bottom,transparent_50%,black_75%)]"], ["blur-[3px]", "[mask-image:linear-gradient(to_bottom,transparent_66%,black_85%)]"], ["blur-[8px]", "[mask-image:linear-gradient(to_bottom,transparent_80%,black_92%)]"]] as const).map(([blur, mask]) => (
-                      // eslint-disable-next-line @next/next/no-img-element -- the same small picture, blurred
-                      <img key={blur} src={`/cotraders/${x.id}.jpg`} alt="" aria-hidden loading="lazy" className={cn(lift, blur, mask, locked && "scale-110 grayscale", added && "opacity-50")} />
-                    ))}
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 z-[1] h-3/5 bg-linear-to-t from-black/85 via-black/50 to-transparent" />
+                    <img src={`/cotraders/${x.id}.jpg`} alt="" loading="lazy" className={cn("absolute inset-0 size-full object-cover transition-[scale] duration-300 group-enabled:group-hover:scale-105 motion-reduce:transition-none", locked && "scale-110 grayscale brightness-75", added && "opacity-50")} />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 z-[1] h-3/5 bg-linear-to-t from-black/90 via-black/60 to-transparent" />
                     {locked && (
-                      <span className="absolute inset-x-0 top-0 bottom-1/3 grid place-items-center">
+                      <span className="absolute inset-x-0 top-0 bottom-1/3 z-10 grid place-items-center">
                         <Lock className="size-5 drop-shadow-md" aria-label={ta("locked")} />
                       </span>
                     )}
