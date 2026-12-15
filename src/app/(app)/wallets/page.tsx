@@ -25,9 +25,11 @@ export default async function WalletsPage({ searchParams }: Props) {
     <div className="flex flex-col gap-8">
       <GuidedHeader key={tab} guide={tab} title={nav("wallets")}>{t(`${tab}Intro`)}</GuidedHeader>
       <WalletsTabs value={tab} />
-      <InDemo demo={<PaperPanel />}>
+      {/* Demo has its own trades; the wallets are the same ones either way. */}
       {tab === "trades" ? (
-        <TradesPanel />
+        <InDemo demo={<PaperPanel />}>
+          <TradesPanel />
+        </InDemo>
       ) : (
         <>
           <WatchPanel />
@@ -38,7 +40,6 @@ export default async function WalletsPage({ searchParams }: Props) {
           </div>
         </>
       )}
-      </InDemo>
     </div>
   );
 }

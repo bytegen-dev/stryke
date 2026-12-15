@@ -494,6 +494,8 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
   const hasRules = data.watches.some((w) => hasMeasurableRules(w.rules));
 
   const ADD = t("addToSee");
+  // What Demo holds, and its rules, are on the Trades tab; the Wallets tab is the real wallets.
+  const walletsHref = demo ? "/wallets?tab=trades" : "/wallets";
   // A coin held in Demo opens its Demo page, never the live one.
   const coinHref = (mint: string) => {
     const chain = positions.find((p) => p.mint === mint)?.chain;
@@ -504,7 +506,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
       {agents !== null && (!hasWallets || agents.length === 0) && <GetStarted hasAgent={agents.length > 0} hasWallet={hasWallets} />}
 
       <dl className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label={t("portfolio")} href="/wallets" loading={hasWallets && !settled} value={!hasWallets || sum === null ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.filter((w) => !data.free?.includes(w.wallet)).length, max: data.max }), predictValue > 0 ? t("inPredictions", { amount: fmt(predictValue, unit) }) : null, perpsValue > 0 ? t("inPerps", { amount: fmt(perpsValue, unit) }) : null, syncedNote].filter(Boolean).join(" · ")} />
+        <StatTile icon={Wallet} label={t("portfolio")} href={walletsHref} loading={hasWallets && !settled} value={!hasWallets || sum === null ? DASHES : balances.length === 0 ? (lastChecked === null || (counted.length === 0 && ratesLoading) ? DASHES : counted.length === 0 ? t("noPrice") : t("notRead")) : portfolioFigure.main} hint={!hasWallets ? ADD : [leftNote, portfolioSub, coins > 0 ? t("inTokens", { amount: fmt(coins, unit) }) : t("watched", { count: data.watches.filter((w) => !data.free?.includes(w.wallet)).length, max: data.max }), predictValue > 0 ? t("inPredictions", { amount: fmt(predictValue, unit) }) : null, perpsValue > 0 ? t("inPerps", { amount: fmt(perpsValue, unit) }) : null, syncedNote].filter(Boolean).join(" · ")} />
         <PerpsTile summary={perps} />
         <StatTile icon={Target} label={pnlLabel(pnlView)} action={hasWallets ? <PnlSwitch /> : undefined} controls={hasWallets ? <div className="h-5">{!open && <PnlToggle />}</div> : undefined} controlsBelow corner={onSync && hasWallets ? <SyncButton onSync={onSync} /> : undefined} loading={hasWallets && !settled} value={!hasWallets || !settled ? DASHES : pnlAvailable ? pnlFigure.main : t("noPrice")} tone={!hasWallets || !pnlAvailable || total === 0 ? undefined : total > 0 ? "good" : "bad"} hint={!hasWallets ? ADD : [leftNote, pnlSplit].filter(Boolean).join(" · ")} />
         <SplitStatTile top={{ icon: Bot, label: t("agents"), value: agents === null ? DASHES : agents.length, href: "/agents" }} bottom={{ icon: BellRing, label: t("alerts24h"), value: alertsToday, href: "/alerts" }} />
@@ -589,7 +591,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
 
         <div className="contents lg:flex lg:flex-col lg:border-l lg:border-border">
           <AgentsAndAlerts className="order-2 lg:order-none lg:border-0" agents={agents} alerts={data.alerts} now={now} />
-          {hasWallets && <NearRulesSection className="order-5 lg:order-none lg:border-0 lg:border-t" items={near} hasRules={hasRules} hrefFor={coinHref} />}
+          {hasWallets && <NearRulesSection className="order-5 lg:order-none lg:border-0 lg:border-t" items={near} hasRules={hasRules} hrefFor={coinHref} rulesHref={walletsHref} />}
         </div>
       </div>
 
