@@ -24,8 +24,7 @@ import { blocksLength, parseMarkdown, plainDocument, plainText } from "@/lib/age
 import { Modal } from "@/components/kit/Modal";
 import { ScrollRow } from "@/components/kit/ScrollRow";
 import { MarkLoader } from "@/components/MarkLoader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SendBox } from "@/components/kit/SendBox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { messageAgo, messageFull } from "@/lib/agent/messageTime.ts";
 import { adapt, defaultRect, fit, MAX_PINNED, parsePinned, parseRects, resize, type Edge, type Rect, type Stored, type Viewport } from "@/lib/agent/windows.ts";
@@ -574,15 +573,8 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
             </button>
           </div>
         )}
-        {/* The box and the button meet with no gap, as in Replay's forms. */}
         <div className="flex">
-          <div className="cut-tl relative h-11 min-w-0 flex-1">
-            <Input ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder={tc("placeholder")} aria-label={tc("yourMessage")} maxLength={2000} autoFocus className="h-full w-full rounded-none border-0 bg-transparent pr-11 pl-3 text-sm shadow-none focus-visible:ring-0" />
-            <FastToggle fast={fast} onToggle={toggleFast} />
-          </div>
-          <Button type="submit" disabled={busy || !text.trim() || left === 0} className="cut-br cut-primary h-11 shrink-0 rounded-none border-0 px-5 text-sm font-bold text-primary-foreground">
-            {tc("send")}
-          </Button>
+          <SendBox inputRef={input} value={text} onChange={onText} placeholder={tc("placeholder")} label={tc("send")} busy={busy} disabled={busy || !text.trim() || left === 0} toggle={<FastToggle fast={fast} onToggle={toggleFast} />} autoFocus compact />
         </div>
       </form>
       <PnlCardDialog card={sharing} onClose={() => setSharing(null)} />
