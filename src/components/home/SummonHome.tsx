@@ -148,9 +148,6 @@ export function SummonHome() {
           summon(e.dataTransfer.getData(OMEN_DRAG));
         }}
       >
-        <Link href="/dashboard" className="-mb-2 inline-flex items-center gap-2 self-end text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
-          <LayoutDashboard className="size-4" aria-hidden /> {t("dashboard")}
-        </Link>
         <Circle agents={agents} chosen={chosen} onChoose={choose} charge={Math.min(1, draft.length / 48)} summoning={phase !== "circle"} words={words} />
 
         {!chosen ? (
@@ -209,6 +206,10 @@ export function SummonHome() {
                 ))}
               </ScrollRow>
             )}
+
+            <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+              <LayoutDashboard className="size-4" aria-hidden /> {t("dashboard")}
+            </Link>
 
             {turns && turns.length > 0 && (
               <button type="button" onClick={() => setPhase("go")} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
