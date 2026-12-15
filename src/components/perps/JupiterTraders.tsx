@@ -204,7 +204,7 @@ function TraderMenu({ name, address, copy, mode, onFollow, onWatch, onStop }: { 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={t("actions", { name })} className="group grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-[color,border-color,transform] duration-150 hover:border-primary/50 hover:text-foreground active:scale-90">
+        <button type="button" aria-label={t("actions", { name })} className="corners-diag corners-diag-edge group grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-[color,border-color,transform] duration-150 hover:border-primary/50 hover:text-foreground active:scale-90">
           <MoreHorizontal className="size-4 transition-transform duration-200 group-hover:scale-110 group-data-[state=open]:rotate-90" aria-hidden />
         </button>
       </PopoverTrigger>

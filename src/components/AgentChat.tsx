@@ -491,7 +491,7 @@ export function ChatThread({ agentId, name, logo, turns, onTurns, text, onText, 
                 </button>
               )}
               {t.setup && onSetup && (
-                <button type="button" onClick={onSetup} className="w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
+                <button type="button" onClick={onSetup} className="corners-diag w-fit px-1 text-sm font-bold text-primary underline-offset-4 hover:underline">
                   {t.setup === "connect" ? tc("setupConnect") : t.setup === "model" ? tc("setupModel") : tc("setupReconnect")}
                 </button>
               )}

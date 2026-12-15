@@ -220,7 +220,7 @@ export function PaperPanel() {
     return (
       <Popover open={menu === x.mint} onOpenChange={(o) => setMenu(o ? x.mint : null)}>
         <PopoverTrigger asChild>
-          <button type="button" aria-label={t("actionsFor", { name: brief?.symbol || shortMint(x.mint) })} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+          <button type="button" aria-label={t("actionsFor", { name: brief?.symbol || shortMint(x.mint) })} className="corners-diag corners-diag-edge grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
             <MoreHorizontal className="size-4" aria-hidden />
           </button>
         </PopoverTrigger>

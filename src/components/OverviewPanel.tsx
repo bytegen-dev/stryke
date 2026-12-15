@@ -210,7 +210,7 @@ function AgentsAndAlerts({ agents, alerts, now, className }: { agents: Agent[] |
       icon={showingAgents ? Bot : BellRing}
       action={
         <div className="flex items-center gap-3">
-          <Link href={showingAgents ? "/agents" : "/alerts"} className="text-sm font-bold text-primary underline-offset-4 hover:underline">
+          <Link href={showingAgents ? "/agents" : "/alerts"} className="corners-diag inline-block text-sm font-bold text-primary underline-offset-4 hover:underline">
             {showingAgents ? t("manage") : t("seeAll")}
           </Link>
           <div className="flex items-center gap-1">

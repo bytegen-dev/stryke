@@ -34,7 +34,7 @@ interface WalletSummary {
   holdings?: { usdc: number; sol: number };
 }
 
-const link = "text-sm font-bold text-primary underline-offset-4 hover:underline";
+const link = "corners-diag text-sm font-bold text-primary underline-offset-4 hover:underline";
 
 export function AgentPage({ id }: { id: string }) {
   const t = useTranslations("agents");

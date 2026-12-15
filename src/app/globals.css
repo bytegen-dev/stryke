@@ -2291,6 +2291,17 @@ a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .f
 .corners-diag.px-3, button.underline.px-3, a.underline.px-3 { --l-px: 0.75rem; }
 .corners-diag.px-4, button.underline.px-4, a.underline.px-4 { --l-px: 1rem; }
 .corners-diag.px-5, button.underline.px-5, a.underline.px-5 { --l-px: 1.25rem; }
+/* On an icon button that has its own border, the marks sit on its corners (and step out a little on hover); in a tiny joined cell they are shorter and inside it. */
+.corners-diag-edge {
+  --l-size: 6px;
+  --l-rest: 0px;
+  --l-hover: -3px;
+}
+.corners-diag-cell {
+  --l-size: 4px;
+  --l-rest: 1px;
+  --l-hover: 0px;
+}
 /* On an icon button the marks are smaller and sit close round the icon: set on the button. */
 .corners-diag-sm {
   --l-size: 7px;

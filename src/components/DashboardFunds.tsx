@@ -19,7 +19,7 @@ export function DashboardFunds({ demo, big = false }: { demo: boolean; /** With 
   const [open, setOpen] = useState<"deposit" | "withdraw" | null>(null);
   const press = (what: "deposit" | "withdraw") => (demo ? askDemo(false) : setOpen(what));
   if (!demo && wallets.length === 0) return null;
-  const cell = "grid h-5 w-7 place-items-center text-muted-foreground transition-colors hover:bg-primary/20 hover:text-primary";
+  const cell = "corners-diag corners-diag-cell grid h-5 w-7 place-items-center text-muted-foreground transition-colors hover:bg-primary/20 hover:text-primary";
   return (
     <>
       {big ? (
