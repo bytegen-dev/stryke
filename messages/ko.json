@@ -1878,7 +1878,6 @@
     "solEmpty": "Stryke가 나눠 주는 테스트 SOL이 지금은 모두 소진되었습니다.",
     "solLimit": "오늘의 테스트 SOL은 모두 지급되었습니다. 내일 다시 시도하세요.",
     "solOther": "테스트 SOL은 Stryke 지갑에서만 받을 수 있습니다.",
-    "solHave": "테스트 SOL이 있습니다",
     "solGet": "테스트 SOL 받기",
     "solEnough": "이제 이 지갑에 네트워크 수수료를 낼 테스트 SOL이 충분합니다.",
     "solOpening": "데모 계정을 여는 데 테스트 SOL이 약 {needed}개 필요합니다.",
@@ -2495,9 +2494,7 @@
     "closeTitle": "{market} 종료",
     "closeText": "{market}의 {side} 전체를 종료합니다. 돌려받는 금액은 {token}으로 지갑에 지급됩니다.",
     "addTitle": "자금 추가",
-    "addText": "자금은 내 지갑에 그대로 있습니다. 추가하려면 Solana의 USDC(1:1 디지털 달러)를 이 주소로 보내세요. 다른 체인에서 브리지할 수도 있습니다.",
     "copyAddress": "주소 복사",
-    "addGas": "지갑에 SOL도 조금 남겨 두세요. 주문마다 드는 작은 네트워크 수수료로 쓰입니다.",
     "exitsOff": "Jupiter에서는 아직 손절과 익절을 쓸 수 없습니다.",
     "wholeOnly": "Jupiter는 포지션 전체를 한 번에 종료합니다.",
     "betaTitle": "{market}은(는) 아직 여기서 거래할 수 없습니다",
@@ -2505,12 +2502,7 @@
     "tryDemo": "데모에서 연습",
     "setupMoney": "자금 추가",
     "setupMoneyText": "지갑으로 USDC를 보내세요. 거래용 잔액이 됩니다.",
-    "setupMoneyDone": "지갑에 거래할 자금이 있습니다.",
-    "setupFee": "SOL을 조금 남기기",
-    "setupFeeText": "소량의 SOL이 주문마다 네트워크 수수료로 쓰입니다.",
-    "setupFeeDone": "지갑으로 네트워크 수수료를 낼 수 있습니다.",
-    "solHave": "수수료용 {amount} SOL",
-    "solLow": "{amount} SOL: 거래가 실패할 수 있습니다"
+    "setupMoneyDone": "지갑에 거래할 자금이 있습니다."
   },
   "jupTraders": {
     "title": "Jupiter 상위 트레이더",

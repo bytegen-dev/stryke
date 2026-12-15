@@ -1878,7 +1878,6 @@
     "solEmpty": "Stryke 发放的测试 SOL 目前已被领完。",
     "solLimit": "今天的测试 SOL 已发完。请明天再试。",
     "solOther": "测试 SOL 仅限 Stryke 钱包领取。",
-    "solHave": "你已有测试 SOL",
     "solGet": "获取测试 SOL",
     "solEnough": "此钱包现在有足够的测试 SOL 支付网络费。",
     "solOpening": "开通模拟账户大约需要 {needed} 测试 SOL。",
@@ -2495,9 +2494,7 @@
     "closeTitle": "平仓 {market}",
     "closeText": "这会平掉你在 {market} 上的全部{side}。收回的资金将以 {token} 付到你的钱包。",
     "addTitle": "添加资金",
-    "addText": "你的资金留在自己的钱包里。要添加资金，请把 Solana 上的 USDC（1:1 数字美元）转到这个地址。你也可以从其他链桥接过来。",
     "copyAddress": "复制地址",
-    "addGas": "钱包里也请留一点 SOL：每笔订单的网络费用由它支付。",
     "exitsOff": "Jupiter 暂不支持止损和止盈。",
     "wholeOnly": "Jupiter 一次平掉整个仓位。",
     "betaTitle": "暂时还不能在这里交易 {market}",
@@ -2505,12 +2502,7 @@
     "tryDemo": "在演示中练习",
     "setupMoney": "添加资金",
     "setupMoneyText": "把一些 USDC 转到你的钱包，它就是你的交易余额。",
-    "setupMoneyDone": "你的钱包有可交易的资金。",
-    "setupFee": "留一点 SOL",
-    "setupFeeText": "少量 SOL 用来支付每笔订单的网络费。",
-    "setupFeeDone": "你的钱包可以支付网络费。",
-    "solHave": "手续费 {amount} SOL",
-    "solLow": "{amount} SOL：交易可能失败"
+    "setupMoneyDone": "你的钱包有可交易的资金。"
   },
   "jupTraders": {
     "title": "Jupiter 顶尖交易者",

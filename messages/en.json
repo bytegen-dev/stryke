@@ -1878,7 +1878,6 @@
     "solEmpty": "The test SOL Stryke gives out is all taken for now.",
     "solLimit": "Today’s test SOL is all given out. Try again tomorrow.",
     "solOther": "Test SOL is only available to Stryke wallets.",
-    "solHave": "You have test SOL",
     "solGet": "Get test SOL",
     "solEnough": "This wallet now has enough test SOL for network fees.",
     "solOpening": "Opening your demo account takes about {needed} test SOL.",
@@ -2495,9 +2494,7 @@
     "closeTitle": "Close {market}",
     "closeText": "This closes your whole {side} on {market}. What comes back is paid to your wallet in {token}.",
     "addTitle": "Add money",
-    "addText": "Your money stays in your own wallet. To add some, send USDC (1:1 digital dollars) on Solana to this address. You can also bridge it from another chain.",
     "copyAddress": "Copy address",
-    "addGas": "Keep a little SOL in the wallet too: it pays the small network fee on each order.",
     "exitsOff": "Stops and take-profits aren’t available on Jupiter yet.",
     "wholeOnly": "Jupiter closes the whole position at once.",
     "betaTitle": "{market} isn’t tradable here yet",
@@ -2505,12 +2502,7 @@
     "tryDemo": "Practise in the demo",
     "setupMoney": "Add money",
     "setupMoneyText": "Send some USDC to your wallet. It becomes your trading balance.",
-    "setupMoneyDone": "Your wallet has money to trade with.",
-    "setupFee": "Keep a little SOL",
-    "setupFeeText": "A small amount of SOL pays the network fee on each order.",
-    "setupFeeDone": "Your wallet can pay network fees.",
-    "solHave": "{amount} SOL for fees",
-    "solLow": "{amount} SOL: trades can fail"
+    "setupMoneyDone": "Your wallet has money to trade with."
   },
   "jupTraders": {
     "title": "Top Jupiter traders",

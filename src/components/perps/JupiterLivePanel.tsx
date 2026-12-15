@@ -6,7 +6,7 @@ import { useDemoMode } from "@/components/demo/demoMode";
 import { usePaperPerps } from "@/components/perps/usePaperPerps";
 import { TestSolNotice } from "@/components/perps/TestSolNotice";
 import { WalletChoice } from "@/components/paper/WalletChoice";
-import { ArrowDownToLine, Fuel, KeyRound, Landmark, Layers, Search, Settings, Target, Trophy, Wallet, RotateCcw } from "lucide-react";
+import { ArrowDownToLine, KeyRound, Landmark, Layers, Search, Settings, Target, Trophy, Wallet, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -209,14 +209,12 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
   const inPositions = account.positions.reduce((s, p) => s + p.margin + (p.unrealizedPnl ?? 0), 0);
   const { wins, total, rate: winRate } = winRateOf(account.history);
   const funded = data.usdc >= 1;
-  const hasFee = data.sol >= 0.01;
-  const ready = funded && hasFee;
+  const ready = funded;
   const realized = account.history.reduce((s, h) => s + h.pnl, 0);
   const open = account.positions.reduce((s, p) => s + (p.unrealizedPnl ?? 0), 0);
   const shown = pnlView === "unrealized" ? open : account.totalPnl;
   // A line under a figure says only what the figure doesn't: nothing when it would repeat it.
   const free = inPositions > 0.005 ? t("available", { amount: figure(data.usdc, "USD").main }) : null;
-  const sol = demo ? null : j(hasFee ? "solHave" : "solLow", { amount: data.sol.toFixed(data.sol < 1 ? 3 : 2) });
   const tone = shown > 0.005 ? "good" : shown < -0.005 ? "bad" : undefined;
 
   return (
@@ -236,7 +234,7 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
       </div>
 
       <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Wallet} label={t("portfolio")} value={figure(data.usdc + inPositions, "USD").main} hint={[free, sol].filter(Boolean).join(" · ") || undefined} hintBad={!hasFee} />
+        <StatTile icon={Wallet} label={t("portfolio")} value={figure(data.usdc + inPositions, "USD").main} hint={free ?? undefined} />
         <StatTile icon={Target} label={pnlLabel(pnlView)} action={<PnlSwitch />} value={`${shown > 0.005 ? "+" : ""}${figure(shown, "USD").main}`} tone={tone} hint={Math.abs(realized) > 0.005 && Math.abs(realized - shown) > 0.005 ? t("realizedHint", { amount: figure(realized, "USD").main }) : undefined} />
         <StatTile icon={Layers} label={t("positions")} value={figure(inPositions, "USD").main} hint={data.pending > 0 ? j("pending", { count: data.pending }) : t("openCount", { count: account.positions.length })} />
         <StatTile
@@ -266,9 +264,6 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
           <ol className="flex flex-col">
             <Step n={1} done={funded} icon={Landmark} title={j("setupMoney")} action={!funded && <button type="button" onClick={() => setAdding(true)} className={link}>{c("deposit")}</button>}>
               {funded ? j("setupMoneyDone") : j("setupMoneyText")}
-            </Step>
-            <Step n={2} done={hasFee} icon={Fuel} title={j("setupFee")} action={!hasFee && <button type="button" onClick={() => setAdding(true)} className={link}>{c("deposit")}</button>}>
-              {hasFee ? j("setupFeeDone") : j("setupFeeText")}
             </Step>
           </ol>
         </Section>
@@ -338,14 +333,13 @@ export function JupiterLivePanel({ searching, setSearching }: { searching: boole
   );
 }
 
-/** Where to send money: the same deposit dialog as everywhere else (code to scan, address to copy), with a line on what to send. */
+/** Where to send money: the same deposit dialog as everywhere else (code to scan, address to copy). */
 function AddMoney({ address, onClose }: { address: string; onClose: () => void }) {
   const j = useTranslations("jupLive");
   const t = useTranslations("depositDlg");
   return (
     <Modal open onClose={onClose} title={j("addTitle")} className="sm:max-w-sm">
       <DepositContent wallets={[{ address, label: t("wallet") }]} initial={address} />
-      <p className="mt-4 text-xs leading-relaxed text-muted-foreground text-pretty">{j("addText")} {j("addGas")}</p>
     </Modal>
   );
 }
