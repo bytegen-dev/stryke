@@ -304,7 +304,6 @@ export function Omens({ omens, wallets, onAsk, className }: { omens: Omen[]; wal
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-sm font-bold">{t("omens")}</h2>
-              <p className="truncate text-xs text-muted-foreground">stryke.markets</p>
             </div>
             <button type="button" onClick={() => rightDock.remove(ID)} aria-label={tc("undock")} title={tc("undock")} className={cn(iconButton, "text-primary")}>
               <PictureInPicture2 className="size-4" aria-hidden />
