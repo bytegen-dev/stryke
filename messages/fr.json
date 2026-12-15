@@ -3000,7 +3000,7 @@
   "summon": {
     "title": "Invoquez {name}",
     "coming": "{name} arrive",
-    "intro": "Wallets, positions, perps. Demandez.",
+    "intro": "<w>Wallets</w>, <p>positions</p>, <x>perps</x>. Demandez.",
     "placeholder": "Demandez ce que vous voulez à {name}",
     "send": "Invoquer",
     "talkTo": "Parler à {name}",

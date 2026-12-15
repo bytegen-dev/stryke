@@ -3000,7 +3000,7 @@
   "summon": {
     "title": "Beschwöre {name}",
     "coming": "{name} kommt",
-    "intro": "Wallets, Positionen, Perps. Frag einfach.",
+    "intro": "<w>Wallets</w>, <p>Positionen</p>, <x>Perps</x>. Frag einfach.",
     "placeholder": "Frag {name} etwas",
     "send": "Beschwören",
     "talkTo": "Mit {name} sprechen",

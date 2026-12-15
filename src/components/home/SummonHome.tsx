@@ -22,6 +22,15 @@ import type { Agent } from "@/lib/agent/profile.ts";
 import { motionReduced } from "@/lib/settings.ts";
 import { cn } from "@/lib/utils";
 
+/** A word in the intro that goes to its screen: underlined when hovered or focused. */
+function IntroLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:underline">
+      {children}
+    </Link>
+  );
+}
+
 /** How long the circle takes to answer before the chat takes its place. */
 const SUMMON_MS = 850;
 
@@ -158,7 +167,7 @@ export function SummonHome() {
           <>
             <div className="flex flex-col items-center gap-2 text-center">
               <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">{phase !== "circle" ? t("coming", { name: chosen.name }) : <MorphText words={[t("title", { name: chosen.name }), tc("chatWith", { name: chosen.name })]} name={chosen.name} />}</h1>
-              <SpotlightText text={chosen.asleep ? tc("asleepText") : t("intro")} className="max-w-md text-sm leading-relaxed text-muted-foreground text-pretty" />
+              <SpotlightText text={chosen.asleep ? tc("asleepText") : t.rich("intro", { w: (c) => <IntroLink href="/wallets">{c}</IntroLink>, p: (c) => <IntroLink href="/dashboard">{c}</IntroLink>, x: (c) => <IntroLink href="/perps">{c}</IntroLink> })} copy={chosen.asleep ? undefined : t.rich("intro", { w: (c) => c, p: (c) => c, x: (c) => c })} className="max-w-md text-sm leading-relaxed text-muted-foreground text-pretty" />
               {wallets !== null && wallets > 0 && (
                 <p className="text-xs text-muted-foreground tabular-nums">
                   {t("status", { wallets, alerts: status.alerts, when: status.checked === null ? t("never") : new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-Math.max(1, Math.round((status.now - status.checked) / 60)), "minute") })}

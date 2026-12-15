@@ -3000,7 +3000,7 @@
   "summon": {
     "title": "召唤 {name}",
     "coming": "{name} 正在赶来",
-    "intro": "钱包、持仓、永续合约，开口就问。",
+    "intro": "<w>钱包</w>、<p>持仓</p>、<x>永续合约</x>，开口就问。",
     "placeholder": "向 {name} 提问",
     "send": "召唤",
     "talkTo": "与 {name} 对话",
