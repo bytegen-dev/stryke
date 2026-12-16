@@ -97,7 +97,7 @@ export function PerpTrades({ account, markets, byName, act, market, empty, linkM
     return (
       <Popover open={menu === p.id} onOpenChange={(o) => setMenu(o ? p.id : null)}>
         <PopoverTrigger asChild>
-          <button type="button" aria-label={t("actionsFor", { symbol: p.symbol })} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+          <button type="button" aria-label={t("actionsFor", { symbol: p.symbol })} className="corners-diag corners-diag-edge grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
             <MoreHorizontal className="size-4" aria-hidden />
           </button>
         </PopoverTrigger>

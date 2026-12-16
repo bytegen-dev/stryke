@@ -271,7 +271,7 @@ export function JournalPanel() {
             icon={NotebookPen}
             title={t("emptyTitle")}
             action={
-              <Link href="/agents" className="text-sm font-bold text-primary underline-offset-4 hover:underline">
+              <Link href="/agents" className="corners-diag inline-block text-sm font-bold text-primary underline-offset-4 hover:underline">
                 {t("emptyAction")}
               </Link>
             }

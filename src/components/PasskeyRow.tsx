@@ -37,7 +37,7 @@ export function PasskeyRow() {
     <span className="flex flex-col items-end gap-1">
       <span className="flex items-center gap-3">
         <span className="font-normal text-muted-foreground">{count === 0 ? t("passkeyNone") : t("passkeyCount", { count })}</span>
-        <button type="button" onClick={add} disabled={busy} className="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline disabled:opacity-60">
+        <button type="button" onClick={add} disabled={busy} className="corners-diag inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline disabled:opacity-60">
           {busy && <MarkLoader className="size-3.5" />}
           {t("passkeyAdd")}
         </button>

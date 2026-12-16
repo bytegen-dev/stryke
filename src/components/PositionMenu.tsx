@@ -25,7 +25,7 @@ export function PositionMenu({ name, href, onShare, onTrade, whyNot }: { name: s
     <span className="flex items-center gap-2">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button type="button" aria-label={tt("actionsFor", { name })} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+          <button type="button" aria-label={tt("actionsFor", { name })} className="corners-diag corners-diag-edge grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
             <MoreHorizontal className="size-4" aria-hidden />
           </button>
         </PopoverTrigger>

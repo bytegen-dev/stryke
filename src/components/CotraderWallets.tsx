@@ -59,7 +59,7 @@ export function CotraderWallets() {
                   {unread ? t("unread") : address ? <>{shortMint(address)}{usdc !== null && <> · {money(usdc, "USD")} USDC</>}</> : t("noWallet")}
                 </span>
               </div>
-              <button type="button" onClick={() => setOpen(agent)} className="shrink-0 text-sm font-bold text-primary underline-offset-4 hover:underline">
+              <button type="button" onClick={() => setOpen(agent)} className="corners-diag shrink-0 text-sm font-bold text-primary underline-offset-4 hover:underline">
                 {address || unread ? t("manage") : t("create")}
               </button>
             </li>

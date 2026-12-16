@@ -533,7 +533,7 @@ export function WatchCard({ watch, others = [], now, checking, hidden = false, o
           )}
           <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger asChild>
-              <button type="button" aria-label={t("actions")} title={c("more")} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+              <button type="button" aria-label={t("actions")} title={c("more")} className="corners-diag corners-diag-edge grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
                 <MoreHorizontal className="size-4" aria-hidden />
               </button>
             </PopoverTrigger>

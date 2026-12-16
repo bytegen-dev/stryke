@@ -180,7 +180,7 @@ function AgentRows({ agents }: { agents: Agent[] }) {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="inline-flex">
-                    <button type="button" disabled={off} onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: a.id } }))} aria-label={t("chatWith", { name: a.name })} className="grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent disabled:hover:text-muted-foreground">
+                    <button type="button" disabled={off} onClick={() => window.dispatchEvent(new CustomEvent(AGENT_EVENT, { detail: { id: a.id } }))} aria-label={t("chatWith", { name: a.name })} className="corners-diag corners-diag-edge grid size-9 place-items-center border border-transparent text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-muted-foreground">
                       <MessagesSquare className="size-5" aria-hidden />
                     </button>
                   </span>
@@ -210,7 +210,7 @@ function AgentsAndAlerts({ agents, alerts, now, className }: { agents: Agent[] |
       icon={showingAgents ? Bot : BellRing}
       action={
         <div className="flex items-center gap-3">
-          <Link href={showingAgents ? "/agents" : "/alerts"} className="text-sm font-bold text-primary underline-offset-4 hover:underline">
+          <Link href={showingAgents ? "/agents" : "/alerts"} className="corners-diag inline-block text-sm font-bold text-primary underline-offset-4 hover:underline">
             {showingAgents ? t("manage") : t("seeAll")}
           </Link>
           <div className="flex items-center gap-1">
@@ -532,7 +532,7 @@ export function OverviewView({ data, now, agents = null, onSync }: { data: Watch
 
       {/* Open positions and the CoTraders are one box on a wide screen, side by side with a line between. On a phone they are separate boxes in the page's own order: the CoTraders, then open positions, then trending tokens. */}
       <div className="contents lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-0 lg:border lg:border-border lg:bg-secondary">
-        <Section className="order-3 lg:order-none lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/wallets?tab=trades" className="text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
+        <Section className="order-3 lg:order-none lg:border-0" headerClassName="min-h-14" title={t("openPositions")} icon={Layers} action={<Link href="/wallets?tab=trades" className="corners-diag inline-block text-sm font-bold text-primary underline-offset-4 hover:underline">{t("manage")}</Link>}>
           <AnimatedHeight center={!hasWallets || positions.length === 0}>
           {!hasWallets ? (
             <EmptyState icon={CyclingIcon} title={t("noWallet")} action={<Link href="/wallets?add=1" className="corners-diag inline-block text-sm font-bold text-primary underline underline-offset-4">{t("addWallet")}</Link>}>

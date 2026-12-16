@@ -2266,7 +2266,11 @@ a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .f
 :is(button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky)::after {
   content: "";
   position: absolute;
-  inset: var(--l-rest, 0px);
+  /* Round text: an even gap (--g) on all four sides of what is drawn, which is the glyphs and their underline, not the line box. The text sits centred in its box; its caps
+     start 0.376em above that centre's line, and the underline ends 0.777em below it. --r pulls the marks in a little until the pointer is on it; --l-px is the box's side padding. */
+  --g: 0.4em;
+  --r: 0.3em;
+  inset: var(--l-rest, calc(50% - 0.376em - var(--g) + var(--r)) calc(var(--l-px, 0px) - var(--g) + var(--r)) calc(50% - 0.777em - var(--g) + var(--r)) calc(var(--l-px, 0px) - var(--g) + var(--r)));
   pointer-events: none;
   opacity: 0;
   transition: inset 0.25s ease-out;
@@ -2279,8 +2283,24 @@ a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex):not(.absolute, .f
 }
 .corners-diag:not(:disabled):is(:hover, :focus-visible)::after,
 :is(button.underline.underline-offset-4, a.underline.underline-offset-4:is(.inline-flex, .w-fit, .flex)):not(.absolute, .fixed, .sticky, :disabled):is(:hover, :focus-visible)::after {
-  inset: var(--l-hover, -0.3em);
+  --r: 0px;
+  inset: var(--l-hover, calc(50% - 0.376em - var(--g)) calc(var(--l-px, 0px) - var(--g)) calc(50% - 0.777em - var(--g)) calc(var(--l-px, 0px) - var(--g)));
   opacity: 1;
+}
+.corners-diag.px-2, button.underline.px-2, a.underline.px-2 { --l-px: 0.5rem; }
+.corners-diag.px-3, button.underline.px-3, a.underline.px-3 { --l-px: 0.75rem; }
+.corners-diag.px-4, button.underline.px-4, a.underline.px-4 { --l-px: 1rem; }
+.corners-diag.px-5, button.underline.px-5, a.underline.px-5 { --l-px: 1.25rem; }
+/* On an icon button that has its own border, the marks sit on its corners (and step out a little on hover); in a tiny joined cell they are shorter and inside it. */
+.corners-diag-edge {
+  --l-size: 6px;
+  --l-rest: 0px;
+  --l-hover: -3px;
+}
+.corners-diag-cell {
+  --l-size: 4px;
+  --l-rest: 1px;
+  --l-hover: 0px;
 }
 /* On an icon button the marks are smaller and sit close round the icon: set on the button. */
 .corners-diag-sm {

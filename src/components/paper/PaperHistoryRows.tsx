@@ -57,7 +57,7 @@ export function PaperHistoryRows({ trades, now, onShare, onTrade, isHidden, onHi
             <span className="flex items-center gap-2">
             <Popover open={menu === t.signature} onOpenChange={(o) => setMenu(o ? t.signature : null)}>
               <PopoverTrigger asChild>
-                <button type="button" aria-label={td("actionsForTrade", { name })} className="grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                <button type="button" aria-label={td("actionsForTrade", { name })} className="corners-diag corners-diag-edge grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
                   <MoreHorizontal className="size-4" aria-hidden />
                 </button>
               </PopoverTrigger>

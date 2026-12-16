@@ -414,7 +414,7 @@ function ActionsMenu({ p, brief, actions }: { p: PosRow; brief: TokenBrief | und
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={t("actionsFor", { name })} className="grid size-8 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
+        <button type="button" aria-label={t("actionsFor", { name })} className="corners-diag corners-diag-edge grid size-8 place-items-center border border-transparent text-muted-foreground transition-colors hover:text-foreground aria-expanded:text-foreground">
           <Ellipsis className="size-5" aria-hidden />
         </button>
       </PopoverTrigger>
@@ -587,7 +587,7 @@ function ClosedMenu({ c, brief, actions }: { c: ClosedRow; brief: TokenBrief | u
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={t("actionsFor", { name })} className="grid size-8 place-items-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground aria-expanded:border-border aria-expanded:text-foreground">
+        <button type="button" aria-label={t("actionsFor", { name })} className="corners-diag corners-diag-edge grid size-8 place-items-center border border-transparent text-muted-foreground transition-colors hover:text-foreground aria-expanded:text-foreground">
           <Ellipsis className="size-5" aria-hidden />
         </button>
       </PopoverTrigger>

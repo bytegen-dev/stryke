@@ -40,7 +40,7 @@ export function AlertsDropdownBody({ alerts, now, onSeen, onClose, onDismiss, on
         <h2 className="text-sm font-bold">{nav("alerts")}</h2>
         <div className="flex items-center gap-3">
           {alerts.length > 0 && (
-            <button type="button" onClick={seenAndClose} className="text-xs font-bold text-primary hover:underline">
+            <button type="button" onClick={seenAndClose} className="corners-diag text-xs font-bold text-primary hover:underline">
               {t("markRead")}
             </button>
           )}
